@@ -1,0 +1,13 @@
+---
+description: Rules for feature modules (routes, controllers, services, schemas)
+globs: src/modules/**/*.ts
+alwaysApply: false
+---
+
+Reference implementation: @src/modules/users/users.routes.ts @src/modules/users/users.service.ts
+
+- `*.schema.ts`: body schemas `.strict()`, strings `.max()`, reuse `utils/validators.ts`, export `z.infer` types.
+- `*.controller.ts`: `schema.parse(req.body|req.query|req.params)` → service → `res.json`. 204 for empty. No try/catch (Express 5 handles async errors).
+- `*.service.ts`: explicit `select` constant, `ApiError` for failures, ownership check returning 404, `prisma.$transaction([findMany, count])` for lists, no queries in loops.
+- `*.routes.ts`: `doc({...})` above each route; permissions from `config/roles.ts` via `authorize()`.
+- Never return `password` or token hashes. Users go through `publicUserSelect`.

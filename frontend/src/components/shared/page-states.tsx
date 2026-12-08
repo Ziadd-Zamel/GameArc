@@ -1,0 +1,39 @@
+"use client";
+
+import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { ComponentProps } from "react";
+import { Button } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
+
+type Href = ComponentProps<typeof Link>["href"];
+
+interface PageErrorStateProps {
+  title?: string;
+  /** The backend message from catchError */
+  error?: string;
+  /** Where "Back" goes, e.g. the module's list */
+  backHref?: Href;
+  backLabel?: string;
+}
+
+/** Full-page error for detail/edit pages (missing id, record not found, API down). */
+export function PageErrorState({ title, error, backHref = "/", backLabel }: PageErrorStateProps) {
+  const t = useTranslations("States");
+
+  return (
+    <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-2xl bg-surface-raised px-6 py-16 text-center">
+      <span className="mb-1 flex size-16 items-center justify-center rounded-2xl bg-red-weakest text-error">
+        <AlertTriangle className="size-8" />
+      </span>
+      <h2 className="text-lg font-bold text-strong">{title ?? t("page_error_title")}</h2>
+      <p className="max-w-md text-sm text-weaker">{error || t("page_error_description")}</p>
+      <Button variant="ghost" size="lg" className="mt-3 rounded-lg" asChild>
+        <Link href={backHref}>
+          <ArrowLeft className="size-4 rtl:rotate-180" />
+          {backLabel ?? t("back")}
+        </Link>
+      </Button>
+    </div>
+  );
+}

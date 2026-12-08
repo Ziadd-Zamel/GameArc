@@ -1,0 +1,80 @@
+import { randomUUID } from 'node:crypto';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { env, publicUrl } from '../../config/env';
+import { logger } from '../../lib/logger';
+import { ApiError } from '../../utils/api-error';
+
+/** Where files are kept on disk, and the URL prefix they are served under (see app.ts) */
+export const UPLOAD_ROOT = path.resolve(env.UPLOAD_DIR);
+export const UPLOAD_URL_PREFIX = '/uploads';
+
+/** Folders an upload may go to. Each module that takes images gets its own. */
+export const UPLOAD_FOLDERS = ['categories', 'products'] as const;
+export type UploadFolder = (typeof UPLOAD_FOLDERS)[number];
+
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
+type ImageType = { ext: 'jpg' | 'png' | 'webp' };
+
+/**
+ * The image type from the file's first bytes. The name and the browser's content type are never trusted:
+ * anything that isn't really a JPEG, PNG or WebP (an SVG with scripts, an HTML page…) is refused.
+ */
+function detectImage(bytes: Buffer): ImageType | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { ext: 'jpg' };
+  if (
+    bytes.length >= 8 &&
+    bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  ) {
+    return { ext: 'png' };
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes.toString('ascii', 0, 4) === 'RIFF' &&
+    bytes.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    return { ext: 'webp' };
+  }
+  return null;
+}
+
+/** Saves an uploaded image under a random name and returns its path, e.g. /uploads/categories/<uuid>.webp */
+export async function saveImage(folder: UploadFolder, bytes: Buffer): Promise<string> {
+  const type = detectImage(bytes);
+  if (!type) throw ApiError.badRequest('Only JPEG, PNG or WebP images can be uploaded');
+
+  const dir = path.join(UPLOAD_ROOT, folder);
+  await mkdir(dir, { recursive: true });
+  const name = `${randomUUID()}.${type.ext}`;
+  await writeFile(path.join(dir, name), bytes, { flag: 'wx' });
+  return `${UPLOAD_URL_PREFIX}/${folder}/${name}`;
+}
+
+const UPLOAD_PATH =
+  /^\/uploads\/([a-z-]+)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
+
+/** True for a path saveImage made in this folder. Bodies may only point at our own uploads, never any URL. */
+export function isUploadPath(value: string, folder: UploadFolder): boolean {
+  const match = UPLOAD_PATH.exec(value);
+  return match?.[1] === folder;
+}
+
+/** The public URL for a stored path (null stays null) */
+export function uploadUrl(storedPath: string | null): string | null {
+  return storedPath ? `${publicUrl}${storedPath}` : null;
+}
+
+/** Deletes an upload that is no longer used. Best effort: a missing file is fine, other errors are only logged. */
+export async function removeUpload(storedPath: string | null | undefined, folder: UploadFolder) {
+  if (!storedPath || !isUploadPath(storedPath, folder)) return;
+  const file = path.join(UPLOAD_ROOT, storedPath.slice(UPLOAD_URL_PREFIX.length + 1));
+  // The pattern above already rules out "..", this is a second guard
+  if (!file.startsWith(UPLOAD_ROOT + path.sep)) return;
+  try {
+    await unlink(file);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT')
+      logger.warn({ err, storedPath }, 'Could not delete upload');
+  }
+}

@@ -1,0 +1,74 @@
+import type { Request, Response } from 'express';
+import { idParams } from '../../utils/validators';
+import {
+  adminPlaceOrderBody,
+  attemptParams,
+  listOrdersQuery,
+  markPaidBody,
+  myOrdersQuery,
+  noteBody,
+  placeOrderBody,
+  reasonBody,
+  serversQuery,
+  verifyPlayerBody,
+} from './orders.schema';
+import * as ordersService from './orders.service';
+
+const id = (req: Request) => idParams.parse(req.params).id;
+
+// Customer
+export async function place(req: Request, res: Response) {
+  res.status(201).json(await ordersService.place(req.user!.id, placeOrderBody.parse(req.body)));
+}
+export async function listMine(req: Request, res: Response) {
+  res.json(await ordersService.listMine(req.user!.id, myOrdersQuery.parse(req.query)));
+}
+export async function getMine(req: Request, res: Response) {
+  res.json(await ordersService.getMine(req.user!.id, id(req)));
+}
+export async function cancelMine(req: Request, res: Response) {
+  res.json(await ordersService.cancelMine(req.user!.id, id(req)));
+}
+export async function verifyPlayer(req: Request, res: Response) {
+  res.json(await ordersService.verifyPlayer(verifyPlayerBody.parse(req.body)));
+}
+export async function servers(req: Request, res: Response) {
+  res.json(await ordersService.servers(serversQuery.parse(req.query).packageId));
+}
+
+// Admin
+export async function adminPlace(req: Request, res: Response) {
+  const { zoneId, ...body } = adminPlaceOrderBody.parse(req.body);
+  res.status(201).json(await ordersService.place(req.user!.id, body, zoneId));
+}
+export async function list(req: Request, res: Response) {
+  res.json(await ordersService.list(listOrdersQuery.parse(req.query)));
+}
+export async function getById(req: Request, res: Response) {
+  res.json(await ordersService.getById(id(req)));
+}
+export async function markPaid(req: Request, res: Response) {
+  res.json(await ordersService.adminMarkPaid(id(req), markPaidBody.parse(req.body ?? {})));
+}
+export async function fulfillNow(req: Request, res: Response) {
+  res.json(await ordersService.fulfillNow(id(req)));
+}
+export async function retry(req: Request, res: Response) {
+  res.json(await ordersService.retry(id(req)));
+}
+export async function refresh(req: Request, res: Response) {
+  res.json(await ordersService.refresh(id(req)));
+}
+export async function cancel(req: Request, res: Response) {
+  res.json(await ordersService.cancel(id(req), reasonBody.parse(req.body ?? {}).reason));
+}
+export async function refund(req: Request, res: Response) {
+  res.json(await ordersService.refund(id(req), reasonBody.parse(req.body ?? {}).reason));
+}
+export async function setNote(req: Request, res: Response) {
+  res.json(await ordersService.setNote(id(req), noteBody.parse(req.body).note));
+}
+export async function markAttemptFailed(req: Request, res: Response) {
+  const params = attemptParams.parse(req.params);
+  res.json(await ordersService.markAttemptFailed(params.id, params.attemptId));
+}

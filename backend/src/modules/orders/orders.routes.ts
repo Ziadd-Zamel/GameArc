@@ -1,0 +1,150 @@
+import { Router } from 'express';
+import { doc } from '../../docs/openapi';
+import { authenticate, authorize } from '../../middlewares/auth';
+import { orderLimiter, providerLookupLimiter } from '../../middlewares/rate-limit';
+import { idParams } from '../../utils/validators';
+import * as orders from './orders.controller';
+import {
+  adminPlaceOrderBody,
+  attemptParams,
+  listOrdersQuery,
+  markPaidBody,
+  myOrdersQuery,
+  noteBody,
+  placeOrderBody,
+  reasonBody,
+  serversQuery,
+  verifyPlayerBody,
+} from './orders.schema';
+
+const router = Router();
+const tag = 'Orders';
+
+router.use(authenticate);
+
+// ── Customer (store front) ──────────────────────────────────────────────
+
+doc({
+  method: 'post',
+  path: '/orders',
+  tag,
+  summary:
+    'Place an order (waits for payment). Price from the customer zone; fields by the product checkout fields',
+  auth: true,
+  body: placeOrderBody,
+  status: 201,
+});
+router.post('/', orderLimiter, orders.place);
+
+doc({
+  method: 'post',
+  path: '/orders/verify-player',
+  tag,
+  summary: 'Check a player ID with the providers: {valid: true|false|null, playerName, message}',
+  auth: true,
+  body: verifyPlayerBody,
+});
+router.post('/verify-player', providerLookupLimiter, orders.verifyPlayer);
+
+doc({
+  method: 'get',
+  path: '/orders/servers',
+  tag,
+  summary: 'Servers to pick from for a package; send listId with the order',
+  auth: true,
+  query: serversQuery,
+});
+router.get('/servers', providerLookupLimiter, orders.servers);
+
+doc({ method: 'get', path: '/orders/me', tag, summary: 'My orders', auth: true, query: myOrdersQuery });
+router.get('/me', orders.listMine);
+
+doc({
+  method: 'get',
+  path: '/orders/me/{id}',
+  tag,
+  summary: 'One of my orders',
+  auth: true,
+  params: idParams,
+});
+router.get('/me/:id', orders.getMine);
+
+doc({
+  method: 'post',
+  path: '/orders/me/{id}/cancel',
+  tag,
+  summary: 'Cancel one of my unpaid orders',
+  auth: true,
+  params: idParams,
+});
+router.post('/me/:id/cancel', orders.cancelMine);
+
+// ── Admin ───────────────────────────────────────────────────────────────
+
+doc({ method: 'get', path: '/orders', tag, summary: 'List orders', auth: true, query: listOrdersQuery });
+router.get('/', authorize('orders:read'), orders.list);
+
+doc({
+  method: 'post',
+  path: '/orders/admin',
+  tag,
+  summary: 'Staff: place an order for your own account in a chosen country (to test buying)',
+  auth: true,
+  body: adminPlaceOrderBody,
+  status: 201,
+});
+router.post('/admin', authorize('orders:write'), orderLimiter, orders.adminPlace);
+
+doc({
+  method: 'get',
+  path: '/orders/{id}',
+  tag,
+  summary: 'Order with provider attempts',
+  auth: true,
+  params: idParams,
+});
+router.get('/:id', authorize('orders:read'), orders.getById);
+
+const action = (path: string, summary: string, body?: typeof markPaidBody | typeof reasonBody) =>
+  doc({ method: 'post', path: `/orders/{id}/${path}`, tag, summary, auth: true, params: idParams, body });
+
+action('mark-paid', 'Mark as paid (payment confirmed outside); it then goes to the providers', markPaidBody);
+router.post('/:id/mark-paid', authorize('orders:write'), orders.markPaid);
+
+action('fulfill', 'Send a paid order to the providers now (when auto fulfil is off)');
+router.post('/:id/fulfill', authorize('orders:write'), orders.fulfillNow);
+
+action('retry', 'Try a failed order again');
+router.post('/:id/retry', authorize('orders:write'), orders.retry);
+
+action('refresh', 'Ask the providers about running orders now');
+router.post('/:id/refresh', authorize('orders:write'), orders.refresh);
+
+action('cancel', 'Cancel (nothing bought yet)', reasonBody);
+router.post('/:id/cancel', authorize('orders:write'), orders.cancel);
+
+action('refund', 'Record that the customer was refunded', reasonBody);
+router.post('/:id/refund', authorize('orders:write'), orders.refund);
+
+doc({
+  method: 'patch',
+  path: '/orders/{id}/note',
+  tag,
+  summary: 'Admin note',
+  auth: true,
+  params: idParams,
+  body: noteBody,
+});
+router.patch('/:id/note', authorize('orders:write'), orders.setNote);
+
+doc({
+  method: 'post',
+  path: '/orders/{id}/attempts/{attemptId}/mark-failed',
+  tag,
+  summary: 'A provider order with no answer never went through: the next provider may be tried',
+  auth: true,
+  params: attemptParams,
+});
+router.post('/:id/attempts/:attemptId/mark-failed', authorize('orders:write'), orders.markAttemptFailed);
+
+export default router;

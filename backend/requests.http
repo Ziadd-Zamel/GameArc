@@ -1,0 +1,126 @@
+### Use with the VS Code "REST Client" extension, or open Swagger at http://localhost:3000/docs
+@base = http://localhost:3000
+@api = {{base}}/api/v1
+@token = paste-access-token-here
+@refresh = paste-refresh-token-here
+@id = paste-an-id-here
+
+### Health
+GET {{base}}/health
+
+### Readiness (checks DB)
+GET {{base}}/health/ready
+
+########## Auth ##########
+
+### Register
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "email": "me@example.com", "phone": "+966501234567", "password": "Password123!", "name": "Me" }
+
+### Login (seeded admin)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@example.com", "password": "Password123!" }
+
+### Dashboard login (staff only; customers get "Invalid email or password")
+POST {{api}}/auth/admin/login
+Content-Type: application/json
+
+{ "email": "admin@example.com", "password": "Password123!" }
+
+### Dashboard login with a customer account (expect 401)
+POST {{api}}/auth/admin/login
+Content-Type: application/json
+
+{ "email": "user@example.com", "password": "Password123!" }
+
+### Refresh (rotates tokens)
+POST {{api}}/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{refresh}}" }
+
+### Logout
+POST {{api}}/auth/logout
+Content-Type: application/json
+
+{ "refreshToken": "{{refresh}}" }
+
+### Logout all sessions
+POST {{api}}/auth/logout-all
+Authorization: Bearer {{token}}
+
+### Forgot password (link is printed in the dev log)
+POST {{api}}/auth/forgot-password
+Content-Type: application/json
+
+{ "email": "user@example.com" }
+
+### Reset password
+POST {{api}}/auth/reset-password
+Content-Type: application/json
+
+{ "token": "paste-token-from-email", "password": "NewPassword123!" }
+
+########## Users ##########
+
+### Me
+GET {{api}}/users/me
+Authorization: Bearer {{token}}
+
+### Update me
+PATCH {{api}}/users/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "New Name" }
+
+### Change password (ends all sessions)
+POST {{api}}/users/me/password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "currentPassword": "Password123!", "newPassword": "NewPassword123!" }
+
+### List users (admin)
+GET {{api}}/users?page=1&limit=10&role=USER&search=demo
+Authorization: Bearer {{token}}
+
+### Create user (admin)
+POST {{api}}/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "email": "new@example.com", "password": "Password123!", "role": "USER" }
+
+### Update user (admin)
+PATCH {{api}}/users/{{id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "role": "ADMIN" }
+
+### Block user (admin) — ends their sessions; login then returns 403
+PATCH {{api}}/users/{{id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "isActive": false }
+
+### Unblock user (admin)
+PATCH {{api}}/users/{{id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "isActive": true }
+
+### List blocked users (admin)
+GET {{api}}/users?isActive=false
+Authorization: Bearer {{token}}
+
+### Delete user (admin)
+DELETE {{api}}/users/{{id}}
+Authorization: Bearer {{token}}

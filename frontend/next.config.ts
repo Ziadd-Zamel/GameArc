@@ -1,0 +1,69 @@
+import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+const isProd = process.env.NODE_ENV === "production";
+const apiOrigin = new URL(process.env.API_URL ?? "http://localhost:3000")
+  .origin;
+
+// Product images come straight from the providers' CDNs. Add a provider's image host here when it's integrated.
+const providerImageHosts = [
+  "https://cdn.marix.cc", // FoxReload
+  "https://api.galaxylink.gg", // GalaxyLink (category pictures under /uploads)
+];
+
+// The dashboard only talks to our own API, so the CSP can stay tight.
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  // The API origin serves our own uploads (category images…)
+  `img-src 'self' data: blob: ${apiOrigin} ${providerImageHosts.join(" ")}`,
+  "font-src 'self' data: https://fonts.gstatic.com",
+  `connect-src 'self' ${apiOrigin}${isProd ? "" : " ws: wss:"}`,
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "geolocation=(), microphone=(), camera=()",
+  },
+  // Admin pages are never indexed
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
+  ...(isProd
+    ? [
+        {
+          key: "Strict-Transport-Security",
+          value: "max-age=63072000; includeSubDomains; preload",
+        },
+      ]
+    : []),
+];
+
+const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  // The dev badge sat on top of the header controls; compile and runtime errors still show
+  devIndicators: false,
+  experimental: {
+    // Image uploads go through a server action: the API takes up to 2 MB, plus room for the form encoding
+    serverActions: { bodySizeLimit: "3mb" },
+    optimizePackageImports: [
+      "react-icons",
+      "lucide-react",
+      "date-fns",
+      "framer-motion",
+    ],
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
+};
+
+export default createNextIntlPlugin("./src/i18n/request.ts")(nextConfig);

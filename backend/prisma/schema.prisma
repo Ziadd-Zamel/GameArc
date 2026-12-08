@@ -1,0 +1,697 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum TokenType {
+  RESET_PASSWORD
+}
+
+model User {
+  id              String         @id @default(uuid())
+  email           String         @unique @db.VarChar(254)
+  /// E.164 format (+9665xxxxxxxx). Will receive the SMS OTP once it is enabled.
+  phone           String?        @unique @db.VarChar(16)
+  name            String?        @db.VarChar(100)
+  password        String
+  role            Role           @default(USER)
+  /// Reset to false whenever the phone changes; set to true by the SMS OTP once it is enabled.
+  isPhoneVerified Boolean        @default(false)
+  /// The customer's country. Admins have none.
+  zoneId          String?
+  zone            Zone?          @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  /// false = blocked by an admin: cannot log in or refresh tokens.
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  refreshTokens   RefreshToken[]
+  tokens          Token[]
+  orders          Order[]
+
+  @@index([createdAt])
+  @@index([role, createdAt])
+  @@index([isActive])
+  @@index([zoneId])
+  @@map("users")
+}
+
+/// A country customers belong to. Phones of its customers must start with dialCode.
+model Zone {
+  id            String         @id @default(uuid())
+  /// ISO 3166-1 alpha-2, e.g. EG
+  code          String         @unique @db.VarChar(2)
+  nameEn        String         @db.VarChar(100)
+  nameAr        String         @db.VarChar(100)
+  /// e.g. +20
+  dialCode      String         @db.VarChar(5)
+  /// ISO 4217, e.g. EGP
+  currencyCode  String         @db.VarChar(3)
+  currencyEn    String         @db.VarChar(50)
+  currencyAr    String         @db.VarChar(50)
+  /// false = hidden from the apps; existing customers keep it
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  users         User[]
+  packagePrices PackagePrice[]
+  orders        Order[]
+
+  @@index([isActive])
+  @@map("zones")
+}
+
+/// Refresh tokens are stored as SHA-256 hashes, never in plain text.
+model RefreshToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+/// Single-use tokens (password reset), stored hashed.
+model Token {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  type      TokenType
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, type])
+  @@index([expiresAt])
+  @@map("tokens")
+}
+
+enum SyncStatus {
+  IDLE
+  RUNNING
+  FAILED
+}
+
+/// The 3 fixed wholesale providers (seeded). Their API secrets live in env vars only, never here.
+model Provider {
+  id              String         @id @default(uuid())
+  /// foxreload | galaxylink | gamesdrop: picks the adapter in providers/adapters
+  slug            String         @unique @db.VarChar(50)
+  name            String         @db.VarChar(100)
+  apiBaseUrl      String         @db.VarChar(255)
+  isActive        Boolean        @default(true)
+  /// Non-secret options, e.g. { "language": "en", "currency": "usd" }
+  settings        Json           @default("{}")
+  syncStatus      SyncStatus     @default(IDLE)
+  syncStartedAt   DateTime?
+  /// The running sync was started from the dashboard. Background (scheduled) syncs stay hidden from it
+  syncManual      Boolean        @default(false)
+  lastSyncedAt    DateTime?
+  lastSyncError   String?        @db.VarChar(500)
+  /// Warn in the dashboard when the available balance (in the provider's price currency) drops below this
+  lowBalanceAlert Decimal?       @db.Decimal(14, 4)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  topups          Topup[]
+  giftCards       GiftCard[]
+  orderAttempts   OrderAttempt[]
+
+  @@map("providers")
+}
+
+/// Direct top-ups. Two row kinds: a game (parentId null, no price) and its packages
+/// (parentId set, priced, one provider SKU). Customers only ever buy a package row.
+model Topup {
+  id               String         @id @default(uuid())
+  parentId         String?
+  parent           Topup?         @relation("TopupPackages", fields: [parentId], references: [id], onDelete: Cascade)
+  packages         Topup[]        @relation("TopupPackages")
+  slug             String         @unique @db.VarChar(120)
+  name             String         @db.VarChar(255)
+  imageUrl         String?        @db.VarChar(500)
+  /// Game rows: the provider's category tags, e.g. "popular", "fire" (trending)
+  tags             String[]       @default([])
+  // Package rows only from here on
+  providerId       String?
+  provider         Provider?      @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  providerSku      String?        @db.VarChar(120)
+  providerPrice    Decimal?       @db.Decimal(14, 4)
+  providerCurrency String?        @db.VarChar(10)
+  inStock          Boolean?
+  stockQuantity    Int?
+  needsPlayerId    Boolean?
+  needsServerId    Boolean?
+  /// Where the package works, as the provider names it ("Global", "Indonesia", "KH/MY/PH/SG")
+  regionName       String?        @db.VarChar(100)
+  /// Its ISO country or area code when the name maps to one (GLB, ID, EU), else null
+  regionCode       String?        @db.VarChar(30)
+  lastSyncedAt     DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  packageOffers    PackageOffer[]
+  orderAttempts    OrderAttempt[]
+
+  @@unique([providerId, providerSku])
+  @@index([parentId, regionName])
+  @@map("topups")
+}
+
+/// Gift cards, vouchers and keys: one row = one buyable SKU, filtered mainly by region.
+model GiftCard {
+  id                   String         @id @default(uuid())
+  providerId           String
+  provider             Provider       @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  providerSku          String         @db.VarChar(120)
+  slug                 String         @unique @db.VarChar(120)
+  name                 String         @db.VarChar(255)
+  imageUrl             String?        @db.VarChar(500)
+  platform             String?        @db.VarChar(50)
+  /// The brand's category tags from the provider, e.g. "popular", "fire" (trending)
+  tags                 String[]       @default([])
+  regionCode           String         @db.VarChar(30)
+  regionName           String?        @db.VarChar(100)
+  denomination         Decimal?       @db.Decimal(12, 3)
+  denominationCurrency String?        @db.VarChar(10)
+  providerPrice        Decimal?       @db.Decimal(14, 4)
+  providerCurrency     String?        @db.VarChar(10)
+  inStock              Boolean        @default(false)
+  stockQuantity        Int?
+  lastSyncedAt         DateTime?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  packageOffers        PackageOffer[]
+  orderAttempts        OrderAttempt[]
+
+  @@unique([providerId, providerSku])
+  @@index([regionCode])
+  @@index([providerId, platform])
+  @@map("gift_cards")
+}
+
+/// Our own list of regions (USA, Egypt, Europe…). Products pick theirs from here instead of typing them.
+model Region {
+  id        String          @id @default(uuid())
+  /// ISO 3166-1 alpha-2 for a country (US, EG) or an area code (EU, MENA, LATAM). Stored upper case
+  code      String          @unique @db.VarChar(10)
+  nameEn    String          @db.VarChar(100)
+  nameAr    String          @db.VarChar(100)
+  /// false = can't be picked for new products; products that have it keep it
+  isActive  Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  products  ProductRegion[]
+
+  @@index([isActive])
+  @@map("regions")
+}
+
+/// Store categories (one level), with their SEO.
+model Category {
+  id                String                 @id @default(uuid())
+  nameEn            String                 @db.VarChar(150)
+  nameAr            String                 @db.VarChar(150)
+  descriptionEn     String                 @db.Text
+  descriptionAr     String                 @db.Text
+  /// URL part, lower-case latin letters, digits and dashes: /categories/{slug}
+  slug              String                 @unique @db.VarChar(120)
+  /// Path under /uploads (the API serves it); the URL is built when sent
+  imagePath         String?                @db.VarChar(255)
+  isActive          Boolean                @default(true)
+  showOnHome        Boolean                @default(false)
+  sortOrder         Int                    @default(0)
+  // SEO: empty means "use the name / description"
+  metaTitleEn       String?                @db.VarChar(255)
+  metaTitleAr       String?                @db.VarChar(255)
+  metaDescriptionEn String?                @db.VarChar(500)
+  metaDescriptionAr String?                @db.VarChar(500)
+  imageAltEn        String?                @db.VarChar(255)
+  imageAltAr        String?                @db.VarChar(255)
+  oldSlugs          CategorySlugRedirect[]
+  products          Product[]
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  @@index([sortOrder])
+  @@index([isActive])
+  @@map("categories")
+}
+
+/// A slug a category used before. The store answers it with a 301 to the current slug, so links and
+/// search rankings survive a rename.
+model CategorySlugRedirect {
+  id         String   @id @default(uuid())
+  slug       String   @unique @db.VarChar(120)
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([categoryId])
+  @@map("category_slug_redirects")
+}
+
+/// How a product is delivered: topped up straight into the player's account, or sold as a code/card
+enum ProductKind {
+  TOPUP
+  GIFT_CARD
+}
+
+/// What the store sells, e.g. "PUBG Mobile". Made in two steps: first the product itself (names,
+/// pictures, SEO), then its regions and packages, which link to the providers' items.
+model Product {
+  id                String                 @id @default(uuid())
+  kind              ProductKind
+  categoryId        String
+  category          Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  nameEn            String                 @db.VarChar(150)
+  nameAr            String                 @db.VarChar(150)
+  /// Short text under the name on the product page
+  descriptionEn     String                 @db.Text
+  descriptionAr     String                 @db.Text
+  /// Longer text further down the page (how to redeem, notes…); optional
+  contentEn         String?                @db.Text
+  contentAr         String?                @db.Text
+  /// URL part, lower-case latin letters, digits and dashes: /products/{slug}
+  slug              String                 @unique @db.VarChar(120)
+  /// Paths under /uploads (the API serves them). The product picture is required, the others optional.
+  imagePath         String                 @db.VarChar(255)
+  /// Wide picture at the top of the product page
+  bannerPath        String?                @db.VarChar(255)
+  /// Picture on the product's card in lists and on the home page
+  cardImagePath     String?                @db.VarChar(255)
+  isActive          Boolean                @default(true)
+  showOnHome        Boolean                @default(false)
+  sortOrder         Int                    @default(0)
+  // SEO: empty means "use the name / description"
+  metaTitleEn       String?                @db.VarChar(255)
+  metaTitleAr       String?                @db.VarChar(255)
+  metaDescriptionEn String?                @db.VarChar(500)
+  metaDescriptionAr String?                @db.VarChar(500)
+  imageAltEn        String?                @db.VarChar(255)
+  imageAltAr        String?                @db.VarChar(255)
+  // Page sections: empty means "don't show"
+  /// Where the product works, shown above the packages ("Works in Egypt only")
+  regionNoteEn      String?                @db.VarChar(255)
+  regionNoteAr      String?                @db.VarChar(255)
+  /// An important note above the packages (a new season, a delay…)
+  noteEn            String?                @db.VarChar(1000)
+  noteAr            String?                @db.VarChar(1000)
+  /// The note hides itself after this time; null = always shown
+  noteEndsAt        DateTime?
+  termsEn           String?                @db.Text
+  termsAr           String?                @db.Text
+  oldSlugs          ProductSlugRedirect[]
+  regions           ProductRegion[]
+  tags              ProductTag[]
+  faqs              ProductFaq[]
+  steps             ProductStep[]
+  checkoutFields    ProductCheckoutField[]
+  packageGroups     ProductPackageGroup[]
+  orders            Order[]
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  @@index([categoryId])
+  @@index([isActive])
+  @@index([sortOrder])
+  @@map("products")
+}
+
+/// A slug a product used before. The store answers it with a 301 to the current slug.
+model ProductSlugRedirect {
+  id        String   @id @default(uuid())
+  slug      String   @unique @db.VarChar(120)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+  @@map("product_slug_redirects")
+}
+
+/// A region a product is sold in (PUBG Mobile → Global, Turkey…). Its packages sit under it.
+/// Short labels under the product name ("Instant", "Direct top-up"); a few at most
+model ProductTag {
+  id        String  @id @default(uuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  labelEn   String  @db.VarChar(30)
+  labelAr   String  @db.VarChar(30)
+  sortOrder Int     @default(0)
+
+  @@index([productId, sortOrder])
+  @@map("product_tags")
+}
+
+/// A question and answer on the product page (also sent to search engines as FAQ data)
+model ProductFaq {
+  id         String  @id @default(uuid())
+  productId  String
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  questionEn String  @db.VarChar(300)
+  questionAr String  @db.VarChar(300)
+  answerEn   String  @db.VarChar(3000)
+  answerAr   String  @db.VarChar(3000)
+  sortOrder  Int     @default(0)
+
+  @@index([productId, sortOrder])
+  @@map("product_faqs")
+}
+
+/// One numbered step of "how to redeem" / "how to use"
+model ProductStep {
+  id        String  @id @default(uuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  textEn    String  @db.VarChar(500)
+  textAr    String  @db.VarChar(500)
+  sortOrder Int     @default(0)
+
+  @@index([productId, sortOrder])
+  @@map("product_steps")
+}
+
+/// What the customer types when buying a top-up
+enum CheckoutFieldKind {
+  PLAYER_ID
+  SERVER_ID
+  USERNAME
+  EMAIL
+  PHONE
+}
+
+/// A field the customer fills in at checkout. Each kind at most once per product.
+model ProductCheckoutField {
+  id          String            @id @default(uuid())
+  productId   String
+  product     Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+  kind        CheckoutFieldKind
+  /// Empty = the store's default label for the kind ("Player ID")
+  labelEn     String?           @db.VarChar(60)
+  labelAr     String?           @db.VarChar(60)
+  /// An example of the value, e.g. "5123456789"
+  placeholder String?           @db.VarChar(60)
+  required    Boolean           @default(true)
+  sortOrder   Int               @default(0)
+
+  @@unique([productId, kind])
+  @@index([productId, sortOrder])
+  @@map("product_checkout_fields")
+}
+
+model ProductRegion {
+  id        String           @id @default(uuid())
+  productId String
+  product   Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  regionId  String
+  region    Region           @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  /// false = hidden from the store with all its packages
+  isActive  Boolean          @default(true)
+  /// Path under /uploads: the picture of its packages that have none of their own (and no group picture)
+  imagePath String?          @db.VarChar(255)
+  sortOrder Int              @default(0)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  packages  ProductPackage[]
+
+  @@unique([productId, regionId])
+  @@index([regionId])
+  @@map("product_regions")
+}
+
+/// What the customer buys, e.g. "60 UC" or "$20 card". Priced by hand per zone; the order goes to
+/// the cheapest linked provider offer that is in stock, the others are backups.
+model ProductPackage {
+  id              String               @id @default(uuid())
+  productRegionId String
+  productRegion   ProductRegion        @relation(fields: [productRegionId], references: [id], onDelete: Cascade)
+  nameEn          String               @db.VarChar(150)
+  nameAr          String               @db.VarChar(150)
+  isActive        Boolean              @default(true)
+  sortOrder       Int                  @default(0)
+  /// Where the package shows on the product page (UC, Royal Pass…); null = no group
+  groupId         String?
+  group           ProductPackageGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  /// Path under /uploads: the package's own picture; null = the product picture
+  imagePath       String?              @db.VarChar(255)
+  /// How many units the customer gets in all (325 UC, 10 USD). Finds the best value per unit
+  units           Decimal?             @db.Decimal(14, 2)
+  /// The free part of units, e.g. 200 in 5549 + 200 UC; null = no bonus
+  bonusUnits      Decimal?             @db.Decimal(14, 2)
+  /// Extra line under the name, e.g. "+25 UC bonus"
+  bonusEn         String?              @db.VarChar(40)
+  bonusAr         String?              @db.VarChar(40)
+  badge           PackageBadge?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  prices          PackagePrice[]
+  offers          PackageOffer[]
+  orders          Order[]
+
+  @@index([productRegionId, sortOrder])
+  @@index([groupId])
+  @@map("product_packages")
+}
+
+/// A label set by hand on a package. "Best value" is not one: it is worked out from price per unit
+enum PackageBadge {
+  HOT
+  POPULAR
+  NEW
+  LIMITED
+}
+
+/// A heading the product's packages are grouped under on the store (UC, Royal Pass…), shared by its regions
+model ProductPackageGroup {
+  id        String           @id @default(uuid())
+  productId String
+  product   Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  nameEn    String           @db.VarChar(60)
+  nameAr    String           @db.VarChar(60)
+  /// Path under /uploads: the picture of its packages that have none of their own
+  imagePath String?          @db.VarChar(255)
+  sortOrder Int              @default(0)
+  packages  ProductPackage[]
+
+  @@index([productId, sortOrder])
+  @@map("product_package_groups")
+}
+
+/// A package's selling price in one zone, in that zone's currency. No row = not sold in that zone.
+model PackagePrice {
+  id             String         @id @default(uuid())
+  packageId      String
+  package        ProductPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  zoneId         String
+  zone           Zone           @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  price          Decimal        @db.Decimal(14, 2)
+  /// The struck-through "was" price, shown when higher than price
+  compareAtPrice Decimal?       @db.Decimal(14, 2)
+
+  @@unique([packageId, zoneId])
+  @@index([zoneId])
+  @@map("package_prices")
+}
+
+/// A provider item that can fulfil a package: a top-up package or a gift card, never both.
+model PackageOffer {
+  id         String         @id @default(uuid())
+  packageId  String
+  package    ProductPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  topupId    String?
+  topup      Topup?         @relation(fields: [topupId], references: [id], onDelete: Cascade)
+  giftCardId String?
+  giftCard   GiftCard?      @relation(fields: [giftCardId], references: [id], onDelete: Cascade)
+  createdAt  DateTime       @default(now())
+
+  @@unique([packageId, topupId])
+  @@unique([packageId, giftCardId])
+  @@index([topupId])
+  @@index([giftCardId])
+  @@map("package_offers")
+}
+
+enum ContentTemplateKind {
+  FAQ
+  STEPS
+}
+
+/// A FAQ or "how to redeem" list saved once and copied into any product (the copy can then be changed)
+model ContentTemplate {
+  id        String              @id @default(uuid())
+  kind      ContentTemplateKind
+  /// For the dashboard only, e.g. "PUBG FAQ"
+  name      String              @db.VarChar(100)
+  /// FAQ: [{ questionEn, questionAr, answerEn, answerAr }]; STEPS: [{ textEn, textAr }]
+  items     Json
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  @@unique([kind, name])
+  @@map("content_templates")
+}
+
+// ── Orders ──────────────────────────────────────────────────────────────
+
+enum OrderStatus {
+  /// Placed, waiting for the customer to pay
+  PENDING_PAYMENT
+  /// Paid, not sent to a provider yet
+  PAID
+  /// Sent to a provider, waiting for it to deliver
+  PROCESSING
+  COMPLETED
+  /// No provider could deliver it: the customer is owed a refund
+  FAILED
+  REFUNDED
+  /// Cancelled before payment
+  CANCELED
+}
+
+enum OrderAttemptStatus {
+  /// The provider accepted it and is still delivering
+  PROCESSING
+  COMPLETED
+  /// The provider took it and then failed or cancelled it
+  FAILED
+  /// The provider refused it before buying (out of stock, price changed…): safe to try the next one
+  REJECTED
+  /// The answer was lost (timeout): checked again by its transaction id before anything else is tried
+  UNKNOWN
+}
+
+/// A customer's purchase of one package. Names and prices are copied in, so later catalog edits don't change it.
+model Order {
+  id             String          @id @default(uuid())
+  /// The number customers and support use (#100023)
+  number         Int             @unique @default(autoincrement())
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  productId      String?
+  product        Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  packageId      String?
+  package        ProductPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  zoneId         String
+  zone           Zone            @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  kind           ProductKind
+  productNameEn  String          @db.VarChar(150)
+  productNameAr  String          @db.VarChar(150)
+  packageNameEn  String          @db.VarChar(150)
+  packageNameAr  String          @db.VarChar(150)
+  regionCode     String          @db.VarChar(30)
+  quantity       Int             @default(1)
+  unitPrice      Decimal         @db.Decimal(14, 2)
+  totalPrice     Decimal         @db.Decimal(14, 2)
+  /// The zone's currency, e.g. EGP
+  currency       String          @db.VarChar(3)
+  /// What the customer typed at checkout, by field kind: {"PLAYER_ID": "5123456789"}
+  checkoutData   Json            @default("{}")
+  /// The player's name, when a provider confirmed the ID
+  playerName     String?         @db.VarChar(100)
+  status         OrderStatus     @default(PENDING_PAYMENT)
+  paymentMethod  String?         @db.VarChar(50)
+  paymentRef     String?         @db.VarChar(255)
+  paidAt         DateTime?
+  /// Codes or keys delivered (gift cards). Never logged.
+  deliveredCodes String[]        @default([])
+  /// What the providers charged, in USD
+  costUsd        Decimal?        @db.Decimal(14, 4)
+  /// Why it failed, in words support can read
+  failureReason  String?         @db.VarChar(500)
+  adminNote      String?         @db.VarChar(1000)
+  /// Placed in test mode: delivered by test or mock provider orders, nothing real was bought
+  isTest         Boolean         @default(false)
+  /// Set when an admin retries a failed order: providers that failed before it may be tried again
+  retriedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  attempts       OrderAttempt[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+/// One try at buying an order from one provider. The order moves to the next provider when a try is refused.
+model OrderAttempt {
+  id              String             @id @default(uuid())
+  orderId         String
+  order           Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  providerId      String
+  provider        Provider           @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  topupId         String?
+  topup           Topup?             @relation(fields: [topupId], references: [id], onDelete: SetNull)
+  giftCardId      String?
+  giftCard        GiftCard?          @relation(fields: [giftCardId], references: [id], onDelete: SetNull)
+  providerSku     String             @db.VarChar(120)
+  itemName        String             @db.VarChar(255)
+  /// Our id for it at the provider: a repeat with the same id can never buy twice
+  transactionId   String             @unique @db.VarChar(36)
+  providerOrderId String?            @db.VarChar(100)
+  status          OrderAttemptStatus
+  /// What the provider charged, in its currency
+  price           Decimal?           @db.Decimal(14, 4)
+  currency        String?            @db.VarChar(10)
+  error           String?            @db.VarChar(500)
+  checkedAt       DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([orderId])
+  @@index([status, checkedAt])
+  @@map("order_attempts")
+}
+
+// ── Settings ────────────────────────────────────────────────────────────
+
+/// The store's settings: a single row with id "store"
+model StoreSetting {
+  id                   String   @id @default("store")
+  storeNameEn          String   @default("GameArc") @db.VarChar(100)
+  storeNameAr          String   @default("جيم آرك") @db.VarChar(100)
+  supportEmail         String?  @db.VarChar(254)
+  supportPhone         String?  @db.VarChar(20)
+  whatsapp             String?  @db.VarChar(20)
+  facebookUrl          String?  @db.VarChar(255)
+  instagramUrl         String?  @db.VarChar(255)
+  tiktokUrl            String?  @db.VarChar(255)
+  xUrl                 String?  @db.VarChar(255)
+  youtubeUrl           String?  @db.VarChar(255)
+  telegramUrl          String?  @db.VarChar(255)
+  discordUrl           String?  @db.VarChar(255)
+  /// false = the store shows products but takes no orders
+  ordersEnabled        Boolean  @default(true)
+  /// Paid orders go to the providers right away; off = an admin sends each one
+  autoFulfill          Boolean  @default(true)
+  /// When a provider refuses an order, try the next cheapest one
+  tryNextProvider      Boolean  @default(true)
+  /// Don't buy when the provider's live price is more than this % above the synced one
+  maxCostIncreasePct   Decimal  @default(5) @db.Decimal(5, 2)
+  maxOrderQuantity     Int      @default(10)
+  /// The margin the dashboard suggests when pricing a package
+  defaultMarginPct     Decimal  @default(15) @db.Decimal(5, 2)
+  /// Orders skip payment and are delivered by test / mock provider orders. Never on in a live store.
+  testMode             Boolean  @default(false)
+  maintenanceMode      Boolean  @default(false)
+  maintenanceMessageEn String?  @db.VarChar(500)
+  maintenanceMessageAr String?  @db.VarChar(500)
+  updatedAt            DateTime @updatedAt
+
+  @@map("store_settings")
+}

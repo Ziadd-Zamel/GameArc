@@ -1,0 +1,139 @@
+import type { Prisma } from '@prisma/client';
+import { prisma } from '../../lib/prisma';
+import { hashPassword, verifyPassword } from '../../lib/password';
+import { ApiError } from '../../utils/api-error';
+import { paginated, toSkipTake } from '../../utils/pagination';
+import { publicZoneSelect } from '../zones/zones.service';
+import type { CreateUserBody, ListUsersQuery, UpdateMeBody, UpdateUserBody } from './users.schema';
+
+/** The only user fields that may leave the API. Never select `password` for a response. */
+export const publicUserSelect = {
+  id: true,
+  email: true,
+  phone: true,
+  name: true,
+  role: true,
+  isPhoneVerified: true,
+  isActive: true,
+  zone: { select: publicZoneSelect },
+  createdAt: true,
+  updatedAt: true,
+} satisfies Prisma.UserSelect;
+
+/** A customer's phone must belong to their zone's country (e.g. +20 for Egypt). */
+async function assertPhoneInZone(phone: string | null | undefined, zoneId: string | null | undefined) {
+  if (!zoneId) return;
+  const zone = await prisma.zone.findUnique({ where: { id: zoneId }, select: { dialCode: true } });
+  if (!zone) throw ApiError.badRequest('Zone not found');
+  if (phone && !phone.startsWith(zone.dialCode)) {
+    throw ApiError.badRequest(`Phone must start with ${zone.dialCode}`);
+  }
+}
+
+/**
+ * Checks a phone/zone change against the stored values and resets phone verification
+ * when the number changes, so a new number can't inherit the old number's verified status.
+ */
+async function preparePhoneChange(id: string, data: { phone?: string | null; zoneId?: string | null }) {
+  if (data.phone === undefined && data.zoneId === undefined) return {};
+
+  const current = await prisma.user.findUnique({ where: { id }, select: { phone: true, zoneId: true } });
+  if (!current) throw ApiError.notFound('User not found');
+
+  const phone = data.phone === undefined ? current.phone : data.phone;
+  await assertPhoneInZone(phone, data.zoneId === undefined ? current.zoneId : data.zoneId);
+  return phone === current.phone ? {} : { isPhoneVerified: false };
+}
+
+export async function getById(id: string) {
+  const user = await prisma.user.findUnique({ where: { id }, select: publicUserSelect });
+  if (!user) throw ApiError.notFound('User not found');
+  return user;
+}
+
+export async function list(query: ListUsersQuery) {
+  const where: Prisma.UserWhereInput = {
+    ...(query.role && { role: query.role }),
+    ...(query.isActive !== undefined && { isActive: query.isActive }),
+    ...(query.zoneId && { zoneId: query.zoneId }),
+    ...(query.search && {
+      OR: [
+        { email: { contains: query.search, mode: 'insensitive' as const } },
+        { name: { contains: query.search, mode: 'insensitive' as const } },
+        { phone: { contains: query.search } },
+      ],
+    }),
+  };
+
+  // One round trip for the page and the total
+  const [items, total] = await prisma.$transaction([
+    prisma.user.findMany({
+      where,
+      select: publicUserSelect,
+      orderBy: { createdAt: 'desc' },
+      ...toSkipTake(query),
+    }),
+    prisma.user.count({ where }),
+  ]);
+  return paginated(items, total, query);
+}
+
+export async function create(data: CreateUserBody) {
+  await assertPhoneInZone(data.phone, data.zoneId);
+  return prisma.user.create({
+    data: { ...data, password: await hashPassword(data.password) },
+    select: publicUserSelect,
+  });
+}
+
+export async function update(id: string, data: UpdateUserBody, actorId: string) {
+  // Stops an admin from locking themselves out of the dashboard
+  if (id === actorId && (data.role !== undefined || data.isActive === false)) {
+    throw ApiError.badRequest('You cannot change your own role or block yourself');
+  }
+
+  const phoneChange = await preparePhoneChange(id, data);
+  const updateUser = prisma.user.update({
+    where: { id },
+    data: { ...data, ...phoneChange },
+    select: publicUserSelect,
+  });
+  if (data.isActive !== false && data.role === undefined) return updateUser;
+
+  // Blocking or a role change ends every session, so old refresh tokens can't keep the old access.
+  // Access tokens already issued stay valid until they expire (JWT_ACCESS_EXPIRES_IN).
+  const [user] = await prisma.$transaction([
+    updateUser,
+    prisma.refreshToken.updateMany({
+      where: { userId: id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    }),
+  ]);
+  return user;
+}
+
+export async function remove(id: string, actorId: string) {
+  if (id === actorId) throw ApiError.badRequest('You cannot delete your own account here');
+  await prisma.user.delete({ where: { id } });
+}
+
+export async function updateMe(id: string, data: UpdateMeBody) {
+  const phoneChange = await preparePhoneChange(id, data);
+  return prisma.user.update({ where: { id }, data: { ...data, ...phoneChange }, select: publicUserSelect });
+}
+
+export async function changePassword(id: string, currentPassword: string, newPassword: string) {
+  const user = await prisma.user.findUnique({ where: { id }, select: { password: true } });
+  if (!user || !(await verifyPassword(currentPassword, user.password))) {
+    throw ApiError.badRequest('Current password is incorrect');
+  }
+
+  // Change the password and end every session in one transaction
+  await prisma.$transaction([
+    prisma.user.update({ where: { id }, data: { password: await hashPassword(newPassword) } }),
+    prisma.refreshToken.updateMany({
+      where: { userId: id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    }),
+  ]);
+}

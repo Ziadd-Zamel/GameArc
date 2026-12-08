@@ -1,0 +1,147 @@
+/** A top-up package as one provider sells it, before it is written to the `topups` table. */
+export type TopupItem = {
+  sku: string;
+  name: string;
+  /** The game (parent row) this package belongs to, e.g. "PUBG Mobile" */
+  gameName: string;
+  gameImageUrl: string | null;
+  /** The game's tags at the provider, e.g. "popular", "fire" (trending) */
+  gameTags: string[];
+  /** Decimal as a string, e.g. "1.2500", or null when the provider gave none */
+  price: string | null;
+  currency: string | null;
+  inStock: boolean;
+  stockQuantity: number | null;
+  needsPlayerId: boolean;
+  needsServerId: boolean;
+  /** Where it works, as the provider names it ("Global", "Indonesia"); null when the provider doesn't say */
+  regionName: string | null;
+  /** ISO country / area code for regionName when there is one (see regionCodeFor) */
+  regionCode: string | null;
+};
+
+/** A gift card / voucher / key SKU, before it is written to the `gift_cards` table. */
+export type GiftCardItem = {
+  sku: string;
+  name: string;
+  imageUrl: string | null;
+  platform: string | null;
+  /** The brand's tags at the provider, e.g. "popular", "fire" (trending) */
+  tags: string[];
+  regionCode: string;
+  regionName: string | null;
+  denomination: string | null;
+  denominationCurrency: string | null;
+  price: string | null;
+  currency: string | null;
+  inStock: boolean;
+  stockQuantity: number | null;
+};
+
+export type CatalogBatch = { topups: TopupItem[]; giftCards: GiftCardItem[] };
+
+export type ProviderConfig = {
+  apiBaseUrl: string;
+  /** providers.settings (non-secret options) */
+  settings: Record<string, unknown>;
+};
+
+/** Our money at the provider in one currency. Decimals as strings, e.g. "125.5000". */
+export type ProviderBalance = {
+  currency: string;
+  /** What can be spent now */
+  available: string;
+  /** Held for orders still in progress */
+  reserved: string;
+  /** From top-ups that haven't landed yet */
+  pending: string;
+};
+
+export type ProviderBalances = {
+  /** The currency orders are paid in (the catalog's price currency); the low-balance alert compares against it */
+  currency: string;
+  balances: ProviderBalance[];
+};
+
+export interface ProviderAdapter extends Partial<OrderAdapter> {
+  /** The provider tags games / brands as popular or trending, so the dashboard can filter by it */
+  hasTags?: boolean;
+  /** True when the provider's secrets are set in env */
+  isConfigured(): boolean;
+  /** Walks the provider's whole catalog, a page at a time, so a big catalog never sits in memory at once */
+  fetchCatalog(config: ProviderConfig): AsyncGenerator<CatalogBatch>;
+  /** Our account balance at the provider. Left out when the provider's API doesn't report it. */
+  fetchBalance?(config: ProviderConfig): Promise<ProviderBalances>;
+}
+
+// ── Orders ──────────────────────────────────────────────────────────────
+
+/** What the customer typed at checkout, in our own words; each provider maps them to its fields */
+export type OrderFields = {
+  playerId?: string;
+  serverId?: string;
+  username?: string;
+  email?: string;
+  phone?: string;
+};
+
+export type PlaceOrderInput = {
+  /** Which table the SKU comes from */
+  kind: 'topup' | 'giftCard';
+  sku: string;
+  /** Ours, unique per attempt (≤ 36 chars, [A-Za-z0-9_-]). A repeat with it never buys twice */
+  transactionId: string;
+  fields: OrderFields;
+  /** The price we last synced, in the provider's currency; the live price may not be higher than this by more than maxIncreasePct */
+  expectedPrice: string | null;
+  maxIncreasePct: number;
+  /** Buy the provider's test item / a mock order instead; nothing real is bought */
+  testMode: boolean;
+};
+
+/**
+ * - COMPLETED: delivered (codes for gift cards)
+ * - PROCESSING: accepted, check again later
+ * - REJECTED: refused before anything was charged (out of stock, price up, bad player ID): safe to try the next provider
+ * - FAILED: accepted, then failed at the provider (the provider refunds it): safe to try the next provider
+ * - UNKNOWN: no clear answer (timeout, provider error): may have been bought, so never try another provider until checked
+ */
+export type OrderState = 'COMPLETED' | 'PROCESSING' | 'REJECTED' | 'FAILED' | 'UNKNOWN';
+
+export type OrderResult = {
+  state: OrderState;
+  providerOrderId: string | null;
+  /** Delivered codes / keys. Never logged */
+  codes: string[];
+  /** What the provider charged per unit, in its currency */
+  price: string | null;
+  currency: string | null;
+  error: string | null;
+};
+
+export type CheckOrderInput = {
+  kind: 'topup' | 'giftCard';
+  transactionId: string;
+  providerOrderId: string | null;
+  testMode: boolean;
+};
+
+export type PlayerCheck = {
+  /** null = the provider couldn't tell (not supported for this game, or the check is down) */
+  valid: boolean | null;
+  playerName: string | null;
+  message: string | null;
+};
+
+export type ServerOption = { label: string; value: string };
+
+/** What a provider adapter can do with orders. Each is left out when the provider's API doesn't offer it. */
+export interface OrderAdapter {
+  placeOrder(config: ProviderConfig, input: PlaceOrderInput): Promise<OrderResult>;
+  checkOrder(config: ProviderConfig, input: CheckOrderInput): Promise<OrderResult>;
+  verifyPlayer?(
+    config: ProviderConfig,
+    input: { kind: 'topup' | 'giftCard'; sku: string; fields: OrderFields; testMode: boolean },
+  ): Promise<PlayerCheck>;
+  fetchServers?(config: ProviderConfig, input: { sku: string }): Promise<ServerOption[]>;
+}

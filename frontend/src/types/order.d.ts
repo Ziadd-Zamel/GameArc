@@ -1,0 +1,77 @@
+declare type OrderStatus =
+  | "PENDING_PAYMENT"
+  | "PAID"
+  | "PROCESSING"
+  | "COMPLETED"
+  | "FAILED"
+  | "REFUNDED"
+  | "CANCELED";
+
+declare type OrderAttemptStatus = "PROCESSING" | "COMPLETED" | "FAILED" | "REJECTED" | "UNKNOWN";
+
+declare type OrderFieldKind = "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE";
+
+/** A row of the orders list */
+declare type OrderListItem = {
+  id: string;
+  number: number;
+  status: OrderStatus;
+  kind: "TOPUP" | "GIFT_CARD";
+  productId: string | null;
+  productNameEn: string;
+  productNameAr: string;
+  packageNameEn: string;
+  packageNameAr: string;
+  regionCode: string;
+  quantity: number;
+  unitPrice: string;
+  totalPrice: string;
+  currency: string;
+  fields: Partial<Record<OrderFieldKind, string>>;
+  playerName: string | null;
+  isTest: boolean;
+  createdAt: string;
+  paidAt: string | null;
+  completedAt: string | null;
+  user: { id: string; email: string; name: string | null };
+  costUsd: string | null;
+  failureReason: string | null;
+};
+
+declare type OrdersPage = Paginated<OrderListItem> & {
+  /** How many orders are in each status (all orders, not just this page) */
+  counts: Partial<Record<OrderStatus, number>>;
+};
+
+declare type OrderAttempt = {
+  id: string;
+  provider: { id: string; name: string; slug: string };
+  providerSku: string;
+  itemName: string;
+  transactionId: string;
+  providerOrderId: string | null;
+  status: OrderAttemptStatus;
+  price: string | null;
+  currency: string | null;
+  error: string | null;
+  checkedAt: string | null;
+  createdAt: string;
+};
+
+declare type OrderDetails = Omit<OrderListItem, "user"> & {
+  codes: string[];
+  user: { id: string; email: string; name: string | null; phone: string | null };
+  zone: { id: string; code: string; nameEn: string; nameAr: string };
+  packageId: string | null;
+  paymentMethod: string | null;
+  paymentRef: string | null;
+  adminNote: string | null;
+  retriedAt: string | null;
+  updatedAt: string;
+  attempts: OrderAttempt[];
+  productImageUrl: string | null;
+  /** What the providers charged, in the order's currency */
+  cost: number | null;
+  profit: number | null;
+  marginPct: number | null;
+};

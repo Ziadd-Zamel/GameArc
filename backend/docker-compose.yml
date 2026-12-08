@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: app_db
+    ports:
+      - '127.0.0.1:5432:5432' # localhost only: never expose Postgres to the network
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d app_db']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Full app in a container: docker compose --profile app up --build
+  api:
+    profiles: ['app']
+    build: .
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      CHECKPOINT_DISABLE: '1'
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/app_db?schema=public&connection_limit=10
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/node
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

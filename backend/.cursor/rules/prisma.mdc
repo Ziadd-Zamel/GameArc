@@ -1,0 +1,11 @@
+---
+description: Rules for Prisma schema and migrations
+globs: prisma/**
+alwaysApply: false
+---
+
+- uuid ids, `createdAt`/`updatedAt`, `@@map("snake_case")`, explicit `onDelete`.
+- `@@index` for every foreign key and every column used in `where`/`orderBy` (filter columns first, then sort).
+- Secrets/tokens stored hashed (`tokenHash String @unique`).
+- After editing: `npx prisma format && npx prisma validate`, then `npm run db:migrate -- --name <change>` and read the SQL.
+- Never edit an applied migration. Never reset shared/production data. Flag any data-loss SQL to the user.

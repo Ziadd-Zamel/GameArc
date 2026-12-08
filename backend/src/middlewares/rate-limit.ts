@@ -1,0 +1,34 @@
+import rateLimit, { type Options } from 'express-rate-limit';
+
+/**
+ * In-memory store: counts are per process. With CLUSTER_WORKERS > 1 or several
+ * containers, switch to a shared store (e.g. rate-limit-redis) so limits stay accurate.
+ */
+const base: Partial<Options> = {
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: { message: 'Too many requests, try again later' } },
+};
+
+/** Whole API: generous, stops floods. */
+export const apiLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 300 });
+
+/** All /auth routes. */
+export const authLimiter = rateLimit({ ...base, windowMs: 15 * 60 * 1000, limit: 50 });
+
+/** Login: only failed attempts count, so real users are not locked out. */
+export const loginLimiter = rateLimit({
+  ...base,
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+});
+
+/** Emails (forgot password): stops abuse of our SMTP. */
+export const emailLimiter = rateLimit({ ...base, windowMs: 60 * 60 * 1000, limit: 5 });
+
+/** Placing orders: per IP, stops bots filling the orders table. */
+export const orderLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 10 });
+
+/** Player ID checks and server lists call the providers, whose quotas we share. */
+export const providerLookupLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 20 });

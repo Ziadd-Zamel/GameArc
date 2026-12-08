@@ -1,0 +1,646 @@
+import { Prisma } from '@prisma/client';
+import { prisma } from '../../lib/prisma';
+import { ApiError } from '../../utils/api-error';
+import { searchWhere, toUsd } from '../catalog/catalog.compare';
+import { regionOf } from '../catalog/catalog.match';
+import { type ExchangeRates, getRates } from '../exchange-rates/exchange-rates.service';
+import { removeUpload, uploadUrl } from '../uploads/uploads.service';
+import type {
+  CreatePackageBody,
+  OfferSearchQuery,
+  SaveGroupsBody,
+  UpdatePackageBody,
+  UpdateRegionBody,
+} from './packages.schema';
+
+/**
+ * Phase two of a product: its regions (from our Region list) and, under each, the packages customers buy.
+ * A package is priced by hand per zone, in the zone's currency, and fulfilled by the cheapest of its
+ * linked provider items that is in stock; the others are backups. Reads our database only, never a provider.
+ */
+
+const OFFER_SEARCH_LIMIT = 60;
+
+const providerSelect = { select: { id: true, name: true, slug: true, isActive: true } } as const;
+
+export const topupSelect = {
+  id: true,
+  name: true,
+  imageUrl: true,
+  providerSku: true,
+  providerPrice: true,
+  providerCurrency: true,
+  inStock: true,
+  stockQuantity: true,
+  regionCode: true,
+  regionName: true,
+  lastSyncedAt: true,
+  provider: providerSelect,
+  parent: { select: { name: true, imageUrl: true } },
+} satisfies Prisma.TopupSelect;
+
+export const giftCardSelect = {
+  id: true,
+  name: true,
+  imageUrl: true,
+  providerSku: true,
+  providerPrice: true,
+  providerCurrency: true,
+  inStock: true,
+  stockQuantity: true,
+  regionCode: true,
+  regionName: true,
+  platform: true,
+  lastSyncedAt: true,
+  provider: providerSelect,
+} satisfies Prisma.GiftCardSelect;
+
+type TopupRow = Prisma.TopupGetPayload<{ select: typeof topupSelect }>;
+type GiftCardRow = Prisma.GiftCardGetPayload<{ select: typeof giftCardSelect }>;
+
+/** A provider item as the dashboard shows it */
+export type OfferView = {
+  /** The top-up or gift card id */
+  id: string;
+  kind: 'TOPUP' | 'GIFT_CARD';
+  provider: { id: string; name: string; slug: string; isActive: boolean };
+  name: string;
+  /** The game or brand the provider files it under */
+  family: string | null;
+  imageUrl: string | null;
+  sku: string;
+  price: string | null;
+  currency: string | null;
+  priceUsd: number | null;
+  inStock: boolean;
+  stockQuantity: number | null;
+  /** Where it works, read from its name and region (GLB, US, MY/SG…) */
+  region: string;
+  regionName: string | null;
+  lastSyncedAt: Date | null;
+};
+
+export function fromTopup(r: TopupRow, rates: ExchangeRates | null): OfferView {
+  const family = r.parent?.name ?? null;
+  return {
+    id: r.id,
+    kind: 'TOPUP',
+    provider: r.provider!,
+    name: r.name,
+    family,
+    imageUrl: r.imageUrl ?? r.parent?.imageUrl ?? null,
+    sku: r.providerSku ?? '',
+    price: r.providerPrice?.toString() ?? null,
+    currency: r.providerCurrency,
+    priceUsd: toUsd(r.providerPrice, r.providerCurrency, rates),
+    inStock: r.inStock ?? false,
+    stockQuantity: r.stockQuantity,
+    region: regionOf({ name: r.name, family, regionCode: r.regionCode, regionName: r.regionName }),
+    regionName: r.regionName,
+    lastSyncedAt: r.lastSyncedAt,
+  };
+}
+
+export function fromGiftCard(r: GiftCardRow, rates: ExchangeRates | null): OfferView {
+  return {
+    id: r.id,
+    kind: 'GIFT_CARD',
+    provider: r.provider,
+    name: r.name,
+    family: r.platform,
+    imageUrl: r.imageUrl,
+    sku: r.providerSku,
+    price: r.providerPrice?.toString() ?? null,
+    currency: r.providerCurrency,
+    priceUsd: toUsd(r.providerPrice, r.providerCurrency, rates),
+    inStock: r.inStock,
+    stockQuantity: r.stockQuantity,
+    region: regionOf({
+      name: r.name,
+      family: r.platform,
+      regionCode: r.regionCode,
+      regionName: r.regionName,
+    }),
+    regionName: r.regionName,
+    lastSyncedAt: r.lastSyncedAt,
+  };
+}
+
+/** Can fulfil an order now: in stock, at an active provider, with a price we can compare */
+export const usable = (o: OfferView) => o.inStock && o.provider.isActive && o.priceUsd !== null;
+
+/** The item an order would go to: the cheapest usable one */
+function bestOf(offers: OfferView[]) {
+  return offers.filter(usable).sort((a, b) => a.priceUsd! - b.priceUsd!)[0] ?? null;
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+type ValueCandidate = {
+  id: string;
+  /** Packages only compete inside their own group: UC with UC, months with months */
+  groupId: string | null;
+  isActive: boolean;
+  units: number | null;
+  canSell: boolean;
+  prices: { zoneId: string; price: number }[];
+};
+
+/**
+ * "Best value" in each zone and group: the package with the lowest price per unit among a region's packages
+ * that are on, can be sold and say how many units they give. Units only compare inside one group (UC with UC,
+ * months with months). Only when at least two compete, or the label means nothing.
+ */
+function bestValueByZone(packages: ValueCandidate[]) {
+  const best = new Map<string, { id: string; perUnit: number; count: number }>();
+  for (const pack of packages) {
+    if (!pack.isActive || !pack.canSell || !pack.units) continue;
+    for (const { zoneId, price } of pack.prices) {
+      const key = `${pack.groupId ?? ''}|${zoneId}`;
+      const perUnit = price / pack.units;
+      const current = best.get(key);
+      const count = (current?.count ?? 0) + 1;
+      best.set(
+        key,
+        !current || perUnit < current.perUnit ? { id: pack.id, perUnit, count } : { ...current, count },
+      );
+    }
+  }
+  const zonesOf = new Map<string, string[]>();
+  for (const [key, { id, count }] of best) {
+    if (count < 2) continue;
+    const zoneId = key.slice(key.indexOf('|') + 1);
+    zonesOf.set(id, [...(zonesOf.get(id) ?? []), zoneId]);
+  }
+  return zonesOf;
+}
+
+/** Deletes the pictures of packages that are about to be deleted */
+export async function removePackageImages(where: Prisma.ProductPackageWhereInput) {
+  const rows = await prisma.productPackage.findMany({
+    where: { ...where, imagePath: { not: null } },
+    select: { imagePath: true },
+  });
+  for (const row of rows) await removeUpload(row.imagePath, 'products');
+}
+
+/** Deletes a product's region and group pictures, before the product is deleted */
+export async function removeRegionAndGroupImages(productId: string) {
+  const [links, groups] = await Promise.all([
+    prisma.productRegion.findMany({ where: { productId, imagePath: { not: null } }, select: { imagePath: true } }),
+    prisma.productPackageGroup.findMany({ where: { productId, imagePath: { not: null } }, select: { imagePath: true } }),
+  ]);
+  for (const row of [...links, ...groups]) await removeUpload(row.imagePath, 'products');
+}
+
+async function productOrThrow(id: string) {
+  const product = await prisma.product.findUnique({ where: { id }, select: { id: true, kind: true } });
+  if (!product) throw ApiError.notFound('Product not found');
+  return product;
+}
+
+async function regionLinkOrThrow(productId: string, linkId: string) {
+  const link = await prisma.productRegion.findFirst({
+    where: { id: linkId, productId },
+    select: { id: true, imagePath: true },
+  });
+  if (!link) throw ApiError.notFound('This region is not on the product');
+  return link;
+}
+
+async function packageOrThrow(productId: string, packageId: string) {
+  const pack = await prisma.productPackage.findFirst({
+    where: { id: packageId, productRegion: { productId } },
+    select: { id: true, imagePath: true },
+  });
+  if (!pack) throw ApiError.notFound('Package not found');
+  return pack;
+}
+
+// ── Read ────────────────────────────────────────────────────────────────
+
+/** Everything the "Regions and packages" tab shows: regions, packages, prices, linked items, cost and profit */
+export async function getTree(productId: string) {
+  const product = await productOrThrow(productId);
+  const rates = await getRates().catch(() => null);
+
+  const [links, zones, regions, groups] = await Promise.all([
+    prisma.productRegion.findMany({
+      where: { productId },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      select: {
+        id: true,
+        isActive: true,
+        imagePath: true,
+        region: { select: { id: true, code: true, nameEn: true, nameAr: true, isActive: true } },
+        packages: {
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+          select: {
+            id: true,
+            nameEn: true,
+            nameAr: true,
+            isActive: true,
+            groupId: true,
+            imagePath: true,
+            units: true,
+            bonusUnits: true,
+            bonusEn: true,
+            bonusAr: true,
+            badge: true,
+            prices: { select: { zoneId: true, price: true, compareAtPrice: true } },
+            offers: {
+              orderBy: { createdAt: 'asc' },
+              select: { topup: { select: topupSelect }, giftCard: { select: giftCardSelect } },
+            },
+          },
+        },
+      },
+    }),
+    prisma.zone.findMany({
+      orderBy: [{ isActive: 'desc' }, { nameEn: 'asc' }],
+      select: { id: true, code: true, nameEn: true, nameAr: true, currencyCode: true, isActive: true },
+    }),
+    prisma.region.findMany({
+      orderBy: { nameEn: 'asc' },
+      select: { id: true, code: true, nameEn: true, nameAr: true, isActive: true },
+    }),
+    prisma.productPackageGroup.findMany({
+      where: { productId },
+      orderBy: { sortOrder: 'asc' },
+      select: { id: true, nameEn: true, nameAr: true, imagePath: true, _count: { select: { packages: true } } },
+    }),
+  ]);
+
+  const zoneById = new Map(zones.map((z) => [z.id, z]));
+
+  return {
+    kind: product.kind,
+    ratesUpdatedAt: rates?.updatedAt ?? null,
+    // rate: units of the zone's currency per 1 USD, to work out cost and profit while typing a price
+    zones: zones.map((z) => ({ ...z, rate: rates?.rates[z.currencyCode.toUpperCase()] ?? null })),
+    /** Our region list, to add a region from */
+    regions,
+    /** The headings packages are grouped under, top first */
+    groups: groups.map(({ _count, ...g }) => ({
+      ...g,
+      imageUrl: uploadUrl(g.imagePath),
+      packageCount: _count.packages,
+    })),
+    productRegions: links.map((link) => {
+      const packs = link.packages.map((pack) => {
+        const offers = pack.offers.map((o) =>
+          o.topup ? fromTopup(o.topup, rates) : fromGiftCard(o.giftCard!, rates),
+        );
+        return { pack, offers, best: bestOf(offers) };
+      });
+      const bestValue = bestValueByZone(
+        packs.map(({ pack, best }) => ({
+          id: pack.id,
+          groupId: pack.groupId,
+          isActive: pack.isActive,
+          units: pack.units === null ? null : Number(pack.units),
+          canSell: best !== null,
+          prices: pack.prices.map((p) => ({ zoneId: p.zoneId, price: Number(p.price) })),
+        })),
+      );
+
+      return {
+        id: link.id,
+        isActive: link.isActive,
+        imagePath: link.imagePath,
+        imageUrl: uploadUrl(link.imagePath),
+        region: link.region,
+        packages: packs.map(({ pack, offers, best }) => {
+          return {
+            id: pack.id,
+            nameEn: pack.nameEn,
+            nameAr: pack.nameAr,
+            isActive: pack.isActive,
+            groupId: pack.groupId,
+            imagePath: pack.imagePath,
+            imageUrl: uploadUrl(pack.imagePath),
+            units: pack.units?.toString() ?? null,
+            bonusUnits: pack.bonusUnits?.toString() ?? null,
+            bonusEn: pack.bonusEn,
+            bonusAr: pack.bonusAr,
+            badge: pack.badge,
+            /** Zones where it is the cheapest per unit in its region: the store shows "Best value" there */
+            bestValueZoneIds: bestValue.get(pack.id) ?? [],
+            offers,
+            /** The item an order goes to now; null = nothing in stock, the package can't be sold */
+            bestOfferId: best?.id ?? null,
+            costUsd: best ? round2(best.priceUsd!) : null,
+            prices: pack.prices.map((p) => {
+              const zone = zoneById.get(p.zoneId);
+              const rate = zone ? rates?.rates[zone.currencyCode.toUpperCase()] : undefined;
+              const price = Number(p.price);
+              // Cost and profit in the zone's currency, when we have its exchange rate
+              const cost = best && rate ? round2(best.priceUsd! * rate) : null;
+              const profit = cost !== null ? round2(price - cost) : null;
+              return {
+                zoneId: p.zoneId,
+                price: p.price.toString(),
+                compareAtPrice: p.compareAtPrice?.toString() ?? null,
+                cost,
+                profit,
+                marginPct: profit !== null && price > 0 ? Math.round((profit / price) * 1000) / 10 : null,
+              };
+            }),
+          };
+        }),
+      };
+    }),
+  };
+}
+
+/** Provider items of the product's kind to link to a package; ones in the region come first */
+export async function searchOffers(productId: string, query: OfferSearchQuery) {
+  const product = await productOrThrow(productId);
+  const rates = await getRates().catch(() => null);
+  const orderBy = [
+    { providerPrice: { sort: 'asc' as const, nulls: 'last' as const } },
+    { name: 'asc' as const },
+  ];
+
+  const offers =
+    product.kind === 'TOPUP'
+      ? (
+          await prisma.topup.findMany({
+            where: {
+              providerSku: { not: null },
+              providerId: { not: null },
+              ...(query.inStock && { inStock: true }),
+              ...searchWhere(query.search, (w) => ({
+                parent: { name: { contains: w, mode: 'insensitive' } },
+              })),
+            },
+            select: topupSelect,
+            orderBy,
+            take: 400,
+          })
+        ).map((r) => fromTopup(r, rates))
+      : (
+          await prisma.giftCard.findMany({
+            where: {
+              ...(query.inStock && { inStock: true }),
+              ...searchWhere(query.search, (w) => ({ platform: { contains: w, mode: 'insensitive' } })),
+            },
+            select: giftCardSelect,
+            orderBy,
+            take: 400,
+          })
+        ).map((r) => fromGiftCard(r, rates));
+
+  const inRegion = (o: OfferView) =>
+    query.regionCode ? o.region.split('/').includes(query.regionCode) : false;
+  const items = offers
+    .map((o) => ({ ...o, inRegion: inRegion(o) }))
+    .sort(
+      (a, b) =>
+        Number(b.inRegion) - Number(a.inRegion) ||
+        Number(usable(b)) - Number(usable(a)) ||
+        (a.priceUsd ?? Infinity) - (b.priceUsd ?? Infinity),
+    );
+
+  return { items: items.slice(0, OFFER_SEARCH_LIMIT), total: items.length };
+}
+
+// ── Regions ─────────────────────────────────────────────────────────────
+
+export async function addRegion(productId: string, regionId: string) {
+  await productOrThrow(productId);
+  const region = await prisma.region.findUnique({ where: { id: regionId }, select: { isActive: true } });
+  if (!region) throw ApiError.badRequest('That region no longer exists');
+  if (!region.isActive) throw ApiError.badRequest('That region is turned off. Turn it on in Regions first');
+
+  const last = await prisma.productRegion.aggregate({ where: { productId }, _max: { sortOrder: true } });
+  try {
+    return await prisma.productRegion.create({
+      data: { productId, regionId, sortOrder: (last._max.sortOrder ?? 0) + 1 },
+      select: { id: true },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      throw ApiError.conflict('The product already has this region');
+    }
+    throw error;
+  }
+}
+
+export async function updateRegion(productId: string, linkId: string, data: UpdateRegionBody) {
+  const current = await regionLinkOrThrow(productId, linkId);
+  await prisma.productRegion.update({ where: { id: linkId }, data });
+  // A replaced or removed picture is no longer used
+  if (data.imagePath !== undefined && data.imagePath !== current.imagePath)
+    await removeUpload(current.imagePath, 'products');
+}
+
+/** Removes the region with its packages, prices and provider links */
+export async function removeRegion(productId: string, linkId: string) {
+  await regionLinkOrThrow(productId, linkId);
+  await removePackageImages({ productRegionId: linkId });
+  const link = await prisma.productRegion.delete({ where: { id: linkId }, select: { imagePath: true } });
+  await removeUpload(link.imagePath, 'products');
+}
+
+export async function sortRegions(productId: string, ids: string[]) {
+  await productOrThrow(productId);
+  const count = await prisma.productRegion.count({ where: { productId, id: { in: ids } } });
+  if (count !== ids.length) throw ApiError.badRequest('Some regions are not on this product');
+  await prisma.$transaction(
+    ids.map((id, index) => prisma.productRegion.update({ where: { id }, data: { sortOrder: index + 1 } })),
+  );
+}
+
+// ── Packages ────────────────────────────────────────────────────────────
+
+/** Zones must exist; provider items must exist and be of the product's kind */
+async function assertLinks(kind: 'TOPUP' | 'GIFT_CARD', prices?: { zoneId: string }[], offerIds?: string[]) {
+  if (prices?.length) {
+    const zoneIds = prices.map((p) => p.zoneId);
+    const found = await prisma.zone.count({ where: { id: { in: zoneIds } } });
+    if (found !== zoneIds.length) throw ApiError.badRequest('Some zones no longer exist');
+  }
+  if (offerIds?.length) {
+    const found =
+      kind === 'TOPUP'
+        ? await prisma.topup.count({ where: { id: { in: offerIds }, providerSku: { not: null } } })
+        : await prisma.giftCard.count({ where: { id: { in: offerIds } } });
+    if (found !== offerIds.length) {
+      throw ApiError.badRequest(
+        kind === 'TOPUP'
+          ? 'Only top-up packages can be linked to a top-up product'
+          : 'Only gift cards can be linked to a gift card product',
+      );
+    }
+  }
+}
+
+/** A group must be one of the product's own */
+async function assertGroup(productId: string, groupId: string | null | undefined) {
+  if (!groupId) return;
+  const group = await prisma.productPackageGroup.findFirst({
+    where: { id: groupId, productId },
+    select: { id: true },
+  });
+  if (!group) throw ApiError.badRequest('That group is not on this product');
+}
+
+const offerRows = (kind: 'TOPUP' | 'GIFT_CARD', offerIds: string[]) =>
+  offerIds.map((id) => (kind === 'TOPUP' ? { topupId: id } : { giftCardId: id }));
+
+export async function createPackage(productId: string, linkId: string, data: CreatePackageBody) {
+  const product = await productOrThrow(productId);
+  await regionLinkOrThrow(productId, linkId);
+  await Promise.all([
+    assertLinks(product.kind, data.prices, data.offerIds),
+    assertGroup(productId, data.groupId),
+  ]);
+
+  const last = await prisma.productPackage.aggregate({
+    where: { productRegionId: linkId },
+    _max: { sortOrder: true },
+  });
+  return prisma.productPackage.create({
+    data: {
+      productRegionId: linkId,
+      nameEn: data.nameEn,
+      nameAr: data.nameAr,
+      isActive: data.isActive,
+      groupId: data.groupId,
+      imagePath: data.imagePath,
+      units: data.units,
+      bonusUnits: data.bonusUnits,
+      bonusEn: data.bonusEn,
+      bonusAr: data.bonusAr,
+      badge: data.badge,
+      sortOrder: (last._max.sortOrder ?? 0) + 1,
+      prices: { create: data.prices },
+      offers: { create: offerRows(product.kind, data.offerIds) },
+    },
+    select: { id: true },
+  });
+}
+
+/** prices and offerIds, when sent, replace the package's whole list */
+export async function updatePackage(productId: string, packageId: string, data: UpdatePackageBody) {
+  const product = await productOrThrow(productId);
+  const current = await packageOrThrow(productId, packageId);
+  await Promise.all([
+    assertLinks(product.kind, data.prices, data.offerIds),
+    assertGroup(productId, data.groupId),
+  ]);
+
+  const { prices, offerIds, ...fields } = data;
+  await prisma.$transaction(async (tx) => {
+    if (Object.keys(fields).length)
+      await tx.productPackage.update({ where: { id: packageId }, data: fields });
+    if (prices) {
+      await tx.packagePrice.deleteMany({ where: { packageId } });
+      if (prices.length) await tx.packagePrice.createMany({ data: prices.map((p) => ({ ...p, packageId })) });
+    }
+    if (offerIds) {
+      await tx.packageOffer.deleteMany({ where: { packageId } });
+      if (offerIds.length) {
+        await tx.packageOffer.createMany({
+          data: offerRows(product.kind, offerIds).map((o) => ({ ...o, packageId })),
+        });
+      }
+    }
+  });
+  // A replaced or removed picture is no longer used
+  if (data.imagePath !== undefined && data.imagePath !== current.imagePath)
+    await removeUpload(current.imagePath, 'products');
+}
+
+export async function removePackage(productId: string, packageId: string) {
+  const pack = await packageOrThrow(productId, packageId);
+  await prisma.productPackage.delete({ where: { id: packageId } });
+  await removeUpload(pack.imagePath, 'products');
+}
+
+// ── Package groups ──────────────────────────────────────────────────────
+
+/** Saves the product's whole group list in one go (see saveGroupsBody) */
+export async function saveGroups(productId: string, { groups }: SaveGroupsBody) {
+  await productOrThrow(productId);
+  const kept = groups.flatMap((g) => (g.id ? [g.id] : []));
+  if (kept.length) {
+    const found = await prisma.productPackageGroup.count({ where: { productId, id: { in: kept } } });
+    if (found !== kept.length) throw ApiError.badRequest('Some groups are not on this product');
+  }
+  const before = await prisma.productPackageGroup.findMany({
+    where: { productId, imagePath: { not: null } },
+    select: { imagePath: true },
+  });
+  await prisma.$transaction(async (tx) => {
+    // Their packages move to "no group" (the link is set to null)
+    await tx.productPackageGroup.deleteMany({ where: { productId, id: { notIn: kept } } });
+    for (const [index, { id, nameEn, nameAr, imagePath }] of groups.entries()) {
+      const data = { nameEn, nameAr, imagePath, sortOrder: index + 1 };
+      if (id) await tx.productPackageGroup.update({ where: { id }, data });
+      else await tx.productPackageGroup.create({ data: { ...data, productId } });
+    }
+  });
+  // Pictures of deleted groups, and replaced ones, are no longer used
+  const used = new Set(groups.map((g) => g.imagePath));
+  for (const { imagePath } of before) if (!used.has(imagePath)) await removeUpload(imagePath, 'products');
+}
+
+export async function sortPackages(productId: string, linkId: string, ids: string[]) {
+  await regionLinkOrThrow(productId, linkId);
+  const count = await prisma.productPackage.count({ where: { productRegionId: linkId, id: { in: ids } } });
+  if (count !== ids.length) throw ApiError.badRequest('Some packages are not in this region');
+  await prisma.$transaction(
+    ids.map((id, index) => prisma.productPackage.update({ where: { id }, data: { sortOrder: index + 1 } })),
+  );
+}
+
+// ── Health, for the products list ───────────────────────────────────────
+
+export type ProductHealth = {
+  /** Packages customers can see: on, in a region that is on */
+  packages: number;
+  /** Of those, how many have no provider item in stock: they can't be sold */
+  noStock: number;
+  /** Of those, how many sell below the provider's cost in at least one zone */
+  atLoss: number;
+};
+
+/** Stock and profit of each product's shown packages, from today's provider prices and exchange rates */
+export async function healthOf(productIds: string[]) {
+  const health = new Map<string, ProductHealth>(
+    productIds.map((id) => [id, { packages: 0, noStock: 0, atLoss: 0 }]),
+  );
+  if (!productIds.length) return health;
+
+  const [rates, packs] = await Promise.all([
+    getRates().catch(() => null),
+    prisma.productPackage.findMany({
+      where: { isActive: true, productRegion: { isActive: true, productId: { in: productIds } } },
+      select: {
+        productRegion: { select: { productId: true } },
+        prices: { select: { price: true, zone: { select: { currencyCode: true } } } },
+        offers: { select: { topup: { select: topupSelect }, giftCard: { select: giftCardSelect } } },
+      },
+    }),
+  ]);
+
+  for (const pack of packs) {
+    const row = health.get(pack.productRegion.productId)!;
+    row.packages += 1;
+    const best = bestOf(
+      pack.offers.map((o) => (o.topup ? fromTopup(o.topup, rates) : fromGiftCard(o.giftCard!, rates))),
+    );
+    if (!best) {
+      row.noStock += 1;
+      continue;
+    }
+    const losing = pack.prices.some((p) => {
+      const rate = rates?.rates[p.zone.currencyCode.toUpperCase()];
+      return rate !== undefined && Number(p.price) < round2(best.priceUsd! * rate);
+    });
+    if (losing) row.atLoss += 1;
+  }
+  return health;
+}

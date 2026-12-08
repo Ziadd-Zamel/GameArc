@@ -1,0 +1,12 @@
+---
+description: Project rules for this API (architecture, security, performance)
+alwaysApply: true
+---
+
+Follow @AGENTS.md for everything. Priorities: 1) security 2) performance 3) simplicity, no fluff.
+
+- Copy the shape of `src/modules/users` for new features: routes → controller → service → schema.
+- Controllers parse input with Zod and never import prisma. Services never touch req/res.
+- Every route: `doc()` + validation + `authenticate`/`authorize` where needed.
+- Every list: paginated, `select` only needed fields, indexes in schema.prisma.
+- Run `npm run check` before finishing.
