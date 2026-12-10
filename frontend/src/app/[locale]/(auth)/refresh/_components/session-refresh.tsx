@@ -5,6 +5,7 @@ import { signOut, useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { ImSpinner2 } from "react-icons/im";
+import { DASHBOARD_LOGIN_PATH, DASHBOARD_PATH, STORE_LOGIN_PATH } from "@/config/routes";
 import { safeCallback } from "@/lib/utils/safe-callback";
 
 /**
@@ -22,10 +23,13 @@ export default function SessionRefresh() {
     if (status === "loading" || done.current) return;
     done.current = true;
 
+    const callback = safeCallback(searchParams.get("callbackUrl"), locale);
     if (status === "authenticated" && !session?.error) {
-      window.location.replace(safeCallback(searchParams.get("callbackUrl"), locale));
+      window.location.replace(callback);
     } else {
-      void signOut({ callbackUrl: `/${locale}/login?expired=1` });
+      // Staff go back to the dashboard login, customers to the store's
+      const login = callback.startsWith(`/${locale}${DASHBOARD_PATH}`) ? DASHBOARD_LOGIN_PATH : STORE_LOGIN_PATH;
+      void signOut({ callbackUrl: `/${locale}${login}?expired=1` });
     }
   }, [status, session?.error, searchParams, locale]);
 

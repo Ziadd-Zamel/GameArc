@@ -214,6 +214,7 @@ export function splitCategoryName(name: string): { base: string; code: string; r
 }
 
 export const galaxylink: ProviderAdapter = {
+  noTestMode: true,
   isConfigured: () => Boolean(env.GALAXYLINK_CLIENT_ID && env.GALAXYLINK_API_KEY),
 
   /** GET /client/balance → {balance: {balance, currency}} */

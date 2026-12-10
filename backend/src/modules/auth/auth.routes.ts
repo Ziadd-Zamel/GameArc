@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { doc } from '../../docs/openapi';
 import { authenticate } from '../../middlewares/auth';
-import { authLimiter, emailLimiter, loginLimiter } from '../../middlewares/rate-limit';
+import { authLimiter, emailLimiter, loginLimiter, otpLimiter } from '../../middlewares/rate-limit';
 import * as auth from './auth.controller';
 import {
   forgotPasswordBody,
@@ -9,6 +9,7 @@ import {
   refreshTokenBody,
   registerBody,
   resetPasswordBody,
+  sendRegisterOtpBody,
 } from './auth.schema';
 
 const router = Router();
@@ -18,13 +19,22 @@ router.use(authLimiter);
 
 doc({
   method: 'post',
+  path: '/auth/register/send-otp',
+  tag,
+  summary: 'Sign-up step 1: check the details and text a 6-digit code to the phone (saves no account data)',
+  body: sendRegisterOtpBody,
+});
+router.post('/register/send-otp', otpLimiter, auth.sendRegisterOtp);
+
+doc({
+  method: 'post',
   path: '/auth/register',
   tag,
-  summary: 'Create an account',
+  summary: 'Sign-up step 2: the same details plus the code. Creates the account and signs in',
   body: registerBody,
   status: 201,
 });
-router.post('/register', emailLimiter, auth.register);
+router.post('/register', auth.register);
 
 doc({ method: 'post', path: '/auth/login', tag, summary: 'Log in', body: loginBody });
 router.post('/login', loginLimiter, auth.login);

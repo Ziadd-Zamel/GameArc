@@ -4,6 +4,10 @@ import createNextIntlPlugin from "next-intl/plugin";
 const isProd = process.env.NODE_ENV === "production";
 const apiOrigin = new URL(process.env.API_URL ?? "http://localhost:3000")
   .origin;
+// Our uploaded images live in Cloudflare R2, served from its public domain (the backend's R2_PUBLIC_URL)
+const imagesOrigin = process.env.IMAGES_URL
+  ? new URL(process.env.IMAGES_URL).origin
+  : "";
 
 // Product images come straight from the providers' CDNs. Add a provider's image host here when it's integrated.
 const providerImageHosts = [
@@ -16,8 +20,8 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  // The API origin serves our own uploads (category images…)
-  `img-src 'self' data: blob: ${apiOrigin} ${providerImageHosts.join(" ")}`,
+  // Our uploads come from R2 (or the API origin in development, before R2 is set up)
+  `img-src 'self' data: blob: ${apiOrigin} ${imagesOrigin} ${providerImageHosts.join(" ")}`,
   "font-src 'self' data: https://fonts.gstatic.com",
   `connect-src 'self' ${apiOrigin}${isProd ? "" : " ws: wss:"}`,
   "frame-ancestors 'none'",

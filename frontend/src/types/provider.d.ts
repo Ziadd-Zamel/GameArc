@@ -1,4 +1,4 @@
-/* A wholesale provider (FoxReload, GalaxyLink, GamesDrop). Its API keys live in the backend env, never here. */
+/* A wholesale provider (FoxReload, GalaxyLink, GamesDrop, FazerCards). Its API keys live in the backend env, never here. */
 declare type ProviderSyncStatus = "IDLE" | "RUNNING" | "FAILED";
 
 declare type Provider = {
@@ -15,6 +15,8 @@ declare type Provider = {
   lastSyncError: string | null;
   topupsCount: number;
   giftCardsCount: number;
+  /** Our packages linked to at least one of its top-ups or gift cards */
+  packagesCount: number;
   /** The provider's API reports our balance */
   supportsBalance: boolean;
   /** The provider tags games / brands as popular or trending (the list can be filtered by it) */

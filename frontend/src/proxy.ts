@@ -1,16 +1,23 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import createIntlMiddleware from "next-intl/middleware";
+import { DASHBOARD_LOGIN_PATH, DASHBOARD_PATH, isDashboardPath, STORE_LOGIN_PATH } from "@/config/routes";
 import { routing } from "@/i18n/routing";
 import { PROXY_EXPIRY_MARGIN_MS } from "@/lib/auth/constants";
 
 const intl = createIntlMiddleware(routing);
 
-/** Pages reachable without a session. Everything else in the dashboard needs one. */
-const PUBLIC_PATHS = ["/login"];
+/** Store pages that need a signed-in customer (or staff) */
+const STORE_PRIVATE = ["/account"];
+
+/** Store pages for signed-out visitors only */
+const STORE_GUEST_ONLY = [STORE_LOGIN_PATH, "/register"];
 
 /** Renews an expiring access token through NextAuth, then returns to the page (see app/[locale]/(auth)/refresh). */
 const REFRESH_PATH = "/refresh";
+
+const under = (path: string, prefixes: string[]) =>
+  prefixes.some((p) => path === p || path.startsWith(`${p}/`));
 
 function splitLocale(pathname: string) {
   const [, first, ...rest] = pathname.split("/");
@@ -21,22 +28,31 @@ function splitLocale(pathname: string) {
   };
 }
 
+function toLogin(request: NextRequest, locale: string, loginPath: string) {
+  const url = new URL(`/${locale}${loginPath}`, request.url);
+  url.searchParams.set("callbackUrl", `${request.nextUrl.pathname}${request.nextUrl.search}`);
+  return NextResponse.redirect(url);
+}
+
 export default async function proxy(request: NextRequest) {
   const { locale, path } = splitLocale(request.nextUrl.pathname);
-  const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
   const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
   // A session whose refresh failed is as good as none
-  const signedIn = Boolean(token?.accessToken) && !token?.error && token?.role === "ADMIN";
+  const signedIn = Boolean(token?.accessToken) && !token?.error;
+  const isAdmin = signedIn && token?.role === "ADMIN";
 
-  if (!signedIn && !isPublic) {
-    const url = new URL(`/${locale}/login`, request.url);
-    if (path !== "/") url.searchParams.set("callbackUrl", `${request.nextUrl.pathname}${request.nextUrl.search}`);
-    return NextResponse.redirect(url);
-  }
-
-  if (signedIn && isPublic) {
-    return NextResponse.redirect(new URL(`/${locale}`, request.url));
+  if (isDashboardPath(path)) {
+    const isLogin = path === DASHBOARD_LOGIN_PATH;
+    if (!isAdmin && !isLogin) {
+      // A signed-in customer sees the dashboard as a page that does not exist
+      if (signedIn) return NextResponse.rewrite(new URL(`/${locale}/page-not-found`, request.url));
+      return toLogin(request, locale, DASHBOARD_LOGIN_PATH);
+    }
+    if (isAdmin && isLogin) return NextResponse.redirect(new URL(`/${locale}${DASHBOARD_PATH}`, request.url));
+  } else {
+    if (!signedIn && under(path, STORE_PRIVATE)) return toLogin(request, locale, STORE_LOGIN_PATH);
+    if (signedIn && under(path, STORE_GUEST_ONLY)) return NextResponse.redirect(new URL(`/${locale}`, request.url));
   }
 
   // The proxy cannot rotate the refresh token safely (NextAuth owns the cookie and the API treats a

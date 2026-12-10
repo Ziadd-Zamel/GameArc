@@ -6,7 +6,12 @@ import {
   refreshTokenBody,
   registerBody,
   resetPasswordBody,
+  sendRegisterOtpBody,
 } from './auth.schema';
+
+export async function sendRegisterOtp(req: Request, res: Response) {
+  res.json(await authService.sendRegisterOtp(sendRegisterOtpBody.parse(req.body)));
+}
 
 export async function register(req: Request, res: Response) {
   res.status(201).json(await authService.register(registerBody.parse(req.body)));

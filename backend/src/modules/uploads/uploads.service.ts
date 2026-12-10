@@ -1,21 +1,32 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { env, publicUrl } from '../../config/env';
+import { env, publicUrl, useR2 } from '../../config/env';
 import { logger } from '../../lib/logger';
+import { deleteObject, putObject } from '../../lib/r2';
 import { ApiError } from '../../utils/api-error';
 
-/** Where files are kept on disk, and the URL prefix they are served under (see app.ts) */
+/**
+ * Every stored path looks like /uploads/<folder>/<uuid>.<ext>, wherever the file lives. With Cloudflare R2 set up
+ * the file is the bucket object <folder>/<uuid>.<ext>; without it (development) it is on disk under UPLOAD_ROOT,
+ * served by app.ts under UPLOAD_URL_PREFIX.
+ */
 export const UPLOAD_ROOT = path.resolve(env.UPLOAD_DIR);
 export const UPLOAD_URL_PREFIX = '/uploads';
 
 /** Folders an upload may go to. Each module that takes images gets its own. */
-export const UPLOAD_FOLDERS = ['categories', 'products'] as const;
+export const UPLOAD_FOLDERS = ['categories', 'products', 'slides'] as const;
 export type UploadFolder = (typeof UPLOAD_FOLDERS)[number];
 
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
 type ImageType = { ext: 'jpg' | 'png' | 'webp' };
+
+const CONTENT_TYPES: Record<ImageType['ext'], string> = {
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+};
 
 /**
  * The image type from the file's first bytes. The name and the browser's content type are never trusted:
@@ -44,10 +55,19 @@ export async function saveImage(folder: UploadFolder, bytes: Buffer): Promise<st
   const type = detectImage(bytes);
   if (!type) throw ApiError.badRequest('Only JPEG, PNG or WebP images can be uploaded');
 
-  const dir = path.join(UPLOAD_ROOT, folder);
-  await mkdir(dir, { recursive: true });
   const name = `${randomUUID()}.${type.ext}`;
-  await writeFile(path.join(dir, name), bytes, { flag: 'wx' });
+  if (useR2) {
+    try {
+      await putObject(`${folder}/${name}`, bytes, CONTENT_TYPES[type.ext]);
+    } catch (err) {
+      logger.error({ err, folder }, 'Image upload to R2 failed');
+      throw new ApiError(502, "The image couldn't be stored. Try again.");
+    }
+  } else {
+    const dir = path.join(UPLOAD_ROOT, folder);
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, name), bytes, { flag: 'wx' });
+  }
   return `${UPLOAD_URL_PREFIX}/${folder}/${name}`;
 }
 
@@ -60,15 +80,29 @@ export function isUploadPath(value: string, folder: UploadFolder): boolean {
   return match?.[1] === folder;
 }
 
-/** The public URL for a stored path (null stays null) */
+/** A stored path's key in the bucket: /uploads/categories/x.webp → categories/x.webp */
+export const objectKey = (storedPath: string) => storedPath.slice(UPLOAD_URL_PREFIX.length + 1);
+
+const r2Base = env.R2_PUBLIC_URL?.replace(/\/+$/, '');
+
+/** The public URL for a stored path (null stays null): the R2 public domain, else this API (development) */
 export function uploadUrl(storedPath: string | null): string | null {
-  return storedPath ? `${publicUrl}${storedPath}` : null;
+  if (!storedPath) return null;
+  return r2Base ? `${r2Base}/${objectKey(storedPath)}` : `${publicUrl}${storedPath}`;
 }
 
 /** Deletes an upload that is no longer used. Best effort: a missing file is fine, other errors are only logged. */
 export async function removeUpload(storedPath: string | null | undefined, folder: UploadFolder) {
   if (!storedPath || !isUploadPath(storedPath, folder)) return;
-  const file = path.join(UPLOAD_ROOT, storedPath.slice(UPLOAD_URL_PREFIX.length + 1));
+  if (useR2) {
+    try {
+      await deleteObject(objectKey(storedPath));
+    } catch (err) {
+      logger.warn({ err, storedPath }, 'Could not delete upload from R2');
+    }
+    return;
+  }
+  const file = path.join(UPLOAD_ROOT, objectKey(storedPath));
   // The pattern above already rules out "..", this is a second guard
   if (!file.startsWith(UPLOAD_ROOT + path.sep)) return;
   try {

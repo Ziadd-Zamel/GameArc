@@ -19,3 +19,11 @@ export async function refreshTokensService(refreshToken: string) {
 export async function logoutService(refreshToken: string) {
   return api.post("/auth/logout", { json: { refreshToken }, auth: false });
 }
+
+/** Store sign-in: any active account (customers, and staff buying from the store) */
+export async function customerLoginService(credentials: LoginCredentials) {
+  return api.post<AdminLoginResponse>("/auth/login", {
+    json: credentials,
+    auth: false,
+  });
+}

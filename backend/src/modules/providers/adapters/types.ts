@@ -66,6 +66,10 @@ export type ProviderBalances = {
 export interface ProviderAdapter extends Partial<OrderAdapter> {
   /** The provider tags games / brands as popular or trending, so the dashboard can filter by it */
   hasTags?: boolean;
+  /** The provider has no test mode (every order is real): test-mode orders and player checks skip it */
+  noTestMode?: boolean;
+  /** Sync the catalog at most this often, whatever PROVIDER_SYNC_INTERVAL_MINUTES says (tight daily API limits) */
+  minSyncIntervalMinutes?: number;
   /** True when the provider's secrets are set in env */
   isConfigured(): boolean;
   /** Walks the provider's whole catalog, a page at a time, so a big catalog never sits in memory at once */

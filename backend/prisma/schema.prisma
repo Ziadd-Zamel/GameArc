@@ -37,6 +37,7 @@ model User {
   refreshTokens   RefreshToken[]
   tokens          Token[]
   orders          Order[]
+  activities      ActivityLog[]
 
   @@index([createdAt])
   @@index([role, createdAt])
@@ -85,6 +86,40 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
+enum OtpPurpose {
+  REGISTER
+}
+
+/// An SMS code waiting to be typed. Holds no account data: only the phone, the code's hash and its limits.
+/// One per phone and purpose: a new code replaces the old one.
+model PhoneOtp {
+  id          String     @id @default(uuid())
+  phone       String     @db.VarChar(16)
+  purpose     OtpPurpose
+  /// HMAC of phone + code: a database leak can't be turned into codes
+  codeHash    String     @db.VarChar(64)
+  expiresAt   DateTime
+  /// Wrong codes typed: at the limit the code is deleted and a new one must be asked for
+  attempts    Int        @default(0)
+  /// Codes sent in the current hour window, for the per-phone limit
+  sends       Int        @default(1)
+  windowStart DateTime   @default(now())
+  lastSentAt  DateTime   @default(now())
+  createdAt   DateTime   @default(now())
+
+  @@unique([phone, purpose])
+  @@index([expiresAt])
+  @@map("phone_otps")
+}
+
+/// SMS sent per day (Cairo date), for the store-wide daily limit
+model SmsDailyCount {
+  day   String @id @db.VarChar(10)
+  count Int    @default(0)
+
+  @@map("sms_daily_counts")
+}
+
 /// Single-use tokens (password reset), stored hashed.
 model Token {
   id        String    @id @default(uuid())
@@ -109,27 +144,32 @@ enum SyncStatus {
 
 /// The 3 fixed wholesale providers (seeded). Their API secrets live in env vars only, never here.
 model Provider {
-  id              String         @id @default(uuid())
-  /// foxreload | galaxylink | gamesdrop: picks the adapter in providers/adapters
-  slug            String         @unique @db.VarChar(50)
-  name            String         @db.VarChar(100)
-  apiBaseUrl      String         @db.VarChar(255)
-  isActive        Boolean        @default(true)
+  id               String         @id @default(uuid())
+  /// fazercards | foxreload | galaxylink | gamesdrop: picks the adapter in providers/adapters
+  slug             String         @unique @db.VarChar(50)
+  name             String         @db.VarChar(100)
+  apiBaseUrl       String         @db.VarChar(255)
+  isActive         Boolean        @default(true)
   /// Non-secret options, e.g. { "language": "en", "currency": "usd" }
-  settings        Json           @default("{}")
-  syncStatus      SyncStatus     @default(IDLE)
-  syncStartedAt   DateTime?
+  settings         Json           @default("{}")
+  syncStatus       SyncStatus     @default(IDLE)
+  syncStartedAt    DateTime?
   /// The running sync was started from the dashboard. Background (scheduled) syncs stay hidden from it
-  syncManual      Boolean        @default(false)
-  lastSyncedAt    DateTime?
-  lastSyncError   String?        @db.VarChar(500)
+  syncManual       Boolean        @default(false)
+  lastSyncedAt     DateTime?
+  lastSyncError    String?        @db.VarChar(500)
   /// Warn in the dashboard when the available balance (in the provider's price currency) drops below this
-  lowBalanceAlert Decimal?       @db.Decimal(14, 4)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  topups          Topup[]
-  giftCards       GiftCard[]
-  orderAttempts   OrderAttempt[]
+  lowBalanceAlert  Decimal?       @db.Decimal(14, 4)
+  /// Our last known available balance, in balanceCurrency: saved on every balance check and lowered by what
+  /// each order costs, so orders skip a provider that can't pay without asking it every time
+  balance          Decimal?       @db.Decimal(14, 4)
+  balanceCurrency  String?        @db.VarChar(10)
+  balanceCheckedAt DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  topups           Topup[]
+  giftCards        GiftCard[]
+  orderAttempts    OrderAttempt[]
 
   @@map("providers")
 }
@@ -576,51 +616,60 @@ enum OrderAttemptStatus {
 
 /// A customer's purchase of one package. Names and prices are copied in, so later catalog edits don't change it.
 model Order {
-  id             String          @id @default(uuid())
+  id               String          @id @default(uuid())
   /// The number customers and support use (#100023)
-  number         Int             @unique @default(autoincrement())
-  userId         String
-  user           User            @relation(fields: [userId], references: [id], onDelete: Restrict)
-  productId      String?
-  product        Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
-  packageId      String?
-  package        ProductPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
-  zoneId         String
-  zone           Zone            @relation(fields: [zoneId], references: [id], onDelete: Restrict)
-  kind           ProductKind
-  productNameEn  String          @db.VarChar(150)
-  productNameAr  String          @db.VarChar(150)
-  packageNameEn  String          @db.VarChar(150)
-  packageNameAr  String          @db.VarChar(150)
-  regionCode     String          @db.VarChar(30)
-  quantity       Int             @default(1)
-  unitPrice      Decimal         @db.Decimal(14, 2)
-  totalPrice     Decimal         @db.Decimal(14, 2)
+  number           Int             @unique @default(autoincrement())
+  userId           String
+  user             User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  productId        String?
+  product          Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  packageId        String?
+  package          ProductPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  zoneId           String
+  zone             Zone            @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  kind             ProductKind
+  productNameEn    String          @db.VarChar(150)
+  productNameAr    String          @db.VarChar(150)
+  packageNameEn    String          @db.VarChar(150)
+  packageNameAr    String          @db.VarChar(150)
+  regionCode       String          @db.VarChar(30)
+  quantity         Int             @default(1)
+  unitPrice        Decimal         @db.Decimal(14, 2)
+  totalPrice       Decimal         @db.Decimal(14, 2)
   /// The zone's currency, e.g. EGP
-  currency       String          @db.VarChar(3)
+  currency         String          @db.VarChar(3)
   /// What the customer typed at checkout, by field kind: {"PLAYER_ID": "5123456789"}
-  checkoutData   Json            @default("{}")
+  checkoutData     Json            @default("{}")
   /// The player's name, when a provider confirmed the ID
-  playerName     String?         @db.VarChar(100)
-  status         OrderStatus     @default(PENDING_PAYMENT)
-  paymentMethod  String?         @db.VarChar(50)
-  paymentRef     String?         @db.VarChar(255)
-  paidAt         DateTime?
+  playerName       String?         @db.VarChar(100)
+  status           OrderStatus     @default(PENDING_PAYMENT)
+  paymentMethod    String?         @db.VarChar(50)
+  paymentRef       String?         @db.VarChar(255)
+  /// The payment gateway's invoice (Daffaa's hash), its pay link and the amount asked: whole pounds,
+  /// as wallets and InstaPay don't send piastres
+  paymentInvoiceId String?         @unique @db.VarChar(100)
+  /// The Idempotency-Key of the request that placed it (checkout-register): a retry returns this order
+  idempotencyKey   String?         @unique @db.VarChar(100)
+  paymentUrl       String?         @db.VarChar(500)
+  paymentAmount    Decimal?        @db.Decimal(14, 2)
+  /// When the gateway was last asked about this invoice (the backup to its webhook)
+  paymentCheckedAt DateTime?
+  paidAt           DateTime?
   /// Codes or keys delivered (gift cards). Never logged.
-  deliveredCodes String[]        @default([])
+  deliveredCodes   String[]        @default([])
   /// What the providers charged, in USD
-  costUsd        Decimal?        @db.Decimal(14, 4)
+  costUsd          Decimal?        @db.Decimal(14, 4)
   /// Why it failed, in words support can read
-  failureReason  String?         @db.VarChar(500)
-  adminNote      String?         @db.VarChar(1000)
+  failureReason    String?         @db.VarChar(500)
+  adminNote        String?         @db.VarChar(1000)
   /// Placed in test mode: delivered by test or mock provider orders, nothing real was bought
-  isTest         Boolean         @default(false)
+  isTest           Boolean         @default(false)
   /// Set when an admin retries a failed order: providers that failed before it may be tried again
-  retriedAt      DateTime?
-  completedAt    DateTime?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  attempts       OrderAttempt[]
+  retriedAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  attempts         OrderAttempt[]
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -688,10 +737,123 @@ model StoreSetting {
   defaultMarginPct     Decimal  @default(15) @db.Decimal(5, 2)
   /// Orders skip payment and are delivered by test / mock provider orders. Never on in a live store.
   testMode             Boolean  @default(false)
+  /// Sign-up needs the SMS code (send-otp, then the code). Off: the phone is still required, saved unverified
+  requirePhoneOtp      Boolean  @default(false)
   maintenanceMode      Boolean  @default(false)
   maintenanceMessageEn String?  @db.VarChar(500)
   maintenanceMessageAr String?  @db.VarChar(500)
+  // Store content: empty means "don't show"
+  /// A thin bar above the store header (an offer, a delay notice…)
+  announcementEn       String?  @db.VarChar(200)
+  announcementAr       String?  @db.VarChar(200)
+  /// Where the announcement links to (a store path like /products/valorant, or a full URL)
+  announcementUrl      String?  @db.VarChar(255)
+  aboutEn              String?  @db.Text
+  aboutAr              String?  @db.Text
+  termsEn              String?  @db.Text
+  termsAr              String?  @db.Text
+  privacyEn            String?  @db.Text
+  privacyAr            String?  @db.Text
+  refundPolicyEn       String?  @db.Text
+  refundPolicyAr       String?  @db.Text
   updatedAt            DateTime @updatedAt
 
   @@map("store_settings")
+}
+
+/// A slide in the store's home page banner
+model HomeSlide {
+  id              String   @id @default(uuid())
+  /// Path under /uploads (wide picture, about 1600×600)
+  imagePath       String   @db.VarChar(255)
+  /// Optional smaller picture for phones (about 800×800); empty = the wide one
+  mobileImagePath String?  @db.VarChar(255)
+  titleEn         String?  @db.VarChar(120)
+  titleAr         String?  @db.VarChar(120)
+  subtitleEn      String?  @db.VarChar(250)
+  subtitleAr      String?  @db.VarChar(250)
+  buttonEn        String?  @db.VarChar(40)
+  buttonAr        String?  @db.VarChar(40)
+  /// A store path like /products/valorant, or a full URL; empty = the slide is not a link
+  linkUrl         String?  @db.VarChar(255)
+  isActive        Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@map("home_slides")
+}
+
+// ── Activity log ─────────────────────────────────────────────────────────
+
+enum ActivityLevel {
+  INFO
+  WARNING
+  ERROR
+}
+
+/// Everything that happens, for the dashboard's Logs page: admin changes, orders, payments, providers, logins.
+/// Never holds secrets, delivered codes or full checkout data.
+model ActivityLog {
+  id          String        @id @default(uuid())
+  createdAt   DateTime      @default(now())
+  /// ORDER | PAYMENT | PROVIDER | CATALOG | CUSTOMER | STORE | SETTINGS | ACCOUNT
+  area        String        @db.VarChar(20)
+  /// What happened, e.g. order.paid, category.updated
+  action      String        @db.VarChar(60)
+  level       ActivityLevel @default(INFO)
+  /// One readable line, in English
+  message     String        @db.VarChar(500)
+  /// Who did it; null = the system (fulfilment, payments, syncs)
+  actorId     String?
+  actor       User?         @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorName   String?       @db.VarChar(150)
+  /// What it was done to, for a link: order, category, product, provider, user…
+  targetType  String?       @db.VarChar(30)
+  targetId    String?       @db.VarChar(100)
+  targetLabel String?       @db.VarChar(200)
+  ip          String?       @db.VarChar(64)
+  details     Json?
+
+  @@index([createdAt])
+  @@index([area, createdAt])
+  @@index([level, createdAt])
+  @@index([targetId])
+  @@map("activity_logs")
+}
+
+/// A guest checkout waiting for its payment (checkout/register-order). Neither an account nor an order exists
+/// yet: both are made from this when the payment arrives, then its personal details are wiped. Never paid:
+/// deleted once expired (a day). See modules/checkout.
+model CheckoutSession {
+  id               String    @id @default(uuid())
+  /// The request's Idempotency-Key: the same retried request finds this instead of making a second one
+  idempotencyKey   String    @unique @db.VarChar(100)
+  name             String    @db.VarChar(100)
+  email            String    @db.VarChar(255)
+  phone            String    @db.VarChar(16)
+  /// Hashed like any password; wiped once the account is made
+  passwordHash     String    @db.VarChar(255)
+  /// The SMS code was checked at checkout (only when the store asks for one)
+  isPhoneVerified  Boolean   @default(false)
+  /// The order to create when paid, priced at checkout (orders.service orderDraft)
+  orderDraft       Json
+  totalPrice       Decimal   @db.Decimal(14, 2)
+  currency         String    @db.VarChar(3)
+  paymentInvoiceId String?   @unique @db.VarChar(100)
+  paymentUrl       String?   @db.VarChar(500)
+  paymentAmount    Decimal?  @db.Decimal(14, 2)
+  paymentCheckedAt DateTime?
+  /// Set the moment a payment is taken in, before the account and order are made: a second report does nothing
+  paidAt           DateTime?
+  orderId          String?   @unique
+  /// A day after checkout: unpaid by then, it's deleted
+  expiresAt        DateTime
+  createdAt        DateTime  @default(now())
+
+  @@index([email])
+  @@index([phone])
+  @@index([expiresAt])
+  @@map("checkout_sessions")
 }

@@ -24,6 +24,8 @@ export const placeOrderBody = z
     fields: checkoutFields.default({}),
     /** The `listId` from GET /orders/servers when the server was picked from that list */
     serverListId: z.string().uuid().optional(),
+    /** The store's country, used only when the account has none yet (it is then saved on the account) */
+    zoneId: z.string().uuid().optional(),
   })
   .strict();
 export type PlaceOrderBody = z.infer<typeof placeOrderBody>;

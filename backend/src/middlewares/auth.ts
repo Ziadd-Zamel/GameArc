@@ -3,6 +3,7 @@ import jwt, { type JwtPayload } from 'jsonwebtoken';
 import { Role } from '@prisma/client';
 import { env } from '../config/env';
 import { can, type Permission } from '../config/roles';
+import { runWithActor } from '../lib/activity';
 import { ApiError } from '../utils/api-error';
 
 const ROLES = new Set<string>(Object.values(Role));
@@ -28,7 +29,8 @@ export const authenticate: RequestHandler = (req, _res, next) => {
   }
 
   req.user = { id: payload.sub, role: payload.role as Role };
-  next();
+  // The activity log knows who is acting for the rest of this request
+  runWithActor({ actorId: payload.sub, ip: req.ip }, next);
 };
 
 /** Requires every listed permission. Use after `authenticate`. */

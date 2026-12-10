@@ -48,3 +48,7 @@ export async function remove(req: Request, res: Response) {
   await usersService.remove(idParams.parse(req.params).id, req.user!.id);
   res.status(204).end();
 }
+
+export async function summary(req: Request, res: Response) {
+  res.json(await usersService.summary(idParams.parse(req.params).id));
+}

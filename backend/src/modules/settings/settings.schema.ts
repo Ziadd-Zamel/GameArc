@@ -7,6 +7,15 @@ const url = z
   .max(255)
   .url()
   .refine((v) => /^https:\/\//i.test(v), 'Use an https:// link');
+/** A store path (/products/valorant) or an https:// link */
+export const storeLink = z
+  .string()
+  .trim()
+  .max(255)
+  .refine(
+    (v) => /^\/(?!\/)[\w\-./?=&%#]*$/.test(v) || /^https:\/\/\S+$/i.test(v),
+    'Use a store path like /products/valorant or an https:// link',
+  );
 const optional = <T extends z.ZodTypeAny>(field: T) =>
   z.preprocess((v) => (v === '' ? null : v), field.nullable()).optional();
 
@@ -34,10 +43,24 @@ export const updateSettingsBody = z
     maxOrderQuantity: z.number().int().min(1).max(100),
     defaultMarginPct: z.number().min(0).max(500),
     testMode: z.boolean(),
+    // Sign-up
+    requirePhoneOtp: z.boolean(),
     // Maintenance
     maintenanceMode: z.boolean(),
     maintenanceMessageEn: optional(z.string().trim().max(500)),
     maintenanceMessageAr: optional(z.string().trim().max(500)),
+    // Store content
+    announcementEn: optional(z.string().trim().max(200)),
+    announcementAr: optional(z.string().trim().max(200)),
+    announcementUrl: optional(storeLink),
+    aboutEn: optional(z.string().trim().max(20000)),
+    aboutAr: optional(z.string().trim().max(20000)),
+    termsEn: optional(z.string().trim().max(50000)),
+    termsAr: optional(z.string().trim().max(50000)),
+    privacyEn: optional(z.string().trim().max(50000)),
+    privacyAr: optional(z.string().trim().max(50000)),
+    refundPolicyEn: optional(z.string().trim().max(50000)),
+    refundPolicyAr: optional(z.string().trim().max(50000)),
   })
   .partial()
   .strict()

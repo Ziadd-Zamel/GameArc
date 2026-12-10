@@ -1,3 +1,4 @@
+import { recordActivity } from '../../lib/activity';
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { TokenType, type Role } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
@@ -7,8 +8,10 @@ import { generateToken, hashToken } from '../../lib/tokens';
 import { getDummyHash, hashPassword, verifyPassword } from '../../lib/password';
 import { sendMailInBackground } from '../../lib/mailer';
 import { ApiError } from '../../utils/api-error';
+import { getSettings } from '../settings/settings.service';
 import { publicUserSelect } from '../users/users.service';
-import type { LoginBody, RegisterBody } from './auth.schema';
+import type { LoginBody, RegisterBody, SendRegisterOtpBody } from './auth.schema';
+import { consumeOtp, sendOtp } from './otp.service';
 
 type TokenSubject = { id: string; role: Role };
 
@@ -23,7 +26,7 @@ function signAccessToken(user: TokenSubject) {
   });
 }
 
-async function issueTokens(user: TokenSubject) {
+export async function issueTokens(user: TokenSubject) {
   const refreshToken = generateToken(48);
   await prisma.refreshToken.create({
     data: {
@@ -73,13 +76,71 @@ async function consumeOneTimeToken(token: string, type: TokenType) {
 
 // ---------- public API ----------
 
+/** Neither the email nor the phone may have an account yet */
+export async function assertNewCustomer(email: string, phone: string) {
+  const [byEmail, byPhone] = await Promise.all([
+    prisma.user.findUnique({ where: { email }, select: { id: true } }),
+    prisma.user.findUnique({ where: { phone }, select: { id: true } }),
+  ]);
+  if (byEmail) throw ApiError.conflict('This email already has an account. Log in instead');
+  if (byPhone) throw ApiError.conflict('This phone number already has an account. Log in instead');
+}
+
+/**
+ * The sign-up SMS code, when the store asks for one (requirePhoneOtp): checked and used up.
+ * Returns whether the phone is now verified (false with the code switched off).
+ */
+export async function useSignUpCode(phone: string, otp: string | undefined) {
+  if (!(await getSettings()).requirePhoneOtp) return false;
+  if (!otp) throw ApiError.badRequest('Enter the code we sent to your phone');
+  await consumeOtp(phone, 'REGISTER', otp);
+  return true;
+}
+
+/** Customers sign up in Egypt: its zone must be on */
+export async function egyptZoneId() {
+  const zone = await prisma.zone.findUnique({ where: { code: 'EG' }, select: { id: true, isActive: true } });
+  if (!zone?.isActive) throw new ApiError(503, 'Sign-up is closed for now');
+  return zone.id;
+}
+
+/**
+ * Sign-up step 1: checks the details and texts a code. Saves nothing but the code.
+ * With the code switched off (requirePhoneOtp) it only checks the details: { otpRequired: false }, no SMS.
+ */
+export async function sendRegisterOtp(input: SendRegisterOtpBody) {
+  await assertNewCustomer(input.email, input.phone);
+  await egyptZoneId();
+  if (!(await getSettings()).requirePhoneOtp) return { phone: input.phone, otpRequired: false };
+  return { ...(await sendOtp(input.phone, 'REGISTER')), otpRequired: true };
+}
+
+/**
+ * Sign-up step 2: the details again, plus the code when the store asks for it. Creates the account and signs in.
+ * The phone is verified only by a code: with the code switched off it's saved unverified.
+ */
 export async function register(input: RegisterBody) {
-  const exists = await prisma.user.findUnique({ where: { email: input.email }, select: { id: true } });
-  if (exists) throw ApiError.conflict('Email already registered');
+  await assertNewCustomer(input.email, input.phone);
+  const zoneId = await egyptZoneId();
+  const isPhoneVerified = await useSignUpCode(input.phone, input.otp);
 
   const user = await prisma.user.create({
-    data: { ...input, password: await hashPassword(input.password) },
+    data: {
+      name: input.name,
+      email: input.email,
+      phone: input.phone,
+      password: await hashPassword(input.password),
+      zoneId,
+      isPhoneVerified,
+    },
     select: publicUserSelect,
+  });
+  recordActivity({
+    area: 'CUSTOMER',
+    action: 'customer.registered',
+    message: `New customer registered: ${user.email}`,
+    actorId: user.id,
+    target: { type: 'user', id: user.id, label: user.email },
   });
 
   return { user, ...(await issueTokens(user)) };
@@ -111,7 +172,26 @@ export async function login(input: LoginBody) {
 
 /** Dashboard login. The SMS OTP step will be added here: return an OTP challenge instead of tokens. */
 export async function adminLogin(input: LoginBody) {
-  const user = await verifyCredentials(input, true);
+  let user: Awaited<ReturnType<typeof verifyCredentials>>;
+  try {
+    user = await verifyCredentials(input, true);
+  } catch (err) {
+    recordActivity({
+      area: 'ACCOUNT',
+      action: 'account.login_failed',
+      level: 'WARNING',
+      message: `Failed dashboard login for ${input.email}`,
+      actorId: null,
+    });
+    throw err;
+  }
+  recordActivity({
+    area: 'ACCOUNT',
+    action: 'account.login',
+    message: 'Logged in to the dashboard',
+    actorId: user.id,
+    target: { type: 'user', id: user.id, label: user.email },
+  });
   return { user, ...(await issueTokens(user)) };
 }
 

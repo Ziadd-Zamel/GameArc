@@ -2,7 +2,12 @@ import type { AuthOptions } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { REFRESH_MARGIN_MS } from "@/lib/auth/constants";
-import { adminLoginService, logoutService, refreshTokensService } from "@/lib/services/auth.service";
+import {
+  adminLoginService,
+  customerLoginService,
+  logoutService,
+  refreshTokensService,
+} from "@/lib/services/auth.service";
 import { accessTokenExpiry } from "@/lib/utils/access-token-expiry";
 
 /**
@@ -53,6 +58,21 @@ export const authOptions: AuthOptions = {
         if (!credentials?.email || !credentials.password) return null;
         const res = await adminLoginService({ email: credentials.email, password: credentials.password });
         // NextAuth hands this message to signIn() as result.error, so the form shows the backend message
+        if (!res.ok) throw new Error(res.message);
+        const { user, accessToken, refreshToken } = res.data;
+        return { ...user, name: user.name ?? user.email, accessToken, refreshToken };
+      },
+    }),
+    CredentialsProvider({
+      id: "customer-login",
+      name: "Store login",
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        if (!credentials?.email || !credentials.password) return null;
+        const res = await customerLoginService({ email: credentials.email, password: credentials.password });
         if (!res.ok) throw new Error(res.message);
         const { user, accessToken, refreshToken } = res.data;
         return { ...user, name: user.name ?? user.email, accessToken, refreshToken };

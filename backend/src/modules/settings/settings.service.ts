@@ -55,10 +55,43 @@ export async function getPublic() {
     },
     ordersEnabled: s.ordersEnabled && !s.maintenanceMode,
     maxOrderQuantity: s.maxOrderQuantity,
+    /** Sign-up and checkout-register need the SMS code: call /auth/register/send-otp first, then send `otp` */
+    requirePhoneOtp: s.requirePhoneOtp,
     maintenance: {
       enabled: s.maintenanceMode,
       messageEn: s.maintenanceMessageEn,
       messageAr: s.maintenanceMessageAr,
     },
+    announcement:
+      s.announcementEn || s.announcementAr
+        ? { textEn: s.announcementEn, textAr: s.announcementAr, url: s.announcementUrl }
+        : null,
+    /** Store pages that have text, for the footer links */
+    pages: STORE_PAGES.filter((key) => {
+      const [en, ar] = PAGE_FIELDS[key];
+      return Boolean(s[en] || s[ar]);
+    }),
+  };
+}
+
+export const STORE_PAGES = ['about', 'terms', 'privacy', 'refund'] as const;
+export type StorePage = (typeof STORE_PAGES)[number];
+const PAGE_FIELDS = {
+  about: ['aboutEn', 'aboutAr'],
+  terms: ['termsEn', 'termsAr'],
+  privacy: ['privacyEn', 'privacyAr'],
+  refund: ['refundPolicyEn', 'refundPolicyAr'],
+} as const satisfies Record<StorePage, readonly [keyof StoreSetting, keyof StoreSetting]>;
+
+/** A store text page (terms, privacy…), or null when it has no text */
+export async function getPage(key: StorePage) {
+  const s = await getSettings();
+  const [en, ar] = PAGE_FIELDS[key];
+  if (!s[en] && !s[ar]) return null;
+  return {
+    key,
+    contentEn: s[en] as string | null,
+    contentAr: s[ar] as string | null,
+    updatedAt: s.updatedAt,
   };
 }

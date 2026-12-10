@@ -14,6 +14,22 @@ export const phoneField = z
   .trim()
   .regex(/^\+[1-9]\d{7,14}$/, 'Phone must be in international format, e.g. +966501234567');
 
+/**
+ * An Egyptian mobile (010, 011, 012, 015), typed any usual way: 01012345678, 1012345678, +201012345678 or
+ * 00201012345678, spaces and dashes allowed. Always comes out as +201012345678.
+ */
+export const egyptMobileField = z
+  .string()
+  .trim()
+  .max(20)
+  .transform((v) => {
+    let d = v.replace(/[\s-]/g, '').replace(/^\+/, '').replace(/^00/, '');
+    if (d.startsWith('20') && d.length === 12) d = d.slice(2);
+    if (d.startsWith('0')) d = d.slice(1);
+    return `+20${d}`;
+  })
+  .refine((v) => /^\+201[0125]\d{8}$/.test(v), 'Enter an Egyptian mobile number, e.g. 01012345678');
+
 export const idParams = z.object({ id: z.string().uuid() });
 
 export const searchField = z.string().trim().min(1).max(100);

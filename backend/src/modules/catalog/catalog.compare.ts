@@ -88,7 +88,8 @@ export function toUsd(amount: Prisma.Decimal | null, currency: string | null, ra
 async function findTopups(search: string, inStock: boolean, rates: ExchangeRates | null) {
   const where: Prisma.TopupWhereInput = {
     providerSku: { not: null },
-    providerId: { not: null },
+    // A turned-off provider is left out of comparing
+    provider: { isActive: true },
     ...(inStock && { inStock: true }),
     ...searchWhere(search, (w) => ({ parent: { name: contains(w) } }), { numbersLater: true }),
   };
@@ -141,6 +142,7 @@ async function findTopups(search: string, inStock: boolean, rates: ExchangeRates
 
 async function findGiftCards(search: string, inStock: boolean, rates: ExchangeRates | null) {
   const where: Prisma.GiftCardWhereInput = {
+    provider: { isActive: true },
     ...(inStock && { inStock: true }),
     ...searchWhere(search, (w) => ({ platform: contains(w) })),
   };
@@ -228,6 +230,7 @@ export async function compareOffers(query: CompareQuery) {
 
   const [providers, topups, giftCards] = await Promise.all([
     prisma.provider.findMany({
+      where: { isActive: true },
       select: { id: true, slug: true, name: true, isActive: true, lastSyncedAt: true },
       orderBy: { name: 'asc' },
     }),

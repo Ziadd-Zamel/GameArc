@@ -124,6 +124,8 @@ function indexSection(brands: Record<string, unknown>[]) {
 }
 
 export const foxreload: ProviderAdapter = {
+  /** Its catalog is about 200,000 gift cards: twice a day is plenty and spares its API */
+  minSyncIntervalMinutes: 12 * 60,
   hasTags: true,
   isConfigured: () => Boolean(env.FOXRELOAD_API_KEY),
 

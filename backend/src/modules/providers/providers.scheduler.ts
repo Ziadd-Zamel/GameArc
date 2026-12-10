@@ -23,14 +23,17 @@ async function syncDueProviders(intervalMinutes: number) {
   if (running) return;
   running = true;
   try {
-    const dueBefore = new Date(Date.now() - intervalMinutes * 60 * 1000);
     const providers = await prisma.provider.findMany({
       where: { isActive: true },
       select: { id: true, slug: true, name: true, lastSyncedAt: true, syncStartedAt: true },
     });
 
     for (const provider of providers) {
-      if (!getAdapter(provider.slug)?.isConfigured()) continue;
+      const adapter = getAdapter(provider.slug);
+      if (!adapter?.isConfigured()) continue;
+      // Some providers allow few calls a day: they wait longer between syncs
+      const minutes = Math.max(intervalMinutes, adapter.minSyncIntervalMinutes ?? 0);
+      const dueBefore = new Date(Date.now() - minutes * 60 * 1000);
       const last = Math.max(provider.lastSyncedAt?.getTime() ?? 0, provider.syncStartedAt?.getTime() ?? 0);
       if (last > dueBefore.getTime()) continue;
       if (!(await claimSync(provider.id, false))) continue; // already running (e.g. someone clicked Sync now)

@@ -1,3 +1,4 @@
+import * as paymentsService from '../payments/payments.service';
 import type { Request, Response } from 'express';
 import { idParams } from '../../utils/validators';
 import {
@@ -26,6 +27,10 @@ export async function listMine(req: Request, res: Response) {
 export async function getMine(req: Request, res: Response) {
   res.json(await ordersService.getMine(req.user!.id, id(req)));
 }
+export async function payLink(req: Request, res: Response) {
+  res.json(await paymentsService.payLink(req.user!.id, id(req)));
+}
+
 export async function cancelMine(req: Request, res: Response) {
   res.json(await ordersService.cancelMine(req.user!.id, id(req)));
 }

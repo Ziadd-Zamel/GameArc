@@ -2,6 +2,7 @@ import "server-only";
 
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
+import { DASHBOARD_LOGIN_PATH } from "@/config/routes";
 
 /**
  * Runs an API read and returns `[data, null]` or `[null, errorMessage]`, like Acwady's catchError.
@@ -17,6 +18,6 @@ export default async function catchError<T>(
   const result = await callback();
   if (result.ok) return [result.data, null];
 
-  if (result.status === 401) redirect(`/${await getLocale()}/login?expired=1`);
+  if (result.status === 401) redirect(`/${await getLocale()}${DASHBOARD_LOGIN_PATH}?expired=1`);
   return [null, result.message];
 }

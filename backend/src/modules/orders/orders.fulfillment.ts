@@ -1,3 +1,7 @@
+import { recordActivity } from '../../lib/activity';
+import { logOrder } from './orders.activity';
+import { canAfford, isNoFunds, markEmpty, spend } from '../providers/providers.balance';
+import { NOT_PAID_IN_TIME, checkUnpaidInvoices } from '../payments/payments.service';
 import type { OrderAttempt, OrderAttemptStatus } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import { logger } from '../../lib/logger';
@@ -8,6 +12,8 @@ import { getAdapter } from '../providers/adapters';
 import type { OrderResult } from '../providers/adapters/types';
 import { getSettings } from '../settings/settings.service';
 import { adapterFields, providerConfigs, sellOffers } from './orders.offers';
+import { cleanupCheckouts } from '../checkout/checkout.service';
+import { sealCode } from '../../lib/code-vault';
 
 /**
  * Buys paid orders from the providers. Runs in one process only (the cluster primary, see server.ts),
@@ -20,6 +26,7 @@ import { adapterFields, providerConfigs, sellOffers } from './orders.offers';
  */
 const TICK_MS = 3_000;
 const PAY_WINDOW_MS = 24 * 60 * 60 * 1000;
+let lastCheckoutCleanup = 0;
 const FIRST_CHECK_AFTER_MS = 10_000;
 const BATCH = 25;
 
@@ -30,6 +37,15 @@ let wake: (() => void) | null = null;
 /** Starts the next round now instead of in a few seconds. Does nothing outside the process running fulfilment. */
 export function wakeFulfillment() {
   wake?.();
+}
+
+/** Provider orders a webhook said changed: asked about in the next round, whatever their schedule */
+const checkSoon = new Set<string>();
+
+/** A provider told us one of its orders changed: ask it now instead of waiting for the next scheduled check */
+export function checkProviderOrderNow(attemptId: string) {
+  checkSoon.add(attemptId);
+  wakeFulfillment();
 }
 
 export function startFulfillment() {
@@ -58,11 +74,25 @@ export function startFulfillment() {
 }
 
 async function tick() {
-  // Unpaid for a day: the payment link has expired
-  await prisma.order.updateMany({
+  // Unpaid for a day: cancelled. A Daffaa payment that still arrives later revives it (payments.service)
+  const expired = await prisma.order.updateMany({
     where: { status: 'PENDING_PAYMENT', createdAt: { lt: new Date(Date.now() - PAY_WINDOW_MS) } },
-    data: { status: 'CANCELED', failureReason: 'Not paid in time' },
+    data: { status: 'CANCELED', failureReason: NOT_PAID_IN_TIME },
   });
+  if (expired.count > 0) {
+    recordActivity({
+      area: 'ORDER',
+      action: 'order.expired',
+      message: `${expired.count} unpaid order${expired.count > 1 ? 's' : ''} cancelled: not paid in time`,
+    });
+  }
+  // Guest checkouts past their day: deleted (hourly is plenty)
+  if (Date.now() - lastCheckoutCleanup > 60 * 60 * 1000) {
+    lastCheckoutCleanup = Date.now();
+    await cleanupCheckouts().catch((err: unknown) => logger.error({ err }, 'Checkout cleanup failed'));
+  }
+  // Backup to Daffaa's webhook: ask about unpaid invoices (paced inside)
+  await checkUnpaidInvoices().catch((err) => logger.error({ err }, 'Daffaa invoice check failed'));
 
   const settings = await getSettings();
   const orders = await prisma.order.findMany({
@@ -89,6 +119,7 @@ function checkEvery(a: OrderAttempt): number | null {
 }
 
 function isDue(a: OrderAttempt) {
+  if (checkSoon.delete(a.id)) return true;
   if (!a.checkedAt) return Date.now() - a.createdAt.getTime() >= FIRST_CHECK_AFTER_MS;
   const every = checkEvery(a);
   return every !== null && Date.now() - a.checkedAt.getTime() >= every;
@@ -116,7 +147,7 @@ async function saveResult(attempt: OrderAttempt, res: OrderResult): Promise<Orde
   ) {
     await prisma.order.update({
       where: { id: attempt.orderId },
-      data: { deliveredCodes: { push: res.codes } },
+      data: { deliveredCodes: { push: res.codes.map(sealCode) } },
     });
   }
   return updated;
@@ -205,8 +236,8 @@ async function work(orderId: string) {
       ? (await sellOffers(order.packageId)).filter(
           (o) =>
             (!serverProviderId || o.provider.id === serverProviderId) &&
-            // GalaxyLink has no test mode
-            !(order.isTest && o.provider.slug === 'galaxylink'),
+            // Providers without a test mode (GalaxyLink, FazerCards) would make real purchases
+            !(order.isTest && o.adapter.noTestMode),
         )
       : [];
 
@@ -218,6 +249,23 @@ async function work(orderId: string) {
         if (failed.has(key(offer.provider.id, offer.sku))) continue;
         if (tried > 0 && !settings.tryNextProvider) break;
         tried++;
+
+        // Low-balance guard: a provider that can't pay for it is skipped, the next cheapest is tried
+        if (!order.isTest && !(await canAfford(offer.provider.id, offer.price, offer.currency))) {
+          lastError = `${offer.provider.name}: balance too low`;
+          logger.warn(
+            { orderId: order.id, provider: offer.provider.slug },
+            'Provider skipped: balance too low',
+          );
+          logOrder(
+            order,
+            'order.provider_skipped',
+            `${offer.provider.name} skipped for order #${order.number}: balance too low`,
+            'WARNING',
+          );
+          tried--;
+          continue;
+        }
 
         // Recorded before the call: if we crash mid-call, the poller finds it and asks the provider
         const attempt = await prisma.orderAttempt.create({
@@ -255,11 +303,27 @@ async function work(orderId: string) {
         }
         const saved = await saveResult(attempt, res);
         attempts.push(saved);
+        logOrder(
+          order,
+          'order.sent',
+          `Order #${order.number} sent to ${offer.provider.name}: ${res.state.toLowerCase()}${res.error ? ` – ${res.error}` : ''}`,
+          res.state === 'REJECTED' || res.state === 'UNKNOWN' || res.state === 'FAILED' ? 'WARNING' : 'INFO',
+          {
+            provider: offer.provider.slug,
+            item: offer.name,
+            price: res.price ?? offer.price,
+            currency: res.currency ?? offer.currency,
+          },
+        );
         logger.info(
           { orderId: order.id, attemptId: saved.id, provider: offer.provider.slug, state: res.state },
           'Provider order placed',
         );
 
+        if (!order.isTest && (res.state === 'COMPLETED' || res.state === 'PROCESSING')) {
+          await spend(offer.provider.id, res.price ?? offer.price, res.currency ?? offer.currency);
+        }
+        if (res.state === 'REJECTED' && isNoFunds(res.error)) await markEmpty(offer.provider.id);
         if (res.state === 'COMPLETED') completed++;
         if (res.state === 'PROCESSING') inFlight++;
         if (res.state === 'COMPLETED' || res.state === 'PROCESSING') {
@@ -294,6 +358,7 @@ async function work(orderId: string) {
       data: { status: 'FAILED', failureReason: reason.trim().slice(0, 500), costUsd: await costOf(attempts) },
     });
     logger.warn({ orderId: order.id }, 'Order failed');
+    logOrder(order, 'order.failed', `Order #${order.number} failed: ${reason.trim()}`, 'ERROR');
   }
 }
 
@@ -309,9 +374,17 @@ async function costOf(attempts: OrderAttempt[]) {
 }
 
 async function complete(orderId: string, attempts: OrderAttempt[]) {
-  await prisma.order.updateMany({
+  const { count } = await prisma.order.updateMany({
     where: { id: orderId, status: 'PROCESSING' },
     data: { status: 'COMPLETED', completedAt: new Date(), costUsd: await costOf(attempts) },
   });
   logger.info({ orderId }, 'Order completed');
+  const done = count > 0 ? await prisma.order.findUnique({ where: { id: orderId } }) : null;
+  if (done) {
+    logOrder(
+      done,
+      'order.completed',
+      `Order #${done.number} delivered (cost ${done.costUsd ?? '?'} USD, sold ${done.totalPrice} ${done.currency})`,
+    );
+  }
 }

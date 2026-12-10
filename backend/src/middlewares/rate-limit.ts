@@ -27,8 +27,12 @@ export const loginLimiter = rateLimit({
 /** Emails (forgot password): stops abuse of our SMTP. */
 export const emailLimiter = rateLimit({ ...base, windowMs: 60 * 60 * 1000, limit: 5 });
 
+/** SMS codes: per IP. Each SMS costs money (the per-phone and daily limits are in otp.service) */
+export const otpLimiter = rateLimit({ ...base, windowMs: 60 * 60 * 1000, limit: 10 });
+
 /** Placing orders: per IP, stops bots filling the orders table. */
 export const orderLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 10 });
 
-/** Player ID checks and server lists call the providers, whose quotas we share. */
+/** Player ID checks and server lists call the providers, whose quotas we share. Per IP: a burst, then an hourly cap */
 export const providerLookupLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 20 });
+export const providerLookupHourlyLimiter = rateLimit({ ...base, windowMs: 60 * 60 * 1000, limit: 100 });

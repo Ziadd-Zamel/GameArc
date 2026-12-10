@@ -44,3 +44,8 @@ export async function getCustomerById(
     return { ok: false, status: 404, message: "Customer not found" };
   return result;
 }
+
+/** What a customer bought: orders by status, money spent and refunded, first and last order */
+export async function getCustomerSummary(id: string) {
+  return api.get<CustomerSummary>(`/users/${encodeURIComponent(id)}/summary`);
+}

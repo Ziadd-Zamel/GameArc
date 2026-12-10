@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { Role } from '@prisma/client';
-import { emailField, passwordField, phoneField, searchField } from '../../utils/validators';
+import { egyptMobileField, emailField, passwordField, phoneField, searchField } from '../../utils/validators';
 import { paginationQuery } from '../../utils/pagination';
 
 export const updateMeBody = z
   .object({
     name: z.string().trim().min(1).max(100),
-    phone: phoneField.nullable(),
+    /** Customers sign up with an Egyptian mobile and keep one: it can change, not be removed. A new number is unverified */
+    phone: egyptMobileField,
   })
   .partial()
   .strict()

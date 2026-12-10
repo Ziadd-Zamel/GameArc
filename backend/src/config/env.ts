@@ -15,8 +15,19 @@ const envSchema = z
 
     /** This API's own public URL, used to build links to uploaded images, e.g. https://api.example.com */
     PUBLIC_URL: optionalString.pipe(z.string().url().optional()),
-    /** Folder for uploaded images (category pictures…). In Docker, mount a volume here so they survive redeploys. */
+    /**
+     * Local folder for uploaded images, used only while Cloudflare R2 isn't set up (development).
+     * With R2 set, images live in the bucket and nothing is written here.
+     */
     UPLOAD_DIR: z.string().trim().min(1).default('uploads'),
+
+    /** Cloudflare R2, where uploaded images are kept. All five are set together, or none. */
+    R2_ACCOUNT_ID: optionalString,
+    R2_ACCESS_KEY_ID: optionalString,
+    R2_SECRET_ACCESS_KEY: optionalString,
+    R2_BUCKET: optionalString,
+    /** The bucket's public address, e.g. https://images.gamearc.com (a custom domain; r2.dev is for development only) */
+    R2_PUBLIC_URL: optionalString.pipe(z.string().url().optional()),
 
     /** Frontend URL used to build links in emails (reset password). */
     APP_URL: z.string().url().default('http://localhost:5173'),
@@ -54,21 +65,89 @@ const envSchema = z
     GALAXYLINK_CLIENT_ID: optionalString,
     GALAXYLINK_API_KEY: optionalString,
     GAMESDROP_SHOP_TOKEN: optionalString,
+    FAZERCARDS_API_KEY: optionalString,
+    /** From the FazerCards panel (Settings → Webhook): signs the order updates it sends us */
+    FAZERCARDS_WEBHOOK_SECRET: optionalString,
+    /** ReSellCodes key: Dashboard → API (rsc_live_…) */
+    RESELLCODES_API_KEY: optionalString,
+
+    /**
+     * Daffaa: customers pay by e-wallet / InstaPay, confirmed from the payment SMS. Both set = on.
+     * The store key also signs Daffaa's webhooks. The webhook goes to PUBLIC_URL, so Daffaa must reach it.
+     */
+    DAFFAA_API_KEY: optionalString,
+    DAFFAA_STORE_KEY: optionalString,
+    DAFFAA_BASE_URL: z.string().url().default('https://daffaa.net'),
+    /**
+     * SMS for sign-up codes. "log" writes each code to this server's log instead of sending it: development only,
+     * refused in production. A real provider is added here when one is chosen.
+     */
+    SMS_PROVIDER: z.enum(['log']).default('log'),
+    /**
+     * Encrypts delivered gift-card codes in the database: 32 random bytes, base64url. Required in production.
+     * Generate: node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+     * Back it up apart from the database: without it the stored codes can't be read.
+     */
+    CODES_ENCRYPTION_KEY: z
+      .string()
+      .trim()
+      .refine((v) => Buffer.from(v, 'base64url').length === 32, 'must be 32 bytes, base64url')
+      .optional(),
+    /**
+     * Player ID checks the store asks providers for in one day (Cairo time), for everyone together. The check is
+     * public, so this keeps bots from spending the providers' quotas; past it, checks answer "couldn't check".
+     */
+    PROVIDER_LOOKUP_DAILY_LIMIT: z.coerce.number().int().min(1).max(1_000_000).default(3000),
+    /** The registered sender name shown on the SMS (at most 11 letters) */
+    SMS_SENDER_NAME: z.string().trim().min(1).max(11).default('GameArc'),
+    /** Most SMS the store sends in one day (Cairo time): a cap on the bill if someone abuses sign-up */
+    SMS_DAILY_LIMIT: z.coerce.number().int().min(1).max(1_000_000).default(1000),
     /** Background catalog sync of every active provider, in minutes. 0 turns it off (only "Sync now" syncs). */
     PROVIDER_SYNC_INTERVAL_MINUTES: z.coerce
       .number()
       .int()
       .min(0)
       .max(24 * 60)
-      .default(60),
+      .default(6 * 60),
   })
   .superRefine((e, ctx) => {
+    const r2 = [
+      'R2_ACCOUNT_ID',
+      'R2_ACCESS_KEY_ID',
+      'R2_SECRET_ACCESS_KEY',
+      'R2_BUCKET',
+      'R2_PUBLIC_URL',
+    ] as const;
+    const r2Set = r2.filter((k) => e[k]);
+    if (r2Set.length > 0 && r2Set.length < r2.length) {
+      for (const k of r2.filter((k) => !e[k])) {
+        ctx.addIssue({ code: 'custom', path: [k], message: 'set all R2_* values, or none' });
+      }
+    }
+
     if (e.NODE_ENV !== 'production') return;
+    if (r2Set.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['R2_BUCKET'],
+        message: 'required in production (images are kept in R2)',
+      });
+    }
     if (e.CORS_ORIGIN.split(',').some((o) => o.trim() === '*')) {
       ctx.addIssue({
         code: 'custom',
         path: ['CORS_ORIGIN'],
         message: 'wildcard is not allowed in production',
+      });
+    }
+    if (!e.CODES_ENCRYPTION_KEY) {
+      ctx.addIssue({ code: 'custom', path: ['CODES_ENCRYPTION_KEY'], message: 'required in production' });
+    }
+    if (e.SMS_PROVIDER === 'log') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMS_PROVIDER'],
+        message: 'set a real SMS provider in production',
       });
     }
     if (!e.SMTP_HOST) {
@@ -86,5 +165,7 @@ if (!parsed.success) {
 export const env = parsed.data;
 export const isProd = env.NODE_ENV === 'production';
 export const corsOrigins = env.CORS_ORIGIN.split(',').map((o) => o.trim());
-/** Base for links to uploaded files: PUBLIC_URL, else this server on localhost */
+/** This API's base URL: PUBLIC_URL, else this server on localhost */
 export const publicUrl = (env.PUBLIC_URL ?? `http://localhost:${env.PORT}`).replace(/\/+$/, '');
+/** Images are kept in Cloudflare R2 (else on local disk, development only) */
+export const useR2 = Boolean(env.R2_BUCKET);

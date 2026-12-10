@@ -451,6 +451,16 @@ export type PackKey = {
   words: string[];
 };
 
+/** One word for singular and plural, so "60 Lunite" and "60 Lunites" are one pack ("plus" and "pass" stay) */
+function stem(w: string) {
+  if (w.length <= 3) return w;
+  if (/(ss|x|ch|sh)es$/.test(w)) return w.slice(0, -2); // passes, boxes
+  return /[^su]s$/.test(w) && !/is$/.test(w) ? w.slice(0, -1) : w;
+}
+const UNIT_STEMS = new Set([...UNITS].map(stem));
+const CURRENCY_STEMS = new Set([...CURRENCIES].map(stem));
+const VARIANT_STEMS = new Set([...VARIANTS].map(stem));
+
 export function packKeyOf(item: {
   kind: string;
   name: string;
@@ -463,10 +473,13 @@ export function packKeyOf(item: {
     region: item.region,
     numbers,
     // Its currency word may be wrong ("PlayStation Network Card USD" for a BRL card): gameWordsOf drops it
-    game: gameWordsOf(item.family).split(' ').filter(Boolean),
-    words: [...new Set(meaningWords(item.name))],
+    game: [...new Set(gameWordsOf(item.family).split(' ').filter(Boolean).map(stem))],
+    words: [...new Set(meaningWords(item.name).map(stem))],
   };
 }
+
+/** A pack's own words: its name without the game's words */
+const ownWords = (key: PackKey) => key.words.filter((w) => !key.game.includes(w));
 
 /** How much two word lists overlap, 0 to 1. Two empty lists are the same. */
 function overlap(a: string[], b: string[]) {
@@ -497,12 +510,18 @@ function packScore(a: PackKey, b: PackKey): number | null {
   const [setA, setB] = own.map((list) => new Set(list)) as [Set<string>, Set<string>];
 
   // 20 MYR is not 20 SAR; 60 UC is not 60 NC
-  if (clash(setA, setB, CURRENCIES) || clash(setA, setB, UNITS)) return null;
+  if (clash(setA, setB, CURRENCY_STEMS) || clash(setA, setB, UNIT_STEMS)) return null;
   // A variant word on one side only: another edition ("Prime" vs "Prime Plus")
-  if ([...setA, ...setB].some((w) => VARIANTS.has(w) && setA.has(w) !== setB.has(w))) return null;
+  if ([...setA, ...setB].some((w) => VARIANT_STEMS.has(w) && setA.has(w) !== setB.has(w))) return null;
+
+  // Only the game and the number ("Wuthering Waves 60") is the game's one pack of that number ("60 Lunite").
+  // The game must be known on both sides; groupItems keeps it apart when the number has more than one pack
+  if (a.game.length > 0 && b.game.length > 0 && Math.min(setA.size, setB.size) === 0) {
+    return Math.max(setA.size, setB.size) === 1 ? 0.3 : null;
+  }
 
   // A unit or currency named on one side only says nothing ("Level 6" vs "Level 6 Diamonds")
-  for (const kind of [UNITS, CURRENCIES]) {
+  for (const kind of [UNIT_STEMS, CURRENCY_STEMS]) {
     const both = [...setA].some((w) => kind.has(w)) && [...setB].some((w) => kind.has(w));
     if (!both) own = own.map((list) => list.filter((w) => !kind.has(w)));
   }
@@ -529,17 +548,25 @@ export function groupItems<T>(items: T[], keyOf: (item: T) => PackKey): { key: P
     const bucket = byBucket.get(key.bucket) ?? [];
     let best: (typeof groups)[number] | null = null;
     let bestScore = -1;
+    let fits = 0;
     for (const g of bucket) {
       const score = packScore(g.key, key);
-      if (score !== null && score > bestScore) {
+      if (score === null) continue;
+      fits += 1;
+      if (score > bestScore) {
         best = g;
         bestScore = score;
       }
     }
+    // A bare "Game 60" that fits two packs of that number ("60 Lunite", "60 Astrite") can't tell which
+    if (best && ownWords(key).length === 0 && fits > 1) best = null;
     if (best) {
       best.items.push(item);
       // The pack now knows the game, if this item named it
       if (best.key.game.length === 0) best.key = { ...best.key, game: key.game };
+      // …and what it is, if it started from a bare "Game 60": a later "60 Astrite" then stays apart
+      if (ownWords(best.key).length === 0 && ownWords(key).length > 0)
+        best.key = { ...best.key, words: key.words };
       continue;
     }
     const created = { key, items: [item] };

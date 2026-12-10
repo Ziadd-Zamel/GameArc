@@ -8,6 +8,7 @@ import { Link } from "@/i18n/navigation";
 import { isRtl } from "@/i18n/routing";
 import { cn } from "@/lib/utils/cn";
 import { NavMain } from "./nav-main";
+import { DASHBOARD_PATH } from "@/config/routes";
 
 export function AppSidebar() {
   const locale = useLocale();
@@ -20,7 +21,7 @@ export function AppSidebar() {
       {/* Brand: same height and bottom border as the page header, so the two line up */}
       <SidebarHeader className="h-16 shrink-0 justify-center border-b border-sidebar-border px-5 py-0">
         <Link
-          href="/"
+          href={DASHBOARD_PATH}
           aria-label="GameArc"
           className={cn("flex items-center gap-2.5", collapsed && "justify-center")}
         >

@@ -11,10 +11,19 @@ import uploadsRoutes from './modules/uploads/uploads.routes';
 import settingsRoutes from './modules/settings/settings.routes';
 import ordersRoutes from './modules/orders/orders.routes';
 import usersRoutes from './modules/users/users.routes';
+import homeSlidesRoutes from './modules/home-slides/home-slides.routes';
+import storeRoutes from './modules/store/store.routes';
 import zonesRoutes from './modules/zones/zones.routes';
+import activityRoutes from './modules/activity/activity.routes';
+import overviewRoutes from './modules/overview/overview.routes';
+import checkoutRoutes from './modules/checkout/checkout.routes';
+import { logAdminChanges } from './middlewares/activity';
 
 /** All versioned API routes, mounted at /api/v1. Register new modules here. */
 const api = Router();
+
+// Every admin change made in the dashboard goes to the activity log
+api.use(logAdminChanges);
 
 api.use('/auth', authRoutes);
 api.use('/users', usersRoutes);
@@ -31,5 +40,10 @@ api.use('/content-templates', contentTemplatesRoutes);
 api.use('/uploads', uploadsRoutes);
 api.use('/settings', settingsRoutes);
 api.use('/orders', ordersRoutes);
+api.use('/home-slides', homeSlidesRoutes);
+api.use('/store', storeRoutes);
+api.use('/activity', activityRoutes);
+api.use('/overview', overviewRoutes);
+api.use('/checkout', checkoutRoutes);
 
 export default api;

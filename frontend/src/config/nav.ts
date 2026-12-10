@@ -1,5 +1,18 @@
 import type { LucideIcon } from "lucide-react";
-import { FolderTree, Globe, LayoutDashboard, Package, Plug, Settings, ShoppingBag, Users, Wallet } from "lucide-react";
+import {
+  FolderTree,
+  Globe,
+  LayoutDashboard,
+  Package,
+  Plug,
+  ScrollText,
+  Settings,
+  ShoppingBag,
+  Store,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { DASHBOARD_PATH } from "@/config/routes";
 
 /**
  * Sidebar items. `name` is a key in the "Sidebar" messages.
@@ -10,23 +23,25 @@ export type NavLeaf = { name: string; href?: string };
 export type NavItem = NavLeaf & { icon: LucideIcon; children?: NavLeaf[] };
 
 export const NAV_ITEMS: NavItem[] = [
-  { name: "overview", href: "/", icon: LayoutDashboard },
-  { name: "providers", href: "/providers", icon: Plug },
+  { name: "overview", href: DASHBOARD_PATH, icon: LayoutDashboard },
+  { name: "providers", href: `${DASHBOARD_PATH}/providers`, icon: Plug },
   {
     name: "catalog",
     icon: FolderTree,
     children: [
-      { name: "categories", href: "/categories" },
-      { name: "regions", href: "/regions" },
-      { name: "compare", href: "/compare" },
-      { name: "products", href: "/products" },
+      { name: "categories", href: `${DASHBOARD_PATH}/categories` },
+      { name: "regions", href: `${DASHBOARD_PATH}/regions` },
+      { name: "compare", href: `${DASHBOARD_PATH}/compare` },
+      { name: "products", href: `${DASHBOARD_PATH}/products` },
     ],
   },
-  { name: "orders", href: "/orders", icon: ShoppingBag },
-  { name: "customers", href: "/customers", icon: Users },
-  { name: "zones", href: "/zones", icon: Globe },
+  { name: "store", href: `${DASHBOARD_PATH}/store`, icon: Store },
+  { name: "orders", href: `${DASHBOARD_PATH}/orders`, icon: ShoppingBag },
+  { name: "customers", href: `${DASHBOARD_PATH}/customers`, icon: Users },
+  { name: "zones", href: `${DASHBOARD_PATH}/zones`, icon: Globe },
   { name: "wallets", icon: Wallet },
-  { name: "settings", href: "/settings", icon: Settings },
+  { name: "activity", href: `${DASHBOARD_PATH}/activity`, icon: ScrollText },
+  { name: "settings", href: `${DASHBOARD_PATH}/settings`, icon: Settings },
 ];
 
 // Used where an icon is needed for a leaf (e.g. collapsed tooltips)

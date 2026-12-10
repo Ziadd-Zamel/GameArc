@@ -16,10 +16,11 @@ import {
 import type { NavItem, NavLeaf } from "@/config/nav";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils/cn";
+import { DASHBOARD_PATH } from "@/config/routes";
 
 function isActive(pathname: string, href?: string) {
   if (!href) return false;
-  if (href === "/") return pathname === "/";
+  if (href === DASHBOARD_PATH) return pathname === DASHBOARD_PATH;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

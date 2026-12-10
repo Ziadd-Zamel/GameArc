@@ -1,3 +1,4 @@
+import { recordActivity } from '../../lib/activity';
 import { createHash } from 'node:crypto';
 import { Prisma, SyncStatus } from '@prisma/client';
 import { logger } from '../../lib/logger';
@@ -122,10 +123,28 @@ export async function runSync(providerId: string): Promise<void> {
       data: { syncStatus: SyncStatus.IDLE, lastSyncedAt: new Date(), lastSyncError: null },
     });
     logger.info({ provider: provider.slug, topups, giftCards }, 'Provider sync finished');
+    recordActivity({
+      area: 'PROVIDER',
+      action: 'provider.synced',
+      message: `${provider.name} synced: ${topups} top-ups, ${giftCards} gift cards`,
+      target: { type: 'provider', id: providerId, label: provider.name },
+      actorId: null,
+    });
   } catch (err) {
     // ProviderError messages are ours and secret-free; anything else gets a generic message
     const message = err instanceof ProviderError ? err.message : 'Sync failed, see the server logs';
     logger.error({ err, providerId }, 'Provider sync failed');
+    const failed = await prisma.provider
+      .findUnique({ where: { id: providerId }, select: { name: true } })
+      .catch(() => null);
+    recordActivity({
+      area: 'PROVIDER',
+      action: 'provider.sync_failed',
+      level: 'ERROR',
+      message: `${failed?.name ?? 'A provider'} sync failed: ${message}`,
+      target: { type: 'provider', id: providerId, label: failed?.name },
+      actorId: null,
+    });
     await recordFailure(providerId, message).catch((e: unknown) =>
       logger.error({ err: e, providerId }, 'Could not record the sync failure'),
     );

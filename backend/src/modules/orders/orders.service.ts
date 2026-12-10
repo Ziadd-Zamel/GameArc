@@ -1,3 +1,5 @@
+import { logOrder } from './orders.activity';
+import { createPayment } from '../payments/payments.service';
 import { type Order, Prisma } from '@prisma/client';
 import { logger } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
@@ -16,6 +18,9 @@ import type {
   VerifyPlayerBody,
 } from './orders.schema';
 import { wakeFulfillment } from './orders.fulfillment';
+import { openCode } from '../../lib/code-vault';
+import { recordActivity } from '../../lib/activity';
+import { env } from '../../config/env';
 
 /** A customer may leave at most this many orders unpaid at once */
 const MAX_UNPAID = 5;
@@ -38,7 +43,7 @@ function fieldsOf(data: Prisma.JsonValue): CheckoutFields {
 }
 
 /** What the customer sees: no providers, costs or internal errors */
-function customerView(o: Order) {
+export function customerView(o: Order) {
   return {
     id: o.id,
     number: o.number,
@@ -58,11 +63,16 @@ function customerView(o: Order) {
     playerName: o.playerName,
     /** Shown once delivered (a partly delivered order that failed keeps the codes it got) */
     codes:
-      o.status === 'COMPLETED' || o.status === 'FAILED' || o.status === 'REFUNDED' ? o.deliveredCodes : [],
+      o.status === 'COMPLETED' || o.status === 'FAILED' || o.status === 'REFUNDED'
+        ? o.deliveredCodes.map(openCode)
+        : [],
     isTest: o.isTest,
     createdAt: o.createdAt,
     paidAt: o.paidAt,
     completedAt: o.completedAt,
+    /** Where the customer pays, while the order waits for payment */
+    paymentUrl: o.status === 'PENDING_PAYMENT' ? o.paymentUrl : null,
+    paymentAmount: o.paymentAmount?.toString() ?? null,
   };
 }
 
@@ -89,7 +99,11 @@ function adminView(o: AdminOrder, rates: ExchangeRates | null) {
     cost,
     profit,
     marginPct: profit !== null && total > 0 ? Math.round((profit / total) * 1000) / 10 : null,
-    codes: o.deliveredCodes,
+    codes: o.deliveredCodes.map(openCode),
+    /** The Daffaa invoice: its id, pay link (kept after payment, for support) and last status check */
+    paymentInvoiceId: o.paymentInvoiceId,
+    paymentUrl: o.paymentUrl,
+    paymentCheckedAt: o.paymentCheckedAt,
     user: o.user,
     zone: o.zone,
     packageId: o.packageId,
@@ -176,31 +190,15 @@ async function storeOpen() {
   return settings;
 }
 
-/**
- * Places an order waiting for payment. Payment happens outside (Takeedh): markPaid() is its hook.
- * In test mode the order is paid at once and delivered by test / mock provider orders.
- */
-export async function place(userId: string, body: PlaceOrderBody, zoneId?: string) {
+type OrderRequest = Omit<PlaceOrderBody, 'zoneId'>;
+
+/** Everything an order needs checked before it's placed: store open, package on sale here, fields, stock */
+async function prepareOrder(zoneId: string, body: OrderRequest) {
   const settings = await storeOpen();
   if (body.quantity > settings.maxOrderQuantity) {
     throw ApiError.badRequest(`At most ${settings.maxOrderQuantity} per order`);
   }
-
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { isActive: true, zone: { select: { id: true, isActive: true, currencyCode: true } } },
-  });
-  if (!user?.isActive) throw ApiError.forbidden();
-  // Staff ordering from the dashboard pick the country to buy in
-  if (zoneId) {
-    user.zone = await prisma.zone.findUnique({
-      where: { id: zoneId },
-      select: { id: true, isActive: true, currencyCode: true },
-    });
-  }
-  if (!user.zone?.isActive) throw ApiError.badRequest('Choose your country first');
-
-  const { pack, product, region } = await packageForSale(body.packageId, user.zone.id);
+  const { pack, product, region } = await packageForSale(body.packageId, zoneId);
   const unitPrice = pack.prices[0]?.price;
   if (!unitPrice) throw ApiError.badRequest('This package is not sold in your country');
 
@@ -213,34 +211,128 @@ export async function place(userId: string, body: PlaceOrderBody, zoneId?: strin
     if (!source) throw ApiError.badRequest('That server list is out of date, pick the server again');
     checkoutData.serverProviderId = source.provider.id;
   }
+  return { settings, pack, product, region, unitPrice, checkoutData };
+}
+
+/** Would this order be accepted in this country? Throws the reason it wouldn't. Changes nothing */
+export async function checkOrder(zoneId: string, body: OrderRequest) {
+  await prepareOrder(zoneId, body);
+}
+
+/** The order as it will be saved, without its customer: checked, priced, its fields filled */
+export async function orderDraft(zone: { id: string; currencyCode: string }, body: OrderRequest) {
+  const { settings, pack, product, region, unitPrice, checkoutData } = await prepareOrder(zone.id, body);
+  return {
+    productId: product.id,
+    packageId: pack.id,
+    zoneId: zone.id,
+    kind: product.kind,
+    productNameEn: product.nameEn,
+    productNameAr: product.nameAr,
+    packageNameEn: pack.nameEn,
+    packageNameAr: pack.nameAr,
+    regionCode: region.code,
+    quantity: body.quantity,
+    unitPrice,
+    totalPrice: unitPrice.mul(body.quantity),
+    currency: zone.currencyCode,
+    checkoutData,
+    isTest: settings.testMode,
+  } satisfies Omit<Prisma.OrderUncheckedCreateInput, 'userId'>;
+}
+export type OrderDraft = Awaited<ReturnType<typeof orderDraft>>;
+
+/**
+ * An order whose money already arrived (a guest checkout paid on its payment page): saved as paid and handed to
+ * fulfilment. The draft was priced at checkout, so the customer gets exactly what they paid for.
+ */
+export async function createPaidOrder(
+  userId: string,
+  draft: Omit<Prisma.OrderUncheckedCreateInput, 'userId'>,
+  payment: {
+    paymentMethod: string;
+    paymentRef?: string | null;
+    paymentInvoiceId?: string | null;
+    paymentAmount?: string | null;
+    idempotencyKey?: string;
+  },
+) {
+  const order = await prisma.order.create({
+    data: {
+      ...draft,
+      userId,
+      status: 'PAID',
+      paidAt: new Date(),
+      paymentMethod: payment.paymentMethod,
+      paymentRef: payment.paymentRef ?? null,
+      paymentInvoiceId: payment.paymentInvoiceId ?? null,
+      paymentAmount: payment.paymentAmount ?? null,
+      idempotencyKey: payment.idempotencyKey,
+    },
+  });
+  logger.info({ orderId: order.id, number: order.number, isTest: order.isTest }, 'Guest order paid');
+  logOrder(
+    order,
+    'order.paid',
+    `Order #${order.number} placed and paid at guest checkout: ${order.productNameEn} – ${order.packageNameEn} × ${order.quantity} (${order.totalPrice} ${order.currency}, ${payment.paymentMethod})${order.isTest ? ' [test]' : ''}`,
+  );
+  if ((await getSettings()).autoFulfill || order.isTest) wakeFulfillment();
+  return order;
+}
+
+/**
+ * Places an order waiting for payment. The customer pays on Daffaa's page (paymentUrl); its webhook or
+ * status check marks it paid (payments.service), and an admin can still mark it paid by hand.
+ * In test mode the order is paid at once and delivered by test / mock provider orders.
+ * idempotencyKey (checkout-register): saved on the order, so a retried request finds it instead of buying twice.
+ */
+export async function place(
+  userId: string,
+  body: PlaceOrderBody,
+  zoneId?: string,
+  { idempotencyKey }: { idempotencyKey?: string } = {},
+) {
+  await storeOpen();
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      isActive: true,
+      role: true,
+      zone: { select: { id: true, isActive: true, currencyCode: true } },
+    },
+  });
+  if (!user?.isActive) throw ApiError.forbidden();
+  // Staff ordering from the dashboard pick the country to buy in. A customer with no country yet buys
+  // in the store country they picked, which becomes theirs (prices are per country).
+  const pickedZoneId = zoneId ?? (user.zone ? undefined : body.zoneId);
+  if (pickedZoneId) {
+    user.zone = await prisma.zone.findUnique({
+      where: { id: pickedZoneId },
+      select: { id: true, isActive: true, currencyCode: true },
+    });
+    if (!zoneId && user.role === 'USER' && user.zone?.isActive) {
+      await prisma.user.update({ where: { id: userId }, data: { zoneId: user.zone.id } });
+    }
+  }
+  if (!user.zone?.isActive) throw ApiError.badRequest('Choose your country first');
+
+  const draft = await orderDraft(user.zone, body);
 
   const unpaid = await prisma.order.count({ where: { userId, status: 'PENDING_PAYMENT' } });
   if (unpaid >= MAX_UNPAID) throw ApiError.conflict('Pay or cancel your unpaid orders first');
 
-  const order = await prisma.order.create({
-    data: {
-      userId,
-      productId: product.id,
-      packageId: pack.id,
-      zoneId: user.zone.id,
-      kind: product.kind,
-      productNameEn: product.nameEn,
-      productNameAr: product.nameAr,
-      packageNameEn: pack.nameEn,
-      packageNameAr: pack.nameAr,
-      regionCode: region.code,
-      quantity: body.quantity,
-      unitPrice,
-      totalPrice: unitPrice.mul(body.quantity),
-      currency: user.zone.currencyCode,
-      checkoutData,
-      isTest: settings.testMode,
-    },
-  });
+  const order = await prisma.order.create({ data: { ...draft, userId, idempotencyKey } });
   logger.info({ orderId: order.id, number: order.number, isTest: order.isTest }, 'Order placed');
+  logOrder(
+    order,
+    'order.placed',
+    `Order #${order.number} placed: ${order.productNameEn} – ${order.packageNameEn} × ${order.quantity} (${order.totalPrice} ${order.currency})${order.isTest ? ' [test]' : ''}`,
+  );
 
-  if (settings.testMode) return markPaid(order.id, { paymentMethod: 'TEST' }).then(customerView);
-  return customerView(order);
+  if (draft.isTest) return markPaid(order.id, { paymentMethod: 'TEST' }).then(customerView);
+  // The payment page (Daffaa: e-wallet / InstaPay). Without one the order still waits for an admin's mark paid
+  return customerView(await createPayment(order));
 }
 
 export async function listMine(userId: string, query: MyOrdersQuery) {
@@ -265,14 +357,63 @@ export async function cancelMine(userId: string, id: string) {
     data: { status: 'CANCELED' },
   });
   if (count === 0) throw ApiError.conflict('Only unpaid orders can be canceled');
-  return getMine(userId, id);
+  const order = await getMine(userId, id);
+  logOrder(order, 'order.cancelled', `Customer cancelled order #${order.number}`);
+  return order;
 }
 
 /**
  * Checks the player ID with the providers before buying, cheapest first, until one can tell.
  * `valid: null` means no provider can check this game: the order still goes through.
  */
-export async function verifyPlayer(body: VerifyPlayerBody) {
+/** Answers kept a while: the same player checked again (typing, going back) costs no provider call */
+const PLAYER_CHECK_CACHE_MS = 10 * 60 * 1000;
+const playerChecks = new Map<string, { at: number; answer: PlayerCheck }>();
+type PlayerCheck = { valid: boolean | null; playerName: string | null; message: string | null };
+
+/** Provider calls for player checks today (Cairo date), for PROVIDER_LOOKUP_DAILY_LIMIT */
+let lookupDay = '';
+let lookupsToday = 0;
+const cairoDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+
+/** Counts one provider call against today's limit. False when the limit is used up */
+function takeLookup() {
+  const day = cairoDay();
+  if (day !== lookupDay) {
+    lookupDay = day;
+    lookupsToday = 0;
+  }
+  lookupsToday += 1;
+  if (lookupsToday === env.PROVIDER_LOOKUP_DAILY_LIMIT + 1) {
+    recordActivity({
+      area: 'ORDER',
+      action: 'player_check.daily_limit',
+      level: 'WARNING',
+      message: `Daily limit of player ID checks reached (${env.PROVIDER_LOOKUP_DAILY_LIMIT}): checks answer "couldn't check" until midnight Cairo time. Orders still work. Raise PROVIDER_LOOKUP_DAILY_LIMIT if the traffic is real.`,
+    });
+  }
+  return lookupsToday <= env.PROVIDER_LOOKUP_DAILY_LIMIT;
+}
+
+/**
+ * Checks a player ID with the providers that sell this package. Public (the checkout asks before sign-up), so
+ * answers are cached and provider calls are capped per IP (routes) and per day for the store (takeLookup).
+ * valid null = couldn't check: the order can still be placed.
+ */
+export async function verifyPlayer(body: VerifyPlayerBody): Promise<PlayerCheck> {
+  const cacheKey = JSON.stringify([body.packageId, Object.entries(body.fields).sort()]);
+  const hit = playerChecks.get(cacheKey);
+  if (hit && Date.now() - hit.at < PLAYER_CHECK_CACHE_MS) return hit.answer;
+  const answer = await checkPlayer(body);
+  // Only definite answers are kept: "couldn't check" may work a moment later
+  if (answer.valid !== null) {
+    if (playerChecks.size > 5000) playerChecks.clear();
+    playerChecks.set(cacheKey, { at: Date.now(), answer });
+  }
+  return answer;
+}
+
+async function checkPlayer(body: VerifyPlayerBody): Promise<PlayerCheck> {
   const settings = await getSettings();
   const offers = (await sellOffers(body.packageId)).filter(
     (o) => o.kind === 'TOPUP' && o.adapter.verifyPlayer,
@@ -281,8 +422,9 @@ export async function verifyPlayer(body: VerifyPlayerBody) {
   let message: string | null = null;
 
   for (const offer of offers) {
-    // GalaxyLink can't do test orders, so its checks would describe a provider that won't deliver
-    if (settings.testMode && offer.provider.slug === 'galaxylink') continue;
+    // Providers without a test mode can't take test orders, so their checks would describe one that won't deliver
+    if (settings.testMode && offer.adapter.noTestMode) continue;
+    if (!takeLookup()) break;
     try {
       const check = await offer.adapter.verifyPlayer!(offer.config, {
         kind: 'topup',
@@ -303,7 +445,8 @@ export async function verifyPlayer(body: VerifyPlayerBody) {
   return { valid: message ? false : null, playerName: null, message };
 }
 
-const SERVERS_CACHE_MS = 10 * 60 * 1000;
+/** Server lists hardly change: an hour saves provider calls (the check is public) */
+const SERVERS_CACHE_MS = 60 * 60 * 1000;
 const serversCache = new Map<string, { at: number; servers: { label: string; value: string }[] }>();
 
 /**
@@ -331,8 +474,8 @@ export async function servers(packageId: string) {
 // ── Payment hook ────────────────────────────────────────────────────────
 
 /**
- * The order is paid: hand it to fulfilment. Called by an admin today and by the Takeedh payment
- * callback later. Paying twice does nothing the second time.
+ * The order is paid: hand it to fulfilment. Called by an admin (and in test mode); Daffaa payments go
+ * through payments.service confirmPayment. Paying twice does nothing the second time.
  */
 export async function markPaid(id: string, { paymentMethod, paymentRef }: MarkPaidBody) {
   const { count } = await prisma.order.updateMany({
@@ -345,6 +488,11 @@ export async function markPaid(id: string, { paymentMethod, paymentRef }: MarkPa
     throw ApiError.conflict('This order is not waiting for payment');
   if (count > 0) {
     logger.info({ orderId: id, paymentMethod }, 'Order paid');
+    logOrder(
+      order,
+      'order.paid',
+      `Order #${order.number} marked paid (${paymentMethod}${paymentRef ? `, ref ${paymentRef}` : ''})`,
+    );
     if ((await getSettings()).autoFulfill || order.isTest) wakeFulfillment();
   }
   return order;
@@ -410,7 +558,9 @@ export async function retry(id: string) {
   });
   if (count === 0) throw ApiError.conflict('Only failed orders can be retried');
   wakeFulfillment();
-  return getById(id);
+  const order = await getById(id);
+  logOrder(order, 'order.retried', `Retried order #${order.number}`);
+  return order;
 }
 
 /** Checks the provider orders still running now instead of at the next round */
@@ -430,7 +580,9 @@ export async function cancel(id: string, reason?: string) {
     data: { status: 'CANCELED', ...(reason && { failureReason: reason }) },
   });
   if (count === 0) throw ApiError.conflict('This order can no longer be canceled');
-  return getById(id);
+  const order = await getById(id);
+  logOrder(order, 'order.cancelled', `Cancelled order #${order.number}${reason ? `: ${reason}` : ''}`);
+  return order;
 }
 
 /** Records that the customer got their money back (the refund itself is done in the payment provider) */
@@ -441,14 +593,23 @@ export async function refund(id: string, reason?: string) {
   });
   if (count === 0)
     throw ApiError.conflict('Only paid orders that failed, were canceled or completed can be refunded');
-  return getById(id);
+  const order = await getById(id);
+  logOrder(
+    order,
+    'order.refunded',
+    `Refunded order #${order.number} (${order.totalPrice} ${order.currency})${reason ? `: ${reason}` : ''}`,
+    'WARNING',
+  );
+  return order;
 }
 
 export async function setNote(id: string, note: string) {
   await prisma.order.update({ where: { id }, data: { adminNote: note || null } }).catch(() => {
     throw ApiError.notFound('Order not found');
   });
-  return getById(id);
+  const order = await getById(id);
+  logOrder(order, 'order.note', `Updated the note on order #${order.number}`);
+  return order;
 }
 
 /**
@@ -462,7 +623,9 @@ export async function markAttemptFailed(id: string, attemptId: string) {
   });
   if (count === 0) throw ApiError.conflict('Only running or unknown provider orders can be marked failed');
   wakeFulfillment();
-  return getById(id);
+  const order = await getById(id);
+  logOrder(order, 'order.attempt_failed', `Marked a provider order of #${order.number} as failed`, 'WARNING');
+  return order;
 }
 
 /** Auto fulfil is off: send a paid order to the providers now */
@@ -473,5 +636,7 @@ export async function fulfillNow(id: string) {
   });
   if (count === 0) throw ApiError.conflict('Only paid orders waiting to be sent can be fulfilled');
   wakeFulfillment();
-  return getById(id);
+  const order = await getById(id);
+  logOrder(order, 'order.fulfil_now', `Sent order #${order.number} to the providers`);
+  return order;
 }

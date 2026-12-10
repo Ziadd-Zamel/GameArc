@@ -28,6 +28,11 @@ export type LowBalanceAlertFields = z.infer<
 
 // --- Services (server): every action input is validated again on the server ---
 
+export const providerActiveSchema = z.object({
+  id: z.string().uuid(),
+  isActive: z.boolean(),
+});
+
 export const providerIdSchema = z.object({ id: z.uuid() }).strict();
 
 export const lowBalanceAlertSchema = z

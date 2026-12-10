@@ -1,15 +1,26 @@
 import { z } from 'zod';
-import { emailField, passwordField, phoneField } from '../../utils/validators';
+import { egyptMobileField, emailField, passwordField } from '../../utils/validators';
+
+/** A new customer: all required. Egyptian mobiles only (the store sells in Egypt) */
+export const registerFields = {
+  name: z.string().trim().min(2).max(100),
+  email: emailField,
+  phone: egyptMobileField,
+  password: passwordField,
+};
+
+/** The 6-digit code from the SMS */
+export const otpField = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'The code is 6 digits');
 
 // .strict() rejects unknown fields (blocks mass assignment, e.g. sending "role": "ADMIN")
-export const registerBody = z
-  .object({
-    email: emailField,
-    phone: phoneField.optional(),
-    password: passwordField,
-    name: z.string().trim().min(1).max(100).optional(),
-  })
-  .strict();
+/** Step 1: checks the details and, when the store asks for it, texts a code. Nothing is saved but the code */
+export const sendRegisterOtpBody = z.object(registerFields).strict();
+
+/** Step 2: the same details, plus the code when the store asks for it (requirePhoneOtp). Creates the account and signs in */
+export const registerBody = z.object({ ...registerFields, otp: otpField.optional() }).strict();
 
 export const loginBody = z
   .object({
@@ -24,5 +35,6 @@ export const refreshTokenBody = z.object({ refreshToken: tokenField }).strict();
 export const forgotPasswordBody = z.object({ email: emailField }).strict();
 export const resetPasswordBody = z.object({ token: tokenField, password: passwordField }).strict();
 
+export type SendRegisterOtpBody = z.infer<typeof sendRegisterOtpBody>;
 export type RegisterBody = z.infer<typeof registerBody>;
 export type LoginBody = z.infer<typeof loginBody>;

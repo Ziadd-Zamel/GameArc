@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import compression from 'compression';
 import { pinoHttp } from 'pino-http';
-import { corsOrigins, env, isProd } from './config/env';
+import { corsOrigins, env, isProd, useR2 } from './config/env';
 import { logger } from './lib/logger';
 import { apiLimiter } from './middlewares/rate-limit';
 import { noStore } from './middlewares/security';
@@ -12,6 +12,8 @@ import { errorHandler, notFound } from './middlewares/error-handler';
 import healthRoutes from './modules/health/health.routes';
 import docsRoutes from './docs/docs.routes';
 import { UPLOAD_ROOT, UPLOAD_URL_PREFIX } from './modules/uploads/uploads.service';
+import { paymentWebhookRoutes } from './modules/payments/payments.routes';
+import { providerWebhookRoutes } from './modules/providers/providers.webhooks';
 import apiRoutes from './routes';
 
 const REQUEST_ID = /^[\w-]{1,64}$/;
@@ -47,21 +49,27 @@ export function createApp() {
   );
 
   app.use(compression());
+  // Payment webhooks read their raw body (signature check), so they come before the JSON parser
+  app.use('/api/v1/payments', noStore, paymentWebhookRoutes);
+  app.use('/api/v1/webhooks', noStore, providerWebhookRoutes);
   app.use(express.json({ limit: '100kb' })); // small limit: blocks large-payload DoS
 
-  // Uploaded images. Names are random and never reused, so they can be cached for good. The dashboard and
-  // the store load them from another origin, which helmet's same-origin resource policy would block
-  app.use(
-    UPLOAD_URL_PREFIX,
-    express.static(UPLOAD_ROOT, {
-      index: false,
-      dotfiles: 'deny',
-      fallthrough: false,
-      immutable: true,
-      maxAge: '365d',
-      setHeaders: (res) => res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'),
-    }),
-  );
+  // Uploaded images on local disk, only while Cloudflare R2 isn't set up (development): with R2 they are served
+  // from the bucket's public domain. Names are random and never reused, so they can be cached for good. The
+  // dashboard and the store load them from another origin, which helmet's same-origin resource policy would block
+  if (!useR2) {
+    app.use(
+      UPLOAD_URL_PREFIX,
+      express.static(UPLOAD_ROOT, {
+        index: false,
+        dotfiles: 'deny',
+        fallthrough: false,
+        immutable: true,
+        maxAge: '365d',
+        setHeaders: (res) => res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'),
+      }),
+    );
+  }
 
   app.use('/health', healthRoutes);
   if (!isProd) app.use('/docs', docsRoutes);

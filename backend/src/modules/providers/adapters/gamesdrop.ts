@@ -147,7 +147,7 @@ export function splitProductName(productName: string): { base: string; code: str
 }
 
 /** "USA $10", "€25", "500 TRY" → face value; the currency only when the name makes it certain */
-function denominationFrom(
+export function denominationFrom(
   name: string,
   regionCode: string,
 ): { value: string | null; currency: string | null } {
@@ -167,6 +167,8 @@ function checkError(body: unknown) {
 }
 
 export const gamesdrop: ProviderAdapter = {
+  /** It has a daily request limit, shared with orders and player checks: four syncs a day leave room for those */
+  minSyncIntervalMinutes: 6 * 60,
   isConfigured: () => Boolean(env.GAMESDROP_SHOP_TOKEN),
 
   /** GET /api/v1/offers/balance: {balance, draftBalance, isPostpaid, currency: {code}} */

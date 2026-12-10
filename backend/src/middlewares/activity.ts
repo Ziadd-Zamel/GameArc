@@ -1,0 +1,331 @@
+import type { RequestHandler } from 'express';
+import type { Prisma } from '@prisma/client';
+import { type ActivityArea, recordActivity } from '../lib/activity';
+
+/**
+ * Logs every change an admin makes in the dashboard (create / edit / delete / reorder), once it succeeded.
+ * Orders, payments and logins are logged where they happen instead (with more detail), so they're not here.
+ */
+
+type Rule = {
+  method: string;
+  path: RegExp;
+  area: ActivityArea;
+  action: string;
+  /** The readable line; `label` is the thing's name from the answer or the request */
+  message: (label: string) => string;
+  targetType: string;
+};
+
+const rule = (
+  method: string,
+  path: RegExp,
+  area: ActivityArea,
+  action: string,
+  targetType: string,
+  message: Rule['message'],
+): Rule => ({ method, path, area, action, targetType, message });
+
+const named = (what: string, label: string) => (label ? `${what} "${label}"` : what);
+
+const RULES: Rule[] = [
+  rule(
+    'POST',
+    /^\/categories$/,
+    'CATALOG',
+    'category.created',
+    'category',
+    (l) => `Created ${named('category', l)}`,
+  ),
+  rule(
+    'PUT',
+    /^\/categories\/sort$/,
+    'CATALOG',
+    'category.sorted',
+    'category',
+    () => 'Reordered the categories',
+  ),
+  rule(
+    'PATCH',
+    /^\/categories\/[^/]+$/,
+    'CATALOG',
+    'category.updated',
+    'category',
+    (l) => `Updated ${named('category', l)}`,
+  ),
+  rule(
+    'DELETE',
+    /^\/categories\/[^/]+$/,
+    'CATALOG',
+    'category.deleted',
+    'category',
+    (l) => `Deleted ${named('category', l)}`,
+  ),
+
+  rule(
+    'POST',
+    /^\/products$/,
+    'CATALOG',
+    'product.created',
+    'product',
+    (l) => `Created ${named('product', l)}`,
+  ),
+  rule(
+    'PATCH',
+    /^\/products\/[^/]+$/,
+    'CATALOG',
+    'product.updated',
+    'product',
+    (l) => `Updated ${named('product', l)}`,
+  ),
+  rule(
+    'DELETE',
+    /^\/products\/[^/]+$/,
+    'CATALOG',
+    'product.deleted',
+    'product',
+    (l) => `Deleted ${named('product', l)}`,
+  ),
+  rule(
+    'PUT',
+    /^\/products\/[^/]+\/groups$/,
+    'CATALOG',
+    'product.groups',
+    'product',
+    () => "Updated a product's package groups",
+  ),
+  rule(
+    'POST',
+    /^\/products\/[^/]+\/regions$/,
+    'CATALOG',
+    'product.region_added',
+    'product',
+    () => 'Added a region to a product',
+  ),
+  rule(
+    'PUT',
+    /^\/products\/[^/]+\/regions\/sort$/,
+    'CATALOG',
+    'product.regions_sorted',
+    'product',
+    () => "Reordered a product's regions",
+  ),
+  rule(
+    'PATCH',
+    /^\/products\/[^/]+\/regions\/[^/]+$/,
+    'CATALOG',
+    'product.region_updated',
+    'product',
+    () => 'Updated a product region',
+  ),
+  rule(
+    'DELETE',
+    /^\/products\/[^/]+\/regions\/[^/]+$/,
+    'CATALOG',
+    'product.region_removed',
+    'product',
+    () => 'Removed a region from a product',
+  ),
+  rule(
+    'POST',
+    /^\/products\/[^/]+\/regions\/[^/]+\/packages$/,
+    'CATALOG',
+    'package.created',
+    'product',
+    (l) => `Created ${named('package', l)}`,
+  ),
+  rule(
+    'PUT',
+    /^\/products\/[^/]+\/regions\/[^/]+\/packages\/sort$/,
+    'CATALOG',
+    'package.sorted',
+    'product',
+    () => 'Reordered packages',
+  ),
+  rule(
+    'PATCH',
+    /^\/products\/[^/]+\/packages\/[^/]+$/,
+    'CATALOG',
+    'package.updated',
+    'product',
+    (l) => `Updated ${named('package', l)}`,
+  ),
+  rule(
+    'DELETE',
+    /^\/products\/[^/]+\/packages\/[^/]+$/,
+    'CATALOG',
+    'package.deleted',
+    'product',
+    (l) => `Deleted ${named('package', l)}`,
+  ),
+
+  rule('POST', /^\/regions$/, 'CATALOG', 'region.created', 'region', (l) => `Created ${named('region', l)}`),
+  rule(
+    'PATCH',
+    /^\/regions\/[^/]+$/,
+    'CATALOG',
+    'region.updated',
+    'region',
+    (l) => `Updated ${named('region', l)}`,
+  ),
+  rule(
+    'DELETE',
+    /^\/regions\/[^/]+$/,
+    'CATALOG',
+    'region.deleted',
+    'region',
+    (l) => `Deleted ${named('region', l)}`,
+  ),
+
+  rule(
+    'POST',
+    /^\/content-templates$/,
+    'CATALOG',
+    'template.created',
+    'template',
+    (l) => `Saved ${named('content template', l)}`,
+  ),
+  rule(
+    'DELETE',
+    /^\/content-templates\/[^/]+$/,
+    'CATALOG',
+    'template.deleted',
+    'template',
+    () => 'Deleted a content template',
+  ),
+
+  rule('POST', /^\/zones$/, 'SETTINGS', 'zone.created', 'zone', (l) => `Created ${named('zone', l)}`),
+  rule('PATCH', /^\/zones\/[^/]+$/, 'SETTINGS', 'zone.updated', 'zone', (l) => `Updated ${named('zone', l)}`),
+  rule(
+    'DELETE',
+    /^\/zones\/[^/]+$/,
+    'SETTINGS',
+    'zone.deleted',
+    'zone',
+    (l) => `Deleted ${named('zone', l)}`,
+  ),
+
+  rule(
+    'PATCH',
+    /^\/providers\/[^/]+$/,
+    'PROVIDER',
+    'provider.updated',
+    'provider',
+    (l) => `Updated ${named('provider', l)}`,
+  ),
+  rule(
+    'POST',
+    /^\/providers\/[^/]+\/sync$/,
+    'PROVIDER',
+    'provider.sync_started',
+    'provider',
+    (l) => `Started a sync of ${l || 'a provider'}`,
+  ),
+
+  rule('PUT', /^\/settings$/, 'SETTINGS', 'settings.updated', 'settings', () => 'Updated the store settings'),
+
+  rule('POST', /^\/home-slides$/, 'STORE', 'slide.created', 'slide', () => 'Added a home slide'),
+  rule('PUT', /^\/home-slides\/sort$/, 'STORE', 'slide.sorted', 'slide', () => 'Reordered the home slides'),
+  rule('PATCH', /^\/home-slides\/[^/]+$/, 'STORE', 'slide.updated', 'slide', () => 'Updated a home slide'),
+  rule('DELETE', /^\/home-slides\/[^/]+$/, 'STORE', 'slide.deleted', 'slide', () => 'Deleted a home slide'),
+
+  rule('POST', /^\/users$/, 'CUSTOMER', 'user.created', 'user', (l) => `Created ${named('account', l)}`),
+  rule('PATCH', /^\/users\/me$/, 'ACCOUNT', 'account.updated', 'user', () => 'Updated their own profile'),
+  rule(
+    'POST',
+    /^\/users\/me\/password$/,
+    'ACCOUNT',
+    'account.password',
+    'user',
+    () => 'Changed their own password',
+  ),
+  rule(
+    'PATCH',
+    /^\/users\/[^/]+$/,
+    'CUSTOMER',
+    'user.updated',
+    'user',
+    (l) => `Updated ${named('account', l)}`,
+  ),
+  rule(
+    'DELETE',
+    /^\/users\/[^/]+$/,
+    'CUSTOMER',
+    'user.deleted',
+    'user',
+    (l) => `Deleted ${named('account', l)}`,
+  ),
+];
+
+/** Never logged, whatever the field is nested in */
+const SECRET = /pass|secret|token|key|code/i;
+
+function clean(value: unknown, depth = 0): Prisma.InputJsonValue | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'string') return value.length > 300 ? `${value.slice(0, 300)}…` : value;
+  if (typeof value === 'number' || typeof value === 'boolean') return value;
+  if (depth > 3) return '…';
+  if (Array.isArray(value)) return value.slice(0, 20).map((v) => clean(v, depth + 1));
+  if (typeof value === 'object') {
+    const out: Record<string, Prisma.InputJsonValue | null> = {};
+    for (const [k, v] of Object.entries(value)) if (!SECRET.test(k)) out[k] = clean(v, depth + 1);
+    return out as Prisma.InputJsonValue;
+  }
+  return null;
+}
+
+function labelOf(...sources: unknown[]) {
+  for (const s of sources) {
+    if (!s || typeof s !== 'object') continue;
+    const o = s as Record<string, unknown>;
+    for (const k of ['nameEn', 'name', 'titleEn', 'email', 'code', 'slug']) {
+      if (typeof o[k] === 'string' && o[k]) return o[k] as string;
+    }
+  }
+  return '';
+}
+
+export const logAdminChanges: RequestHandler = (req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
+  const found = RULES.find((r) => r.method === req.method && r.path.test(req.path));
+  if (!found) return next();
+
+  // What the API answered: the changed thing, with its name
+  let answer: unknown;
+  const json = res.json.bind(res);
+  res.json = (body: unknown) => {
+    answer = body;
+    return json(body);
+  };
+
+  res.on('finish', () => {
+    if (res.statusCode >= 400 || req.user?.role !== 'ADMIN') return;
+    const label = labelOf(answer, req.body);
+    const id = req.path.split('/')[2] ?? (answer as { id?: string } | undefined)?.id ?? '';
+    const body = clean(req.body);
+    // Blocking a customer and turning a provider off or on get their own line
+    const active = (req.body as { isActive?: unknown } | undefined)?.isActive;
+    const toggled = typeof active === 'boolean' ? active : null;
+    const block =
+      found.action === 'user.updated' && toggled !== null ? (toggled ? 'unblocked' : 'blocked') : null;
+    const power =
+      found.action === 'provider.updated' && toggled !== null
+        ? toggled
+          ? 'activated'
+          : 'deactivated'
+        : null;
+    recordActivity({
+      area: found.area,
+      action: block ? `user.${block}` : power ? `provider.${power}` : found.action,
+      level: block === 'blocked' || power === 'deactivated' ? 'WARNING' : 'INFO',
+      message: block
+        ? `${block === 'blocked' ? 'Blocked' : 'Unblocked'} ${named('account', label)}`
+        : power
+          ? `Turned ${power === 'activated' ? 'on' : 'off'} ${named('provider', label)}${power === 'deactivated' ? ': no syncs, orders or price comparison' : ''}`
+          : found.message(label),
+      target: id && !['sort', 'me'].includes(id) ? { type: found.targetType, id, label } : undefined,
+      details: body && JSON.stringify(body).length <= 4000 ? { changes: body } : undefined,
+    });
+  });
+  next();
+};

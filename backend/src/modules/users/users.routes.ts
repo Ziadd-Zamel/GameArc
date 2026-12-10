@@ -60,6 +60,16 @@ doc({ method: 'get', path: '/users/{id}', tag, summary: 'Get a user', auth: true
 router.get('/:id', authorize('users:read'), users.getById);
 
 doc({
+  method: 'get',
+  path: '/users/{id}/summary',
+  tag,
+  summary: "A customer's orders by status, money spent and refunded",
+  auth: true,
+  params: idParams,
+});
+router.get('/:id/summary', authorize('users:read'), authorize('orders:read'), users.summary);
+
+doc({
   method: 'patch',
   path: '/users/{id}',
   tag,

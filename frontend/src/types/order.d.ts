@@ -65,6 +65,12 @@ declare type OrderDetails = Omit<OrderListItem, "user"> & {
   packageId: string | null;
   paymentMethod: string | null;
   paymentRef: string | null;
+  /** The Daffaa invoice (e-wallet / InstaPay payment page) */
+  paymentInvoiceId: string | null;
+  paymentUrl: string | null;
+  /** The whole-pound amount the invoice asks for */
+  paymentAmount: string | null;
+  paymentCheckedAt: string | null;
   adminNote: string | null;
   retriedAt: string | null;
   updatedAt: string;

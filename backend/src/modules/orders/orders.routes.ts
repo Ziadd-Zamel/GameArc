@@ -1,7 +1,11 @@
 import { Router } from 'express';
 import { doc } from '../../docs/openapi';
 import { authenticate, authorize } from '../../middlewares/auth';
-import { orderLimiter, providerLookupLimiter } from '../../middlewares/rate-limit';
+import {
+  orderLimiter,
+  providerLookupHourlyLimiter,
+  providerLookupLimiter,
+} from '../../middlewares/rate-limit';
 import { idParams } from '../../utils/validators';
 import * as orders from './orders.controller';
 import {
@@ -20,6 +24,26 @@ import {
 const router = Router();
 const tag = 'Orders';
 
+// ── Public (store front, before sign-in): rate limited, they ask the providers ──
+
+doc({
+  method: 'post',
+  path: '/orders/verify-player',
+  tag,
+  summary: 'Check a player ID with the providers: {valid: true|false|null, playerName, message}',
+  body: verifyPlayerBody,
+});
+router.post('/verify-player', providerLookupLimiter, providerLookupHourlyLimiter, orders.verifyPlayer);
+
+doc({
+  method: 'get',
+  path: '/orders/servers',
+  tag,
+  summary: 'Servers to pick from for a package; send listId with the order',
+  query: serversQuery,
+});
+router.get('/servers', providerLookupLimiter, providerLookupHourlyLimiter, orders.servers);
+
 router.use(authenticate);
 
 // ── Customer (store front) ──────────────────────────────────────────────
@@ -35,26 +59,6 @@ doc({
   status: 201,
 });
 router.post('/', orderLimiter, orders.place);
-
-doc({
-  method: 'post',
-  path: '/orders/verify-player',
-  tag,
-  summary: 'Check a player ID with the providers: {valid: true|false|null, playerName, message}',
-  auth: true,
-  body: verifyPlayerBody,
-});
-router.post('/verify-player', providerLookupLimiter, orders.verifyPlayer);
-
-doc({
-  method: 'get',
-  path: '/orders/servers',
-  tag,
-  summary: 'Servers to pick from for a package; send listId with the order',
-  auth: true,
-  query: serversQuery,
-});
-router.get('/servers', providerLookupLimiter, orders.servers);
 
 doc({ method: 'get', path: '/orders/me', tag, summary: 'My orders', auth: true, query: myOrdersQuery });
 router.get('/me', orders.listMine);
@@ -78,6 +82,16 @@ doc({
   params: idParams,
 });
 router.post('/me/:id/cancel', orders.cancelMine);
+
+doc({
+  method: 'post',
+  path: '/orders/me/{id}/pay',
+  tag,
+  summary: 'The payment link for one of my unpaid orders (made now if placing the order could not get one)',
+  auth: true,
+  params: idParams,
+});
+router.post('/me/:id/pay', orderLimiter, orders.payLink);
 
 // ── Admin ───────────────────────────────────────────────────────────────
 

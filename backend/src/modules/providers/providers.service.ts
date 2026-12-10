@@ -1,4 +1,5 @@
-import type { Prisma } from '@prisma/client';
+import { saveBalance } from './providers.balance';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/api-error';
 import { getAdapter } from './adapters';
@@ -25,8 +26,24 @@ const providerSelect = {
 
 type ProviderRow = Prisma.ProviderGetPayload<{ select: typeof providerSelect }>;
 
+/**
+ * How many of our packages are linked to each provider: packages with at least one offer
+ * (a top-up or gift card) from it. A package linked to several of its items counts once.
+ */
+async function linkedPackageCounts(providerIds: string[]): Promise<Map<string, number>> {
+  if (providerIds.length === 0) return new Map();
+  const rows = await prisma.$queryRaw<{ providerId: string; count: number }[]>`
+    SELECT COALESCE(t."providerId", g."providerId") AS "providerId", COUNT(DISTINCT po."packageId")::int AS "count"
+    FROM "package_offers" po
+    LEFT JOIN "topups" t ON t."id" = po."topupId"
+    LEFT JOIN "gift_cards" g ON g."id" = po."giftCardId"
+    WHERE COALESCE(t."providerId", g."providerId") IN (${Prisma.join(providerIds)})
+    GROUP BY 1`;
+  return new Map(rows.map((r) => [r.providerId, r.count]));
+}
+
 /** `isConfigured` says whether the provider's secrets are set in env; the secrets themselves never leave the server. */
-function toPublic({ _count, syncManual, ...p }: ProviderRow) {
+function toPublic({ _count, syncManual, ...p }: ProviderRow, packagesCount = 0) {
   const adapter = getAdapter(p.slug);
   // A background sync is invisible here: the dashboard sees the status from before it started
   const hidden = p.syncStatus === 'RUNNING' && !syncManual;
@@ -39,18 +56,22 @@ function toPublic({ _count, syncManual, ...p }: ProviderRow) {
     supportsTags: Boolean(adapter?.hasTags),
     topupsCount: _count.topups,
     giftCardsCount: _count.giftCards,
+    /** Our packages linked to at least one of its items */
+    packagesCount,
   };
 }
 
 export async function list() {
   const providers = await prisma.provider.findMany({ select: providerSelect, orderBy: { name: 'asc' } });
-  return { data: providers.map(toPublic) };
+  const packages = await linkedPackageCounts(providers.map((p) => p.id));
+  return { data: providers.map((p) => toPublic(p, packages.get(p.id) ?? 0)) };
 }
 
 export async function getById(id: string) {
   const provider = await prisma.provider.findUnique({ where: { id }, select: providerSelect });
   if (!provider) throw ApiError.notFound('Provider not found');
-  return toPublic(provider);
+  const packages = await linkedPackageCounts([provider.id]);
+  return toPublic(provider, packages.get(provider.id) ?? 0);
 }
 
 export async function update(id: string, body: UpdateProviderBody) {
@@ -58,13 +79,14 @@ export async function update(id: string, body: UpdateProviderBody) {
   if (!exists) throw ApiError.notFound('Provider not found');
   const provider = await prisma.provider.update({
     where: { id },
-    data: { lowBalanceAlert: body.lowBalanceAlert },
+    data: { lowBalanceAlert: body.lowBalanceAlert, isActive: body.isActive },
     select: providerSelect,
   });
-  return toPublic(provider);
+  const packages = await linkedPackageCounts([provider.id]);
+  return toPublic(provider, packages.get(provider.id) ?? 0);
 }
 
-/** Our live balance at the provider, read straight from its API (not stored). */
+/** Our live balance at the provider, read straight from its API (and kept as the last known balance). */
 export async function getBalance(id: string) {
   const provider = await prisma.provider.findUnique({
     where: { id },
@@ -78,6 +100,8 @@ export async function getBalance(id: string) {
   const settings = isObject(provider.settings) ? provider.settings : {};
   try {
     const result = await adapter.fetchBalance({ apiBaseUrl: provider.apiBaseUrl, settings });
+    // Kept for the low-balance guard (orders skip a provider that can't pay)
+    await saveBalance(id, result);
     return { ...result, checkedAt: new Date().toISOString() };
   } catch (err) {
     // The provider's own message (never contains our key) tells the admin what went wrong

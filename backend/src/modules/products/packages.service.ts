@@ -151,7 +151,7 @@ type ValueCandidate = {
  * that are on, can be sold and say how many units they give. Units only compare inside one group (UC with UC,
  * months with months). Only when at least two compete, or the label means nothing.
  */
-function bestValueByZone(packages: ValueCandidate[]) {
+export function bestValueByZone(packages: ValueCandidate[]) {
   const best = new Map<string, { id: string; perUnit: number; count: number }>();
   for (const pack of packages) {
     if (!pack.isActive || !pack.canSell || !pack.units) continue;
@@ -187,8 +187,14 @@ export async function removePackageImages(where: Prisma.ProductPackageWhereInput
 /** Deletes a product's region and group pictures, before the product is deleted */
 export async function removeRegionAndGroupImages(productId: string) {
   const [links, groups] = await Promise.all([
-    prisma.productRegion.findMany({ where: { productId, imagePath: { not: null } }, select: { imagePath: true } }),
-    prisma.productPackageGroup.findMany({ where: { productId, imagePath: { not: null } }, select: { imagePath: true } }),
+    prisma.productRegion.findMany({
+      where: { productId, imagePath: { not: null } },
+      select: { imagePath: true },
+    }),
+    prisma.productPackageGroup.findMany({
+      where: { productId, imagePath: { not: null } },
+      select: { imagePath: true },
+    }),
   ]);
   for (const row of [...links, ...groups]) await removeUpload(row.imagePath, 'products');
 }
@@ -267,7 +273,13 @@ export async function getTree(productId: string) {
     prisma.productPackageGroup.findMany({
       where: { productId },
       orderBy: { sortOrder: 'asc' },
-      select: { id: true, nameEn: true, nameAr: true, imagePath: true, _count: { select: { packages: true } } },
+      select: {
+        id: true,
+        nameEn: true,
+        nameAr: true,
+        imagePath: true,
+        _count: { select: { packages: true } },
+      },
     }),
   ]);
 

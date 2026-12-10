@@ -21,7 +21,7 @@ export const publicUserSelect = {
 } satisfies Prisma.UserSelect;
 
 /** A customer's phone must belong to their zone's country (e.g. +20 for Egypt). */
-async function assertPhoneInZone(phone: string | null | undefined, zoneId: string | null | undefined) {
+export async function assertPhoneInZone(phone: string | null | undefined, zoneId: string | null | undefined) {
   if (!zoneId) return;
   const zone = await prisma.zone.findUnique({ where: { id: zoneId }, select: { dialCode: true } });
   if (!zone) throw ApiError.badRequest('Zone not found');
@@ -136,4 +136,43 @@ export async function changePassword(id: string, currentPassword: string, newPas
       data: { revokedAt: new Date() },
     }),
   ]);
+}
+
+/** What a customer bought: orders by status, money spent and refunded (per currency), first and last order */
+export async function summary(id: string) {
+  const exists = await prisma.user.findUnique({ where: { id }, select: { id: true } });
+  if (!exists) throw ApiError.notFound('User not found');
+
+  const real = { userId: id, isTest: false };
+  const [byStatus, spent, refunded, first, last, tests] = await Promise.all([
+    prisma.order.groupBy({ by: ['status'], where: real, _count: { _all: true } }),
+    // Money kept: paid orders, delivered or on their way
+    prisma.order.groupBy({
+      by: ['currency'],
+      where: { ...real, status: { in: ['PAID', 'PROCESSING', 'COMPLETED'] } },
+      _sum: { totalPrice: true },
+      _count: { _all: true },
+    }),
+    prisma.order.groupBy({
+      by: ['currency'],
+      where: { ...real, status: 'REFUNDED' },
+      _sum: { totalPrice: true },
+    }),
+    prisma.order.findFirst({ where: real, orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
+    prisma.order.findFirst({ where: real, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+    prisma.order.count({ where: { userId: id, isTest: true } }),
+  ]);
+
+  const statuses = Object.fromEntries(byStatus.map((s) => [s.status, s._count._all]));
+  return {
+    orders: byStatus.reduce((a, s) => a + s._count._all, 0),
+    statuses,
+    testOrders: tests,
+    spent: spent
+      .map((s) => ({ currency: s.currency, amount: Number(s._sum.totalPrice ?? 0), orders: s._count._all }))
+      .sort((a, b) => b.amount - a.amount),
+    refunded: refunded.map((s) => ({ currency: s.currency, amount: Number(s._sum.totalPrice ?? 0) })),
+    firstOrderAt: first?.createdAt ?? null,
+    lastOrderAt: last?.createdAt ?? null,
+  };
 }

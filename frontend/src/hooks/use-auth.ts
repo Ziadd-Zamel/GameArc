@@ -6,6 +6,7 @@ import { signIn, signOut } from "next-auth/react";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import type { LoginFields } from "@/lib/schemas/auth.schema";
+import { DASHBOARD_LOGIN_PATH, DASHBOARD_PATH } from "@/config/routes";
 import { safeCallback } from "@/lib/utils/safe-callback";
 
 export function useAdminLogin() {
@@ -25,7 +26,7 @@ export function useAdminLogin() {
     onSuccess: () => {
       // Full navigation so the server layout picks up the new session cookie
       window.location.assign(
-        safeCallback(searchParams.get("callbackUrl"), locale),
+        safeCallback(searchParams.get("callbackUrl"), locale, DASHBOARD_PATH),
       );
     },
 
@@ -46,7 +47,7 @@ export function useLogout() {
   const locale = useLocale();
 
   const { mutate, isPending } = useMutation({
-    mutationFn: () => signOut({ callbackUrl: `/${locale}/login` }),
+    mutationFn: () => signOut({ callbackUrl: `/${locale}${DASHBOARD_LOGIN_PATH}` }),
   });
 
   return { logout: () => mutate(), isPending };
