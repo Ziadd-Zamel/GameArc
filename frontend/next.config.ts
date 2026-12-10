@@ -52,6 +52,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // A small self-contained server for the Docker image (frontend/Dockerfile)
+  output: "standalone",
   poweredByHeader: false,
   // The dev badge sat on top of the header controls; compile and runtime errors still show
   devIndicators: false,

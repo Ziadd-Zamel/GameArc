@@ -17,13 +17,27 @@ const optional = (check: (v: string) => boolean, message: string) =>
 
 export const useSettingsSchema = () => {
   const t = useTranslations("Settings.validation");
-  const https = optional((v) => /^https:\/\/\S+\.\S+/i.test(v), t("url_invalid"));
+  const https = optional(
+    (v) => /^https:\/\/\S+\.\S+/i.test(v),
+    t("url_invalid"),
+  );
   const phone = optional((v) => PHONE.test(v), t("phone_invalid"));
 
   return z.object({
-    storeNameEn: z.string().trim().min(1, { message: t("required") }).max(100),
-    storeNameAr: z.string().trim().min(1, { message: t("required") }).max(100),
-    supportEmail: optional((v) => z.email().safeParse(v).success, t("email_invalid")),
+    storeNameEn: z
+      .string()
+      .trim()
+      .min(1, { message: t("required") })
+      .max(100),
+    storeNameAr: z
+      .string()
+      .trim()
+      .min(1, { message: t("required") })
+      .max(100),
+    supportEmail: optional(
+      (v) => z.email().safeParse(v).success,
+      t("email_invalid"),
+    ),
     supportPhone: phone,
     whatsapp: phone,
     facebookUrl: https,
@@ -36,9 +50,24 @@ export const useSettingsSchema = () => {
     ordersEnabled: z.boolean(),
     autoFulfill: z.boolean(),
     tryNextProvider: z.boolean(),
-    maxCostIncreasePct: z.string().trim().refine((v) => DECIMAL.test(v) && Number(v) >= 0 && Number(v) <= 100, { message: t("percent") }),
-    maxOrderQuantity: z.string().trim().refine((v) => WHOLE.test(v) && Number(v) >= 1 && Number(v) <= 100, { message: t("quantity") }),
-    defaultMarginPct: z.string().trim().refine((v) => DECIMAL.test(v) && Number(v) >= 0 && Number(v) <= 500, { message: t("margin") }),
+    maxCostIncreasePct: z
+      .string()
+      .trim()
+      .refine((v) => DECIMAL.test(v) && Number(v) >= 0 && Number(v) <= 100, {
+        message: t("percent"),
+      }),
+    maxOrderQuantity: z
+      .string()
+      .trim()
+      .refine((v) => WHOLE.test(v) && Number(v) >= 1 && Number(v) <= 100, {
+        message: t("quantity"),
+      }),
+    defaultMarginPct: z
+      .string()
+      .trim()
+      .refine((v) => DECIMAL.test(v) && Number(v) >= 0 && Number(v) <= 500, {
+        message: t("margin"),
+      }),
     testMode: z.boolean(),
     requirePhoneOtp: z.boolean(),
     maintenanceMode: z.boolean(),

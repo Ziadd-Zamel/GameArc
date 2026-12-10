@@ -157,19 +157,12 @@ export default function PackageList({
                 const zonePrice = pack.prices[0];
                 const zone = zones.find((z) => z.id === zonePrice?.zoneId);
                 const group = groups.find((g) => g.id === pack.groupId);
-                const image = packageImage(
-                  pack,
-                  groups,
-                  link,
-                  productImageUrl,
-                );
+                const image = packageImage(pack, groups, link, productImageUrl);
                 const problem = !pack.prices.length
                   ? t("no_price")
                   : !pack.bestOfferId
                     ? t("out_of_stock")
-                    : pack.prices.some(
-                          (p) => p.profit !== null && p.profit < 0,
-                        )
+                    : pack.prices.some((p) => p.profit !== null && p.profit < 0)
                       ? t("sold_at_loss")
                       : null;
                 return (

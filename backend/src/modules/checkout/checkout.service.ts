@@ -1,5 +1,4 @@
 import type { CheckoutSession, Prisma } from '@prisma/client';
-import { env, publicUrl } from '../../config/env';
 import { recordActivity } from '../../lib/activity';
 import { logger } from '../../lib/logger';
 import { hashPassword, verifyPassword } from '../../lib/password';
@@ -7,8 +6,14 @@ import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/api-error';
 import { assertNewCustomer, egyptZoneId, issueTokens, useSignUpCode } from '../auth/auth.service';
 import { createPaidOrder, orderDraft } from '../orders/orders.service';
-import { createInvoice, daffaaConfigured, type WebhookEvent } from '../payments/daffaa';
-import { payableAmount } from '../payments/payments.service';
+import { cashlyConfigured, cashlySandbox, type WebhookEvent } from '../payments/cashly';
+import {
+  newPaymentPage,
+  pageStillOpen,
+  payableAmount,
+  PAYMENT_METHOD,
+  canPayOnline,
+} from '../payments/payments.service';
 import { publicUserSelect } from '../users/users.service';
 import type { RegisterOrderBody } from './checkout.schema';
 
@@ -57,28 +62,30 @@ async function view(s: CheckoutSession): Promise<CheckoutView> {
   };
 }
 
-/** The payment page for a checkout; kept, so asking again returns the same one */
+/** The payment page for a checkout; kept, so asking again returns the same one (a new one once it expired) */
 async function withPaymentPage(s: CheckoutSession) {
-  if (s.paymentUrl || s.paidAt) return s;
+  if (s.paidAt) return s;
+  if (s.paymentUrl) {
+    if (await pageStillOpen(s.paymentInvoiceId)) return s;
+    s = await prisma.checkoutSession.update({ where: { id: s.id }, data: { paymentUrl: null } });
+  }
   const amount = payableAmount(s.totalPrice);
   try {
-    const invoice = await createInvoice({
-      amount,
-      reference: s.id,
-      returnUrl: `${env.APP_URL.replace(/\/+$/, '')}/checkout/${s.id}`,
-      callbackUrl: `${publicUrl}/api/v1/payments/daffaa/webhook`,
-    });
+    const page = await newPaymentPage({ kind: 'checkout', id: s.id }, amount);
     return await prisma.checkoutSession.update({
       where: { id: s.id },
-      data: { paymentInvoiceId: invoice.hash, paymentUrl: invoice.payUrl, paymentAmount: amount },
+      data: { paymentInvoiceId: page.token, paymentUrl: page.payUrl, paymentAmount: amount },
     });
   } catch (err) {
-    logger.error({ checkoutId: s.id, err: (err as Error).message }, 'Daffaa invoice failed (guest checkout)');
+    logger.error(
+      { checkoutId: s.id, err: (err as Error).message },
+      'Cashly payment page failed (guest checkout)',
+    );
     recordActivity({
       area: 'PAYMENT',
       action: 'payment.invoice_failed',
       level: 'ERROR',
-      message: `Daffaa couldn't make the payment page for a guest checkout: ${(err as Error).message}`,
+      message: `Cashly couldn't make the payment page for a guest checkout: ${(err as Error).message}`,
     });
     // Kept: the same request again (same Idempotency-Key) tries for a page again, without a new SMS code
     throw new ApiError(502, "The payment page couldn't be opened. Try again in a minute.");
@@ -99,7 +106,7 @@ export async function registerOrder(body: RegisterOrderBody, idempotencyKey: str
     select: { id: true, currencyCode: true },
   });
   const draft = await orderDraft(zone, orderRequest);
-  if (!draft.isTest && !(daffaaConfigured() && draft.currency === 'EGP')) {
+  if (!draft.isTest && !(cashlyConfigured() && draft.currency === 'EGP')) {
     throw new ApiError(503, 'Online payment is not available right now. Try again later');
   }
   const open = await prisma.checkoutSession.count({
@@ -126,7 +133,8 @@ export async function registerOrder(body: RegisterOrderBody, idempotencyKey: str
     },
   });
 
-  if (draft.isTest) {
+  // Test mode skips paying, unless Cashly runs on its sandbox: then the test order goes through its page (as orders do)
+  if (draft.isTest && !canPayOnline(draft)) {
     const done = await completeCheckout(session.id, { paymentMethod: 'TEST' });
     const paid = await prisma.checkoutSession.findUniqueOrThrow({ where: { id: session.id } });
     return { ...(await view(paid)), ...(done && { user: done.user, ...(await issueTokens(done.user)) }) };
@@ -155,6 +163,8 @@ async function retry(s: CheckoutSession, email: string, password: string) {
 export async function status(id: string) {
   const s = await prisma.checkoutSession.findUnique({ where: { id } });
   if (!s || (!s.paidAt && s.expiresAt < new Date())) throw ApiError.notFound('Checkout not found or expired');
+  // Cashly's page lasts 30 minutes, the checkout a day: one the status check found expired is replaced
+  if (!s.paidAt && !s.paymentUrl && s.paymentInvoiceId) return view(await withPaymentPage(s));
   return view(s);
 }
 
@@ -165,7 +175,7 @@ export async function status(id: string) {
  */
 export async function completeCheckout(
   id: string,
-  payment: { paymentMethod: string; paymentRef?: string | null },
+  payment: { paymentMethod: string; paymentRef?: string | null; sandbox?: boolean },
 ) {
   const { count } = await prisma.checkoutSession.updateMany({
     where: { id, paidAt: null },
@@ -173,7 +183,9 @@ export async function completeCheckout(
   });
   if (count === 0) return null;
   const s = await prisma.checkoutSession.findUniqueOrThrow({ where: { id } });
-  const draft = s.orderDraft as unknown as Omit<Prisma.OrderUncheckedCreateInput, 'userId'>;
+  const saved = s.orderDraft as unknown as Omit<Prisma.OrderUncheckedCreateInput, 'userId'>;
+  // A simulated (sandbox) payment pays for a test order: never bought from a provider for real
+  const draft = payment.sandbox ? { ...saved, isTest: true } : saved;
   try {
     let user = await prisma.user.findUnique({ where: { email: s.email }, select: publicUserSelect });
     if (user) {
@@ -236,7 +248,7 @@ export async function completeCheckout(
 }
 
 /**
- * A Daffaa payment for a guest checkout (payments.service sends it here when the invoice is one of ours).
+ * A Cashly payment for a guest checkout (payments.service sends it here when the page is one of ours).
  * Less than the page asked for is not accepted: logged for an admin.
  */
 export async function confirmCheckoutPayment(
@@ -247,18 +259,22 @@ export async function confirmCheckoutPayment(
   if (s.paidAt) return;
   const expected = Number(s.paymentAmount ?? payableAmount(s.totalPrice));
   if (event.amount !== null && event.amount < expected) {
-    logger.warn({ checkoutId: s.id, paid: event.amount, expected }, 'Daffaa payment short (guest checkout)');
+    logger.warn({ checkoutId: s.id, paid: event.amount, expected }, 'Cashly payment short (guest checkout)');
     recordActivity({
       area: 'PAYMENT',
       action: 'payment.short',
       level: 'WARNING',
-      message: `Guest checkout (${s.email}): paid ${event.amount} EGP, the invoice asked ${expected} EGP. Not accepted: check with Daffaa (invoice ${s.paymentInvoiceId})`,
+      message: `Guest checkout (${s.email}): paid ${event.amount} EGP, the page asked ${expected} EGP. Not accepted: check it in Cashly's dashboard (${event.token ?? s.paymentInvoiceId})`,
     });
     return;
   }
-  const done = await completeCheckout(s.id, { paymentMethod: 'DAFFAA', paymentRef: s.paymentInvoiceId });
+  const done = await completeCheckout(s.id, {
+    paymentMethod: PAYMENT_METHOD,
+    paymentRef: event.token ?? s.paymentInvoiceId,
+    sandbox: cashlySandbox(),
+  });
   if (done) {
-    logger.info({ orderId: done.order.id, source }, 'Guest checkout paid through Daffaa');
+    logger.info({ orderId: done.order.id, source }, 'Guest checkout paid through Cashly');
   }
 }
 

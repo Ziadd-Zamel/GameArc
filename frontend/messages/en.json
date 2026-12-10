@@ -52,8 +52,17 @@
     "zones": "Zones",
     "regions": "Regions",
     "compare": "Compare providers",
-    "store": "Store",
-    "activity": "Logs"
+    "activity": "Logs",
+    "pages": "Pages",
+    "page_about": "About us",
+    "page_terms": "Terms & conditions",
+    "page_privacy": "Privacy policy",
+    "page_refund": "Refund policy",
+    "page_delivery": "Delivery policy",
+    "page_contact": "Contact us",
+    "page_avatars": "Avatars",
+    "page_home": "Home page",
+    "page_store": "Store page"
   },
   "Header": {
     "toggle_theme": "Toggle dark mode",
@@ -427,7 +436,6 @@
     "status": "Status",
     "active": "Active",
     "inactive": "Inactive",
-    "on_home": "On home page",
     "actions": "Actions",
     "view": "View",
     "edit": "Edit",
@@ -447,7 +455,6 @@
     "slug": "Store link",
     "slug_hint": "Lower-case English letters, digits and dashes. It follows the English name until you change it. Changing it later keeps the old link working.",
     "active_hint": "Inactive categories are hidden from the store.",
-    "on_home_hint": "Shows the category on the store's home page.",
     "image": "Category picture",
     "search_preview": "Search result preview",
     "search_preview_hint": "Empty SEO fields use the category's name and description.",
@@ -486,20 +493,12 @@
       "slug_invalid": "Use lower-case English letters, digits and single dashes, e.g. pubg-mobile",
       "image_required": "Upload the category picture"
     },
-    "shown": "Shown",
-    "hidden": "Hidden",
     "activate": "Activate category",
     "deactivate": "Deactivate category",
     "activate_title": "Activate this category?",
     "deactivate_title": "Deactivate this category?",
     "activate_description": "{name} will show in the store again.",
     "deactivate_description": "{name} will be hidden from the store.",
-    "show_home": "Show on home page",
-    "hide_home": "Remove from home page",
-    "show_home_title": "Show on the home page?",
-    "hide_home_title": "Remove from the home page?",
-    "show_home_description": "{name} will show on the store's home page.",
-    "hide_home_description": "{name} won't show on the store's home page anymore.",
     "visibility": "Visibility"
   },
   "Products": {
@@ -528,9 +527,6 @@
     "status": "Status",
     "active": "Active",
     "inactive": "Inactive",
-    "on_home": "On home page",
-    "shown": "Shown",
-    "hidden": "Hidden",
     "actions": "Actions",
     "view": "View",
     "edit": "Edit",
@@ -559,7 +555,6 @@
     "no_categories": "Add a category first.",
     "visibility": "Visibility",
     "active_hint": "Inactive products are hidden from the store.",
-    "on_home_hint": "Shows the product on the store's home page.",
     "packages_next_title": "Regions and packages come next",
     "packages_next_hint": "Save the product first. Then you add its regions and packages (60 UC, 325 UC…) to it.",
     "required": "Required",
@@ -647,12 +642,6 @@
     "deactivate_title": "Deactivate this product?",
     "activate_description": "{name} will show in the store again.",
     "deactivate_description": "{name} will be hidden from the store.",
-    "show_home": "Show on home page",
-    "hide_home": "Remove from home page",
-    "show_home_title": "Show on the home page?",
-    "hide_home_title": "Remove from the home page?",
-    "show_home_description": "{name} will show on the store's home page.",
-    "hide_home_description": "{name} won't show on the store's home page anymore.",
     "validation": {
       "category_required": "Choose a category",
       "name_en_required": "Enter the English name",
@@ -1052,14 +1041,18 @@
     "problem_no_price": "No package has a price in {country}.",
     "problem_no_stock": "{count, plural, one {# package has} other {# packages have}} no provider item in stock.",
     "buy_admin": "Place order on my account",
-    "admin_order_note": "Staff only: places a real order for your admin account. It waits for payment (in test mode it is paid and delivered at once).",
+    "admin_order_note": "Staff only: places a real order for your admin account. You go to the payment page, as a customer would (on the Cashly sandbox no real money moves).",
     "fill_required": "Fill in the required fields first",
     "order_placed": "Order #{number} placed",
     "check_player": "Check player ID",
     "check_player_pick": "Pick a package first",
     "player_valid": "Valid: {name}",
     "player_invalid": "Not valid {message}",
-    "player_unknown": "No provider can check this game: the order still goes through"
+    "player_unknown": "No provider can check this game: the order still goes through",
+    "server_pick": "Pick your server",
+    "server_search": "Search servers…",
+    "server_none": "No server found",
+    "server_loading": "Loading the server list…"
   },
   "Settings": {
     "title": "Settings",
@@ -1242,16 +1235,13 @@
     "customer_orders": "Customer orders",
     "customer_profile": "Customer profile",
     "failure": "Why it failed",
-    "payment_invoice": "Daffaa invoice",
+    "payment_invoice": "Cashly payment",
     "payment_amount": "Amount to pay (whole pounds)",
     "payment_link": "Payment page",
     "open_payment_link": "Open the payment page",
-    "payment_checked_at": "Last checked with Daffaa"
+    "payment_checked_at": "Last checked with Cashly"
   },
   "StoreContent": {
-    "title": "Store",
-    "description": "What customers see on the store: home slides, the announcement bar and the store pages",
-    "view_store": "View store",
     "save": "Save",
     "close": "Close",
     "slides": "Home page slides",
@@ -1283,14 +1273,6 @@
     "announcement_hint": "A thin bar above the store header, for an offer or a notice. Empty = hidden.",
     "text_ar": "Arabic",
     "text_en": "English",
-    "pages": "Store pages",
-    "pages_hint": "Plain text; an empty line starts a new paragraph. A page with no text is hidden from the footer.",
-    "page": {
-      "about": "About us",
-      "terms": "Terms",
-      "privacy": "Privacy",
-      "refund": "Refund policy"
-    },
     "validation": {
       "link": "Use a store page like /products/valorant or an https:// link",
       "image": "Upload a picture"
@@ -1345,6 +1327,146 @@
       "zone": "the zone",
       "provider": "the provider",
       "user": "the account"
+    }
+  },
+  "StorePages": {
+    "title": "Store pages",
+    "page": {
+      "about": "About us",
+      "terms": "Terms & conditions",
+      "privacy": "Privacy policy",
+      "refund": "Refund policy",
+      "delivery": "Delivery policy",
+      "contact": "Contact us"
+    },
+    "shown": "Shown on the store",
+    "hidden": "Hidden from the store until it has text",
+    "updated": "last saved {date}",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "arabic": "Arabic",
+    "english": "English",
+    "seo": "SEO",
+    "empty": "No text yet. Click Edit to write this page.",
+    "editor_hint": "Headings, lists, links, tables and pictures (JPEG, PNG or WebP, up to 2 MB). Scripts, colours and fonts are removed on save.",
+    "seo_hint": "What Google and shared links show for this page. Empty = the page title and the start of its text.",
+    "meta_title_ar": "Search title (Arabic)",
+    "meta_title_en": "Search title (English)",
+    "meta_title_hint": "About 60 letters show in search results",
+    "meta_description_ar": "Search description (Arabic)",
+    "meta_description_en": "Search description (English)",
+    "meta_description_hint": "About 155 letters show in search results",
+    "validation": {
+      "too_long": "This page is too long"
+    },
+    "toasts": {
+      "saved": "Page saved"
+    }
+  },
+  "HomePage": {
+    "title": "Home page",
+    "description": "What the store home page shows, top to bottom: the announcement bar and banner, the picked sections, the questions, and how it appears in search results.",
+    "view_store": "View store",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "shown": "Shown on the store",
+    "move_up": "Move up",
+    "move_down": "Move down",
+    "remove": "Remove",
+    "search": "Search by name…",
+    "no_results": "Nothing found",
+    "nothing_picked": "Nothing picked yet: this section won't show on the store.",
+    "hidden_item": "Hidden on the store, so it won't show here",
+    "full": "Full ({limit} at most)",
+    "section": {
+      "categories": "Categories",
+      "topups": "Top-up products",
+      "popular": "Popular products",
+      "gift-cards": "Gift card products"
+    },
+    "section_hint": {
+      "categories": "The categories shown under the banner, in this order. Up to {limit}.",
+      "topups": "Top-up products to feature, in this order. Up to {limit}.",
+      "popular": "Your best sellers, shown with a special look. Mix top-ups and gift cards. Up to {limit}.",
+      "gift-cards": "Gift card products to feature, in this order. Up to {limit}."
+    },
+    "add": {
+      "categories": "Add a category",
+      "topups": "Add a top-up product",
+      "popular": "Add a product",
+      "gift-cards": "Add a gift card product"
+    },
+    "faqs": "Questions (FAQ)",
+    "faqs_hint": "Shown at the bottom of the home page, in this order.",
+    "add_faq": "Add a question",
+    "edit_faq": "Edit question",
+    "faq_hint": "Write the question and its answer in both languages.",
+    "no_faqs": "No questions yet. Add the first one.",
+    "question_ar": "Question (Arabic)",
+    "question_en": "Question (English)",
+    "answer_ar": "Answer (Arabic)",
+    "answer_en": "Answer (English)",
+    "delete_faq_title": "Delete this question?",
+    "delete_faq_description": "It will be removed from the home page. This can't be undone.",
+    "validation": {
+      "required": "Required"
+    },
+    "toasts": {
+      "section_saved": "Section saved",
+      "faq_added": "Question added",
+      "faq_saved": "Question saved",
+      "faq_deleted": "Question deleted",
+      "seo_saved": "SEO saved"
+    }
+  },
+  "SeoForm": {
+    "title": "Search engines (SEO)",
+    "hint": "The title and description Google and shared links show for this page. Leave empty to use the store name.",
+    "meta_title_ar": "Page title (Arabic)",
+    "meta_title_en": "Page title (English)",
+    "meta_title_hint": "Best around 50–60 characters",
+    "meta_description_ar": "Description (Arabic)",
+    "meta_description_en": "Description (English)",
+    "meta_description_hint": "Best around 140–160 characters",
+    "save": "Save"
+  },
+  "StoreSeo": {
+    "title": "Store page",
+    "description": "The store page fills itself: offers (packages with a \"was\" price), best sellers of the last 30 days (your Popular picks until there are sales), the newest products, and every product with search and top-up / gift card tabs. Only its SEO is set here.",
+    "view_page": "View page",
+    "toasts": {
+      "saved": "SEO saved"
+    }
+  },
+  "Avatars": {
+    "title": "Avatars",
+    "description": "Pictures customers can pick for their account. Only the ones that are on show in the picker.",
+    "add_avatar": "Add avatar",
+    "edit_avatar": "Edit avatar",
+    "dialog_hint": "A square picture works best, at least 256 × 256.",
+    "image": "Picture",
+    "image_hint": "Square, up to 2 MB (PNG, JPG or WebP).",
+    "shown": "Shown to customers",
+    "users": "Customers using it",
+    "actions": "Actions",
+    "status": "Status",
+    "all_statuses": "All",
+    "active": "Shown",
+    "inactive": "Hidden",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "delete_title": "Delete this avatar?",
+    "delete_description": "{count, plural, =0 {No customer uses it.} one {# customer uses it and will go back to no avatar.} other {# customers use it and will go back to no avatar.}} This can't be undone.",
+    "validation": {
+      "image_required": "Upload a picture"
+    },
+    "toasts": {
+      "added": "Avatar added",
+      "saved": "Avatar saved",
+      "deleted": "Avatar deleted"
     }
   }
 }

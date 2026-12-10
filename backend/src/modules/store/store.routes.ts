@@ -1,17 +1,30 @@
 import { type Request, type Response, Router } from 'express';
 import { z } from 'zod';
+import { paginationQuery } from '../../utils/pagination';
 import { doc } from '../../docs/openapi';
-import { STORE_PAGES } from '../settings/settings.service';
+import { publicCache } from '../../middlewares/security';
+import { pageKeyParams } from '../store-pages/store-pages.schema';
+import { publicPage } from '../store-pages/store-pages.service';
 import * as store from './store.service';
+import { listActive as activeAvatars } from '../avatars/avatars.service';
 
 /** The store front's reads. Public: no sign-in, nothing private */
 const router = Router();
 const tag = 'Store';
 
+router.use(publicCache);
+
 const zoneQuery = z.object({ zone: z.string().trim().length(2).optional() });
-const searchQuery = zoneQuery.extend({ q: z.string().trim().max(100).optional() });
+const productsQuery = paginationQuery.extend({
+  zone: zoneQuery.shape.zone,
+  q: z.string().trim().max(100).optional(),
+  kind: z.enum(['TOPUP', 'GIFT_CARD']).optional(),
+  limit: z.coerce.number().int().min(1).max(48).default(24),
+});
+export type StoreProductsQuery = z.infer<typeof productsQuery>;
+const categoryQuery = productsQuery.omit({ q: true });
+export type StoreCategoryQuery = z.infer<typeof categoryQuery>;
 const slugParams = z.object({ slug: z.string().trim().min(1).max(120) });
-const pageParams = z.object({ key: z.enum(STORE_PAGES) });
 
 doc({ method: 'get', path: '/store/zones', tag, summary: 'Countries the store sells in' });
 router.get('/zones', async (_req: Request, res: Response) => {
@@ -38,24 +51,36 @@ doc({
   method: 'get',
   path: '/store/categories/{slug}',
   tag,
-  summary: 'A category and its products; {redirect: slug} for an old slug',
+  summary:
+    'A category (with its SEO texts) and its products a page at a time, top-ups or gift cards only (kind); {redirect: slug} for an old slug',
   params: slugParams,
-  query: zoneQuery,
+  query: categoryQuery,
 });
 router.get('/categories/:slug', async (req: Request, res: Response) => {
-  res.json(await store.category(slugParams.parse(req.params).slug, zoneQuery.parse(req.query).zone));
+  res.json(await store.category(slugParams.parse(req.params).slug, categoryQuery.parse(req.query)));
+});
+
+doc({
+  method: 'get',
+  path: '/store/shop',
+  tag,
+  summary: 'The store page: offers, best sellers and newest products, priced in the zone, and its SEO texts',
+  query: zoneQuery,
+});
+router.get('/shop', async (req: Request, res: Response) => {
+  res.json(await store.shop(zoneQuery.parse(req.query).zone));
 });
 
 doc({
   method: 'get',
   path: '/store/products',
   tag,
-  summary: 'Search products (q), priced in the zone',
-  query: searchQuery,
+  summary:
+    'Every product, a page at a time: search by name (q), top-ups or gift cards only (kind), priced in the zone',
+  query: productsQuery,
 });
 router.get('/products', async (req: Request, res: Response) => {
-  const { q, zone } = searchQuery.parse(req.query);
-  res.json(await store.search(q, zone));
+  res.json(await store.products(productsQuery.parse(req.query)));
 });
 
 doc({
@@ -74,11 +99,33 @@ doc({
   method: 'get',
   path: '/store/pages/{key}',
   tag,
-  summary: 'A store text page (about, terms, privacy, refund)',
-  params: pageParams,
+  summary:
+    'A store text page (about, terms, privacy, refund, delivery, contact): HTML in both languages and its search-engine title and description',
+  params: pageKeyParams,
 });
 router.get('/pages/:key', async (req: Request, res: Response) => {
-  res.json(await store.page(pageParams.parse(req.params).key));
+  res.json(await publicPage(pageKeyParams.parse(req.params).key));
+});
+
+doc({
+  method: 'get',
+  path: '/store/avatars',
+  tag,
+  summary: 'The avatars a customer can pick for their account',
+});
+router.get('/avatars', async (_req: Request, res: Response) => {
+  res.json(await activeAvatars());
+});
+
+doc({
+  method: 'get',
+  path: '/store/sitemap',
+  tag,
+  summary:
+    'For sitemap.xml: every live product and category (slug) and published page (key), with when each changed',
+});
+router.get('/sitemap', async (_req: Request, res: Response) => {
+  res.json(await store.sitemap());
 });
 
 export default router;

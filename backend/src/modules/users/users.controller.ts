@@ -12,7 +12,7 @@ import {
 // ---------- current user ----------
 
 export async function getMe(req: Request, res: Response) {
-  res.json(await usersService.getById(req.user!.id));
+  res.json(await usersService.getMe(req.user!.id));
 }
 
 export async function updateMe(req: Request, res: Response) {

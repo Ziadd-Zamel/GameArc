@@ -15,7 +15,7 @@ export const UPLOAD_ROOT = path.resolve(env.UPLOAD_DIR);
 export const UPLOAD_URL_PREFIX = '/uploads';
 
 /** Folders an upload may go to. Each module that takes images gets its own. */
-export const UPLOAD_FOLDERS = ['categories', 'products', 'slides'] as const;
+export const UPLOAD_FOLDERS = ['categories', 'products', 'slides', 'pages', 'avatars'] as const;
 export type UploadFolder = (typeof UPLOAD_FOLDERS)[number];
 
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;

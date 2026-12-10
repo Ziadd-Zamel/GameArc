@@ -7,9 +7,11 @@ declare type OrderStatus =
   | "REFUNDED"
   | "CANCELED";
 
-declare type OrderAttemptStatus = "PROCESSING" | "COMPLETED" | "FAILED" | "REJECTED" | "UNKNOWN";
+declare type OrderAttemptStatus =
+  "PROCESSING" | "COMPLETED" | "FAILED" | "REJECTED" | "UNKNOWN";
 
-declare type OrderFieldKind = "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE";
+declare type OrderFieldKind =
+  "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE";
 
 /** A row of the orders list */
 declare type OrderListItem = {
@@ -60,12 +62,17 @@ declare type OrderAttempt = {
 
 declare type OrderDetails = Omit<OrderListItem, "user"> & {
   codes: string[];
-  user: { id: string; email: string; name: string | null; phone: string | null };
+  user: {
+    id: string;
+    email: string;
+    name: string | null;
+    phone: string | null;
+  };
   zone: { id: string; code: string; nameEn: string; nameAr: string };
   packageId: string | null;
   paymentMethod: string | null;
   paymentRef: string | null;
-  /** The Daffaa invoice (e-wallet / InstaPay payment page) */
+  /** The Cashly payment page (e-wallet / InstaPay) */
   paymentInvoiceId: string | null;
   paymentUrl: string | null;
   /** The whole-pound amount the invoice asks for */

@@ -7,10 +7,11 @@ import { can } from '../../config/roles';
 import { generateToken, hashToken } from '../../lib/tokens';
 import { getDummyHash, hashPassword, verifyPassword } from '../../lib/password';
 import { sendMailInBackground } from '../../lib/mailer';
+import { resetPasswordEmail } from '../../lib/emails/reset-password';
 import { ApiError } from '../../utils/api-error';
 import { getSettings } from '../settings/settings.service';
 import { publicUserSelect } from '../users/users.service';
-import type { LoginBody, RegisterBody, SendRegisterOtpBody } from './auth.schema';
+import type { LoginBody, RegisterBody, SendRegisterOtpBody, Locale } from './auth.schema';
 import { consumeOtp, sendOtp } from './otp.service';
 
 type TokenSubject = { id: string; role: Role };
@@ -229,8 +230,11 @@ export async function logout(refreshToken: string) {
 }
 
 /** Always succeeds silently, so it can't be used to discover which emails exist. */
-export async function forgotPassword(email: string) {
-  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true } });
+export async function forgotPassword(email: string, locale: Locale) {
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, email: true, name: true },
+  });
   if (!user) return;
 
   const token = await createOneTimeToken(
@@ -238,11 +242,15 @@ export async function forgotPassword(email: string) {
     TokenType.RESET_PASSWORD,
     env.RESET_PASSWORD_EXPIRES_MINUTES * 60 * 1000,
   );
-  sendMailInBackground({
-    to: user.email,
-    subject: 'Reset your password',
-    text: `Reset your password: ${env.APP_URL}/reset-password?token=${token}\nThis link expires in ${env.RESET_PASSWORD_EXPIRES_MINUTES} minutes. If you did not ask for this, ignore this email.`,
-  });
+  sendMailInBackground(
+    resetPasswordEmail({
+      to: user.email,
+      name: user.name,
+      url: `${env.APP_URL}/${locale}/reset-password?token=${token}`,
+      locale,
+      minutes: env.RESET_PASSWORD_EXPIRES_MINUTES,
+    }),
+  );
 }
 
 export async function resetPassword(token: string, newPassword: string) {

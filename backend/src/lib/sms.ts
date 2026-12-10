@@ -12,6 +12,8 @@ export const maskPhone = (phone: string) =>
  */
 export async function sendSms(to: string, text: string): Promise<void> {
   switch (env.SMS_PROVIDER) {
+    case 'off':
+      throw new ApiError(503, 'SMS is not set up');
     case 'log':
       if (isProd) throw new ApiError(503, 'SMS is not set up');
       logger.warn({ to: maskPhone(to), from: env.SMS_SENDER_NAME }, `[SMS not sent: log mode] ${text}`);

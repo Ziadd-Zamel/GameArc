@@ -110,7 +110,7 @@ function SwitchField({
   disabled,
 }: {
   form: Form;
-  name: Extract<FieldPath<CategoryFields>, "isActive" | "showOnHome">;
+  name: Extract<FieldPath<CategoryFields>, "isActive">;
   label: string;
   description: string;
   disabled?: boolean;
@@ -278,13 +278,6 @@ export default function CategoryContent({
               name="isActive"
               label={t("status")}
               description={t("active_hint")}
-              disabled={disabled}
-            />
-            <SwitchField
-              form={form}
-              name="showOnHome"
-              label={t("on_home")}
-              description={t("on_home_hint")}
               disabled={disabled}
             />
           </div>

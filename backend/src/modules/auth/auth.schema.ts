@@ -32,7 +32,11 @@ export const loginBody = z
 const tokenField = z.string().min(1).max(200);
 
 export const refreshTokenBody = z.object({ refreshToken: tokenField }).strict();
-export const forgotPasswordBody = z.object({ email: emailField }).strict();
+/** The store's language: the email is written in it and its link opens the page in it */
+export const localeField = z.enum(['ar', 'en']).default('ar');
+export type Locale = z.infer<typeof localeField>;
+
+export const forgotPasswordBody = z.object({ email: emailField, locale: localeField }).strict();
 export const resetPasswordBody = z.object({ token: tokenField, password: passwordField }).strict();
 
 export type SendRegisterOtpBody = z.infer<typeof sendRegisterOtpBody>;

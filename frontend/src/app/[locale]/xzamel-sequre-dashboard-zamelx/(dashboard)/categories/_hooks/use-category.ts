@@ -68,7 +68,7 @@ export function useToggleCategory() {
   const { isPending, mutate, variables } = useMutation({
     mutationFn: async (params: {
       id: string;
-      field: "isActive" | "showOnHome";
+      field: "isActive";
       value: boolean;
     }) => await callAction(toggleCategoryService, params),
 

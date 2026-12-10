@@ -142,7 +142,7 @@ export function SwitchField({
   disabled,
 }: {
   form: ProductForm;
-  name: "isActive" | "showOnHome";
+  name: "isActive";
   label: string;
   description: string;
   disabled?: boolean;

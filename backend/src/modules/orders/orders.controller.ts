@@ -1,3 +1,4 @@
+import { can } from '../../config/roles';
 import * as paymentsService from '../payments/payments.service';
 import type { Request, Response } from 'express';
 import { idParams } from '../../utils/validators';
@@ -34,17 +35,20 @@ export async function payLink(req: Request, res: Response) {
 export async function cancelMine(req: Request, res: Response) {
   res.json(await ordersService.cancelMine(req.user!.id, id(req)));
 }
+/** Signed in as staff who can place orders: may look up hidden products (dashboard preview) */
+const isStaff = (req: Request) => !!req.user && can(req.user.role, 'orders:write');
+
 export async function verifyPlayer(req: Request, res: Response) {
-  res.json(await ordersService.verifyPlayer(verifyPlayerBody.parse(req.body)));
+  res.json(await ordersService.verifyPlayer(verifyPlayerBody.parse(req.body), isStaff(req)));
 }
 export async function servers(req: Request, res: Response) {
-  res.json(await ordersService.servers(serversQuery.parse(req.query).packageId));
+  res.json(await ordersService.servers(serversQuery.parse(req.query).packageId, isStaff(req)));
 }
 
 // Admin
 export async function adminPlace(req: Request, res: Response) {
   const { zoneId, ...body } = adminPlaceOrderBody.parse(req.body);
-  res.status(201).json(await ordersService.place(req.user!.id, body, zoneId));
+  res.status(201).json(await ordersService.place(req.user!.id, body, zoneId, { staff: true }));
 }
 export async function list(req: Request, res: Response) {
   res.json(await ordersService.list(listOrdersQuery.parse(req.query)));

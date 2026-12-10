@@ -12,7 +12,6 @@ declare type ProductListItem = {
   slug: string;
   imageUrl: string | null;
   isActive: boolean;
-  showOnHome: boolean;
   sortOrder: number;
   category: { id: string; nameEn: string; nameAr: string };
   createdAt: string;

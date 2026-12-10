@@ -14,7 +14,6 @@ const listSelect = {
   slug: true,
   imagePath: true,
   isActive: true,
-  showOnHome: true,
   sortOrder: true,
   category: { select: { id: true, nameEn: true, nameAr: true } },
   createdAt: true,

@@ -1,3 +1,6 @@
+import { ApiError } from '../../utils/api-error';
+import { env } from '../../config/env';
+import { publishedKeys } from '../store-pages/store-pages.service';
 import type { StoreSetting } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import type { UpdateSettingsBody } from './settings.schema';
@@ -11,7 +14,10 @@ let cached: { value: StoreSetting; at: number } | null = null;
 /** The one settings row, created with the defaults the first time it is read */
 export async function getSettings(): Promise<StoreSetting> {
   if (cached && Date.now() - cached.at < CACHE_MS) return cached.value;
-  const value = await prisma.storeSetting.upsert({ where: { id: ID }, create: { id: ID }, update: {} });
+  // A plain read; the write (upsert) only the very first time, when the row doesn't exist yet
+  const value =
+    (await prisma.storeSetting.findUnique({ where: { id: ID } })) ??
+    (await prisma.storeSetting.upsert({ where: { id: ID }, create: { id: ID }, update: {} }));
   cached = { value, at: Date.now() };
   return value;
 }
@@ -29,6 +35,10 @@ export async function get() {
 }
 
 export async function update(data: UpdateSettingsBody) {
+  // Sign-up codes go by SMS: with none set up, turning them on would stop every sign-up
+  if (data.requirePhoneOtp && env.SMS_PROVIDER === 'off') {
+    throw ApiError.badRequest('Set up an SMS provider before asking for a sign-up code');
+  }
   await getSettings();
   const value = await prisma.storeSetting.update({ where: { id: ID }, data });
   cached = { value, at: Date.now() };
@@ -67,31 +77,6 @@ export async function getPublic() {
         ? { textEn: s.announcementEn, textAr: s.announcementAr, url: s.announcementUrl }
         : null,
     /** Store pages that have text, for the footer links */
-    pages: STORE_PAGES.filter((key) => {
-      const [en, ar] = PAGE_FIELDS[key];
-      return Boolean(s[en] || s[ar]);
-    }),
-  };
-}
-
-export const STORE_PAGES = ['about', 'terms', 'privacy', 'refund'] as const;
-export type StorePage = (typeof STORE_PAGES)[number];
-const PAGE_FIELDS = {
-  about: ['aboutEn', 'aboutAr'],
-  terms: ['termsEn', 'termsAr'],
-  privacy: ['privacyEn', 'privacyAr'],
-  refund: ['refundPolicyEn', 'refundPolicyAr'],
-} as const satisfies Record<StorePage, readonly [keyof StoreSetting, keyof StoreSetting]>;
-
-/** A store text page (terms, privacy…), or null when it has no text */
-export async function getPage(key: StorePage) {
-  const s = await getSettings();
-  const [en, ar] = PAGE_FIELDS[key];
-  if (!s[en] && !s[ar]) return null;
-  return {
-    key,
-    contentEn: s[en] as string | null,
-    contentAr: s[ar] as string | null,
-    updatedAt: s.updatedAt,
+    pages: await publishedKeys(),
   };
 }

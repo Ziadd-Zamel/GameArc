@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  FileText,
   FolderTree,
   Globe,
   LayoutDashboard,
@@ -8,7 +9,6 @@ import {
   ScrollText,
   Settings,
   ShoppingBag,
-  Store,
   Users,
   Wallet,
 } from "lucide-react";
@@ -35,7 +35,24 @@ export const NAV_ITEMS: NavItem[] = [
       { name: "products", href: `${DASHBOARD_PATH}/products` },
     ],
   },
-  { name: "store", href: `${DASHBOARD_PATH}/store`, icon: Store },
+  {
+    name: "pages",
+    icon: FileText,
+    children: [
+      "home",
+      "store",
+      "about",
+      "terms",
+      "privacy",
+      "refund",
+      "delivery",
+      "contact",
+      "avatars",
+    ].map((key) => ({
+      name: `page_${key}`,
+      href: `${DASHBOARD_PATH}/pages/${key}`,
+    })),
+  },
   { name: "orders", href: `${DASHBOARD_PATH}/orders`, icon: ShoppingBag },
   { name: "customers", href: `${DASHBOARD_PATH}/customers`, icon: Users },
   { name: "zones", href: `${DASHBOARD_PATH}/zones`, icon: Globe },

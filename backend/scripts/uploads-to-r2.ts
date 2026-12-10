@@ -12,7 +12,12 @@ import path from 'node:path';
 import { useR2 } from '../src/config/env';
 import { prisma } from '../src/lib/prisma';
 import { objectSize, putObject } from '../src/lib/r2';
-import { UPLOAD_FOLDERS, UPLOAD_ROOT, UPLOAD_URL_PREFIX, objectKey } from '../src/modules/uploads/uploads.service';
+import {
+  UPLOAD_FOLDERS,
+  UPLOAD_ROOT,
+  UPLOAD_URL_PREFIX,
+  objectKey,
+} from '../src/modules/uploads/uploads.service';
 
 const NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
 const TYPES: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
@@ -35,7 +40,11 @@ async function pathsInUse(): Promise<string[]> {
     ...groups.map((r) => r.imagePath),
     ...slides.flatMap((r) => [r.imagePath, r.mobileImagePath]),
   ];
-  return [...new Set(all.filter((p): p is string => typeof p === 'string' && p.startsWith(`${UPLOAD_URL_PREFIX}/`)))];
+  return [
+    ...new Set(
+      all.filter((p): p is string => typeof p === 'string' && p.startsWith(`${UPLOAD_URL_PREFIX}/`)),
+    ),
+  ];
 }
 
 async function main() {
@@ -61,7 +70,8 @@ async function main() {
       skipped++;
       continue;
     }
-    if (inR2 !== null) throw new Error(`${item.key} is already in R2 with a different size: check it by hand`);
+    if (inR2 !== null)
+      throw new Error(`${item.key} is already in R2 with a different size: check it by hand`);
     await putObject(item.key, await readFile(item.file), TYPES[path.extname(item.key).slice(1)]!);
     uploaded++;
     console.log(`uploaded ${item.key}`);
@@ -86,7 +96,8 @@ async function main() {
     return;
   }
   for (const item of local) await rm(item.file);
-  for (const folder of UPLOAD_FOLDERS) await rm(path.join(UPLOAD_ROOT, folder), { recursive: true, force: true });
+  for (const folder of UPLOAD_FOLDERS)
+    await rm(path.join(UPLOAD_ROOT, folder), { recursive: true, force: true });
   console.log(`Deleted ${local.length} local files.`);
 }
 

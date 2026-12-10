@@ -72,17 +72,19 @@ const envSchema = z
     RESELLCODES_API_KEY: optionalString,
 
     /**
-     * Daffaa: customers pay by e-wallet / InstaPay, confirmed from the payment SMS. Both set = on.
-     * The store key also signs Daffaa's webhooks. The webhook goes to PUBLIC_URL, so Daffaa must reach it.
+     * Cashly: customers pay by e-wallet / InstaPay, confirmed from the payment SMS. Both set = on.
+     * Secret key: sk_test_… (sandbox) or sk_live_… (production only). The webhook secret signs Cashly's
+     * webhooks, which go to PUBLIC_URL, so Cashly must reach it.
      */
-    DAFFAA_API_KEY: optionalString,
-    DAFFAA_STORE_KEY: optionalString,
-    DAFFAA_BASE_URL: z.string().url().default('https://daffaa.net'),
+    CASHLY_SECRET_KEY: optionalString,
+    CASHLY_WEBHOOK_SECRET: optionalString,
+    CASHLY_BASE_URL: z.string().url().default('https://api.cashlyeg.me'),
     /**
-     * SMS for sign-up codes. "log" writes each code to this server's log instead of sending it: development only,
-     * refused in production. A real provider is added here when one is chosen.
+     * SMS for sign-up codes. "off": no SMS (the sign-up code setting stays off; fine for production until a provider
+     * is chosen). "log" writes each code to this server's log instead of sending it: development only, refused in
+     * production. A real provider is added here when one is chosen.
      */
-    SMS_PROVIDER: z.enum(['log']).default('log'),
+    SMS_PROVIDER: z.enum(['off', 'log']).default('log'),
     /**
      * Encrypts delivered gift-card codes in the database: 32 random bytes, base64url. Required in production.
      * Generate: node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
@@ -147,11 +149,18 @@ const envSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['SMS_PROVIDER'],
-        message: 'set a real SMS provider in production',
+        message: 'not allowed in production: use "off" (no SMS) or a real provider',
       });
     }
     if (!e.SMTP_HOST) {
       ctx.addIssue({ code: 'custom', path: ['SMTP_HOST'], message: 'required in production' });
+    }
+    if (e.CASHLY_SECRET_KEY?.startsWith('sk_test_')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CASHLY_SECRET_KEY'],
+        message: 'a sandbox key (sk_test_) is not allowed in production',
+      });
     }
   });
 

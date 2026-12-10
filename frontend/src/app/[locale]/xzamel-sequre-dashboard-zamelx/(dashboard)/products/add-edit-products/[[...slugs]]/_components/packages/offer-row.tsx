@@ -68,15 +68,29 @@ export default function OfferRow({
             : "—"}
         </p>
         {offer.priceUsd !== null && (
-          <div dir="ltr" className="flex flex-wrap justify-end gap-x-2 text-xs font-semibold tabular-nums text-brand-primary">
+          <div
+            dir="ltr"
+            className="flex flex-wrap justify-end gap-x-2 text-xs font-semibold tabular-nums text-brand-primary"
+          >
             {offer.currency?.toUpperCase() !== "USD" && (
-              <span>≈ {format.number(offer.priceUsd, { style: "currency", currency: "USD" })}</span>
+              <span>
+                ≈{" "}
+                {format.number(offer.priceUsd, {
+                  style: "currency",
+                  currency: "USD",
+                })}
+              </span>
             )}
             {zones
               .filter((z) => z.rate !== null && z.currencyCode !== "USD")
               .map((z) => (
                 <span key={z.id}>
-                  ≈ {format.number(offer.priceUsd! * z.rate!, { style: "currency", currency: z.currencyCode, maximumFractionDigits: 2 })}
+                  ≈{" "}
+                  {format.number(offer.priceUsd! * z.rate!, {
+                    style: "currency",
+                    currency: z.currencyCode,
+                    maximumFractionDigits: 2,
+                  })}
                 </span>
               ))}
           </div>

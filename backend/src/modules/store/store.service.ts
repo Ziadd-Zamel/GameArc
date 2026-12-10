@@ -1,3 +1,6 @@
+import { activeFaqs, publishedPicks } from '../home-page/home-page.service';
+import { publishedPages } from '../store-pages/store-pages.service';
+import { getSettings } from '../settings/settings.service';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/api-error';
@@ -11,8 +14,9 @@ import {
   topupSelect,
   usable,
 } from '../products/packages.service';
-import { getPage as settingsPage, type StorePage } from '../settings/settings.service';
 import { uploadUrl } from '../uploads/uploads.service';
+import { paginated, toSkipTake } from '../../utils/pagination';
+import type { StoreCategoryQuery, StoreProductsQuery } from './store.routes';
 
 /**
  * What the store front reads, without signing in. Only what a customer may see: no providers,
@@ -23,13 +27,23 @@ import { uploadUrl } from '../uploads/uploads.service';
 const CACHE_MS = 15_000;
 const cache = new Map<string, { at: number; value: unknown }>();
 
+/** Loads in progress: requests that arrive together while the copy is old share one load, not one each */
+const loading = new Map<string, Promise<unknown>>();
+
 async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.value as T;
-  const value = await load();
-  cache.set(key, { at: Date.now(), value });
-  if (cache.size > 500) cache.delete(cache.keys().next().value as string);
-  return value;
+  const running = loading.get(key);
+  if (running) return running as Promise<T>;
+  const next = load()
+    .then((value) => {
+      cache.set(key, { at: Date.now(), value });
+      if (cache.size > 500) cache.delete(cache.keys().next().value as string);
+      return value;
+    })
+    .finally(() => loading.delete(key));
+  loading.set(key, next);
+  return next;
 }
 
 // ── Zones ───────────────────────────────────────────────────────────────
@@ -101,10 +115,12 @@ type CardRow = Prisma.ProductGetPayload<{ select: ReturnType<typeof cardSelect> 
 /** A product in a list: its picture, and the lowest price of what can be bought now */
 function toCard(p: CardRow, zone: StoreZone, rates: ExchangeRates | null) {
   let from: { price: Prisma.Decimal; compareAtPrice: Prisma.Decimal | null } | null = null;
+  let onSale = false;
   for (const link of p.regions) {
     for (const pack of link.packages) {
       const price = pack.prices[0];
       if (!price || !sellable(pack.offers, rates)) continue;
+      if (price.compareAtPrice?.gt(price.price)) onSale = true;
       if (!from || price.price.lt(from.price)) from = price;
     }
   }
@@ -125,6 +141,8 @@ function toCard(p: CardRow, zone: StoreZone, rates: ExchangeRates | null) {
     compareAtPrice:
       from?.compareAtPrice && from.compareAtPrice.gt(from.price) ? from.compareAtPrice.toString() : null,
     currency: zone.currencyCode,
+    /** A package that can be bought now is cheaper than its "was" price */
+    onSale,
   };
 }
 export type ProductCard = ReturnType<typeof toCard>;
@@ -157,7 +175,6 @@ const categorySelect = {
   imagePath: true,
   imageAltEn: true,
   imageAltAr: true,
-  showOnHome: true,
   _count: { select: { products: { where: { isActive: true } } } },
 } satisfies Prisma.CategorySelect;
 
@@ -182,39 +199,88 @@ export function categories() {
   return cached('categories', activeCategories);
 }
 
-export async function category(slug: string, zoneCode?: string) {
-  const zone = await zoneOf(zoneCode);
-  return cached(`category:${slug}:${zone.code}`, async () => {
-    const row = await prisma.category.findFirst({ where: { slug, isActive: true }, select: categorySelect });
-    if (!row) {
-      const old = await prisma.categorySlugRedirect.findUnique({
-        where: { slug },
-        select: { category: { select: { slug: true, isActive: true } } },
+const categoryPageSelect = {
+  ...categorySelect,
+  metaTitleEn: true,
+  metaTitleAr: true,
+  metaDescriptionEn: true,
+  metaDescriptionAr: true,
+} satisfies Prisma.CategorySelect;
+
+/** A category page: the category (with its SEO texts) and its products a page at a time, top-ups or gift cards only (kind) */
+export async function category(slug: string, query: StoreCategoryQuery) {
+  const zone = await zoneOf(query.zone);
+  return cached(
+    `category:${slug}:${zone.code}:${query.kind ?? ''}:${query.page}:${query.limit}`,
+    async () => {
+      const row = await prisma.category.findFirst({
+        where: { slug, isActive: true },
+        select: categoryPageSelect,
       });
-      if (old?.category.isActive) return { redirect: old.category.slug };
-      throw ApiError.notFound('Category not found');
-    }
-    return { category: toCategory(row), products: await cards({ categoryId: row.id }, zone) };
-  });
+      if (!row) {
+        const old = await prisma.categorySlugRedirect.findUnique({
+          where: { slug },
+          select: { category: { select: { slug: true, isActive: true } } },
+        });
+        if (old?.category.isActive) return { redirect: old.category.slug };
+        throw ApiError.notFound('Category not found');
+      }
+      const where: Prisma.ProductWhereInput = {
+        ...visibleProduct,
+        categoryId: row.id,
+        ...(query.kind ? { kind: query.kind } : {}),
+      };
+      const [rows, total, rates] = await Promise.all([
+        prisma.product.findMany({
+          where,
+          orderBy: productOrder,
+          ...toSkipTake(query),
+          select: cardSelect(zone.id),
+        }),
+        prisma.product.count({ where }),
+        getRates().catch(() => null),
+      ]);
+      return {
+        zone,
+        category: toCategory(row),
+        ...paginated(
+          rows.map((r) => toCard(r, zone, rates)),
+          total,
+          query,
+        ),
+      };
+    },
+  );
 }
 
 // ── Home, search ────────────────────────────────────────────────────────
 
+/** Products in the order they were picked (hidden or deleted ones drop out) */
+async function pickedCards(ids: string[], zone: StoreZone) {
+  if (ids.length === 0) return [];
+  const found = await cards({ id: { in: ids } }, zone);
+  return ids.map((id) => found.find((c) => c.id === id)).filter((c) => c !== undefined);
+}
+
+/**
+ * The home page, top to bottom: banner slides, then the hand-picked categories, top-ups, popular products and
+ * gift cards (a section that is off or empty comes back as []), then the FAQs, and the page's SEO texts.
+ */
 export async function home(zoneCode?: string) {
   const zone = await zoneOf(zoneCode);
   return cached(`home:${zone.code}`, async () => {
-    const [slides, allCategories, featured] = await Promise.all([
+    const [slides, allCategories, picks, faqs, settings] = await Promise.all([
       activeSlides(),
       activeCategories(),
-      cards({ showOnHome: true }, zone, 24),
+      publishedPicks(),
+      activeFaqs(),
+      getSettings(),
     ]);
-    const homeCategories = allCategories.filter((c) => c.showOnHome);
-    const sections = await Promise.all(
-      homeCategories.map(async (c) => ({
-        category: c,
-        products: await cards({ category: { slug: c.slug } }, zone, 12),
-      })),
-    );
+    const [topups, popular, giftCards] = await Promise.all([
+      pickedCards(picks.topups, zone),
+      pickedCards(picks.popular, zone),
+      pickedCards(picks.giftCards, zone),
+    ]);
     return {
       zone,
       slides: slides.map(
@@ -242,33 +308,162 @@ export async function home(zoneCode?: string) {
           linkUrl,
         }),
       ),
-      categories: allCategories,
-      featured,
-      sections: sections.filter((s) => s.products.length > 0),
+      categories: picks.categories
+        .map((id) => allCategories.find((c) => c.id === id))
+        .filter((c) => c !== undefined),
+      topups,
+      popular,
+      giftCards,
+      faqs,
+      seo: {
+        metaTitleEn: settings.homeMetaTitleEn,
+        metaTitleAr: settings.homeMetaTitleAr,
+        metaDescriptionEn: settings.homeMetaDescriptionEn,
+        metaDescriptionAr: settings.homeMetaDescriptionAr,
+      },
     };
   });
 }
 
-export async function search(q: string | undefined, zoneCode?: string) {
+/**
+ * The store page (/store), top to bottom: offers, best sellers (most bought in the last 30 days, or the home
+ * page's popular picks before there are sales) and the newest products. Plus the page's SEO texts.
+ */
+const SHOP_TAKE = 12;
+const BEST_SELLER_DAYS = 30;
+
+async function bestSellerIds() {
+  const since = new Date(Date.now() - BEST_SELLER_DAYS * 24 * 60 * 60 * 1000);
+  const rows = await prisma.order.groupBy({
+    by: ['productId'],
+    where: {
+      isTest: false,
+      productId: { not: null },
+      status: { in: ['PAID', 'PROCESSING', 'COMPLETED'] },
+      createdAt: { gte: since },
+    },
+    _count: { _all: true },
+    orderBy: { _count: { productId: 'desc' } },
+    take: SHOP_TAKE * 2,
+  });
+  return rows.map((r) => r.productId!);
+}
+
+export async function shop(zoneCode?: string) {
   const zone = await zoneOf(zoneCode);
-  const term = q?.trim();
-  if (!term) return { zone, products: await cards({}, zone, 48) };
-  const contains = { contains: term, mode: 'insensitive' as const };
-  return {
-    zone,
-    products: await cards(
-      {
-        OR: [
-          { nameEn: contains },
-          { nameAr: contains },
-          { slug: contains },
-          { category: { OR: [{ nameEn: contains }, { nameAr: contains }] } },
-        ],
-      },
+  return cached(`shop:${zone.code}`, async () => {
+    const [onSaleRows, sold, picks, latest, settings] = await Promise.all([
+      cards(
+        {
+          regions: {
+            some: {
+              isActive: true,
+              packages: {
+                some: {
+                  isActive: true,
+                  prices: { some: { zoneId: zone.id, compareAtPrice: { not: null } } },
+                },
+              },
+            },
+          },
+        },
+        zone,
+        48,
+      ),
+      bestSellerIds(),
+      publishedPicks(),
+      prisma.product.findMany({
+        where: visibleProduct,
+        orderBy: { createdAt: 'desc' },
+        take: SHOP_TAKE,
+        select: { id: true },
+      }),
+      getSettings(),
+    ]);
+    const bestSellers = (await pickedCards(sold.length > 0 ? sold : picks.popular, zone)).slice(0, SHOP_TAKE);
+    return {
       zone,
-      48,
-    ),
+      offers: onSaleRows.filter((c) => c.onSale).slice(0, SHOP_TAKE),
+      bestSellers,
+      latest: await pickedCards(
+        latest.map((p) => p.id),
+        zone,
+      ),
+      seo: {
+        metaTitleEn: settings.storeMetaTitleEn,
+        metaTitleAr: settings.storeMetaTitleAr,
+        metaDescriptionEn: settings.storeMetaDescriptionEn,
+        metaDescriptionAr: settings.storeMetaDescriptionAr,
+      },
+    };
+  });
+}
+
+/** Every product on the store, a page at a time: search by name (q) and filter top-ups or gift cards (kind) */
+export async function products(query: StoreProductsQuery) {
+  const zone = await zoneOf(query.zone);
+  const term = query.q?.trim();
+  const contains = { contains: term ?? '', mode: 'insensitive' as const };
+  const where: Prisma.ProductWhereInput = {
+    ...visibleProduct,
+    ...(query.kind ? { kind: query.kind } : {}),
+    ...(term
+      ? {
+          OR: [
+            { nameEn: contains },
+            { nameAr: contains },
+            { slug: contains },
+            { category: { OR: [{ nameEn: contains }, { nameAr: contains }] } },
+          ],
+        }
+      : {}),
   };
+  return cached(
+    `products:${zone.code}:${query.kind ?? ''}:${term ?? ''}:${query.page}:${query.limit}`,
+    async () => {
+      const [rows, total, rates] = await Promise.all([
+        prisma.product.findMany({
+          where,
+          orderBy: productOrder,
+          ...toSkipTake(query),
+          select: cardSelect(zone.id),
+        }),
+        prisma.product.count({ where }),
+        getRates().catch(() => null),
+      ]);
+      return {
+        zone,
+        ...paginated(
+          rows.map((r) => toCard(r, zone, rates)),
+          total,
+          query,
+        ),
+      };
+    },
+  );
+}
+
+/**
+ * Everything the store shows, for sitemap.xml: live products and categories (by slug) and pages with
+ * content, each with when it last changed. Not priced, so not per zone.
+ */
+export function sitemap() {
+  return cached('sitemap', async () => {
+    const [products, categories, pages] = await Promise.all([
+      prisma.product.findMany({
+        where: visibleProduct,
+        orderBy: productOrder,
+        select: { slug: true, updatedAt: true },
+      }),
+      prisma.category.findMany({
+        where: { isActive: true, products: { some: { isActive: true } } },
+        orderBy: [{ sortOrder: 'asc' }, { nameEn: 'asc' }],
+        select: { slug: true, updatedAt: true },
+      }),
+      publishedPages(),
+    ]);
+    return { products, categories, pages };
+  });
 }
 
 // ── Product page ────────────────────────────────────────────────────────
@@ -355,9 +550,11 @@ export async function product(slug: string, zoneCode?: string) {
     if (!row) {
       const old = await prisma.productSlugRedirect.findUnique({
         where: { slug },
-        select: { product: { select: { slug: true, isActive: true } } },
+        select: {
+          product: { select: { slug: true, isActive: true, category: { select: { isActive: true } } } },
+        },
       });
-      if (old?.product.isActive) return { redirect: old.product.slug };
+      if (old?.product.isActive && old.product.category.isActive) return { redirect: old.product.slug };
       throw ApiError.notFound('Product not found');
     }
 
@@ -441,12 +638,4 @@ export async function product(slug: string, zoneCode?: string) {
       related,
     };
   });
-}
-
-// ── Pages ───────────────────────────────────────────────────────────────
-
-export async function page(key: StorePage) {
-  const found = await settingsPage(key);
-  if (!found) throw ApiError.notFound('Page not found');
-  return found;
 }

@@ -74,7 +74,7 @@ export function startFulfillment() {
 }
 
 async function tick() {
-  // Unpaid for a day: cancelled. A Daffaa payment that still arrives later revives it (payments.service)
+  // Unpaid for a day: cancelled. A Cashly payment that still arrives later revives it (payments.service)
   const expired = await prisma.order.updateMany({
     where: { status: 'PENDING_PAYMENT', createdAt: { lt: new Date(Date.now() - PAY_WINDOW_MS) } },
     data: { status: 'CANCELED', failureReason: NOT_PAID_IN_TIME },
@@ -91,8 +91,8 @@ async function tick() {
     lastCheckoutCleanup = Date.now();
     await cleanupCheckouts().catch((err: unknown) => logger.error({ err }, 'Checkout cleanup failed'));
   }
-  // Backup to Daffaa's webhook: ask about unpaid invoices (paced inside)
-  await checkUnpaidInvoices().catch((err) => logger.error({ err }, 'Daffaa invoice check failed'));
+  // Backup to Cashly's webhook: ask about open payment pages (paced inside)
+  await checkUnpaidInvoices().catch((err) => logger.error({ err }, 'Cashly payment check failed'));
 
   const settings = await getSettings();
   const orders = await prisma.order.findMany({

@@ -138,7 +138,10 @@ export default function PackageForm({
   const bonusNum = Number(bonusUnits.replace(",", "."));
   const total =
     units.trim() && !Number.isNaN(baseNum)
-      ? round2(baseNum + (bonusUnits.trim() && !Number.isNaN(bonusNum) ? bonusNum : 0))
+      ? round2(
+          baseNum +
+            (bonusUnits.trim() && !Number.isNaN(bonusNum) ? bonusNum : 0),
+        )
       : null;
 
   function linkOffer(offer: PackageOffer) {
@@ -302,7 +305,9 @@ export default function PackageForm({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value={NONE}>{t("no_group")}</SelectItem>
+                            <SelectItem value={NONE}>
+                              {t("no_group")}
+                            </SelectItem>
                             {groups.map((g) => (
                               <SelectItem key={g.id} value={g.id}>
                                 {locale === "ar" ? g.nameAr : g.nameEn}
@@ -326,7 +331,9 @@ export default function PackageForm({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value={NONE}>{t("no_badge")}</SelectItem>
+                            <SelectItem value={NONE}>
+                              {t("no_badge")}
+                            </SelectItem>
                             {PACKAGE_BADGES.map((b) => (
                               <SelectItem key={b} value={b}>
                                 {t(`badges.${b}`)}

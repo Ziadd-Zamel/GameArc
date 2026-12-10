@@ -32,6 +32,9 @@ model User {
   zone            Zone?          @relation(fields: [zoneId], references: [id], onDelete: Restrict)
   /// false = blocked by an admin: cannot log in or refresh tokens.
   isActive        Boolean        @default(true)
+  /// The picture the customer picked from the store's avatars. Deleting the avatar clears it
+  avatarId        String?
+  avatar          Avatar?        @relation(fields: [avatarId], references: [id], onDelete: SetNull)
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
   refreshTokens   RefreshToken[]
@@ -43,7 +46,23 @@ model User {
   @@index([role, createdAt])
   @@index([isActive])
   @@index([zoneId])
+  @@index([avatarId])
   @@map("users")
+}
+
+/// A picture customers can pick for their account (added in the dashboard)
+model Avatar {
+  id        String   @id @default(uuid())
+  /// An upload in the avatars folder
+  imagePath String   @db.VarChar(255)
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users     User[]
+
+  @@index([isActive, sortOrder])
+  @@map("avatars")
 }
 
 /// A country customers belong to. Phones of its customers must start with dialCode.
@@ -272,7 +291,6 @@ model Category {
   /// Path under /uploads (the API serves it); the URL is built when sent
   imagePath         String?                @db.VarChar(255)
   isActive          Boolean                @default(true)
-  showOnHome        Boolean                @default(false)
   sortOrder         Int                    @default(0)
   // SEO: empty means "use the name / description"
   metaTitleEn       String?                @db.VarChar(255)
@@ -285,6 +303,8 @@ model Category {
   products          Product[]
   createdAt         DateTime               @default(now())
   updatedAt         DateTime               @updatedAt
+
+  homeItems HomeSectionItem[]
 
   @@index([sortOrder])
   @@index([isActive])
@@ -334,7 +354,6 @@ model Product {
   /// Picture on the product's card in lists and on the home page
   cardImagePath     String?                @db.VarChar(255)
   isActive          Boolean                @default(true)
-  showOnHome        Boolean                @default(false)
   sortOrder         Int                    @default(0)
   // SEO: empty means "use the name / description"
   metaTitleEn       String?                @db.VarChar(255)
@@ -364,6 +383,8 @@ model Product {
   orders            Order[]
   createdAt         DateTime               @default(now())
   updatedAt         DateTime               @updatedAt
+
+  homeItems HomeSectionItem[]
 
   @@index([categoryId])
   @@index([isActive])
@@ -645,7 +666,7 @@ model Order {
   status           OrderStatus     @default(PENDING_PAYMENT)
   paymentMethod    String?         @db.VarChar(50)
   paymentRef       String?         @db.VarChar(255)
-  /// The payment gateway's invoice (Daffaa's hash), its pay link and the amount asked: whole pounds,
+  /// The payment gateway's invoice (Cashly's client secret, ps_…), its pay link and the amount asked: whole pounds,
   /// as wallets and InstaPay don't send piastres
   paymentInvoiceId String?         @unique @db.VarChar(100)
   /// The Idempotency-Key of the request that placed it (checkout-register): a retry returns this order
@@ -674,6 +695,9 @@ model Order {
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([createdAt])
+  @@index([productId, createdAt])
+  @@index([packageId])
+  @@index([zoneId])
   @@map("orders")
 }
 
@@ -703,6 +727,9 @@ model OrderAttempt {
   updatedAt       DateTime           @updatedAt
 
   @@index([orderId])
+  @@index([providerId])
+  @@index([topupId])
+  @@index([giftCardId])
   @@index([status, checkedAt])
   @@map("order_attempts")
 }
@@ -711,52 +738,54 @@ model OrderAttempt {
 
 /// The store's settings: a single row with id "store"
 model StoreSetting {
-  id                   String   @id @default("store")
-  storeNameEn          String   @default("GameArc") @db.VarChar(100)
-  storeNameAr          String   @default("جيم آرك") @db.VarChar(100)
-  supportEmail         String?  @db.VarChar(254)
-  supportPhone         String?  @db.VarChar(20)
-  whatsapp             String?  @db.VarChar(20)
-  facebookUrl          String?  @db.VarChar(255)
-  instagramUrl         String?  @db.VarChar(255)
-  tiktokUrl            String?  @db.VarChar(255)
-  xUrl                 String?  @db.VarChar(255)
-  youtubeUrl           String?  @db.VarChar(255)
-  telegramUrl          String?  @db.VarChar(255)
-  discordUrl           String?  @db.VarChar(255)
+  id                     String   @id @default("store")
+  storeNameEn            String   @default("GameArc") @db.VarChar(100)
+  storeNameAr            String   @default("جيم آرك") @db.VarChar(100)
+  supportEmail           String?  @db.VarChar(254)
+  supportPhone           String?  @db.VarChar(20)
+  whatsapp               String?  @db.VarChar(20)
+  facebookUrl            String?  @db.VarChar(255)
+  instagramUrl           String?  @db.VarChar(255)
+  tiktokUrl              String?  @db.VarChar(255)
+  xUrl                   String?  @db.VarChar(255)
+  youtubeUrl             String?  @db.VarChar(255)
+  telegramUrl            String?  @db.VarChar(255)
+  discordUrl             String?  @db.VarChar(255)
   /// false = the store shows products but takes no orders
-  ordersEnabled        Boolean  @default(true)
+  ordersEnabled          Boolean  @default(true)
   /// Paid orders go to the providers right away; off = an admin sends each one
-  autoFulfill          Boolean  @default(true)
+  autoFulfill            Boolean  @default(true)
   /// When a provider refuses an order, try the next cheapest one
-  tryNextProvider      Boolean  @default(true)
+  tryNextProvider        Boolean  @default(true)
   /// Don't buy when the provider's live price is more than this % above the synced one
-  maxCostIncreasePct   Decimal  @default(5) @db.Decimal(5, 2)
-  maxOrderQuantity     Int      @default(10)
+  maxCostIncreasePct     Decimal  @default(5) @db.Decimal(5, 2)
+  maxOrderQuantity       Int      @default(10)
   /// The margin the dashboard suggests when pricing a package
-  defaultMarginPct     Decimal  @default(15) @db.Decimal(5, 2)
+  defaultMarginPct       Decimal  @default(15) @db.Decimal(5, 2)
   /// Orders skip payment and are delivered by test / mock provider orders. Never on in a live store.
-  testMode             Boolean  @default(false)
+  testMode               Boolean  @default(false)
   /// Sign-up needs the SMS code (send-otp, then the code). Off: the phone is still required, saved unverified
-  requirePhoneOtp      Boolean  @default(false)
-  maintenanceMode      Boolean  @default(false)
-  maintenanceMessageEn String?  @db.VarChar(500)
-  maintenanceMessageAr String?  @db.VarChar(500)
+  requirePhoneOtp        Boolean  @default(false)
+  maintenanceMode        Boolean  @default(false)
+  maintenanceMessageEn   String?  @db.VarChar(500)
+  maintenanceMessageAr   String?  @db.VarChar(500)
   // Store content: empty means "don't show"
   /// A thin bar above the store header (an offer, a delay notice…)
-  announcementEn       String?  @db.VarChar(200)
-  announcementAr       String?  @db.VarChar(200)
+  announcementEn         String?  @db.VarChar(200)
+  announcementAr         String?  @db.VarChar(200)
   /// Where the announcement links to (a store path like /products/valorant, or a full URL)
-  announcementUrl      String?  @db.VarChar(255)
-  aboutEn              String?  @db.Text
-  aboutAr              String?  @db.Text
-  termsEn              String?  @db.Text
-  termsAr              String?  @db.Text
-  privacyEn            String?  @db.Text
-  privacyAr            String?  @db.Text
-  refundPolicyEn       String?  @db.Text
-  refundPolicyAr       String?  @db.Text
-  updatedAt            DateTime @updatedAt
+  announcementUrl        String?  @db.VarChar(255)
+  updatedAt              DateTime @updatedAt
+  /// The store home page's search-engine title and description
+  homeMetaTitleEn        String?  @db.VarChar(255)
+  homeMetaTitleAr        String?  @db.VarChar(255)
+  homeMetaDescriptionEn  String?  @db.VarChar(500)
+  homeMetaDescriptionAr  String?  @db.VarChar(500)
+  /// The store page's (/store) search-engine title and description
+  storeMetaTitleEn       String?  @db.VarChar(255)
+  storeMetaTitleAr       String?  @db.VarChar(255)
+  storeMetaDescriptionEn String?  @db.VarChar(500)
+  storeMetaDescriptionAr String?  @db.VarChar(500)
 
   @@map("store_settings")
 }
@@ -817,6 +846,7 @@ model ActivityLog {
   details     Json?
 
   @@index([createdAt])
+  @@index([actorId, createdAt])
   @@index([area, createdAt])
   @@index([level, createdAt])
   @@index([targetId])
@@ -856,4 +886,89 @@ model CheckoutSession {
   @@index([phone])
   @@index([expiresAt])
   @@map("checkout_sessions")
+}
+
+/// The store's fixed text pages (footer links). One row per page, made the first time it's saved
+enum StorePageKey {
+  ABOUT
+  TERMS
+  PRIVACY
+  REFUND
+  DELIVERY
+  CONTACT
+}
+
+/// A store text page: rich text (HTML, cleaned on save) in both languages, plus its search-engine title and description.
+/// Shown in the store only when it has text
+model StorePage {
+  id                String       @id @default(uuid())
+  key               StorePageKey @unique
+  /// HTML from the dashboard editor, cleaned to safe tags before saving
+  contentEn         String?      @db.Text
+  contentAr         String?      @db.Text
+  metaTitleEn       String?      @db.VarChar(255)
+  metaTitleAr       String?      @db.VarChar(255)
+  metaDescriptionEn String?      @db.VarChar(500)
+  metaDescriptionAr String?      @db.VarChar(500)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@map("store_pages")
+}
+
+/// The hand-picked sections of the store home page, shown in this order (the banner comes first, the FAQs last)
+enum HomeSectionKey {
+  CATEGORIES
+  TOPUPS
+  POPULAR
+  GIFT_CARDS
+}
+
+/// A home page section: on or off, and its picked categories or products. One row per section, made when first saved
+model HomeSection {
+  id        String            @id @default(uuid())
+  key       HomeSectionKey    @unique
+  isActive  Boolean           @default(true)
+  items     HomeSectionItem[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@map("home_sections")
+}
+
+/// One picked category (CATEGORIES) or product (the other sections), in order
+model HomeSectionItem {
+  id         String      @id @default(uuid())
+  sectionId  String
+  section    HomeSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  /// Removing a category or product takes it off the home page
+  categoryId String?
+  category   Category?   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  productId  String?
+  product    Product?    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sortOrder  Int         @default(0)
+  createdAt  DateTime    @default(now())
+
+  @@unique([sectionId, categoryId])
+  @@unique([sectionId, productId])
+  @@index([sectionId, sortOrder])
+  @@index([categoryId])
+  @@index([productId])
+  @@map("home_section_items")
+}
+
+/// The questions and answers at the bottom of the store home page
+model HomeFaq {
+  id         String   @id @default(uuid())
+  questionEn String   @db.VarChar(300)
+  questionAr String   @db.VarChar(300)
+  answerEn   String   @db.VarChar(2000)
+  answerAr   String   @db.VarChar(2000)
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@map("home_faqs")
 }

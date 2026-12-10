@@ -32,7 +32,6 @@ const categoryFields = z.object({
   /** The category's picture, required */
   imagePath: imagePathField,
   isActive: z.boolean(),
-  showOnHome: z.boolean(),
   metaTitleEn: seoText(255),
   metaTitleAr: seoText(255),
   metaDescriptionEn: seoText(500),
@@ -44,7 +43,6 @@ const categoryFields = z.object({
 export const createCategoryBody = categoryFields
   .extend({
     isActive: z.boolean().default(true),
-    showOnHome: z.boolean().default(false),
     metaTitleEn: seoText(255).default(null),
     metaTitleAr: seoText(255).default(null),
     metaDescriptionEn: seoText(500).default(null),

@@ -8,6 +8,8 @@ export const updateMeBody = z
     name: z.string().trim().min(1).max(100),
     /** Customers sign up with an Egyptian mobile and keep one: it can change, not be removed. A new number is unverified */
     phone: egyptMobileField,
+    /** One of the store's avatars (GET /store/avatars), or null for none */
+    avatarId: z.string().uuid().nullable(),
   })
   .partial()
   .strict()

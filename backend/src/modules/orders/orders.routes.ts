@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { doc } from '../../docs/openapi';
-import { authenticate, authorize } from '../../middlewares/auth';
+import { authenticate, authorize, optionalAuth } from '../../middlewares/auth';
 import {
   orderLimiter,
   providerLookupHourlyLimiter,
@@ -33,7 +33,13 @@ doc({
   summary: 'Check a player ID with the providers: {valid: true|false|null, playerName, message}',
   body: verifyPlayerBody,
 });
-router.post('/verify-player', providerLookupLimiter, providerLookupHourlyLimiter, orders.verifyPlayer);
+router.post(
+  '/verify-player',
+  optionalAuth,
+  providerLookupLimiter,
+  providerLookupHourlyLimiter,
+  orders.verifyPlayer,
+);
 
 doc({
   method: 'get',
@@ -42,7 +48,7 @@ doc({
   summary: 'Servers to pick from for a package; send listId with the order',
   query: serversQuery,
 });
-router.get('/servers', providerLookupLimiter, providerLookupHourlyLimiter, orders.servers);
+router.get('/servers', optionalAuth, providerLookupLimiter, providerLookupHourlyLimiter, orders.servers);
 
 router.use(authenticate);
 

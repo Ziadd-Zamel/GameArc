@@ -1,3 +1,5 @@
+import { assertPickable } from '../avatars/avatars.service';
+import { uploadUrl } from '../uploads/uploads.service';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { hashPassword, verifyPassword } from '../../lib/password';
@@ -15,6 +17,7 @@ export const publicUserSelect = {
   role: true,
   isPhoneVerified: true,
   isActive: true,
+  avatarId: true,
   zone: { select: publicZoneSelect },
   createdAt: true,
   updatedAt: true,
@@ -114,12 +117,33 @@ export async function update(id: string, data: UpdateUserBody, actorId: string) 
 
 export async function remove(id: string, actorId: string) {
   if (id === actorId) throw ApiError.badRequest('You cannot delete your own account here');
+  // Orders are money records the law asks us to keep: a customer who ordered is blocked, not deleted
+  const orders = await prisma.order.count({ where: { userId: id } });
+  if (orders > 0)
+    throw ApiError.conflict("This customer has orders and can't be deleted. Block the account instead");
   await prisma.user.delete({ where: { id } });
 }
 
+/** The signed-in customer, with the picture of the avatar they picked */
+const meSelect = { ...publicUserSelect, avatar: { select: { imagePath: true } } } satisfies Prisma.UserSelect;
+type MeRow = Prisma.UserGetPayload<{ select: typeof meSelect }>;
+const toMe = ({ avatar, ...user }: MeRow) => ({
+  ...user,
+  avatarUrl: avatar ? uploadUrl(avatar.imagePath) : null,
+});
+
+export async function getMe(id: string) {
+  const user = await prisma.user.findUnique({ where: { id }, select: meSelect });
+  if (!user) throw ApiError.notFound('User not found');
+  return toMe(user);
+}
+
 export async function updateMe(id: string, data: UpdateMeBody) {
+  if (data.avatarId) await assertPickable(data.avatarId);
   const phoneChange = await preparePhoneChange(id, data);
-  return prisma.user.update({ where: { id }, data: { ...data, ...phoneChange }, select: publicUserSelect });
+  return toMe(
+    await prisma.user.update({ where: { id }, data: { ...data, ...phoneChange }, select: meSelect }),
+  );
 }
 
 export async function changePassword(id: string, currentPassword: string, newPassword: string) {

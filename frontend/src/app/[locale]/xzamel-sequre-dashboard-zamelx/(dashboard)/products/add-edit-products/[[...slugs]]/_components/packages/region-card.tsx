@@ -162,9 +162,7 @@ export default function RegionCard({
           selected={selected}
           onSelect={setPicked}
           onAdd={() => setPicked("new")}
-          onSort={(ids) =>
-            sort.mutate({ productId, linkId: link.id, ids })
-          }
+          onSort={(ids) => sort.mutate({ productId, linkId: link.id, ids })}
           disabled={disabled}
         />
 

@@ -92,7 +92,6 @@ export const useProductSchema = () => {
       banner: imageValue.nullable(),
       cardImage: imageValue.nullable(),
       isActive: z.boolean(),
-      showOnHome: z.boolean(),
       metaTitleEn: z.string().trim().max(255),
       metaTitleAr: z.string().trim().max(255),
       metaDescriptionEn: z.string().trim().max(500),
@@ -173,7 +172,6 @@ export const PRODUCT_TABS = {
     "contentAr",
     "slug",
     "isActive",
-    "showOnHome",
   ],
   page: [
     "tags",
@@ -223,7 +221,6 @@ const productFields = z.object({
   bannerPath: uploadPath.nullable(),
   cardImagePath: uploadPath.nullable(),
   isActive: z.boolean(),
-  showOnHome: z.boolean(),
   metaTitleEn: optionalText(255),
   metaTitleAr: optionalText(255),
   metaDescriptionEn: optionalText(500),
@@ -296,7 +293,7 @@ export const productIdSchema = z.object({ id: idField }).strict();
 export const productToggleSchema = z
   .object({
     id: idField,
-    field: z.enum(["isActive", "showOnHome"]),
+    field: z.enum(["isActive"]),
     value: z.boolean(),
   })
   .strict();

@@ -20,7 +20,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -39,7 +39,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Link, useRouter } from "@/i18n/navigation";
-import { adminPlaceOrderService, verifyPlayerService } from "@/lib/services/order.service";
+import {
+  adminPlaceOrderService,
+  serverListService,
+  verifyPlayerService,
+} from "@/lib/services/order.service";
 import { callAction } from "@/lib/utils/call-action";
 import { cn } from "@/lib/utils/cn";
 import RegionFlag from "../../../../regions/_components/region-flag";
@@ -48,6 +52,7 @@ import PackageTile, {
 } from "../../../add-edit-products/[[...slugs]]/_components/packages/package-tile";
 import { packageImage } from "../../../add-edit-products/[[...slugs]]/_components/packages/offer-utils";
 import { DASHBOARD_PATH } from "@/config/routes";
+import ServerPicker from "./server-picker";
 
 type Bilingual = { en: string | null; ar: string | null };
 
@@ -130,7 +135,8 @@ export default function StorePreview({
       }))
       .filter((s) => s.items.length > 0);
     const rest = sold.filter(
-      (o) => !o.pack.groupId || !tree.groups.some((g) => g.id === o.pack.groupId),
+      (o) =>
+        !o.pack.groupId || !tree.groups.some((g) => g.id === o.pack.groupId),
     );
     if (rest.length > 0)
       list.push({
@@ -148,7 +154,10 @@ export default function StorePreview({
   // What the store would show wrong, for the admin
   const problems = [
     !product.isActive && t("problem_inactive"),
-    zone && region && sold.length === 0 && t("problem_no_price", { country: zoneName }),
+    zone &&
+      region &&
+      sold.length === 0 &&
+      t("problem_no_price", { country: zoneName }),
     sold.some((o) => !o.inStock) &&
       t("problem_no_stock", { count: sold.filter((o) => !o.inStock).length }),
   ].filter(Boolean) as string[];
@@ -156,7 +165,10 @@ export default function StorePreview({
   const noteShown =
     pick({ en: product.noteEn, ar: product.noteAr }) &&
     (!product.noteEndsAt || new Date(product.noteEndsAt) > new Date());
-  const regionNote = pick({ en: product.regionNoteEn, ar: product.regionNoteAr });
+  const regionNote = pick({
+    en: product.regionNoteEn,
+    ar: product.regionNoteAr,
+  });
   const content = pick({ en: product.contentEn, ar: product.contentAr });
   const terms = pick({ en: product.termsEn, ar: product.termsAr });
   const fieldLabel = (f: ProductCheckoutField) =>
@@ -165,10 +177,34 @@ export default function StorePreview({
   const Chevron = ar ? ChevronLeft : ChevronRight;
   const KindIcon = product.kind === "TOPUP" ? Zap : Gift;
   const kindLabel = product.kind === "TOPUP" ? t("top_up") : t("gift_card");
-  const off = selected ? discountPct(selected.price, selected.compareAtPrice) : null;
+  const off = selected
+    ? discountPct(selected.price, selected.compareAtPrice)
+    : null;
   const filledAccount = firstField ? fields[firstField.kind] : "";
   const router = useRouter();
-  const missingField = product.checkoutFields.some((f) => f.required && !fields[f.kind]?.trim());
+  // Games whose provider has a server list get a dropdown; the list comes from the package's provider
+  // (the chosen one, else the region's first), and the order is sent with that list's id
+  const listPackageId = selected?.pack.id ?? sold[0]?.pack.id ?? null;
+  const asksServer = product.checkoutFields.some((f) => f.kind === "SERVER_ID");
+  const serverList = useQuery({
+    queryKey: ["server-list", listPackageId],
+    queryFn: async () =>
+      await callAction(serverListService, { packageId: listPackageId! }),
+    enabled: asksServer && Boolean(listPackageId),
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+  const servers = serverList.data?.servers ?? [];
+  const serverListId = serverList.data?.listId ?? null;
+  // A server picked from another provider's list means nothing to this one: it counts as not picked
+  const [pickedFrom, setPickedFrom] = useState<string | null>(null);
+  const stalePick = pickedFrom !== null && pickedFrom !== serverListId;
+  const entered = (
+    stalePick ? { ...fields, SERVER_ID: "" } : fields
+  ) as Partial<Record<OrderFieldKind, string>>;
+  const missingField = product.checkoutFields.some(
+    (f) => f.required && !entered[f.kind]?.trim(),
+  );
 
   // Staff can buy from here, for their own account, to test the whole order flow
   const placeOrder = useMutation({
@@ -176,27 +212,40 @@ export default function StorePreview({
       await callAction(adminPlaceOrderService, {
         packageId: selected!.pack.id,
         zoneId: zone!.id,
-        fields: fields as Partial<Record<OrderFieldKind, string>>,
+        fields: entered,
+        ...(pickedFrom && !stalePick ? { serverListId: pickedFrom } : {}),
       }),
     onSuccess: (order) => {
       toast.success(t("order_placed", { number: order.number }));
-      router.push(`${DASHBOARD_PATH}/orders/${order.id}`);
+      // Waiting for payment: straight to the Cashly page, as a customer would go
+      if (order.paymentUrl) window.location.assign(order.paymentUrl);
+      else router.push(`${DASHBOARD_PATH}/orders/${order.id}`);
     },
     onError: (error: Error) => toast.error(error.message),
   });
 
   // The player ID check the store will run before buying
-  const [playerCheck, setPlayerCheck] = useState<{ valid: boolean | null; playerName: string | null; message: string | null } | null>(null);
+  const [playerCheck, setPlayerCheck] = useState<{
+    valid: boolean | null;
+    playerName: string | null;
+    message: string | null;
+  } | null>(null);
   const verifyPlayer = useMutation({
     mutationFn: async () =>
       await callAction(verifyPlayerService, {
         packageId: selected!.pack.id,
-        fields: fields as Partial<Record<OrderFieldKind, string>>,
+        fields: entered,
       }),
     onSuccess: setPlayerCheck,
     onError: (error: Error) => toast.error(error.message),
   });
-  const canBuy = Boolean(selected && selected.price !== null && selected.inStock && zone && !missingField);
+  const canBuy = Boolean(
+    selected &&
+    selected.price !== null &&
+    selected.inStock &&
+    zone &&
+    !missingField,
+  );
 
   return (
     <div className="space-y-6">
@@ -226,7 +275,10 @@ export default function StorePreview({
         </span>
         {zones.length > 0 && (
           <Select value={zoneId ?? undefined} onValueChange={setZoneId}>
-            <SelectTrigger className="h-9 w-auto min-w-40" aria-label={t("zone")}>
+            <SelectTrigger
+              className="h-9 w-auto min-w-40"
+              aria-label={t("zone")}
+            >
               <SelectValue placeholder={t("zone")} />
             </SelectTrigger>
             <SelectContent>
@@ -239,7 +291,9 @@ export default function StorePreview({
           </Select>
         )}
         <Button variant="outline" size="lg" asChild>
-          <Link href={`${DASHBOARD_PATH}/products/add-edit-products/${product.id}`}>
+          <Link
+            href={`${DASHBOARD_PATH}/products/add-edit-products/${product.id}`}
+          >
             <Pencil className="size-4" />
             {t("edit")}
           </Link>
@@ -270,7 +324,10 @@ export default function StorePreview({
               // eslint-disable-next-line @next/next/no-img-element -- our API's upload
               <img
                 src={product.bannerUrl}
-                alt={pick({ en: product.imageAltEn, ar: product.imageAltAr }) || name}
+                alt={
+                  pick({ en: product.imageAltEn, ar: product.imageAltAr }) ||
+                  name
+                }
                 className="size-full object-cover"
               />
             ) : (
@@ -283,7 +340,9 @@ export default function StorePreview({
             <nav className="mb-4 flex items-center gap-1.5 text-xs text-white/70">
               <span>{t("home")}</span>
               <Chevron className="size-3" />
-              <span>{ar ? product.category.nameAr : product.category.nameEn}</span>
+              <span>
+                {ar ? product.category.nameAr : product.category.nameEn}
+              </span>
               <Chevron className="size-3" />
               <span className="font-semibold text-white">{name}</span>
             </nav>
@@ -298,7 +357,9 @@ export default function StorePreview({
               )}
               <div className="min-w-0 flex-1 space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  {!product.tags.some((tag) => (ar ? tag.labelAr : tag.labelEn) === kindLabel) && (
+                  {!product.tags.some(
+                    (tag) => (ar ? tag.labelAr : tag.labelEn) === kindLabel,
+                  ) && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-lime px-2.5 py-1 text-xs font-bold text-navy">
                       <KindIcon className="size-3.5" />
                       {kindLabel}
@@ -345,7 +406,10 @@ export default function StorePreview({
                         : "border-border-default bg-surface-raised text-weak hover:border-brand-primary",
                     )}
                   >
-                    <RegionFlag region={r.region} className="h-4 w-6 min-w-6 text-[8px]" />
+                    <RegionFlag
+                      region={r.region}
+                      className="h-4 w-6 min-w-6 text-[8px]"
+                    />
                     {ar ? r.region.nameAr : r.region.nameEn}
                   </button>
                 ))}
@@ -369,9 +433,12 @@ export default function StorePreview({
                       {product.noteEndsAt && (
                         <p className="mt-1 text-xs text-weaker">
                           {t("note_until", {
-                            date: format.dateTime(new Date(product.noteEndsAt), {
-                              dateStyle: "medium",
-                            }),
+                            date: format.dateTime(
+                              new Date(product.noteEndsAt),
+                              {
+                                dateStyle: "medium",
+                              },
+                            ),
                           })}
                         </p>
                       )}
@@ -394,51 +461,100 @@ export default function StorePreview({
                         {fieldLabel(f)}
                         {f.required && <span className="text-error"> *</span>}
                       </label>
-                      <Input
-                        id={`field-${f.kind}`}
-                        dir="ltr"
-                        inputMode={f.kind === "PLAYER_ID" || f.kind === "SERVER_ID" || f.kind === "PHONE" ? "numeric" : undefined}
-                        placeholder={f.placeholder ?? ""}
-                        value={fields[f.kind] ?? ""}
-                        onChange={(e) => {
-                          setFields((prev) => ({ ...prev, [f.kind]: e.target.value }));
-                          setPlayerCheck(null);
-                        }}
-                      />
+                      {f.kind === "SERVER_ID" && servers.length > 0 ? (
+                        <ServerPicker
+                          id={`field-${f.kind}`}
+                          servers={servers}
+                          value={entered.SERVER_ID ?? ""}
+                          onChange={(value) => {
+                            setFields((prev) => ({
+                              ...prev,
+                              SERVER_ID: value,
+                            }));
+                            setPickedFrom(serverListId);
+                            setPlayerCheck(null);
+                          }}
+                        />
+                      ) : (
+                        <Input
+                          id={`field-${f.kind}`}
+                          dir="ltr"
+                          inputMode={
+                            f.kind === "PLAYER_ID" ||
+                            f.kind === "SERVER_ID" ||
+                            f.kind === "PHONE"
+                              ? "numeric"
+                              : undefined
+                          }
+                          placeholder={f.placeholder ?? ""}
+                          value={fields[f.kind] ?? ""}
+                          onChange={(e) => {
+                            setFields((prev) => ({
+                              ...prev,
+                              [f.kind]: e.target.value,
+                            }));
+                            setPlayerCheck(null);
+                          }}
+                        />
+                      )}
+                      {f.kind === "SERVER_ID" && serverList.isFetching && (
+                        <span className="text-xs text-weaker">
+                          {t("server_loading")}
+                        </span>
+                      )}
                     </div>
                   ))}
                 </div>
-                {product.kind === "TOPUP" && product.checkoutFields.some((f) => f.kind === "PLAYER_ID") && (
-                  <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={!selected || !fields.PLAYER_ID?.trim() || verifyPlayer.isPending}
-                      onClick={() => verifyPlayer.mutate()}
-                    >
-                      {verifyPlayer.isPending ? <Loader2 className="size-4 animate-spin" /> : <BadgeCheck className="size-4" />}
-                      {t("check_player")}
-                    </Button>
-                    {!selected && <span className="text-xs text-weaker">{t("check_player_pick")}</span>}
-                    {playerCheck && (
-                      <span
-                        className={cn(
-                          "text-sm font-semibold",
-                          playerCheck.valid === true && "text-success",
-                          playerCheck.valid === false && "text-error",
-                          playerCheck.valid === null && "text-weaker",
-                        )}
+                {product.kind === "TOPUP" &&
+                  product.checkoutFields.some(
+                    (f) => f.kind === "PLAYER_ID",
+                  ) && (
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={
+                          !selected ||
+                          !fields.PLAYER_ID?.trim() ||
+                          verifyPlayer.isPending
+                        }
+                        onClick={() => verifyPlayer.mutate()}
                       >
-                        {playerCheck.valid === true
-                          ? t("player_valid", { name: playerCheck.playerName ?? "—" })
-                          : playerCheck.valid === false
-                            ? t("player_invalid", { message: playerCheck.message ?? "" })
-                            : t("player_unknown")}
-                      </span>
-                    )}
-                  </div>
-                )}
+                        {verifyPlayer.isPending ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : (
+                          <BadgeCheck className="size-4" />
+                        )}
+                        {t("check_player")}
+                      </Button>
+                      {!selected && (
+                        <span className="text-xs text-weaker">
+                          {t("check_player_pick")}
+                        </span>
+                      )}
+                      {playerCheck && (
+                        <span
+                          className={cn(
+                            "text-sm font-semibold",
+                            playerCheck.valid === true && "text-success",
+                            playerCheck.valid === false && "text-error",
+                            playerCheck.valid === null && "text-weaker",
+                          )}
+                        >
+                          {playerCheck.valid === true
+                            ? t("player_valid", {
+                                name: playerCheck.playerName ?? "—",
+                              })
+                            : playerCheck.valid === false
+                              ? t("player_invalid", {
+                                  message: playerCheck.message ?? "",
+                                })
+                              : t("player_unknown")}
+                        </span>
+                      )}
+                    </div>
+                  )}
               </StepCard>
             )}
 
@@ -449,27 +565,31 @@ export default function StorePreview({
             >
               {sold.length === 0 ? (
                 <p className="rounded-xl bg-surface-neutral p-6 text-center text-sm text-weaker">
-                  {region ? t("not_sold", { country: zoneName }) : t("no_packages")}
+                  {region
+                    ? t("not_sold", { country: zoneName })
+                    : t("no_packages")}
                 </p>
               ) : (
                 <div className="space-y-5">
                   {sections.length > 1 && (
                     <div className="flex flex-wrap gap-2">
-                      {[{ id: "all", title: t("all") }, ...sections].map((s) => (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => setGroupId(s.id)}
-                          className={cn(
-                            "rounded-full px-4 py-1.5 text-sm font-semibold transition",
-                            groupId === s.id
-                              ? "bg-navy text-white dark:bg-brand-primary"
-                              : "bg-surface-neutral text-weak hover:text-strong",
-                          )}
-                        >
-                          {s.title}
-                        </button>
-                      ))}
+                      {[{ id: "all", title: t("all") }, ...sections].map(
+                        (s) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => setGroupId(s.id)}
+                            className={cn(
+                              "rounded-full px-4 py-1.5 text-sm font-semibold transition",
+                              groupId === s.id
+                                ? "bg-navy text-white dark:bg-brand-primary"
+                                : "bg-surface-neutral text-weak hover:text-strong",
+                            )}
+                          >
+                            {s.title}
+                          </button>
+                        ),
+                      )}
                     </div>
                   )}
 
@@ -502,8 +622,16 @@ export default function StorePreview({
                             >
                               <PackageTile
                                 name={ar ? o.pack.nameAr : o.pack.nameEn}
-                                bonus={pick({ en: o.pack.bonusEn, ar: o.pack.bonusAr })}
-                                imageUrl={packageImage(o.pack, tree.groups, region!, product.imageUrl)}
+                                bonus={pick({
+                                  en: o.pack.bonusEn,
+                                  ar: o.pack.bonusAr,
+                                })}
+                                imageUrl={packageImage(
+                                  o.pack,
+                                  tree.groups,
+                                  region!,
+                                  product.imageUrl,
+                                )}
                                 badge={o.pack.badge}
                                 bestValue={o.bestValue}
                                 price={o.price}
@@ -538,7 +666,11 @@ export default function StorePreview({
               <div className="flex items-center gap-3 border-b border-border-default p-4">
                 {product.imageUrl && (
                   // eslint-disable-next-line @next/next/no-img-element -- our API's upload
-                  <img src={product.imageUrl} alt="" className="size-12 rounded-xl object-cover" />
+                  <img
+                    src={product.imageUrl}
+                    alt=""
+                    className="size-12 rounded-xl object-cover"
+                  />
                 )}
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wide text-weaker">
@@ -552,7 +684,10 @@ export default function StorePreview({
                 {region && (
                   <Row label={t("region")}>
                     <span className="inline-flex items-center gap-2">
-                      <RegionFlag region={region.region} className="h-4 w-6 min-w-6 text-[8px]" />
+                      <RegionFlag
+                        region={region.region}
+                        className="h-4 w-6 min-w-6 text-[8px]"
+                      />
                       {ar ? region.region.nameAr : region.region.nameEn}
                     </span>
                   </Row>
@@ -568,9 +703,15 @@ export default function StorePreview({
                   {selected ? (
                     <span className="text-end">
                       {ar ? selected.pack.nameAr : selected.pack.nameEn}
-                      {pick({ en: selected.pack.bonusEn, ar: selected.pack.bonusAr }) && (
+                      {pick({
+                        en: selected.pack.bonusEn,
+                        ar: selected.pack.bonusAr,
+                      }) && (
                         <span className="block text-xs font-semibold text-success">
-                          {pick({ en: selected.pack.bonusEn, ar: selected.pack.bonusAr })}
+                          {pick({
+                            en: selected.pack.bonusEn,
+                            ar: selected.pack.bonusAr,
+                          })}
                         </span>
                       )}
                     </span>
@@ -582,7 +723,9 @@ export default function StorePreview({
 
               <div className="space-y-3 border-t border-border-default p-4">
                 <div className="flex items-end justify-between gap-3">
-                  <span className="text-sm font-semibold text-weak">{t("total")}</span>
+                  <span className="text-sm font-semibold text-weak">
+                    {t("total")}
+                  </span>
                   <div className="text-end" dir="ltr">
                     {selected?.price != null ? (
                       <>
@@ -612,7 +755,11 @@ export default function StorePreview({
                   disabled={!canBuy || placeOrder.isPending}
                   onClick={() => placeOrder.mutate()}
                 >
-                  {placeOrder.isPending ? <Loader2 className="size-5 animate-spin" /> : <ShoppingCart className="size-5" />}
+                  {placeOrder.isPending ? (
+                    <Loader2 className="size-5 animate-spin" />
+                  ) : (
+                    <ShoppingCart className="size-5" />
+                  )}
                   {t("buy_admin")}
                 </Button>
                 <p className="flex items-start justify-center gap-1.5 text-center text-xs text-weaker">
@@ -623,7 +770,11 @@ export default function StorePreview({
 
               <ul className="space-y-2.5 border-t border-border-default bg-surface-neutral p-4 text-xs text-weak">
                 <Trust icon={Zap}>{t("trust_id")}</Trust>
-                {currency && <Trust icon={Wallet}>{t("trust_currency", { currency })}</Trust>}
+                {currency && (
+                  <Trust icon={Wallet}>
+                    {t("trust_currency", { currency })}
+                  </Trust>
+                )}
                 <Trust icon={Headphones}>{t("trust_support")}</Trust>
               </ul>
             </div>
@@ -675,7 +826,11 @@ export default function StorePreview({
                 className="max-w-3xl divide-y divide-border-default rounded-2xl border border-border-default bg-surface-base px-5"
               >
                 {product.faqs.map((faq, i) => (
-                  <AccordionItem key={faq.questionEn} value={`faq-${i}`} className="border-0">
+                  <AccordionItem
+                    key={faq.questionEn}
+                    value={`faq-${i}`}
+                    className="border-0"
+                  >
                     <AccordionTrigger className="text-start text-sm font-bold text-strong hover:no-underline sm:text-base">
                       {ar ? faq.questionAr : faq.questionEn}
                     </AccordionTrigger>
@@ -733,7 +888,13 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex items-start justify-between gap-3">
       <dt className="shrink-0 text-weaker">{label}</dt>

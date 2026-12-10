@@ -53,14 +53,16 @@ export const updateSettingsBody = z
     announcementEn: optional(z.string().trim().max(200)),
     announcementAr: optional(z.string().trim().max(200)),
     announcementUrl: optional(storeLink),
-    aboutEn: optional(z.string().trim().max(20000)),
-    aboutAr: optional(z.string().trim().max(20000)),
-    termsEn: optional(z.string().trim().max(50000)),
-    termsAr: optional(z.string().trim().max(50000)),
-    privacyEn: optional(z.string().trim().max(50000)),
-    privacyAr: optional(z.string().trim().max(50000)),
-    refundPolicyEn: optional(z.string().trim().max(50000)),
-    refundPolicyAr: optional(z.string().trim().max(50000)),
+    // Home page search-engine texts (edited in the home page manager)
+    homeMetaTitleEn: optional(z.string().trim().max(255)),
+    homeMetaTitleAr: optional(z.string().trim().max(255)),
+    homeMetaDescriptionEn: optional(z.string().trim().max(500)),
+    homeMetaDescriptionAr: optional(z.string().trim().max(500)),
+    // Store page (/store) search-engine texts
+    storeMetaTitleEn: optional(z.string().trim().max(255)),
+    storeMetaTitleAr: optional(z.string().trim().max(255)),
+    storeMetaDescriptionEn: optional(z.string().trim().max(500)),
+    storeMetaDescriptionAr: optional(z.string().trim().max(500)),
   })
   .partial()
   .strict()

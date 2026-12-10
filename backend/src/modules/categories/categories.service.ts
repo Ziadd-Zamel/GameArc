@@ -17,7 +17,6 @@ const listSelect = {
   slug: true,
   imagePath: true,
   isActive: true,
-  showOnHome: true,
   sortOrder: true,
 } satisfies Prisma.CategorySelect;
 

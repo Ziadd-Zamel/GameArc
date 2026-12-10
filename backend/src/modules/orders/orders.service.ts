@@ -1,5 +1,5 @@
 import { logOrder } from './orders.activity';
-import { createPayment } from '../payments/payments.service';
+import { canPayOnline, createPayment } from '../payments/payments.service';
 import { type Order, Prisma } from '@prisma/client';
 import { logger } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
@@ -100,7 +100,7 @@ function adminView(o: AdminOrder, rates: ExchangeRates | null) {
     profit,
     marginPct: profit !== null && total > 0 ? Math.round((profit / total) * 1000) / 10 : null,
     codes: o.deliveredCodes.map(openCode),
-    /** The Daffaa invoice: its id, pay link (kept after payment, for support) and last status check */
+    /** The Cashly payment page: its id (client secret), pay link (kept after payment, for support) and last status check */
     paymentInvoiceId: o.paymentInvoiceId,
     paymentUrl: o.paymentUrl,
     paymentCheckedAt: o.paymentCheckedAt,
@@ -133,7 +133,11 @@ function adminView(o: AdminOrder, rates: ExchangeRates | null) {
 
 // ── Customer ────────────────────────────────────────────────────────────
 
-async function packageForSale(packageId: string, zoneId: string) {
+/**
+ * A package that can be ordered. Customers only reach what the store shows (product and its category on);
+ * staff ordering from the dashboard may also buy hidden products, to test them before they go live.
+ */
+async function packageForSale(packageId: string, zoneId: string, staff = false) {
   const pack = await prisma.productPackage.findUnique({
     where: { id: packageId },
     select: {
@@ -153,6 +157,7 @@ async function packageForSale(packageId: string, zoneId: string) {
               nameEn: true,
               nameAr: true,
               isActive: true,
+              category: { select: { isActive: true } },
               checkoutFields: { select: { kind: true, required: true } },
             },
           },
@@ -161,7 +166,8 @@ async function packageForSale(packageId: string, zoneId: string) {
     },
   });
   const product = pack?.productRegion.product;
-  if (!pack || !product || !pack.isActive || !pack.productRegion.isActive || !product.isActive) {
+  const visible = product?.isActive && product.category.isActive;
+  if (!pack || !product || !pack.isActive || !pack.productRegion.isActive || (!visible && !staff)) {
     throw ApiError.notFound('This package is not available');
   }
   return { pack, product, region: pack.productRegion.region };
@@ -193,12 +199,12 @@ async function storeOpen() {
 type OrderRequest = Omit<PlaceOrderBody, 'zoneId'>;
 
 /** Everything an order needs checked before it's placed: store open, package on sale here, fields, stock */
-async function prepareOrder(zoneId: string, body: OrderRequest) {
+async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
   const settings = await storeOpen();
   if (body.quantity > settings.maxOrderQuantity) {
     throw ApiError.badRequest(`At most ${settings.maxOrderQuantity} per order`);
   }
-  const { pack, product, region } = await packageForSale(body.packageId, zoneId);
+  const { pack, product, region } = await packageForSale(body.packageId, zoneId, staff);
   const unitPrice = pack.prices[0]?.price;
   if (!unitPrice) throw ApiError.badRequest('This package is not sold in your country');
 
@@ -215,13 +221,21 @@ async function prepareOrder(zoneId: string, body: OrderRequest) {
 }
 
 /** Would this order be accepted in this country? Throws the reason it wouldn't. Changes nothing */
-export async function checkOrder(zoneId: string, body: OrderRequest) {
-  await prepareOrder(zoneId, body);
+export async function checkOrder(zoneId: string, body: OrderRequest, staff = false) {
+  await prepareOrder(zoneId, body, staff);
 }
 
 /** The order as it will be saved, without its customer: checked, priced, its fields filled */
-export async function orderDraft(zone: { id: string; currencyCode: string }, body: OrderRequest) {
-  const { settings, pack, product, region, unitPrice, checkoutData } = await prepareOrder(zone.id, body);
+export async function orderDraft(
+  zone: { id: string; currencyCode: string },
+  body: OrderRequest,
+  staff = false,
+) {
+  const { settings, pack, product, region, unitPrice, checkoutData } = await prepareOrder(
+    zone.id,
+    body,
+    staff,
+  );
   return {
     productId: product.id,
     packageId: pack.id,
@@ -281,7 +295,7 @@ export async function createPaidOrder(
 }
 
 /**
- * Places an order waiting for payment. The customer pays on Daffaa's page (paymentUrl); its webhook or
+ * Places an order waiting for payment. The customer pays on Cashly's page (paymentUrl); its webhook or
  * status check marks it paid (payments.service), and an admin can still mark it paid by hand.
  * In test mode the order is paid at once and delivered by test / mock provider orders.
  * idempotencyKey (checkout-register): saved on the order, so a retried request finds it instead of buying twice.
@@ -290,7 +304,7 @@ export async function place(
   userId: string,
   body: PlaceOrderBody,
   zoneId?: string,
-  { idempotencyKey }: { idempotencyKey?: string } = {},
+  { idempotencyKey, staff = false }: { idempotencyKey?: string; staff?: boolean } = {},
 ) {
   await storeOpen();
 
@@ -317,7 +331,7 @@ export async function place(
   }
   if (!user.zone?.isActive) throw ApiError.badRequest('Choose your country first');
 
-  const draft = await orderDraft(user.zone, body);
+  const draft = await orderDraft(user.zone, body, staff);
 
   const unpaid = await prisma.order.count({ where: { userId, status: 'PENDING_PAYMENT' } });
   if (unpaid >= MAX_UNPAID) throw ApiError.conflict('Pay or cancel your unpaid orders first');
@@ -330,24 +344,52 @@ export async function place(
     `Order #${order.number} placed: ${order.productNameEn} – ${order.packageNameEn} × ${order.quantity} (${order.totalPrice} ${order.currency})${order.isTest ? ' [test]' : ''}`,
   );
 
-  if (draft.isTest) return markPaid(order.id, { paymentMethod: 'TEST' }).then(customerView);
-  // The payment page (Daffaa: e-wallet / InstaPay). Without one the order still waits for an admin's mark paid
+  // Test mode skips paying, unless Cashly runs on its sandbox: then the test order goes through its page
+  if (draft.isTest && !canPayOnline(order))
+    return markPaid(order.id, { paymentMethod: 'TEST' }).then(customerView);
+  // The payment page (Cashly: e-wallet / InstaPay). Without one the order still waits for an admin's mark paid
   return customerView(await createPayment(order));
+}
+
+/** The product's picture and store link, for the account's order list ("buy again"). null once it is hidden or deleted */
+const myOrderInclude = {
+  product: {
+    select: {
+      slug: true,
+      imagePath: true,
+      cardImagePath: true,
+      isActive: true,
+      category: { select: { isActive: true } },
+    },
+  },
+} satisfies Prisma.OrderInclude;
+
+function myOrderView({ product, ...o }: Prisma.OrderGetPayload<{ include: typeof myOrderInclude }>) {
+  return {
+    ...customerView(o),
+    productImageUrl: product ? uploadUrl(product.cardImagePath ?? product.imagePath) : null,
+    productSlug: product?.isActive && product.category.isActive ? product.slug : null,
+  };
 }
 
 export async function listMine(userId: string, query: MyOrdersQuery) {
   const where: Prisma.OrderWhereInput = { userId, ...(query.status && { status: query.status }) };
   const [rows, total] = await Promise.all([
-    prisma.order.findMany({ where, orderBy: { createdAt: 'desc' }, ...toSkipTake(query) }),
+    prisma.order.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      ...toSkipTake(query),
+      include: myOrderInclude,
+    }),
     prisma.order.count({ where }),
   ]);
-  return paginated(rows.map(customerView), total, query);
+  return paginated(rows.map(myOrderView), total, query);
 }
 
 export async function getMine(userId: string, id: string) {
-  const order = await prisma.order.findFirst({ where: { id, userId } });
+  const order = await prisma.order.findFirst({ where: { id, userId }, include: myOrderInclude });
   if (!order) throw ApiError.notFound('Order not found');
-  return customerView(order);
+  return myOrderView(order);
 }
 
 /** The customer gives up on an order they haven't paid */
@@ -400,7 +442,24 @@ function takeLookup() {
  * answers are cached and provider calls are capped per IP (routes) and per day for the store (takeLookup).
  * valid null = couldn't check: the order can still be placed.
  */
-export async function verifyPlayer(body: VerifyPlayerBody): Promise<PlayerCheck> {
+/** Provider lookups (player check, server list) only for a package customers can order, or any package for staff */
+async function assertLookupAllowed(packageId: string, staff: boolean) {
+  const pack = await prisma.productPackage.findFirst({
+    where: {
+      id: packageId,
+      isActive: true,
+      productRegion: {
+        isActive: true,
+        ...(staff ? {} : { product: { isActive: true, category: { isActive: true } } }),
+      },
+    },
+    select: { id: true },
+  });
+  if (!pack) throw ApiError.notFound('This package is not available');
+}
+
+export async function verifyPlayer(body: VerifyPlayerBody, staff = false): Promise<PlayerCheck> {
+  await assertLookupAllowed(body.packageId, staff);
   const cacheKey = JSON.stringify([body.packageId, Object.entries(body.fields).sort()]);
   const hit = playerChecks.get(cacheKey);
   if (hit && Date.now() - hit.at < PLAYER_CHECK_CACHE_MS) return hit.answer;
@@ -453,7 +512,8 @@ const serversCache = new Map<string, { at: number; servers: { label: string; val
  * The servers to pick from, from the provider the order will most likely go to. Send its `listId`
  * with the order, so the order stays with a provider that knows those server values.
  */
-export async function servers(packageId: string) {
+export async function servers(packageId: string, staff = false) {
+  await assertLookupAllowed(packageId, staff);
   const offers = (await sellOffers(packageId)).filter((o) => o.kind === 'TOPUP' && o.adapter.fetchServers);
   for (const offer of offers) {
     const cached = serversCache.get(offer.id);
@@ -461,7 +521,8 @@ export async function servers(packageId: string) {
       return { listId: offer.id, servers: cached.servers };
     try {
       const list = await offer.adapter.fetchServers!(offer.config, { sku: offer.sku });
-      if (list.length === 0) continue;
+      // One server is no choice (e.g. a provider that only delivers to one LifeAfter server): the buyer types theirs
+      if (list.length < 2) continue;
       serversCache.set(offer.id, { at: Date.now(), servers: list });
       return { listId: offer.id, servers: list };
     } catch (err) {
@@ -474,7 +535,7 @@ export async function servers(packageId: string) {
 // ── Payment hook ────────────────────────────────────────────────────────
 
 /**
- * The order is paid: hand it to fulfilment. Called by an admin (and in test mode); Daffaa payments go
+ * The order is paid: hand it to fulfilment. Called by an admin (and in test mode); Cashly payments go
  * through payments.service confirmPayment. Paying twice does nothing the second time.
  */
 export async function markPaid(id: string, { paymentMethod, paymentRef }: MarkPaidBody) {

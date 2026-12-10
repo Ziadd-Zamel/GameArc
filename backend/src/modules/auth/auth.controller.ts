@@ -40,7 +40,8 @@ export async function logoutAll(req: Request, res: Response) {
 }
 
 export async function forgotPassword(req: Request, res: Response) {
-  await authService.forgotPassword(forgotPasswordBody.parse(req.body).email);
+  const { email, locale } = forgotPasswordBody.parse(req.body);
+  await authService.forgotPassword(email, locale);
   res.status(204).end();
 }
 

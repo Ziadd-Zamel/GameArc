@@ -69,7 +69,6 @@ const productFields = z.object({
   /** The picture on the product's card in lists, optional */
   cardImagePath: imagePathField.nullable(),
   isActive: z.boolean(),
-  showOnHome: z.boolean(),
   metaTitleEn: optionalText(255),
   metaTitleAr: optionalText(255),
   metaDescriptionEn: optionalText(500),
@@ -110,7 +109,6 @@ export const createProductBody = productFields
     bannerPath: imagePathField.nullable().default(null),
     cardImagePath: imagePathField.nullable().default(null),
     isActive: z.boolean().default(true),
-    showOnHome: z.boolean().default(false),
     metaTitleEn: optionalText(255).default(null),
     metaTitleAr: optionalText(255).default(null),
     metaDescriptionEn: optionalText(500).default(null),

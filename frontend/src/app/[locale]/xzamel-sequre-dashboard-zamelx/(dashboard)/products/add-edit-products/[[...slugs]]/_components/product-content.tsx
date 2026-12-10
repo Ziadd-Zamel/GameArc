@@ -294,13 +294,6 @@ export default function ProductContent({
               description={t("active_hint")}
               disabled={disabled}
             />
-            <SwitchField
-              form={form}
-              name="showOnHome"
-              label={t("on_home")}
-              description={t("on_home_hint")}
-              disabled={disabled}
-            />
           </div>
         </SectionCard>
 

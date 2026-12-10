@@ -1,0 +1,80 @@
+# GameArc in production: Postgres, the API and the dashboard, each in its own container.
+#
+# Before the first start, create these (never commit them; .gitignore already skips .env.*):
+#   .env                     POSTGRES_PASSWORD (letters and digits only: it goes into a URL),
+#                            IMAGES_URL, NEXT_PUBLIC_STORE_URL (used when building the dashboard)
+#   backend/.env.production  every key in backend/.env.example (NODE_ENV=production, real secrets, live Cashly key)
+#   frontend/.env.production NEXTAUTH_URL, NEXTAUTH_SECRET, API_LOG=basic
+#
+# Start:   docker compose -f docker-compose.prod.yml up -d --build
+# Logs:    docker compose -f docker-compose.prod.yml logs -f api
+#
+# Both apps listen on localhost only: put a reverse proxy with HTTPS (Caddy, Nginx, Cloudflare Tunnel) in front,
+# and set TRUST_PROXY=1 in backend/.env.production so rate limits see the real visitor IP.
+# The API runs pending database migrations each time it starts.
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gamearc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: gamearc
+    # No ports: only the API reaches the database, over the compose network
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U gamearc -d gamearc']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file: ./backend/.env.production
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://gamearc:${POSTGRES_PASSWORD}@db:5432/gamearc?schema=public&connection_limit=10
+    ports:
+      - '127.0.0.1:3000:3000'
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/node
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        # The dashboard calls the API from its own server, over the compose network
+        API_URL: http://api:3000/api/v1
+        IMAGES_URL: ${IMAGES_URL:-}
+        NEXT_PUBLIC_STORE_URL: ${NEXT_PUBLIC_STORE_URL:?set NEXT_PUBLIC_STORE_URL in .env}
+    restart: unless-stopped
+    env_file: ./frontend/.env.production
+    environment:
+      API_URL: http://api:3000/api/v1
+      IMAGES_URL: ${IMAGES_URL:-}
+    ports:
+      - '127.0.0.1:3001:3001'
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:

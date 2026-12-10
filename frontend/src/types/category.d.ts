@@ -9,7 +9,6 @@ declare type CategoryListItem = {
   slug: string;
   imageUrl: string | null;
   isActive: boolean;
-  showOnHome: boolean;
   sortOrder: number;
 };
 

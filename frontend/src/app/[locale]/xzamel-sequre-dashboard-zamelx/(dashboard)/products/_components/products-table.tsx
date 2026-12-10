@@ -19,7 +19,6 @@ const PRODUCTS_COLUMNS = [
   { headName: "Products.link" },
   { headName: "Products.status" },
   { headName: "Products.health" },
-  { headName: "Products.on_home" },
   { headName: "Products.actions", className: "w-[150px]" },
 ];
 
@@ -169,19 +168,6 @@ export default function ProductsTable({
                 </div>
               </TableCell>
 
-              {/* Shown on the home page */}
-              <TableCell>
-                <div className="flex justify-center">
-                  <Badge
-                    variant={product.showOnHome ? "primary" : "neutral"}
-                    tone="subtle"
-                    shape="rounded"
-                  >
-                    {product.showOnHome ? t("shown") : t("hidden")}
-                  </Badge>
-                </div>
-              </TableCell>
-
               <TableCell onClick={(e) => e.stopPropagation()}>
                 <div className="flex justify-center gap-2">
                   <Button
@@ -203,7 +189,9 @@ export default function ProductsTable({
                     title={t("preview_store")}
                     asChild
                   >
-                    <Link href={`${DASHBOARD_PATH}/products/preview/${product.id}`}>
+                    <Link
+                      href={`${DASHBOARD_PATH}/products/preview/${product.id}`}
+                    >
                       <Store className="size-4" />
                     </Link>
                   </Button>

@@ -23,7 +23,6 @@ const CATEGORIES_COLUMNS = [
   { headName: "Categories.category", className: "text-start" },
   { headName: "Categories.link" },
   { headName: "Categories.status" },
-  { headName: "Categories.on_home" },
   { headName: "Categories.actions", className: "w-[100px]" },
 ];
 
@@ -126,19 +125,6 @@ export default function CategoriesTable({
                     shape="rounded"
                   >
                     {category.isActive ? t("active") : t("inactive")}
-                  </Badge>
-                </div>
-              </TableCell>
-
-              {/* Shown on the home page */}
-              <TableCell>
-                <div className="flex justify-center">
-                  <Badge
-                    variant={category.showOnHome ? "primary" : "neutral"}
-                    tone="subtle"
-                    shape="rounded"
-                  >
-                    {category.showOnHome ? t("shown") : t("hidden")}
                   </Badge>
                 </div>
               </TableCell>

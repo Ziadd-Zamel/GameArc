@@ -13,15 +13,23 @@ const transporter = env.SMTP_HOST
     })
   : null;
 
-type Mail = { to: string; subject: string; text: string };
+/** text is always sent (plain mail apps, spam filters); html, when set, is what most apps show */
+export type Mail = {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+  /** Pictures inside the html, shown with <img src="cid:..."> */
+  attachments?: { filename: string; path: string; cid: string }[];
+};
 
-export async function sendMail({ to, subject, text }: Mail) {
+export async function sendMail({ to, subject, text, html, attachments }: Mail) {
   if (!transporter) {
     // Development only: env.ts requires SMTP_HOST in production
     logger.warn({ to, subject, body: text }, 'SMTP not configured, email printed instead of sent');
     return;
   }
-  await transporter.sendMail({ from: env.EMAIL_FROM, to, subject, text });
+  await transporter.sendMail({ from: env.EMAIL_FROM, to, subject, text, html, attachments });
 }
 
 /**

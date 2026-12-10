@@ -350,3 +350,46 @@
 [dir="ltr"] {
   text-align: left;
 }
+
+/* Store text pages (HTML from the page editor, cleaned by the API): the dashboard preview and the store */
+@utility rich-text {
+  @apply space-y-4 text-[15px] leading-7 text-weak;
+
+  & h2 {
+    @apply pt-2 text-xl font-bold text-strong;
+  }
+  & h3 {
+    @apply pt-1 text-lg font-semibold text-strong;
+  }
+  & h4 {
+    @apply text-base font-semibold text-strong;
+  }
+  & a {
+    @apply text-primary underline underline-offset-2;
+  }
+  & ul {
+    @apply list-disc space-y-1 ps-6;
+  }
+  & ol {
+    @apply list-decimal space-y-1 ps-6;
+  }
+  & blockquote {
+    @apply border-s-4 border-border-default ps-4 text-weaker;
+  }
+  & img {
+    @apply h-auto max-w-full rounded-lg;
+  }
+  & table {
+    @apply w-full border-collapse text-sm;
+  }
+  & th,
+  & td {
+    @apply border border-border-default p-2 text-start;
+  }
+  & th {
+    @apply bg-surface-neutral font-semibold;
+  }
+  & hr {
+    @apply border-border-default;
+  }
+}

@@ -32,7 +32,11 @@ export const adminPlaceOrderSchema = z.object({
   packageId: z.uuid(),
   zoneId: z.uuid(),
   fields: fieldValues,
+  /** Set when the server was picked from the list GET /orders/servers gave */
+  serverListId: z.uuid().optional(),
 });
+
+export const serverListSchema = z.object({ packageId: z.uuid() });
 
 export const verifyPlayerSchema = z.object({
   packageId: z.uuid(),

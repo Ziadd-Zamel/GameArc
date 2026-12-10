@@ -11,8 +11,9 @@ export const notFound: RequestHandler = (req) => {
 type HttpError = Error & { status?: number; statusCode?: number; expose?: boolean };
 
 // Express 5 forwards rejected promises here automatically: no try/catch or asyncHandler needed.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const errorHandler: ErrorRequestHandler = (err: HttpError, req, res, _next) => {
+  // An error must never be cached, even on a public catalog route
+  if (!res.headersSent) res.setHeader('Cache-Control', 'no-store');
   if (err instanceof ApiError) {
     res.status(err.statusCode).json({ error: { message: err.message, details: err.details } });
     return;
@@ -26,6 +27,11 @@ export const errorHandler: ErrorRequestHandler = (err: HttpError, req, res, _nex
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     if (err.code === 'P2002') {
       res.status(409).json({ error: { message: 'Resource already exists' } });
+      return;
+    }
+    // Still used by other records (a foreign key blocks the delete)
+    if (err.code === 'P2003') {
+      res.status(409).json({ error: { message: "This is still in use and can't be removed" } });
       return;
     }
     if (err.code === 'P2025') {

@@ -162,32 +162,32 @@ function GroupsForm({
                     )}
                   />
                   <div className="flex w-full flex-col gap-3">
-                  {(["nameEn", "nameAr"] as const).map((name) => (
-                    <FormField
-                      key={name}
-                      control={form.control}
-                      name={`groups.${index}.${name}`}
-                      render={({ field }) => (
-                        <FormItem className="w-full">
-                          <FormLabel className="text-xs">
-                            {t(name === "nameEn" ? "name_en" : "name_ar")}
-                          </FormLabel>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              dir={name === "nameEn" ? "ltr" : "rtl"}
-                              placeholder={
-                                name === "nameEn" ? "Royal Pass" : "رويال باس"
-                              }
-                              inputSize="dashboard"
-                              radius="sm"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  ))}
+                    {(["nameEn", "nameAr"] as const).map((name) => (
+                      <FormField
+                        key={name}
+                        control={form.control}
+                        name={`groups.${index}.${name}`}
+                        render={({ field }) => (
+                          <FormItem className="w-full">
+                            <FormLabel className="text-xs">
+                              {t(name === "nameEn" ? "name_en" : "name_ar")}
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                dir={name === "nameEn" ? "ltr" : "rtl"}
+                                placeholder={
+                                  name === "nameEn" ? "Royal Pass" : "رويال باس"
+                                }
+                                inputSize="dashboard"
+                                radius="sm"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    ))}
                   </div>
                 </div>
                 {row.packageCount > 0 && (

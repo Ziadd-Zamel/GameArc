@@ -24,6 +24,17 @@ export const loginLimiter = rateLimit({
   skipSuccessfulRequests: true,
 });
 
+/**
+ * Sign-ups: per IP, only accounts actually made count (a typo or a used email doesn't).
+ * Not lower: Egyptian mobile networks put many people behind one IP.
+ */
+export const registerLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  skipFailedRequests: true,
+});
+
 /** Emails (forgot password): stops abuse of our SMTP. */
 export const emailLimiter = rateLimit({ ...base, windowMs: 60 * 60 * 1000, limit: 5 });
 

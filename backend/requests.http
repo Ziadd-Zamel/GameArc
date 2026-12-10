@@ -57,7 +57,7 @@ Authorization: Bearer {{token}}
 POST {{api}}/auth/forgot-password
 Content-Type: application/json
 
-{ "email": "user@example.com" }
+{ "email": "user@example.com", "locale": "ar" }
 
 ### Reset password
 POST {{api}}/auth/reset-password
@@ -124,3 +124,53 @@ Authorization: Bearer {{token}}
 ### Delete user (admin)
 DELETE {{api}}/users/{{id}}
 Authorization: Bearer {{token}}
+
+### Store pages: list (admin) — about, terms, privacy, refund, delivery, contact
+GET {{api}}/store-pages
+Authorization: Bearer {{token}}
+
+### Store page: one to edit (admin)
+GET {{api}}/store-pages/refund
+Authorization: Bearer {{token}}
+
+### Store page: save (admin) — HTML is cleaned to safe tags; "" clears a field
+PUT {{api}}/store-pages/refund
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "contentEn": "<h2>Refunds</h2><p>Undelivered orders are refunded in full.</p>",
+  "contentAr": "<h2>الاسترداد</h2><p>الطلبات غير المسلّمة تُسترد بالكامل.</p>",
+  "metaTitleEn": "Refund policy | GameArc",
+  "metaDescriptionEn": "When and how GameArc refunds orders"
+}
+
+### Store page: public (store front)
+GET {{api}}/store/pages/refund
+
+### Store front: home page (slides, picked sections, FAQs, SEO)
+GET {{api}}/store/home?zone=EG
+
+### Store front: store page (offers, best sellers, newest, SEO)
+GET {{api}}/store/shop?zone=EG
+
+### Store front: every product, a page at a time (q = search, kind = TOPUP | GIFT_CARD)
+GET {{api}}/store/products?zone=EG&page=1&limit=24&kind=TOPUP&q=pubg
+
+### Home page manager (admin)
+GET {{api}}/home-page
+Authorization: Bearer {{token}}
+
+### Home page: save a section (admin) — categories | topups | popular | gift-cards; ids in order (popular: up to 5)
+PUT {{api}}/home-page/sections/topups
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "isActive": true, "ids": [] }
+
+### Home page: add a question (admin)
+POST {{api}}/home-page/faqs
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "questionEn": "How fast is delivery?", "questionAr": "ما سرعة التسليم؟", "answerEn": "Seconds.", "answerAr": "ثوانٍ." }

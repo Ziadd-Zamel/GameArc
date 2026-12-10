@@ -62,7 +62,6 @@ export const useCategorySchema = () => {
         .regex(SLUG, { message: t("slug_invalid") }),
       image: imageValue.nullable(),
       isActive: z.boolean(),
-      showOnHome: z.boolean(),
       metaTitleEn: z.string().trim().max(255),
       metaTitleAr: z.string().trim().max(255),
       metaDescriptionEn: z.string().trim().max(500),
@@ -92,7 +91,6 @@ export const CONTENT_FIELDS: (keyof CategoryFields)[] = [
   "slug",
   "image",
   "isActive",
-  "showOnHome",
 ];
 
 // --- Services (server): every action input is validated again on the server ---
@@ -119,7 +117,6 @@ const categoryFields = z.object({
   slug: z.string().trim().toLowerCase().max(120).regex(SLUG),
   imagePath: uploadPath,
   isActive: z.boolean(),
-  showOnHome: z.boolean(),
   metaTitleEn: seoText(255),
   metaTitleAr: seoText(255),
   metaDescriptionEn: seoText(500),
@@ -157,7 +154,7 @@ export const sortCategoriesSchema = z
 export const categoryToggleSchema = z
   .object({
     id: idField,
-    field: z.enum(["isActive", "showOnHome"]),
+    field: z.enum(["isActive"]),
     value: z.boolean(),
   })
   .strict();

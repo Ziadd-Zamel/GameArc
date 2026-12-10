@@ -18,6 +18,7 @@ export default async function catchError<T>(
   const result = await callback();
   if (result.ok) return [result.data, null];
 
-  if (result.status === 401) redirect(`/${await getLocale()}${DASHBOARD_LOGIN_PATH}?expired=1`);
+  if (result.status === 401)
+    redirect(`/${await getLocale()}${DASHBOARD_LOGIN_PATH}?expired=1`);
   return [null, result.message];
 }

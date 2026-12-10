@@ -96,7 +96,6 @@ export default function ProductForm({
       banner: image(product?.bannerPath, product?.bannerUrl),
       cardImage: image(product?.cardImagePath, product?.cardImageUrl),
       isActive: product?.isActive ?? true,
-      showOnHome: product?.showOnHome ?? false,
       metaTitleEn: product?.metaTitleEn ?? "",
       metaTitleAr: product?.metaTitleAr ?? "",
       metaDescriptionEn: product?.metaDescriptionEn ?? "",

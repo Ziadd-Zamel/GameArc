@@ -224,10 +224,56 @@ const RULES: Rule[] = [
 
   rule('PUT', /^\/settings$/, 'SETTINGS', 'settings.updated', 'settings', () => 'Updated the store settings'),
 
+  rule('POST', /^\/avatars$/, 'STORE', 'avatar.created', 'avatar', () => 'Added an avatar'),
+  rule('PUT', /^\/avatars\/sort$/, 'STORE', 'avatar.sorted', 'avatar', () => 'Reordered the avatars'),
+  rule('PATCH', /^\/avatars\/[^/]+$/, 'STORE', 'avatar.updated', 'avatar', () => 'Updated an avatar'),
+  rule('DELETE', /^\/avatars\/[^/]+$/, 'STORE', 'avatar.deleted', 'avatar', () => 'Deleted an avatar'),
   rule('POST', /^\/home-slides$/, 'STORE', 'slide.created', 'slide', () => 'Added a home slide'),
   rule('PUT', /^\/home-slides\/sort$/, 'STORE', 'slide.sorted', 'slide', () => 'Reordered the home slides'),
   rule('PATCH', /^\/home-slides\/[^/]+$/, 'STORE', 'slide.updated', 'slide', () => 'Updated a home slide'),
   rule('DELETE', /^\/home-slides\/[^/]+$/, 'STORE', 'slide.deleted', 'slide', () => 'Deleted a home slide'),
+  rule(
+    'PUT',
+    /^\/home-page\/sections\/[a-z-]+$/,
+    'STORE',
+    'home.section_saved',
+    'home',
+    (key) => `Updated the home page section: ${key}`,
+  ),
+  rule('PUT', /^\/home-page\/seo$/, 'STORE', 'home.seo_saved', 'home', () => 'Updated the home page SEO'),
+  rule('POST', /^\/home-page\/faqs$/, 'STORE', 'home.faq_created', 'faq', () => 'Added a home page question'),
+  rule(
+    'PUT',
+    /^\/home-page\/faqs\/sort$/,
+    'STORE',
+    'home.faq_sorted',
+    'faq',
+    () => 'Reordered the home page questions',
+  ),
+  rule(
+    'PATCH',
+    /^\/home-page\/faqs\/[^/]+$/,
+    'STORE',
+    'home.faq_updated',
+    'faq',
+    () => 'Updated a home page question',
+  ),
+  rule(
+    'DELETE',
+    /^\/home-page\/faqs\/[^/]+$/,
+    'STORE',
+    'home.faq_deleted',
+    'faq',
+    () => 'Deleted a home page question',
+  ),
+  rule(
+    'PUT',
+    /^\/store-pages\/[a-z]+$/,
+    'STORE',
+    'page.updated',
+    'page',
+    (key) => `Updated the store page: ${key}`,
+  ),
 
   rule('POST', /^\/users$/, 'CUSTOMER', 'user.created', 'user', (l) => `Created ${named('account', l)}`),
   rule('PATCH', /^\/users\/me$/, 'ACCOUNT', 'account.updated', 'user', () => 'Updated their own profile'),
@@ -278,7 +324,8 @@ function labelOf(...sources: unknown[]) {
   for (const s of sources) {
     if (!s || typeof s !== 'object') continue;
     const o = s as Record<string, unknown>;
-    for (const k of ['nameEn', 'name', 'titleEn', 'email', 'code', 'slug']) {
+    // key: a store page (about, terms…)
+    for (const k of ['nameEn', 'name', 'titleEn', 'email', 'code', 'slug', 'key']) {
       if (typeof o[k] === 'string' && o[k]) return o[k] as string;
     }
   }

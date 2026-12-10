@@ -66,9 +66,12 @@ export default function TemplateMenu({
   const create = useMutation({
     mutationFn: async () => {
       const items = form.getValues(field);
-      return await callAction(createTemplateService, kind === "FAQ"
-            ? { kind, name, items: items as ProductFaq[] }
-            : { kind, name, items: items as ProductStep[] },);
+      return await callAction(
+        createTemplateService,
+        kind === "FAQ"
+          ? { kind, name, items: items as ProductFaq[] }
+          : { kind, name, items: items as ProductStep[] },
+      );
     },
     onSuccess: () => {
       toast.success(t("saved", { name: name.trim() }));

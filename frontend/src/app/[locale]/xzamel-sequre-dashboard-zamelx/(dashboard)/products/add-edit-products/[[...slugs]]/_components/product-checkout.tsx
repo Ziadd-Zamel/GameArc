@@ -23,12 +23,7 @@ import {
   CHECKOUT_FIELD_KINDS,
   TEXT_LIMITS,
 } from "@/lib/schemas/product.schema";
-import {
-  FieldPair,
-  Message,
-  type ProductForm,
-  TextField,
-} from "./form-parts";
+import { FieldPair, Message, type ProductForm, TextField } from "./form-parts";
 import { SortableItem, SortableList } from "./sortable-list";
 
 /** Example values the admin can copy as the placeholder */
@@ -242,7 +237,6 @@ export default function ProductCheckout({
             </Button>
           </div>
         </SectionCard>
-
       </div>
 
       {/* Side column: the checkout as the customer sees it */}

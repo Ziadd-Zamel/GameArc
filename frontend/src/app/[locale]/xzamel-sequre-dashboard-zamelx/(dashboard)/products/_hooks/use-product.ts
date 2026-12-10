@@ -28,7 +28,9 @@ export function useCreateProduct() {
     // Next: its regions and packages
     onSuccess: (product) => {
       toast.success(t("created"));
-      router.push(`${DASHBOARD_PATH}/products/add-edit-products/${product.id}?tab=packages`);
+      router.push(
+        `${DASHBOARD_PATH}/products/add-edit-products/${product.id}?tab=packages`,
+      );
     },
 
     onError: (error: Error) => {
@@ -68,7 +70,7 @@ export function useToggleProduct() {
   const { isPending, mutate } = useMutation({
     mutationFn: async (params: {
       id: string;
-      field: "isActive" | "showOnHome";
+      field: "isActive";
       value: boolean;
     }) => await callAction(toggleProductService, params),
 

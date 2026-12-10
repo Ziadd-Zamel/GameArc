@@ -27,7 +27,6 @@ import { DASHBOARD_PATH } from "@/config/routes";
 
 type Tab = "content" | "seo";
 
-
 export default function CategoryForm({ category }: { category?: Category }) {
   // Translation
   const t = useTranslations("Categories");
@@ -59,7 +58,6 @@ export default function CategoryForm({ category }: { category?: Category }) {
           ? { path: category.imagePath, url: category.imageUrl }
           : null,
       isActive: category?.isActive ?? true,
-      showOnHome: category?.showOnHome ?? false,
       metaTitleEn: category?.metaTitleEn ?? "",
       metaTitleAr: category?.metaTitleAr ?? "",
       metaDescriptionEn: category?.metaDescriptionEn ?? "",

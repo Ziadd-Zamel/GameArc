@@ -12,3 +12,8 @@ coverage
 requests.http
 
 uploads
+
+prisma/seed.ts
+Dockerfile
+.dockerignore
+docker-compose.yml
