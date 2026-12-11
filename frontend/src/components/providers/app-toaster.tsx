@@ -8,5 +8,5 @@ import { isRtl } from "@/i18n/routing";
 export default function AppToaster() {
   const rtl = isRtl(useLocale());
 
-  return <Toaster dir={rtl ? "rtl" : "ltr"} position="top-center" duration={4000} closeButton />;
+  return <Toaster dir={rtl ? "rtl" : "ltr"} position="top-center" />;
 }

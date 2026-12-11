@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/toast";
 import { FiMail } from "react-icons/fi";
 import { ImSpinner2 } from "react-icons/im";
 import PasswordInput from "@/components/shared/form/password-input";

@@ -42,34 +42,30 @@ function SelectTrigger({
       className={cn(
         // Base
         "flex w-full min-w-0 items-center justify-between gap-2 whitespace-nowrap outline-none cursor-pointer",
-        "rounded-full border transition-all duration-300",
+        "rounded-full border transition-[border-color,box-shadow,background-color] duration-150",
         "rtl:flex-row-reverse",
 
         // Colors — matches Input
-        "bg-[var(--bg-surface-neutral)] border-[var(--border-default)] text-slate-700",
-        "dark:bg-[var(--bg-neutral-weakest)] dark:border-[var(--border-default)] dark:text-gray-200",
+        "bg-surface-neutral border-border-default text-strong",
 
         // Hover / Focus
-        "hover:border-primary-500 hover:bg-[var(--bg-surface-neutral)] focus:ring-0 focus:outline-none",
-        "dark:hover:border-primary-400 dark:hover:bg-[var(--bg-surface-neutral)]",
+        "hover:border-border-weaker focus-visible:outline-none focus:border-primary-500 focus:shadow-[inset_0_0_0_1px_var(--color-primary-500)] data-[state=open]:border-primary-500",
+        "aria-invalid:border-error",
 
         // Disabled
-        "disabled:cursor-not-allowed disabled:bg-[var(--bg-neutral-weakest)] disabled:border-transparent disabled:opacity-50",
-        "dark:disabled:bg-[var(--bg-neutral-weakest)] dark:disabled:border-transparent",
+        "disabled:cursor-not-allowed disabled:opacity-60",
 
         // Size variants — matches Input
-        size === "default" && "h-12 px-6 py-2 text-sm",
-        size === "lg" && "h-10 px-6 py-2 text-sm",
-        size === "md" && "h-8 px-4 py-1 text-sm",
-        size === "sm" && "h-6 px-4 py-1 text-xs",
+        size === "default" && "h-12 px-4 py-2 text-sm",
+        size === "lg" && "h-10 px-3.5 py-2 text-sm",
+        size === "md" && "h-8 px-3 py-1 text-sm",
+        size === "sm" && "h-6 px-2.5 py-1 text-xs",
 
         // Dashboard variant — matches Input dashboard
         size === "dashboard" &&
           cn(
-            "h-10 p-2 rounded-sm bg-[var(--bg-surface-neutral)] dark:bg-[var(--bg-surface-neutral)] border-border-default! text-sm text-strong",
-            "focus:ring-1 focus:ring-brand-primary",
-            "disabled:cursor-not-allowed disabled:!bg-[var(--bg-surface-neutral)] disabled:dark:!bg-[var(--bg-surface-neutral)]",
-            "disabled:!text-strong disabled:!border-border-default disabled:!opacity-100",
+            "h-10 px-3 py-2 rounded-sm text-sm",
+            "disabled:text-strong! disabled:opacity-100!",
           ),
 
         // SVG icon
@@ -86,8 +82,8 @@ function SelectTrigger({
       <SelectPrimitive.Icon asChild>
         <ChevronDownIcon
           className={cn(
-            "opacity-50",
-            size === "dashboard" ? "size-3" : "size-4",
+            "shrink-0 text-weaker",
+            size === "dashboard" ? "size-3.5" : "size-4",
           )}
         />
       </SelectPrimitive.Icon>

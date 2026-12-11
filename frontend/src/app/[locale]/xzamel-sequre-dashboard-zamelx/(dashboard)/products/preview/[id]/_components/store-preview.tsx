@@ -22,7 +22,7 @@ import {
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/toast";
 import {
   Accordion,
   AccordionContent,
@@ -823,18 +823,17 @@ export default function StorePreview({
               <Accordion
                 type="single"
                 collapsible
-                className="max-w-3xl divide-y divide-border-default rounded-2xl border border-border-default bg-surface-base px-5"
+                className="max-w-3xl"
               >
                 {product.faqs.map((faq, i) => (
                   <AccordionItem
                     key={faq.questionEn}
                     value={`faq-${i}`}
-                    className="border-0"
                   >
-                    <AccordionTrigger className="text-start text-sm font-bold text-strong hover:no-underline sm:text-base">
+                    <AccordionTrigger>
                       {ar ? faq.questionAr : faq.questionEn}
                     </AccordionTrigger>
-                    <AccordionContent className="whitespace-pre-line text-sm leading-relaxed text-weak">
+                    <AccordionContent className="whitespace-pre-line">
                       {ar ? faq.answerAr : faq.answerEn}
                     </AccordionContent>
                   </AccordionItem>

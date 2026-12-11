@@ -175,7 +175,7 @@ export default function StorePageForm({ page }: { page: StorePage }) {
         />
 
         <SectionCard>
-          <Tabs defaultValue="ar">
+          <Tabs defaultValue="ar" variant="line">
             <TabsList className="mb-4">
               <TabsTrigger value="ar">{t("arabic")}</TabsTrigger>
               <TabsTrigger value="en">{t("english")}</TabsTrigger>

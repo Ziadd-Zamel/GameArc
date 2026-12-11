@@ -5,7 +5,7 @@ import { Calendar as CalendarIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import type { DateRange } from "react-day-picker";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";

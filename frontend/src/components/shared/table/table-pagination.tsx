@@ -57,7 +57,9 @@ export default function TablePagination({
   const isCompact = useIsCompactPagination();
 
   const urlPerPage = Number(searchParams.get(paramNames.perPage));
-  const rowsPerPage = PAGE_SIZE_OPTIONS.includes(urlPerPage as (typeof PAGE_SIZE_OPTIONS)[number])
+  const rowsPerPage = PAGE_SIZE_OPTIONS.includes(
+    urlPerPage as (typeof PAGE_SIZE_OPTIONS)[number],
+  )
     ? urlPerPage
     : pagination.limit;
 
@@ -125,7 +127,9 @@ export default function TablePagination({
           size="icon"
           className="mx-0.5 size-8 shrink-0 text-weak hover:bg-surface-neutral sm:mx-2"
           disabled={!hasPrevious}
-          onClick={() => hasPrevious && handlePageChange(pagination.currentPage - 1)}
+          onClick={() =>
+            hasPrevious && handlePageChange(pagination.currentPage - 1)
+          }
         >
           {/* Previous: points back in the reading direction */}
           <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
@@ -161,7 +165,9 @@ export default function TablePagination({
           size="icon"
           className="mx-0.5 size-8 shrink-0 text-weak hover:bg-surface-neutral sm:mx-2"
           disabled={!hasNext}
-          onClick={() => hasNext && handlePageChange(pagination.currentPage + 1)}
+          onClick={() =>
+            hasNext && handlePageChange(pagination.currentPage + 1)
+          }
         >
           <ChevronRight className="h-4 w-4 rtl:rotate-180" />
         </Button>
@@ -173,11 +179,17 @@ export default function TablePagination({
           <Label className="max-w-[10rem] truncate text-xs text-weaker sm:max-w-none sm:text-sm sm:whitespace-nowrap">
             {t("Common.row")}
           </Label>
-          <Select value={rowsPerPage.toString()} onValueChange={handleRowsPerPageChange}>
+          <Select
+            value={rowsPerPage.toString()}
+            onValueChange={handleRowsPerPageChange}
+          >
             <SelectTrigger className="h-7 w-[60px] sm:h-6" size={"dashboard"}>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent align="end" className="w-[70px]! max-w-[70px]! rounded-sm ">
+            <SelectContent
+              align="end"
+              className="w-[70px]! max-w-[70px]! rounded-sm "
+            >
               {PAGE_SIZE_OPTIONS.map((size) => (
                 <SelectItem key={size} value={size.toString()}>
                   {size}

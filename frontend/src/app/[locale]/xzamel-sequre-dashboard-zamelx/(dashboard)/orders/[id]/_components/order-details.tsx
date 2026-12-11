@@ -625,7 +625,7 @@ function Payment({ order }: { order: OrderDetails }) {
           )}
           {order.status === "PENDING_PAYMENT" && order.paymentUrl && (
             <Row label={t("payment_link")}>
-              <a href={order.paymentUrl} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+              <a href={order.paymentUrl} target="_blank" rel="noopener noreferrer" className="text-brand-primary underline">
                 {t("open_payment_link")}
               </a>
             </Row>

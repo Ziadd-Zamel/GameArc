@@ -53,7 +53,8 @@ function TextField({
         <FormItem className="w-full">
           <FormLabel>{label}</FormLabel>
           <FormControl>
-            <div className="relative">
+            {/* The suffix follows the field's own direction, so it never sits on top of the number */}
+            <div className="relative" dir={ltr ? "ltr" : undefined}>
               <Input
                 {...field}
                 dir={ltr ? "ltr" : undefined}

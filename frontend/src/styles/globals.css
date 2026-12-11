@@ -3,13 +3,59 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * GameArc design tokens (Brand Guidelines v1.0, section 06 + 08).
- * Token names match the shared UI kit; only the values are GameArc's.
- *   Navy #0B1F3D · Deep Blue #0A2D5B · Royal Blue #2E6FD6 · Lime #B6E63E · Off White #F8FAFC
+ * GameArc design system tokens (design system "GameArc": tokens.json).
+ * The utility names below are the ones this codebase already uses; their values come from the design system.
+ *   Navy #0B1F3D · Royal Blue #2E6FD6 · Lime #B6E63E · Teal #00A88E · Off White #F8FAFC
+ * Rules: lime is only for the main call to action, the current-item marker and switches.
+ * Text colours pass 4.5:1 and control borders 3:1 on the grounds they are meant for, in both themes.
  */
+/*
+ * Cairo with corrected vertical metrics. As shipped (ascent 131%, descent 56%) it draws Arabic letters
+ * about 3px below the middle of their line, so text looked low in every button, badge and pill.
+ * The same total height, split 118.75% / 68.75%, centres Arabic and keeps Latin centred within a pixel.
+ */
+@font-face {
+  font-family: "GA Cairo";
+  src: url("../lib/fonts/files/cairo-arabic.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+600-6FF, U+750-77F, U+870-891, U+897-8E1, U+8E3-8FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+  ascent-override: 118.75%;
+  descent-override: 68.75%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "GA Cairo";
+  src: url("../lib/fonts/files/cairo-latin-ext.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+100-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+304, U+308, U+329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  ascent-override: 118.75%;
+  descent-override: 68.75%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "GA Cairo";
+  src: url("../lib/fonts/files/cairo-latin.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+304, U+308, U+329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  ascent-override: 118.75%;
+  descent-override: 68.75%;
+  line-gap-override: 0%;
+}
+
 @theme inline {
-  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-display), var(--font-body), ui-sans-serif, sans-serif;
+  --font-sans: "GA Cairo", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-display), "GA Cairo", ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Smallest text is 13px: Cairo at 12px is too thin to read comfortably */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
 
   /* Brand constants (same in both modes) */
   --color-navy: #0b1f3d;
@@ -23,14 +69,14 @@
   --color-off-white: #f8fafc;
 
   /* Primary scale: Royal Blue */
-  --color-primary-50: #eaf1fc;
+  --color-primary-50: #eaf1fd;
   --color-primary-100: #c9dbf6;
   --color-primary-200: #a0c0ee;
   --color-primary-300: #6e9ee3;
   --color-primary-400: #4c86dc;
   --color-primary-500: #2e6fd6;
-  --color-primary-600: #2659b0;
-  --color-primary-700: #1e478c;
+  --color-primary-600: #245cb8;
+  --color-primary-700: #1f5bbf;
   --color-primary-800: #163568;
   --color-primary-900: #0e2447;
 
@@ -39,12 +85,43 @@
   --color-secondary-100: #eaf8c3;
   --color-secondary-200: #daf294;
   --color-secondary-300: #caec66;
-  --color-secondary-400: #bfe84f;
+  --color-secondary-400: #a6d62c;
   --color-secondary-500: #b6e63e;
-  --color-secondary-600: #9bc831;
+  --color-secondary-600: #95c41c;
   --color-secondary-700: #7a9e26;
   --color-secondary-800: #5a751c;
   --color-secondary-900: #3c4e12;
+
+  /* Design system roles (use these in new code) */
+  --color-page: var(--ds-bg-page);
+  --color-surface: var(--ds-bg-surface);
+  --color-raised: var(--ds-bg-raised);
+  --color-sunken: var(--ds-bg-sunken);
+  --color-field: var(--ds-bg-field);
+  --color-hover: var(--ds-bg-hover);
+  --color-pressed: var(--ds-bg-pressed);
+  --color-selected: var(--ds-bg-selected);
+  --color-header: var(--ds-bg-header);
+  --color-overlay: var(--ds-bg-overlay);
+  --color-skeleton: var(--ds-bg-skeleton);
+  --color-body: var(--ds-text-body);
+  --color-muted-text: var(--ds-text-muted);
+  --color-link: var(--ds-text-link);
+  --color-on-header: #f8fafc;
+  --color-on-header-muted: var(--ds-text-on-header-muted);
+  --color-border-subtle: var(--ds-border-subtle);
+  --color-border-control: var(--ds-border-control);
+  --color-focus: var(--ds-focus-ring);
+  --color-cta: #b6e63e;
+  --color-cta-hover: var(--ds-cta-hover);
+  --color-cta-pressed: var(--ds-cta-pressed);
+  --color-solid: var(--ds-solid);
+  --color-solid-hover: var(--ds-solid-hover);
+  --color-on-solid: #f8fafc;
+  --color-danger: var(--ds-danger);
+  --color-danger-hover: var(--ds-danger-hover);
+  --color-on-danger: var(--ds-on-danger);
+  --color-rating: var(--ds-rating);
 
   /* Border tokens */
   --color-border-strong: var(--border-strong);
@@ -132,64 +209,107 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* Shape: xs checkbox · sm badge, chip, menu item · md button, input · lg card, popover · xl dialog, sheet */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  /* Elevation: xs resting card · sm hovered card, sticky bar · md popover, menu, toast · lg dialog, sheet */
+  --shadow-xs: var(--ds-shadow-xs);
+  --shadow-sm: var(--ds-shadow-sm);
+  --shadow-md: var(--ds-shadow-md);
+  --shadow-lg: var(--ds-shadow-lg);
+
+  /* Motion: fast 120 · base 180 · slow 280 */
+  --default-transition-duration: 180ms;
 }
 
-/* Light mode (brand section 08): Off White background, white surfaces, navy text, royal blue accent, lime CTA */
+/* Light theme */
 :root {
-  --radius: 0.75rem;
+  --radius: 1rem;
+
+  /* Design system roles */
+  --ds-bg-page: #f8fafc;
+  --ds-bg-surface: #ffffff;
+  --ds-bg-raised: #ffffff;
+  --ds-bg-sunken: #f1f4f9;
+  --ds-bg-field: #ffffff;
+  --ds-bg-hover: #eef2f7;
+  --ds-bg-pressed: #e3e9f1;
+  --ds-bg-selected: #eaf1fd;
+  --ds-bg-header: #0b1f3d;
+  --ds-bg-overlay: rgba(7, 13, 26, 0.62);
+  --ds-bg-skeleton: #e5eaf1;
+  --ds-text-body: #24344f;
+  --ds-text-muted: #52627a;
+  --ds-text-link: #1f5bbf;
+  --ds-text-on-header-muted: #b8c5da;
+  --ds-border-subtle: #e2e8f0;
+  --ds-border-control: #7a889e;
+  --ds-focus-ring: #2e6fd6;
+  --ds-cta-hover: #a6d62c;
+  --ds-cta-pressed: #95c41c;
+  --ds-solid: #0b1f3d;
+  --ds-solid-hover: #173561;
+  --ds-danger: #cf2f37;
+  --ds-danger-hover: #b5242c;
+  --ds-on-danger: #ffffff;
+  --ds-rating: #b36f00;
+  --ds-shadow-xs: 0 1px 2px rgba(11, 31, 61, 0.06);
+  --ds-shadow-sm: 0 2px 8px rgba(11, 31, 61, 0.08);
+  --ds-shadow-md: 0 8px 24px rgba(11, 31, 61, 0.12);
+  --ds-shadow-lg: 0 24px 56px rgba(11, 31, 61, 0.18);
 
   --bg-surface-base: #f8fafc;
   --bg-surface-raised: #ffffff;
-  --bg-surface-neutral: #eef3fa;
+  --bg-surface-neutral: #f1f4f9;
 
   --text-strong: #0b1f3d;
-  --text-weak: #334a6b;
-  --text-weaker: #5f7391;
-  --text-weakest: #94a3b8;
-  --text-disabled: #94a3b8;
-  --text-brand-primary: #2e6fd6;
-  --text-brand-secondary: #7a9e26;
+  --text-weak: #24344f;
+  --text-weaker: #52627a;
+  --text-weakest: #5f6e85;
+  --text-disabled: #8f9bad;
+  --text-brand-primary: #1f5bbf;
+  --text-brand-secondary: #5a751c;
   --text-on-accent: #ffffff;
   --text-on-cta: #0b1f3d;
-  --text-error: #dc2626;
-  --text-info: #2e6fd6;
-  --text-success: #00a88e;
-  --text-warning: #ca8a04;
+  --text-error: #bb2129;
+  --text-info: #1f5bbf;
+  --text-success: #00735f;
+  --text-warning: #8a4f00;
 
   --border-default: #e2e8f0;
-  --border-strong: #475569;
-  --border-weak: #94a3b8;
+  --border-strong: #0b1f3d;
+  --border-weak: #7a889e;
   --border-weaker: #cbd5e1;
   --border-weakest: #eef2f7;
   --border-brand-primary: #2e6fd6;
-  --border-brand-secondary: #9bc831;
+  --border-brand-secondary: #95c41c;
 
-  --bg-neutral-strong: #475569;
+  --bg-neutral-strong: #52627a;
   --bg-neutral-weak: #cbd5e1;
-  --bg-neutral-weakest: #f1f5f9;
+  --bg-neutral-weakest: #f1f4f9;
   --bg-brand-primary-strong: #2e6fd6;
   --bg-brand-primary-weak: #6e9ee3;
   --bg-brand-primary-weaker: #c9dbf6;
-  --bg-brand-primary-weakest: #eaf1fc;
+  --bg-brand-primary-weakest: #eaf1fd;
   --bg-brand-secondary-strong: #b6e63e;
   --bg-brand-secondary-weak: #daf294;
   --bg-brand-secondary-weakest: #f6fce6;
   --bg-info-strong: #2e6fd6;
   --bg-info-weak: #a0c0ee;
-  --bg-info-weakest: #eaf1fc;
-  --bg-red-strong: #dc2626;
-  --bg-red-weak: #fca5a5;
-  --bg-red-weakest: #feecec;
+  --bg-info-weakest: #eaf1fd;
+  --bg-red-strong: #cf2f37;
+  --bg-red-weak: #f5b5b8;
+  --bg-red-weakest: #fdeced;
   --bg-success-strong: #00a88e;
   --bg-success-weak: #7fd8c9;
-  --bg-success-weakest: #e6f7f4;
-  --bg-warning-strong: #ca8a04;
-  --bg-warning-weak: #fde047;
-  --bg-warning-weakest: #fefce8;
+  --bg-success-weakest: #e2f6f2;
+  --bg-warning-strong: #f5a524;
+  --bg-warning-weak: #fcd68a;
+  --bg-warning-weakest: #fff4dc;
 
   --background: #f8fafc;
   --foreground: #0b1f3d;
@@ -199,121 +319,152 @@
   --popover-foreground: #0b1f3d;
   --primary: #2e6fd6;
   --primary-foreground: #ffffff;
-  --secondary: #eef3fa;
+  --secondary: #f1f4f9;
   --secondary-foreground: #0b1f3d;
-  --muted: #eef3fa;
-  --muted-foreground: #5f7391;
-  --accent: #eaf1fc;
+  --muted: #f1f4f9;
+  --muted-foreground: #52627a;
+  --accent: #eef2f7;
   --accent-foreground: #0b1f3d;
-  --destructive: #dc2626;
+  --destructive: #cf2f37;
   --border: #e2e8f0;
-  --input: #e2e8f0;
+  --input: #7a889e;
   --ring: #2e6fd6;
 
-  /* Sidebar follows the theme: white with the positive logo here, navy with the reversed logo in dark mode */
+  /* Sidebar follows the theme: white with the positive logo here, near-black navy with the reversed logo in dark mode */
   --sidebar: #ffffff;
-  --sidebar-foreground: #334a6b;
-  --sidebar-muted: #94a3b8;
+  --sidebar-foreground: #24344f;
+  --sidebar-muted: #52627a;
   --sidebar-primary: #b6e63e;
   --sidebar-primary-foreground: #0b1f3d;
-  --sidebar-accent: #eef3fa;
+  --sidebar-accent: #eef2f7;
   --sidebar-accent-foreground: #0b1f3d;
-  --sidebar-badge: #eef3fa;
+  --sidebar-badge: #eaf1fd;
   --sidebar-border: #e2e8f0;
   --sidebar-ring: #2e6fd6;
 
   --chart-1: #2e6fd6;
-  --chart-2: #b6e63e;
+  --chart-2: #95c41c;
   --chart-3: #00a88e;
   --chart-4: #0a2d5b;
-  --chart-5: #6e9ee3;
+  --chart-5: #f5a524;
 }
 
-/* Dark mode: deep near-black navy surfaces (owner chose these over the guide navy / Deep Blue), off-white text, royal blue accent, lime CTA */
+/* Dark theme: near-black navy grounds (owner's choice over the guide's navy), off-white text */
 .dark {
+  --ds-bg-page: #070d1a;
+  --ds-bg-surface: #0f1729;
+  --ds-bg-raised: #141e33;
+  --ds-bg-sunken: #0b1222;
+  --ds-bg-field: #162036;
+  --ds-bg-hover: #1a2640;
+  --ds-bg-pressed: #22304b;
+  --ds-bg-selected: #152846;
+  --ds-bg-header: #0a1222;
+  --ds-bg-overlay: rgba(2, 5, 12, 0.72);
+  --ds-bg-skeleton: #18233a;
+  --ds-text-body: #d3dbe8;
+  --ds-text-muted: #9aa8bf;
+  --ds-text-link: #8db2f2;
+  --ds-text-on-header-muted: #a8b5ca;
+  --ds-border-subtle: #1f2b42;
+  --ds-border-control: #5f7090;
+  --ds-focus-ring: #8db2f2;
+  --ds-cta-hover: #c6f05e;
+  --ds-cta-pressed: #a9da2f;
+  --ds-solid: #26344f;
+  --ds-solid-hover: #30405f;
+  --ds-danger: #e5484d;
+  --ds-danger-hover: #f06368;
+  --ds-on-danger: #1d0306;
+  --ds-rating: #f5b944;
+  --ds-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ds-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --ds-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.55);
+  --ds-shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.65);
+
   --bg-surface-base: #070d1a;
   --bg-surface-raised: #0f1729;
   --bg-surface-neutral: #162036;
 
   --text-strong: #f8fafc;
-  --text-weak: #b4c2d6;
-  --text-weaker: #8195b2;
-  --text-weakest: #6b80a3;
-  --text-disabled: #5b6f8f;
-  --text-brand-primary: #8fb2ee;
+  --text-weak: #d3dbe8;
+  --text-weaker: #9aa8bf;
+  --text-weakest: #8493ab;
+  --text-disabled: #56647d;
+  --text-brand-primary: #8db2f2;
   --text-brand-secondary: #b6e63e;
   --text-on-accent: #ffffff;
   --text-on-cta: #0b1f3d;
-  --text-error: #f87171;
-  --text-info: #6e9ee3;
-  --text-success: #2dd4b4;
-  --text-warning: #eab308;
+  --text-error: #ff8f8f;
+  --text-info: #8db2f2;
+  --text-success: #3ed6b6;
+  --text-warning: #f4b544;
 
-  --border-default: #223050;
-  --border-strong: #8195b2;
-  --border-weak: #5b6f8f;
+  --border-default: #1f2b42;
+  --border-strong: #d3dbe8;
+  --border-weak: #5f7090;
   --border-weaker: #2b3a5c;
   --border-weakest: #1a2540;
-  --border-brand-primary: #4c86dc;
+  --border-brand-primary: #6e9bea;
   --border-brand-secondary: #b6e63e;
 
-  --bg-neutral-strong: #8195b2;
+  --bg-neutral-strong: #9aa8bf;
   --bg-neutral-weak: #2b3a5c;
   --bg-neutral-weakest: #162036;
   --bg-brand-primary-strong: #2e6fd6;
   --bg-brand-primary-weak: #4c86dc;
   --bg-brand-primary-weaker: #1c2f55;
-  --bg-brand-primary-weakest: #15233f;
+  --bg-brand-primary-weakest: #152846;
   --bg-brand-secondary-strong: #b6e63e;
   --bg-brand-secondary-weak: color-mix(in srgb, #b6e63e 35%, #0f1729);
   --bg-brand-secondary-weakest: color-mix(in srgb, #b6e63e 12%, #0f1729);
-  --bg-info-strong: #6e9ee3;
+  --bg-info-strong: #6e9bea;
   --bg-info-weak: #1e478c;
-  --bg-info-weakest: #15233f;
-  --bg-red-strong: #ef4444;
-  --bg-red-weak: #991b1b;
-  --bg-red-weakest: #3b1220;
+  --bg-info-weakest: #152846;
+  --bg-red-strong: #e5484d;
+  --bg-red-weak: #7a1d22;
+  --bg-red-weakest: #2d1418;
   --bg-success-strong: #00a88e;
   --bg-success-weak: #0b6b5c;
-  --bg-success-weakest: #072a2f;
-  --bg-warning-strong: #eab308;
-  --bg-warning-weak: #854d0e;
-  --bg-warning-weakest: #2a2410;
+  --bg-success-weakest: #0a2a27;
+  --bg-warning-strong: #f5a524;
+  --bg-warning-weak: #7a5210;
+  --bg-warning-weakest: #2a2010;
 
   --background: #070d1a;
   --foreground: #f8fafc;
   --card: #0f1729;
   --card-foreground: #f8fafc;
-  --popover: #162036;
+  --popover: #141e33;
   --popover-foreground: #f8fafc;
   --primary: #2e6fd6;
   --primary-foreground: #ffffff;
   --secondary: #162036;
   --secondary-foreground: #f8fafc;
   --muted: #162036;
-  --muted-foreground: #8195b2;
-  --accent: #1c2a45;
+  --muted-foreground: #9aa8bf;
+  --accent: #1a2640;
   --accent-foreground: #f8fafc;
-  --destructive: #ef4444;
-  --border: #223050;
-  --input: #223050;
-  --ring: #4c86dc;
+  --destructive: #e5484d;
+  --border: #1f2b42;
+  --input: #5f7090;
+  --ring: #8db2f2;
 
   --sidebar: #0f1729;
-  --sidebar-foreground: #c8d3e3;
-  --sidebar-muted: #7d8fab;
+  --sidebar-foreground: #d3dbe8;
+  --sidebar-muted: #9aa8bf;
   --sidebar-primary: #b6e63e;
   --sidebar-primary-foreground: #0b1f3d;
-  --sidebar-accent: #162036;
+  --sidebar-accent: #1a2640;
   --sidebar-accent-foreground: #f8fafc;
-  --sidebar-badge: #1c2a45;
-  --sidebar-border: #1a2540;
-  --sidebar-ring: #4c86dc;
+  --sidebar-badge: #152846;
+  --sidebar-border: #1f2b42;
+  --sidebar-ring: #8db2f2;
 
   --chart-1: #b6e63e;
-  --chart-2: #6e9ee3;
-  --chart-3: #2dd4b4;
-  --chart-4: #c2d94b;
+  --chart-2: #6e9bea;
+  --chart-3: #3ed6b6;
+  --chart-4: #f5b944;
   --chart-5: #2e6fd6;
 }
 
@@ -329,9 +480,27 @@
   h3 {
     font-family: var(--font-heading);
   }
-  /* Saira has no Arabic letters: Arabic pages use Cairo for headings too, at a heavier weight */
-  html[lang="ar"] {
-    --font-heading: var(--font-body), ui-sans-serif, sans-serif;
+  /* One focus style everywhere: a 2px ring 2px outside the control, keyboard only */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--ds-focus-ring);
+    outline-offset: 2px;
+  }
+  ::placeholder {
+    color: var(--ds-text-muted);
+    opacity: 1;
+  }
+  ::selection {
+    background: color-mix(in srgb, #2e6fd6 28%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
@@ -344,11 +513,14 @@
   scrollbar-color: color-mix(in oklab, var(--text-weakest) 60%, transparent) transparent;
 }
 
-[dir="rtl"] {
-  text-align: right;
-}
-[dir="ltr"] {
-  text-align: left;
+/* In the base layer so text-center / text-end utilities still win on elements that set dir */
+@layer base {
+  [dir="rtl"] {
+    text-align: right;
+  }
+  [dir="ltr"] {
+    text-align: left;
+  }
 }
 
 /* Store text pages (HTML from the page editor, cleaned by the API): the dashboard preview and the store */
@@ -391,5 +563,15 @@
   }
   & hr {
     @apply border-border-default;
+  }
+}
+
+/* Toast timer line (components/ui/toast.tsx) */
+@keyframes ga-toast-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
   }
 }

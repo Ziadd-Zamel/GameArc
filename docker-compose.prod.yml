@@ -1,17 +1,15 @@
-# GameArc in production: Postgres, the API and the dashboard, each in its own container.
+# GameArc in production on Coolify (Docker Compose build pack): Postgres, a one-shot migration, the API
+# and the dashboard. Setup, every variable and the domains: docs/COOLIFY_DEPLOYMENT.md
 #
-# Before the first start, create these (never commit them; .gitignore already skips .env.*):
-#   .env                     POSTGRES_PASSWORD (letters and digits only: it goes into a URL),
-#                            IMAGES_URL, NEXT_PUBLIC_STORE_URL (used when building the dashboard)
-#   backend/.env.production  every key in backend/.env.example (NODE_ENV=production, real secrets, live Cashly key)
-#   frontend/.env.production NEXTAUTH_URL, NEXTAUTH_SECRET, API_LOG=basic
+# Every value comes from Coolify's Environment Variables page; nothing is read from a file. ${VAR:?} must be
+# set or the deploy stops; ${VAR:-x} falls back to x.
 #
-# Start:   docker compose -f docker-compose.prod.yml up -d --build
-# Logs:    docker compose -f docker-compose.prod.yml logs -f api
-#
-# Both apps listen on localhost only: put a reverse proxy with HTTPS (Caddy, Nginx, Cloudflare Tunnel) in front,
-# and set TRUST_PROXY=1 in backend/.env.production so rate limits see the real visitor IP.
-# The API runs pending database migrations each time it starts.
+# - No published ports: Coolify's proxy routes api.<domain> to api:3000 and admin.<domain> to web:3001.
+#   Postgres is reachable only from this stack's own network.
+# - `migrate` runs `prisma migrate deploy` before the API starts. If it fails, the API is not started and
+#   the deploy fails. It only applies pending migrations: it never resets or drops the database.
+# - `exclude_from_hc` is a Coolify key (the one-shot migration must not count towards the app's health).
+#   Plain `docker compose` rejects it; remove that line to run this file outside Coolify.
 
 services:
   db:
@@ -19,28 +17,26 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: gamearc
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      # Letters and digits only: it goes into DATABASE_URL below
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
       POSTGRES_DB: gamearc
-    # No ports: only the API reaches the database, over the compose network
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U gamearc -d gamearc']
+      test: ["CMD-SHELL", "pg_isready -U gamearc -d gamearc"]
       interval: 5s
       timeout: 5s
       retries: 10
     security_opt:
       - no-new-privileges:true
 
-  api:
+  migrate:
     build: ./backend
-    restart: unless-stopped
-    env_file: ./backend/.env.production
+    restart: "no"
+    exclude_from_hc: true
+    command: ["npx", "prisma", "migrate", "deploy"]
     environment:
-      NODE_ENV: production
-      DATABASE_URL: postgresql://gamearc:${POSTGRES_PASSWORD}@db:5432/gamearc?schema=public&connection_limit=10
-    ports:
-      - '127.0.0.1:3000:3000'
+      DATABASE_URL: postgresql://gamearc:${POSTGRES_PASSWORD:?}@db:5432/gamearc?schema=public
     read_only: true
     tmpfs:
       - /tmp
@@ -51,27 +47,104 @@ services:
       db:
         condition: service_healthy
 
+  api:
+    build: ./backend
+    restart: unless-stopped
+    # Migrations already ran in `migrate`
+    command: ["node", "dist/server.js"]
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://gamearc:${POSTGRES_PASSWORD:?}@db:5432/gamearc?schema=public&connection_limit=10
+      # Exactly one proxy (Coolify's Traefik) in front: keep the Cloudflare records "DNS only"
+      TRUST_PROXY: 1
+      # One process: the order fulfilment loop and scheduled syncs must run once
+      CLUSTER_WORKERS: 1
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PUBLIC_URL: ${PUBLIC_URL:?}
+      APP_URL: ${APP_URL:?}
+      CORS_ORIGIN: ${CORS_ORIGIN:?}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?}
+      CODES_ENCRYPTION_KEY: ${CODES_ENCRYPTION_KEY:?}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:?}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?}
+      R2_BUCKET: ${R2_BUCKET:?}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:?}
+      SMTP_HOST: ${SMTP_HOST:?}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:?}
+      SMS_PROVIDER: ${SMS_PROVIDER:-off}
+      # Empty = Cashly off (orders wait to be marked paid by hand)
+      CASHLY_SECRET_KEY: ${CASHLY_SECRET_KEY:-}
+      CASHLY_WEBHOOK_SECRET: ${CASHLY_WEBHOOK_SECRET:-}
+      # Empty = that provider is off
+      FOXRELOAD_API_KEY: ${FOXRELOAD_API_KEY:-}
+      GALAXYLINK_CLIENT_ID: ${GALAXYLINK_CLIENT_ID:-}
+      GALAXYLINK_API_KEY: ${GALAXYLINK_API_KEY:-}
+      GAMESDROP_SHOP_TOKEN: ${GAMESDROP_SHOP_TOKEN:-}
+      FAZERCARDS_API_KEY: ${FAZERCARDS_API_KEY:-}
+      FAZERCARDS_WEBHOOK_SECRET: ${FAZERCARDS_WEBHOOK_SECRET:-}
+      RESELLCODES_API_KEY: ${RESELLCODES_API_KEY:-}
+      # 0 = no background catalog syncs, only "Sync now" in the dashboard
+      PROVIDER_SYNC_INTERVAL_MINUTES: ${PROVIDER_SYNC_INTERVAL_MINUTES:-0}
+      PROVIDER_LOOKUP_DAILY_LIMIT: ${PROVIDER_LOOKUP_DAILY_LIMIT:-3000}
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/node
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
   web:
     build:
       context: ./frontend
       args:
-        # The dashboard calls the API from its own server, over the compose network
+        # Read at build time (security headers, store links); changing one needs a redeploy.
+        # The dashboard calls the API from its own server, over this stack's network: never from the browser.
         API_URL: http://api:3000/api/v1
-        IMAGES_URL: ${IMAGES_URL:-}
-        NEXT_PUBLIC_STORE_URL: ${NEXT_PUBLIC_STORE_URL:?set NEXT_PUBLIC_STORE_URL in .env}
+        IMAGES_URL: ${R2_PUBLIC_URL:?}
+        NEXT_PUBLIC_STORE_URL: ${NEXT_PUBLIC_STORE_URL:?}
     restart: unless-stopped
-    env_file: ./frontend/.env.production
     environment:
       API_URL: http://api:3000/api/v1
-      IMAGES_URL: ${IMAGES_URL:-}
-    ports:
-      - '127.0.0.1:3001:3001'
+      IMAGES_URL: ${R2_PUBLIC_URL:?}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:?}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?}
+      API_LOG: basic
     read_only: true
     tmpfs:
       - /tmp
       - /app/.next/cache
     security_opt:
       - no-new-privileges:true
+    healthcheck:
+      # Any answer below 500 means the server is up (the root page may redirect)
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/',{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
     depends_on:
       api:
         condition: service_healthy

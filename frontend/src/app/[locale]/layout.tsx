@@ -5,7 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import Providers from "@/components/providers";
 import { isRtl, routing } from "@/i18n/routing";
-import { bodyFont, displayFont } from "@/lib/fonts";
+import { displayFont } from "@/lib/fonts";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -33,7 +33,7 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       dir={isRtl(locale) ? "rtl" : "ltr"}
-      className={`${bodyFont.variable} ${displayFont.variable}`}
+      className={displayFont.variable}
       suppressHydrationWarning
     >
       <body className="min-h-screen font-sans">

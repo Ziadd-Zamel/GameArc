@@ -4,23 +4,20 @@ import * as React from "react";
 
 const inputVariants = cva(
   [
-    "w-full min-w-0 border-1 outline-none transition-all duration-300 border-border-default text-strong",
-    "bg-[var(--bg-surface-neutral)] dark:bg-[var(--bg-neutral-weakest)]",
-    "focus:border-primary-500 dark:focus:border-primary-400 focus:outline-none focus:ring-0",
-    "aria-invalid:border-[#FCA5A5] aria-invalid:bg-[var(--bg-surface-neutral)]",
-    "dark:aria-invalid:border-error dark:aria-invalid:bg-[var(--bg-surface-neutral)]",
-    "disabled:bg-[var(--bg-neutral-weakest)] disabled:border-transparent disabled:opacity-50",
-    "dark:disabled:bg-[var(--bg-neutral-weakest)] dark:disabled:border-transparent",
+    "w-full min-w-0 border outline-none transition-[border-color,box-shadow,background-color] duration-150 bg-surface-neutral border-border-default text-strong",
+    "hover:border-border-weaker focus:border-primary-500 focus:bg-surface-raised focus:shadow-[inset_0_0_0_1px_var(--color-primary-500)] focus-visible:outline-none",
+    "aria-invalid:border-error aria-invalid:focus:shadow-[inset_0_0_0_1px_var(--text-error)]",
+    "disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-border-default",
   ],
   {
     variants: {
       inputSize: {
-        default: "h-12 px-6 py-2",
-        lg: "h-10 px-6 py-2",
-        md: "h-8 px-4 py-1",
-        sm: "h-6 px-4 py-1",
+        default: "h-12 px-5 py-2 max-sm:text-base",
+        lg: "h-10 px-4 py-2 max-sm:text-base",
+        md: "h-8 px-3 py-1 text-sm",
+        sm: "h-6 px-2.5 py-1 text-xs",
         dashboard:
-          "h-10 p-2 bg-[var(--bg-surface-neutral)] dark:bg-[var(--bg-surface-neutral)] text-sm rounded-sm! focus:ring-1 focus:ring-brand-primary disabled:!bg-[var(--bg-surface-neutral)] disabled:dark:!bg-[var(--bg-surface-neutral)] disabled:!text-strong disabled:!border-border-default disabled:focus:ring-0 disabled:!opacity-100",
+          "h-10 px-3 py-2 text-sm rounded-sm! max-sm:text-base disabled:text-strong! disabled:opacity-100!",
       },
       radius: {
         full: "rounded-full",
@@ -64,7 +61,7 @@ const iconPaddingMap = {
   end: { default: "pe-12", lg: "pe-10", md: "pe-8", sm: "pe-7", dashboard: "pe-11" },
 } as const;
 
-const iconSlot = "pointer-events-none absolute flex items-center justify-center text-weakest";
+const iconSlot = "pointer-events-none absolute flex items-center justify-center text-muted-text";
 
 /** Icons use logical sides (start/end), so they flip correctly in Arabic (RTL). */
 function Input({
@@ -74,6 +71,7 @@ function Input({
   radius = "full",
   startIcon,
   endIcon,
+  dir,
   ...props
 }: React.ComponentProps<"input"> &
   VariantProps<typeof inputVariants> & {
@@ -84,10 +82,11 @@ function Input({
   const r = radius ?? "full";
 
   return (
-    <div className={wrapperVariants({ inputSize: size })}>
+    <div className={wrapperVariants({ inputSize: size })} dir={dir}>
       {startIcon && <span className={cn(iconSlot, "start-4", iconSizeMap[size])}>{startIcon}</span>}
       <input
         type={type}
+        dir={dir}
         data-slot="input"
         data-size={size}
         className={cn(

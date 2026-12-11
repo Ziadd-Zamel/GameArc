@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleHelp } from "lucide-react";
 import Image from "next/image";
 import {
   AlertDialog,
@@ -9,11 +10,10 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils/cn";
 
 export type ConfirmActionAlertProps = {
   children: React.ReactNode;
@@ -37,56 +37,43 @@ export function ConfirmActionAlert({
   onConfirm,
   isPending = false,
   illustrationSrc,
+  confirmVariant = "default",
+  titleClassName,
 }: ConfirmActionAlertProps) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
-      <AlertDialogContent
-        className={cn(
-          "max-w-md rounded-xl border-none bg-surface-raised px-0 pt-5 shadow-lg sm:max-w-md",
-        )}
-      >
-        <AlertDialogHeader className="flex flex-col justify-center gap-4 px-5 text-center sm:place-items-center sm:text-center">
+      <AlertDialogContent>
+        <AlertDialogHeader>
           {illustrationSrc ? (
-            <div className="flex w-full justify-center sm:col-span-2">
-              <Image
-                src={illustrationSrc}
-                alt=""
-                width={300}
-                height={200}
-                className="max-h-full w-[200px] object-contain"
-              />
-            </div>
-          ) : null}
-          <AlertDialogTitle
-            className={cn(
-              "mt-5 w-full text-center! text-xl font-semibold text-strong",
-            )}
-          >
+            <Image
+              src={illustrationSrc}
+              alt=""
+              width={200}
+              height={140}
+              className="mb-2 w-44 object-contain"
+            />
+          ) : (
+            <AlertDialogMedia
+              tone={confirmVariant === "danger" ? "danger" : "brand"}
+            >
+              <CircleHelp />
+            </AlertDialogMedia>
+          )}
+          <AlertDialogTitle className={titleClassName}>
             {title}
           </AlertDialogTitle>
-          <AlertDialogDescription className="text-weak w-full text-center text-sm font-medium">
-            {description}
-          </AlertDialogDescription>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
-
-        <Separator className="mt-4" />
-
-        <AlertDialogFooter className="flex w-full flex-row justify-center gap-3 border-0 px-5 sm:justify-center">
-          <AlertDialogCancel
-            variant="ghost"
-            size="lg"
-            disabled={isPending}
-            className="max-w-35 w-1/2 rounded-lg"
-          >
+        <AlertDialogFooter>
+          <AlertDialogCancel size="lg" disabled={isPending}>
             {cancelLabel}
           </AlertDialogCancel>
           <AlertDialogAction
             type="button"
-            variant={"default"}
+            variant={confirmVariant}
             size="lg"
             disabled={isPending}
-            className="max-w-35 w-1/2 rounded-lg"
             onClick={onConfirm}
           >
             {confirmLabel}

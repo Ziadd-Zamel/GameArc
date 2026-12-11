@@ -5,29 +5,21 @@ import { cn } from "@/lib/utils/cn";
 
 const textareaVariants = cva(
   [
-    "w-full min-w-0 border-1 outline-none transition-all duration-300 resize-y",
-    "border-border-default text-strong",
-    "focus:border-primary-500 dark:focus:border-primary-400 focus:outline-none focus:ring-0",
-    "aria-invalid:border-[#FCA5A5] aria-invalid:bg-[var(--bg-surface-neutral)]",
-    "dark:aria-invalid:border-error dark:aria-invalid:bg-[var(--bg-surface-neutral)]",
-    "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
+    "w-full min-w-0 border outline-none transition-[border-color,box-shadow,background-color] duration-150 bg-surface-neutral border-border-default text-strong",
+    "hover:border-border-weaker focus:border-primary-500 focus:bg-surface-raised focus:shadow-[inset_0_0_0_1px_var(--color-primary-500)] focus-visible:outline-none",
+    "aria-invalid:border-error aria-invalid:focus:shadow-[inset_0_0_0_1px_var(--text-error)]",
+    "disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-border-default",
+    "resize-y",
   ],
   {
     variants: {
       textareaSize: {
         default: [
-          "min-h-28 rounded-2xl border-2 px-4 py-3 text-base shadow-sm md:text-sm",
-          "border-slate-200 bg-slate-50/50 text-slate-700 placeholder-slate-400",
-          "hover:border-slate-300 hover:shadow-md",
-          "focus:border-blue-500 focus:bg-white",
-          "dark:border-gray-600 dark:bg-gray-700/50 dark:text-gray-200 dark:placeholder-gray-400",
-          "dark:hover:border-gray-500 dark:focus:border-blue-400 dark:focus:bg-gray-700",
+          "min-h-28 rounded-lg px-4 py-3 text-base md:text-sm",
         ],
         dashboard: [
-          "min-h-40 rounded-sm p-2 text-sm bg-[var(--bg-surface-neutral)] dark:bg-[var(--bg-surface-neutral)]",
-          "focus:ring-1 focus:ring-brand-primary",
-          "disabled:!bg-[var(--bg-surface-neutral)] disabled:dark:!bg-[var(--bg-surface-neutral)] disabled:!text-strong",
-          "disabled:!border-border-default disabled:focus:ring-0 disabled:!opacity-100",
+          "min-h-40 rounded-sm px-3 py-2 text-sm max-sm:text-base",
+          "disabled:text-strong! disabled:opacity-100!",
         ],
       },
     },

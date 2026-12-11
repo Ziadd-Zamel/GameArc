@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import { Trash2 } from "lucide-react";
+import Image from "next/image";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,10 +10,10 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils/cn";
 
 export type DeleteConfirmAlertProps = {
@@ -25,6 +25,7 @@ export type DeleteConfirmAlertProps = {
   onConfirm: () => void;
   isPending?: boolean;
   illustrationSrc?: string;
+  /** Replaces the trash icon; pass null for no media */
   media?: React.ReactNode | null;
   contentClassName?: string;
   confirmClassName?: string;
@@ -45,60 +46,34 @@ export function DeleteConfirmAlert({
   confirmClassName,
   cancelClassName,
 }: DeleteConfirmAlertProps) {
-  const showDefaultTrash = media === undefined && !illustrationSrc;
-
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
-      <AlertDialogContent
-        className={cn(
-          "max-w-md rounded-xl border-none bg-surface-raised px-0 pt-5 shadow-lg sm:max-w-md",
-          contentClassName,
-        )}
-      >
-        <AlertDialogHeader className="flex flex-col justify-center gap-4 px-5 text-center sm:place-items-center sm:text-center">
+      <AlertDialogContent className={contentClassName}>
+        <AlertDialogHeader>
           {illustrationSrc ? (
-            <div className="flex w-full justify-center sm:col-span-2">
-              <Image
-                src={illustrationSrc}
-                alt=""
-                width={300}
-                height={200}
-                className="max-h-full w-[200px] object-contain"
-              />
-            </div>
-          ) : media !== undefined && media !== null ? (
-            <div className="flex w-full justify-center sm:col-span-2">
-              {media}
-            </div>
-          ) : showDefaultTrash ? (
-            <div className="flex w-full justify-center sm:col-span-2">
-              <div className="flex size-20 items-center justify-center rounded-2xl border border-red-100 bg-red-weakest dark:border-red-950/50">
-                <Trash2 className="size-9 text-error" aria-hidden />
-              </div>
-            </div>
-          ) : null}
-
-          <AlertDialogTitle
-            className={cn(
-              "mt-5 w-full text-center! text-xl font-semibold text-error",
-            )}
-          >
-            {title}
-          </AlertDialogTitle>
-          <AlertDialogDescription className="text-weak w-full text-center text-sm font-medium">
-            {description}
-          </AlertDialogDescription>
+            <Image
+              src={illustrationSrc}
+              alt=""
+              width={200}
+              height={140}
+              className="mb-2 w-44 object-contain"
+            />
+          ) : media === undefined ? (
+            <AlertDialogMedia tone="danger">
+              <Trash2 />
+            </AlertDialogMedia>
+          ) : (
+            media
+          )}
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
-
-        <Separator className="mt-4" />
-
-        <AlertDialogFooter className="flex w-full flex-row justify-center gap-3 border-0 px-5 sm:justify-center">
+        <AlertDialogFooter>
           <AlertDialogCancel
-            variant="ghost"
             size="lg"
             disabled={isPending}
-            className={cn("max-w-35 w-1/2 rounded-lg", cancelClassName)}
+            className={cancelClassName}
           >
             {cancelLabel}
           </AlertDialogCancel>
@@ -107,7 +82,7 @@ export function DeleteConfirmAlert({
             variant="danger"
             size="lg"
             disabled={isPending}
-            className={cn("max-w-35 w-1/2 rounded-lg", confirmClassName)}
+            className={cn(confirmClassName)}
             onClick={onConfirm}
           >
             {confirmLabel}

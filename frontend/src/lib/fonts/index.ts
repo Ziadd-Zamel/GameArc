@@ -1,21 +1,16 @@
-import { Cairo, Saira } from "next/font/google";
+import { Changa } from "next/font/google";
 
 /*
- * Stand-ins until the licensed brand fonts are added to /public/fonts:
- *   Headline: ITC Handel Gothic Arabic · Sub-headline: Mazhik · CTA: AQEEQ Sans Pro
- * Cairo covers Arabic + Latin body text; Saira is close to the brand's squared headline style.
+ * Body: Cairo, self-hosted from ./files and declared in styles/globals.css ("GA Cairo").
+ * It is declared there, not with next/font, because its vertical metrics need correcting:
+ * as shipped, Cairo sits Arabic letters about 3px below the centre of every button, badge and pill.
+ *
+ * Headings: Changa (free, SIL Open Font License). Squared and technical like the brand's
+ * headline font, with real Arabic and Latin letters. Used only for page and section titles.
  */
-export const bodyFont = Cairo({
+export const displayFont = Changa({
   subsets: ["arabic", "latin"],
-  variable: "--font-body",
-  display: "swap",
-});
-
-export const displayFont = Saira({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  weight: ["500", "600", "700"],
   variable: "--font-display",
   display: "swap",
-  // No Arial-based fallback: it has Arabic letters and would win over Cairo for Arabic text in headings
-  adjustFontFallback: false,
 });

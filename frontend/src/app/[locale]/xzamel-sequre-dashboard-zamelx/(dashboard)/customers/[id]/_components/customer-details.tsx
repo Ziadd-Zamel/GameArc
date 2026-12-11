@@ -195,7 +195,7 @@ export default function CustomerDetails({ customer, summary, orders, pagination 
           <div className="pt-3">
             <Link
               href={`${DASHBOARD_PATH}/activity?search=${encodeURIComponent(customer.email)}`}
-              className="text-sm font-medium text-primary hover:underline"
+              className="text-sm font-medium text-brand-primary hover:underline"
             >
               {t("see_logs")}
             </Link>
