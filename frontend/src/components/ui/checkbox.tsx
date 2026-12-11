@@ -1,56 +1,31 @@
 "use client";
 
-import * as React from "react";
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
-import Image from "next/image";
+import { CheckIcon, MinusIcon } from "lucide-react";
+import type * as React from "react";
 import { cn } from "@/lib/utils/cn";
 
+/** Checkbox: royal blue with a white tick when checked, a dash when partly checked. */
 function Checkbox({
   className,
-  showInactiveIcon = true,
   ...props
-}: React.ComponentProps<typeof CheckboxPrimitive.Root> & {
-  showInactiveIcon?: boolean;
-}) {
+}: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "group relative peer size-5 shrink-0 cursor-pointer rounded-sm border shadow-xs transition-shadow outline-none",
-        "bg-[var(--bg-surface-neutral)] border-[var(--border-default)] dark:bg-[var(--bg-neutral-weakest)] dark:border-[var(--border-default)] ",
-        "data-[state=checked]:bg-[var(--bg-brand-primary-strong)] dark:data-[state=checked]:bg-[var(--bg-brand-primary-strong)] data-[state=checked]:border-transparent",
-        "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
-        "aria-invalid:border-destructive aria-invalid:ring-destructive/20",
+        "group peer relative flex size-[18px] shrink-0 cursor-pointer items-center justify-center rounded-[5px] border transition-colors",
+        "bg-surface-raised border-border-weak hover:border-primary-500",
+        "data-[state=checked]:bg-primary data-[state=checked]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:border-primary",
+        "aria-invalid:border-error",
         "disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}
     >
-      {/* Inactive image */}
-      {showInactiveIcon && (
-        <Image
-          src="/Icons/circle-check.svg"
-          alt=""
-          className="object-contain absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-data-[state=checked]:hidden!"
-          width={12}
-          height={12}
-          aria-hidden
-        />
-      )}
-
-      {/* Active image */}
-      <CheckboxPrimitive.Indicator
-        data-slot="checkbox-indicator"
-        className="flex items-center justify-center w-full h-full"
-      >
-        <Image
-          src="/Icons/circle-cheked.svg"
-          alt=""
-          className="object-contain"
-          width={12}
-          height={12}
-          aria-hidden
-        />
+      <CheckboxPrimitive.Indicator data-slot="checkbox-indicator" className="flex items-center justify-center text-white">
+        <CheckIcon className="size-3 stroke-[3.5] group-data-[state=indeterminate]:hidden" />
+        <MinusIcon className="hidden size-3 stroke-[3.5] group-data-[state=indeterminate]:block" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );

@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils/cn";
 import TablePagination from "./table-pagination";
+import { TableEmptyState } from "./table-states";
 
 type Header = {
   headName: string;
@@ -57,7 +58,8 @@ export function TableBuilder<T>({
   selectedItems = new Set(),
 }: TableBuilderProps<T>) {
   const t = useTranslations();
-  const allSelected = tableData.length > 0 && selectedItems.size === tableData.length;
+  const allSelected =
+    tableData.length > 0 && selectedItems.size === tableData.length;
 
   return (
     <div className="rounded-xl border-none shadow-none bg-surface-raised p-3">
@@ -79,8 +81,9 @@ export function TableBuilder<T>({
                 <div className="flex items-center justify-center ms-2">
                   <Checkbox
                     checked={allSelected}
-                    onCheckedChange={(checked) => onSelectAll?.(checked as boolean)}
-                    showInactiveIcon={false}
+                    onCheckedChange={(checked) =>
+                      onSelectAll?.(checked as boolean)
+                    }
                   />
                 </div>
               </TableHead>
@@ -89,7 +92,10 @@ export function TableBuilder<T>({
               <TableHead
                 key={col.headName}
                 // col.className goes last so a column can change the alignment (e.g. text-start)
-                className={cn("text-sm text-brand-primary font-semibold text-center dark:text-weak", col.className)}
+                className={cn(
+                  "text-sm text-brand-primary font-semibold text-center dark:text-weak",
+                  col.className,
+                )}
               >
                 {t(col.headName)}
               </TableHead>
@@ -105,10 +111,10 @@ export function TableBuilder<T>({
                 className="h-[300px] text-center"
               >
                 {emptyState || (
-                  <div className="flex flex-col items-center justify-center py-12">
-                    <p className="text-lg font-semibold text-strong">{t("Common.no_data")}</p>
-                    <p className="mt-1 text-sm text-weaker">{t("Common.no_records")}</p>
-                  </div>
+                  <TableEmptyState
+                    title={t("Common.no_data")}
+                    description={t("Common.no_records")}
+                  />
                 )}
               </TableCell>
             </TableRow>

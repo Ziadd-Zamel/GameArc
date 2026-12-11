@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
+import EmptyIllustration from "../empty-illustration";
 
 interface TableEmptyStateProps {
   title?: string;
@@ -14,16 +15,28 @@ interface TableEmptyStateProps {
   className?: string;
 }
 
-export function TableEmptyState({ title, description, icon, className }: TableEmptyStateProps) {
+export function TableEmptyState({
+  title,
+  description,
+  icon,
+  className,
+}: TableEmptyStateProps) {
   const t = useTranslations("States");
 
   return (
-    <div className={cn("flex flex-col items-center justify-center px-6 py-16 text-center", className)}>
-      <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-brand-primary-weakest text-brand-primary">
-        {icon ?? <FileX className="size-8" />}
-      </div>
-      <h3 className="mb-1 text-base font-semibold text-strong">{title ?? t("empty_title")}</h3>
-      <p className="max-w-sm text-sm text-weaker">{description ?? t("empty_description")}</p>
+    <div
+      className={cn(
+        "flex flex-col items-center justify-center px-6 py-16 text-center",
+        className,
+      )}
+    >
+      <EmptyIllustration icon={icon ?? <FileX />} className="mb-5" />
+      <h3 className="mb-1 text-base font-semibold text-strong">
+        {title ?? t("empty_title")}
+      </h3>
+      <p className="max-w-sm text-sm text-weaker">
+        {description ?? t("empty_description")}
+      </p>
     </div>
   );
 }
@@ -36,7 +49,11 @@ interface TableErrorStateProps {
 }
 
 /** Shown when a list read fails. "Try again" re-runs the server component. */
-export function TableErrorState({ title, error, className }: TableErrorStateProps) {
+export function TableErrorState({
+  title,
+  error,
+  className,
+}: TableErrorStateProps) {
   const t = useTranslations("States");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -49,11 +66,13 @@ export function TableErrorState({ title, error, className }: TableErrorStateProp
         className,
       )}
     >
-      <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-red-weakest text-error">
-        <AlertCircle className="size-8" />
-      </div>
-      <h3 className="mb-1 text-base font-semibold text-strong">{title ?? t("error_title")}</h3>
-      <p className="mb-6 max-w-sm text-sm text-weaker">{message || t("error_description")}</p>
+      <EmptyIllustration tone="error" icon={<AlertCircle />} className="mb-5" />
+      <h3 className="mb-1 text-base font-semibold text-strong">
+        {title ?? t("error_title")}
+      </h3>
+      <p className="mb-6 max-w-sm text-sm text-weaker">
+        {message || t("error_description")}
+      </p>
       <Button
         variant="ghost"
         size="lg"
@@ -73,9 +92,14 @@ interface TableLoadingStateProps {
   className?: string;
 }
 
-export function TableLoadingState({ rows = 5, className }: TableLoadingStateProps) {
+export function TableLoadingState({
+  rows = 5,
+  className,
+}: TableLoadingStateProps) {
   return (
-    <div className={cn("space-y-3 rounded-xl bg-surface-raised p-6", className)}>
+    <div
+      className={cn("space-y-3 rounded-xl bg-surface-raised p-6", className)}
+    >
       {Array.from({ length: rows }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton rows
         <div key={i} className="flex gap-4">

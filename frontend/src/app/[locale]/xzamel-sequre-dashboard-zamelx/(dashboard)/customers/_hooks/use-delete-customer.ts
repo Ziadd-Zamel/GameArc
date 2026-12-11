@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/toast";
 import { deleteCustomerService } from "@/lib/services/customer.service";
 import { callAction } from "@/lib/utils/call-action";
 

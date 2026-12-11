@@ -6,18 +6,28 @@ import { useLocale } from "next-intl";
 import { cn } from "@/lib/utils/cn";
 import { motion, LayoutGroup } from "framer-motion";
 
+type TabsVariant = "pill" | "line";
+
 const TabsContext = React.createContext<{
   value: string | undefined;
   layoutId: string;
-}>({ value: undefined, layoutId: "tabs-indicator" });
+  variant: TabsVariant;
+}>({ value: undefined, layoutId: "tabs-indicator", variant: "pill" });
+
+/**
+ * GameArc tabs.
+ * pill (default): a quiet track; the open tab is a lime pill that slides between tabs, like the open sidebar item.
+ * line: tabs on a hairline; the open tab gets a short lime arc under it. For tabs inside a card.
+ */
 
 function Tabs({
   className,
   defaultValue,
   value: controlledValue,
   onValueChange,
+  variant = "pill",
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.Root>) {
+}: React.ComponentProps<typeof TabsPrimitive.Root> & { variant?: TabsVariant }) {
   const locale = useLocale();
   const dir = locale === "ar" ? "rtl" : "ltr";
   const [internalValue, setInternalValue] = React.useState(
@@ -36,9 +46,10 @@ function Tabs({
   );
 
   return (
-    <TabsContext.Provider value={{ value, layoutId }}>
+    <TabsContext.Provider value={{ value, layoutId, variant }}>
       <TabsPrimitive.Root
         data-slot="tabs"
+        data-variant={variant}
         dir={dir}
         className={cn("flex flex-col gap-2", className)}
         {...(isControlled
@@ -55,11 +66,14 @@ function TabsList({
   className,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List>) {
+  const { variant } = React.useContext(TabsContext);
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        "bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-[3px]",
+        variant === "pill"
+          ? "inline-flex h-11 w-fit items-center gap-1 rounded-full bg-surface-neutral p-1"
+          : "flex w-full items-end gap-6 border-b border-border-default",
         className,
       )}
       {...props}
@@ -80,7 +94,7 @@ function TabsTrigger({
   indicatorClassName,
   ...props
 }: TabsTriggerProps) {
-  const { value: activeValue, layoutId } = React.useContext(TabsContext);
+  const { value: activeValue, layoutId, variant } = React.useContext(TabsContext);
   const isActive = activeValue === value;
 
   return (
@@ -88,7 +102,10 @@ function TabsTrigger({
       data-slot="tabs-trigger"
       value={value}
       className={cn(
-        "relative data-[state=active]:bg-transparent cursor-pointer data-[state=active]:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring  dark:data-[state=active]:bg-transparent text-foreground dark:text-muted-foreground inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:ring-[3px] focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-sm [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "relative inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap text-sm font-medium text-weaker transition-colors hover:text-strong disabled:cursor-not-allowed disabled:text-disabled [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        variant === "pill"
+          ? "h-9 rounded-full px-4 data-[state=active]:font-semibold data-[state=active]:text-on-cta"
+          : "h-11 px-0.5 data-[state=active]:font-semibold data-[state=active]:text-strong",
         className,
       )}
       {...props}
@@ -98,7 +115,9 @@ function TabsTrigger({
           <motion.div
             layoutId={layoutId}
             className={cn(
-              "absolute inset-0 z-0 rounded-md bg-background shadow-sm dark:bg-input/30",
+              variant === "pill"
+                ? "absolute inset-0 z-0 rounded-full bg-cta"
+                : "absolute inset-x-0 -bottom-px z-0 h-[3px] rounded-t-full bg-cta",
               indicatorClassName,
               indicatorClassName?.includes("bg-transparent") &&
                 "bg-transparent shadow-none dark:bg-transparent dark:shadow-none  dark:hidden",

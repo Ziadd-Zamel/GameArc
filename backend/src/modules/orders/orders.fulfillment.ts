@@ -60,7 +60,7 @@ export function startFulfillment() {
     try {
       do {
         again = false;
-        await tick();
+        await tickAlone();
       } while (again);
     } catch (err) {
       logger.error({ err }, 'Order fulfilment round failed');
@@ -71,6 +71,35 @@ export function startFulfillment() {
   wake = () => void run();
   setInterval(() => void run(), TICK_MS);
   logger.info('Order fulfilment started');
+}
+
+/** Any fixed number: the Postgres advisory lock only one fulfilment round at a time may hold */
+const ROUND_LOCK = 7_314_001;
+/** A round never takes this long; past it the lock is let go so a stuck round can't block fulfilment for good */
+const ROUND_LOCK_TIMEOUT_MS = 15 * 60 * 1000;
+let lastSkipWarning = 0;
+
+/**
+ * One round, only while holding a database-wide lock. Normally one process runs fulfilment, but during a deploy
+ * or by mistake two API containers can share the database: without the lock both could buy the same order.
+ * The lock is tied to the round's transaction, so it is released when the round ends or the process dies.
+ */
+async function tickAlone() {
+  await prisma.$transaction(
+    async (tx) => {
+      const [row] = await tx.$queryRaw<{ locked: boolean }[]>`
+        SELECT pg_try_advisory_xact_lock(${ROUND_LOCK}::bigint) AS locked`;
+      if (!row?.locked) {
+        if (Date.now() - lastSkipWarning > 60_000) {
+          lastSkipWarning = Date.now();
+          logger.warn('Another process is running order fulfilment: rounds skipped here');
+        }
+        return;
+      }
+      await tick();
+    },
+    { maxWait: 10_000, timeout: ROUND_LOCK_TIMEOUT_MS },
+  );
 }
 
 async function tick() {

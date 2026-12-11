@@ -239,7 +239,7 @@ function RecentCard({ recent }: { recent: OverviewData["recent"] }) {
       title={
         <div className="flex items-center justify-between gap-2">
           <span>{t("recent_title")}</span>
-          <Link href={`${DASHBOARD_PATH}/activity`} className="text-sm font-medium text-primary hover:underline">
+          <Link href={`${DASHBOARD_PATH}/activity`} className="text-sm font-medium text-brand-primary hover:underline">
             {t("all_logs")}
           </Link>
         </div>

@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
+import EmptyIllustration from "./empty-illustration";
 
 export default function EmptyState({
   icon: Icon,
@@ -18,16 +19,22 @@ export default function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border-weaker bg-surface-raised px-6 py-16 text-center",
+        "flex flex-col items-center justify-center rounded-2xl bg-surface-raised px-6 py-14 text-center",
         className,
       )}
     >
-      <span className="flex-center size-14 rounded-2xl bg-brand-primary-weakest text-brand-primary">
-        <Icon className="size-7" />
-      </span>
-      <h2 className="text-lg font-bold text-strong">{title}</h2>
-      {description ? <p className="max-w-md text-sm text-weaker">{description}</p> : null}
-      {action}
+      <EmptyIllustration icon={<Icon />} className="mb-5" />
+      <h2 className="text-lg font-semibold text-strong">{title}</h2>
+      {description ? (
+        <p className="mt-1.5 max-w-sm text-sm leading-6 text-weaker">
+          {description}
+        </p>
+      ) : null}
+      {action ? (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          {action}
+        </div>
+      ) : null}
     </div>
   );
 }

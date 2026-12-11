@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { signIn, signOut } from "next-auth/react";
 import { useLocale } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/toast";
 import type { LoginFields } from "@/lib/schemas/auth.schema";
 import { DASHBOARD_LOGIN_PATH, DASHBOARD_PATH } from "@/config/routes";
 import { safeCallback } from "@/lib/utils/safe-callback";

@@ -126,7 +126,7 @@ export default function ActivityTable({ logs, lastDay, pagination, responsePagin
                       <Link
                         href={href}
                         onClick={(e) => e.stopPropagation()}
-                        className="text-xs text-primary underline-offset-2 hover:underline"
+                        className="text-xs text-brand-primary underline-offset-2 hover:underline"
                       >
                         {t("open_target", { label: log.targetLabel ?? t(`target.${log.targetType}`) })}
                       </Link>
