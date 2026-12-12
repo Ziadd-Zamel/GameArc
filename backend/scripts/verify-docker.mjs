@@ -38,7 +38,7 @@ try {
   const tar = execFileSync('git', ['archive', '--format=tar', 'HEAD:backend'], {
     maxBuffer: 512 * 1024 * 1024,
   });
-  execFileSync('tar', ['-x', '-C', context], { input: tar });
+  execFileSync('tar', ['-x'], { input: tar, cwd: context }); // no path argument: GNU and Windows tar both work
   run('docker', ['build', '-f', path.join(context, 'test/docker/Dockerfile.verify'), '-t', IMAGE, context], {
     env: { ...process.env, DOCKER_BUILDKIT: '1' },
   });
