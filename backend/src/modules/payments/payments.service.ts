@@ -1,5 +1,5 @@
 import { recordActivity } from '../../lib/activity';
-import type { CheckoutSession, Order } from '@prisma/client';
+import { Prisma, type CheckoutSession, type Order } from '@prisma/client';
 import { env, publicUrl } from '../../config/env';
 import { logger } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
@@ -11,7 +11,9 @@ import {
   cashlySandbox,
   createPaymentPage,
   getPayment,
+  merchantOrderId,
   type PaymentFor,
+  type ProviderPayment,
   type WebhookEvent,
 } from './cashly';
 import { confirmCheckoutPayment } from '../checkout/checkout.service';
@@ -36,6 +38,12 @@ const appUrl = () => env.APP_URL.replace(/\/+$/, '');
 
 /** Wallets send whole pounds only, so the page asks for the total rounded up (Cashly adds InstaPay's piasters) */
 export const payableAmount = (total: Order['totalPrice']) => Math.ceil(Number(total));
+
+/** What must arrive, in whole piasters: the amount the page asked (else the total rounded up), exactly */
+export function expectedPiasters(paymentAmount: Prisma.Decimal | null, totalPrice: Prisma.Decimal) {
+  const pounds = paymentAmount ?? new Prisma.Decimal(totalPrice).ceil();
+  return new Prisma.Decimal(pounds).mul(100).ceil().toNumber();
+}
 
 /** Cashly takes Egyptian pounds; test orders are paid at once */
 // Test orders pay online only on Cashly's sandbox, where no real money moves
@@ -74,7 +82,12 @@ export async function createPayment(order: Order): Promise<Order> {
     const page = await newPaymentPage({ kind: 'order', id: order.id }, amount);
     return await prisma.order.update({
       where: { id: order.id },
-      data: { paymentInvoiceId: page.token, paymentUrl: page.payUrl, paymentAmount: amount },
+      data: {
+        paymentInvoiceId: page.token,
+        paymentUrl: page.payUrl,
+        paymentAmount: amount,
+        paymentCurrency: page.currency,
+      },
     });
   } catch (err) {
     logger.error({ orderId: order.id, err: (err as Error).message }, 'Cashly payment page failed');
@@ -89,9 +102,18 @@ export async function createPayment(order: Order): Promise<Order> {
   }
 }
 
+/**
+ * Only the orders a customer may see: their own, and on an account the email's owner took back, only those
+ * placed since (see auth establishOwnership). Never by email: orders are found by their owner id only.
+ */
+export async function ownOrdersWhere(userId: string): Promise<Prisma.OrderWhereInput> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { ordersVisibleFrom: true } });
+  return { userId, ...(user?.ordersVisibleFrom && { createdAt: { gte: user.ordersVisibleFrom } }) };
+}
+
 /** The customer's pay link: the open one, or a new one if it expired (pages last 30 minutes) or never came */
 export async function payLink(userId: string, orderId: string) {
-  let order = await prisma.order.findFirst({ where: { id: orderId, userId } });
+  let order = await prisma.order.findFirst({ where: { id: orderId, ...(await ownOrdersWhere(userId)) } });
   if (!order) throw ApiError.notFound('Order not found');
   if (order.status !== 'PENDING_PAYMENT') throw ApiError.conflict('This order is not waiting for payment');
   if (!canPayOnline(order)) throw ApiError.badRequest('Online payment is not available for this order');
@@ -106,7 +128,8 @@ export async function payLink(userId: string, orderId: string) {
 
 /**
  * The payment an event is about: by its page (client secret) first, else by the order or checkout it was made for.
- * The two must agree when both are given. A page we replaced still finds its order through merchant_order_id.
+ * The two must agree when both are given. A page we replaced still finds its order through merchant_order_id
+ * (and is then checked with Cashly, see verifyPayment).
  */
 async function findTarget(
   event: Pick<WebhookEvent, 'token' | 'for'>,
@@ -128,49 +151,147 @@ async function findTarget(
   return null;
 }
 
+/** What a payment must match: the order or checkout, its current invoice, the amount asked and its currency */
+export type PaymentTarget = {
+  for: PaymentFor;
+  invoiceId: string | null;
+  /** In whole piasters */
+  expectedPiasters: number;
+  /** The order's own currency (server-priced) */
+  currency: string;
+  /** The currency Cashly took the current invoice in */
+  invoiceCurrency: string | null;
+};
+
+export type Verification =
+  | { ok: true; token: string; amountPiasters: number }
+  | { ok: false; reason: string; status?: ProviderPayment['status'] };
+
 /**
- * Cashly says a payment arrived (webhook or status check): the order goes to fulfilment.
- * Safe to repeat: only an unpaid order (or one cancelled for not being paid in time) moves, once.
- * Less than the page asked for is not accepted: it waits for an admin, with a note.
+ * Is this payment real, complete and ours? A webhook is only a hint: the answer always comes from Cashly's
+ * authenticated API (`fetched` when the caller already asked it). Everything must hold, else nothing is paid:
+ * the page is confirmed paid, it was made for this order (merchant id), the amount reached what the page asked
+ * (integer piasters, never floating point), and the currency is the order's. A provider error is thrown (the
+ * caller retries later); every other failure is a reason, kept on the order for support and retried by the check.
  */
-export async function confirmPayment(event: WebhookEvent, source: 'webhook' | 'check') {
+export async function verifyPayment(
+  target: PaymentTarget,
+  event: Pick<WebhookEvent, 'token' | 'amountPiasters' | 'currency'>,
+  fetched?: ProviderPayment,
+): Promise<Verification> {
+  const token = event.token ?? target.invoiceId;
+  if (!token) return { ok: false, reason: 'No Cashly invoice to check this payment against' };
+  const paid = fetched ?? (await getPayment(token));
+  const ours = merchantOrderId(target.for);
+  const currentInvoice = token === target.invoiceId;
+
+  if (paid.status !== 'paid') {
+    return {
+      ok: false,
+      status: paid.status,
+      reason: `Cashly does not confirm this payment (status: ${paid.status})`,
+    };
+  }
+  if (paid.merchantOrderId ? paid.merchantOrderId !== ours : !currentInvoice) {
+    return { ok: false, reason: 'The Cashly invoice does not belong to this order' };
+  }
+  if (paid.amountPiasters === null) {
+    return { ok: false, reason: 'Cashly did not state the amount paid: not verified' };
+  }
+  const short = (p: number) => p < target.expectedPiasters;
+  if (short(paid.amountPiasters) || (event.amountPiasters !== null && short(event.amountPiasters))) {
+    const got = Math.min(paid.amountPiasters, event.amountPiasters ?? paid.amountPiasters);
+    return {
+      ok: false,
+      reason: `Cashly reported ${(got / 100).toFixed(2)} paid, the page asked ${(target.expectedPiasters / 100).toFixed(2)}. Check and mark paid by hand`,
+    };
+  }
+  const stated = [event.currency, paid.currency].filter((c): c is string => !!c).map((c) => c.toUpperCase());
+  if (stated.some((c) => c !== target.currency)) {
+    return { ok: false, reason: `Paid in ${stated.join('/')}, the order is in ${target.currency}` };
+  }
+  // No currency in the payment itself: the currency Cashly took this order's invoice in counts (every page of an
+  // order is asked in the same currency, and the merchant id check above proved the page is this order's)
+  if (stated.length === 0 && target.invoiceCurrency !== target.currency) {
+    return { ok: false, reason: 'The payment currency could not be verified' };
+  }
+  return { ok: true, token, amountPiasters: paid.amountPiasters };
+}
+
+/** The order as verifyPayment needs it */
+const orderTarget = (order: Order): PaymentTarget => ({
+  for: { kind: 'order', id: order.id },
+  invoiceId: order.paymentInvoiceId,
+  expectedPiasters: expectedPiasters(order.paymentAmount, order.totalPrice),
+  currency: order.currency,
+  invoiceCurrency: order.paymentCurrency,
+});
+
+/** Keeps why a payment wasn't accepted, once (the same reason again writes and logs nothing) */
+async function noteIssue(order: Order, reason: string, source: 'webhook' | 'check') {
+  const issue = reason.slice(0, 255);
+  const { count } = await prisma.order.updateMany({
+    where: { id: order.id, paidAt: null, OR: [{ paymentIssue: null }, { paymentIssue: { not: issue } }] },
+    data: { paymentIssue: issue },
+  });
+  if (count === 0) return;
+  logger.warn({ orderId: order.id, source }, 'Cashly payment not accepted');
+  recordActivity({
+    area: 'PAYMENT',
+    action: 'payment.not_verified',
+    level: 'WARNING',
+    message: `Order #${order.number}: payment not accepted: ${issue}`,
+    target: { type: 'order', id: order.id, label: `#${order.number}` },
+  });
+}
+
+/**
+ * Cashly says a payment arrived (webhook or status check). Verified with Cashly first (verifyPayment); only a
+ * verified payment moves the order to PAID and wakes fulfilment.
+ * Safe to repeat and to run in parallel: the move is one conditional update, so exactly one report wins; the
+ * others re-read the order, see it paid, and do nothing (no note, no second fulfilment).
+ */
+export async function confirmPayment(
+  event: WebhookEvent,
+  source: 'webhook' | 'check',
+  fetched?: ProviderPayment,
+) {
   if (event.status !== 'paid') return;
   const target = await findTarget(event);
-  if (target && 'checkout' in target) return confirmCheckoutPayment(target.checkout, event, source);
+  if (target && 'checkout' in target) return confirmCheckoutPayment(target.checkout, event, source, fetched);
   if (!target) {
     logger.warn({ source }, 'Cashly payment for no order of ours');
     recordActivity({
       area: 'PAYMENT',
       action: 'payment.unmatched',
       level: 'WARNING',
-      message: `Cashly reported a payment (${event.amount ?? '?'} EGP) that matches no order. Check it in Cashly's dashboard`,
+      message: `Cashly reported a payment that matches no order. Check it in Cashly's dashboard`,
     });
     return;
   }
   const { order } = target;
-  if (order.status === 'PAID' || order.paidAt) return;
+  // Already paid, delivered, refunded…: a repeated report changes nothing and never moves an order back
+  if (order.paidAt || (order.status !== 'PENDING_PAYMENT' && order.status !== 'CANCELED')) return;
 
-  const expected = Number(order.paymentAmount ?? payableAmount(order.totalPrice));
-  if (event.amount !== null && event.amount < expected) {
-    const note = `Cashly reported ${event.amount} EGP paid, the page asked ${expected} EGP. Check and mark paid by hand.`;
-    if (order.adminNote !== note) {
-      await prisma.order.update({ where: { id: order.id }, data: { adminNote: note } });
-      logger.warn({ orderId: order.id, paid: event.amount, expected }, 'Cashly payment short');
-      recordActivity({
-        area: 'PAYMENT',
-        action: 'payment.short',
-        level: 'WARNING',
-        message: `Order #${order.number}: paid ${event.amount} EGP, the page asked ${expected} EGP`,
-        target: { type: 'order', id: order.id, label: `#${order.number}` },
-      });
-    }
+  let verified: Verification;
+  try {
+    verified = await verifyPayment(orderTarget(order), event, fetched);
+  } catch (err) {
+    // Not paid until Cashly confirms it: the webhook answers 500 (Cashly sends it again) and the check retries
+    await noteIssue(order, "Cashly couldn't be reached to verify the payment: retried automatically", source);
+    throw err;
+  }
+  if (!verified.ok) {
+    // An open page Cashly hasn't confirmed: nothing to note, the status check follows it
+    if (verified.status !== 'unpaid') await noteIssue(order, verified.reason, source);
     return;
   }
 
-  const ref = event.token ?? order.paymentInvoiceId;
+  const ref = verified.token;
   const { count } = await prisma.order.updateMany({
     where: {
       id: order.id,
+      paidAt: null,
       OR: [{ status: 'PENDING_PAYMENT' }, { status: 'CANCELED', failureReason: NOT_PAID_IN_TIME }],
     },
     data: {
@@ -178,46 +299,62 @@ export async function confirmPayment(event: WebhookEvent, source: 'webhook' | 'c
       paidAt: new Date(),
       paymentMethod: PAYMENT_METHOD,
       paymentRef: ref,
+      paymentIssue: null,
       failureReason: null,
       // A simulated payment pays for a test order: never bought from a provider for real
       ...(cashlySandbox() && { isTest: true }),
     },
   });
-  if (count === 0) {
-    // Cancelled by the customer or an admin, then paid anyway: the money is real, so support must see it
-    logger.warn(
-      { orderId: order.id, status: order.status },
-      'Cashly payment for an order that was cancelled',
-    );
-    recordActivity({
-      area: 'PAYMENT',
-      action: 'payment.after_cancel',
-      level: 'WARNING',
-      message: `Order #${order.number} was paid through Cashly after it was cancelled: refund or deliver it`,
-      target: { type: 'order', id: order.id, label: `#${order.number}` },
-    });
-    await prisma.order.update({
-      where: { id: order.id },
-      data: { adminNote: `Paid through Cashly (${ref}) after it was cancelled. Refund or deliver it.` },
-    });
-    return;
-  }
+  if (count === 0) return paymentMissedTheOrder(order.id, ref);
+
   logger.info({ orderId: order.id, source }, 'Order paid through Cashly');
   recordActivity({
     area: 'PAYMENT',
     action: 'payment.paid',
-    message: `Order #${order.number} paid through Cashly (${event.amount ?? expected} EGP${source === 'check' ? ', found by the status check' : ''})${cashlySandbox() ? ' [sandbox: delivered as a test order]' : ''}`,
+    message: `Order #${order.number} paid through Cashly (${(verified.amountPiasters / 100).toFixed(2)} EGP${source === 'check' ? ', found by the status check' : ''})${cashlySandbox() ? ' [sandbox: delivered as a test order]' : ''}`,
     target: { type: 'order', id: order.id, label: `#${order.number}` },
   });
   if ((await getSettings()).autoFulfill || cashlySandbox()) wakeFulfillment();
 }
 
+/**
+ * A verified payment whose update matched nothing. Usually a parallel copy of the same report already paid it:
+ * nothing to do. Only an order that is really cancelled (by the customer or an admin) gets the "paid after
+ * cancel" note, once, so support refunds or delivers it.
+ */
+async function paymentMissedTheOrder(orderId: string, ref: string) {
+  const now = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: { id: true, number: true, status: true, paidAt: true },
+  });
+  if (!now || now.paidAt || now.status !== 'CANCELED') return;
+  const note = `Paid through Cashly (${ref}) after it was cancelled. Refund or deliver it.`;
+  const { count } = await prisma.order.updateMany({
+    where: {
+      id: orderId,
+      status: 'CANCELED',
+      paidAt: null,
+      OR: [{ adminNote: null }, { adminNote: { not: note } }],
+    },
+    data: { adminNote: note },
+  });
+  if (count === 0) return;
+  logger.warn({ orderId }, 'Cashly payment for an order that was cancelled');
+  recordActivity({
+    area: 'PAYMENT',
+    action: 'payment.after_cancel',
+    level: 'WARNING',
+    message: `Order #${now.number} was paid through Cashly after it was cancelled: refund or deliver it`,
+    target: { type: 'order', id: orderId, label: `#${now.number}` },
+  });
+}
+
 let lastCheck = 0;
 
 /**
- * The backup to the webhook (Cashly's phone was offline, a webhook was lost): open payment pages are asked
- * about every few minutes. An expired page loses its link, so the next pay request makes a new one, and stops
- * being checked (a payment Cashly matches by hand later still comes by webhook).
+ * The backup to the webhook (Cashly's phone was offline, a webhook was lost or could not be verified): open
+ * payment pages are asked about every few minutes. An expired page loses its link, so the next pay request makes
+ * a new one, and stops being checked (a payment Cashly matches by hand later still comes by webhook).
  * Runs in the fulfilment loop; does its own pacing.
  */
 export async function checkUnpaidInvoices() {
@@ -248,8 +385,15 @@ export async function checkUnpaidInvoices() {
       });
       if (page.status === 'paid') {
         await confirmPayment(
-          { token, for: { kind: 'order', id: order.id }, amount: page.amount, status: 'paid' },
+          {
+            token,
+            for: { kind: 'order', id: order.id },
+            amountPiasters: null,
+            currency: null,
+            status: 'paid',
+          },
           'check',
+          page,
         );
       }
     } catch (err) {
@@ -258,7 +402,7 @@ export async function checkUnpaidInvoices() {
     }
   }
 
-  // Guest checkouts waiting for their payment (deleted when they expire)
+  // Guest checkouts from before accounts were made at checkout, still waiting for their payment
   const checkouts = await prisma.checkoutSession.findMany({
     where: {
       paymentInvoiceId: { not: null },
@@ -280,8 +424,15 @@ export async function checkUnpaidInvoices() {
       });
       if (page.status === 'paid') {
         await confirmPayment(
-          { token, for: { kind: 'checkout', id: s.id }, amount: page.amount, status: 'paid' },
+          {
+            token,
+            for: { kind: 'checkout', id: s.id },
+            amountPiasters: null,
+            currency: null,
+            status: 'paid',
+          },
           'check',
+          page,
         );
       }
     } catch (err) {

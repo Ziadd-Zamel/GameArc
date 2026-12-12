@@ -9,7 +9,9 @@ import { isObject, requestJson, str } from '../providers/adapters/utils';
  *
  *   POST /api/v1/intention                {amount_egp, merchant_order_id, redirection_url, notification_url, …}
  *                                         → {client_secret: "ps_…", checkout_url, session: {status, …}}
- *   GET  /api/v1/intention/:clientSecret  → the same, with the session's current status
+ *   GET  /api/v1/intention/:clientSecret  → the same, with the session's current status (authenticated with the
+ *                                         secret key): {client_secret, session: {status, expectedAmountPiasters,
+ *                                         merchantOrderId, …}}. The authoritative answer: every payment is checked here
  *   Webhook: POST notification_url, JSON {event: "payment.confirmed" | …, data: {merchantOrderId, …}}
  *            X-Cashly-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>", keyed with the webhook secret>
  *
@@ -36,7 +38,7 @@ const auth = () => ({ Authorization: `Token ${env.CASHLY_SECRET_KEY ?? ''}` });
 export type PaymentFor = { kind: 'order' | 'checkout'; id: string };
 const PREFIX = { order: 'o_', checkout: 'c_' } as const;
 export const merchantOrderId = (p: PaymentFor) => `${PREFIX[p.kind]}${p.id}`;
-function paymentFor(value: string | null): PaymentFor | null {
+export function paymentFor(value: string | null): PaymentFor | null {
   if (value?.startsWith(PREFIX.order)) return { kind: 'order', id: value.slice(PREFIX.order.length) };
   if (value?.startsWith(PREFIX.checkout))
     return { kind: 'checkout', id: value.slice(PREFIX.checkout.length) };
@@ -66,8 +68,12 @@ function sessionOf(body: unknown): Record<string, unknown> {
   return body;
 }
 
-/** The amount paid in pounds: piaster fields (÷100) first, the ones that say what arrived before what was asked */
-function amountOf(o: Record<string, unknown>): number | null {
+/**
+ * The amount in whole piasters (integer: money is never compared as floating point): piaster fields first, the
+ * ones that say what arrived before what was asked, else pounds (amount_egp) with at most 2 decimals.
+ * null when missing or not an exact amount.
+ */
+export function amountPiastersOf(o: Record<string, unknown>): number | null {
   for (const key of [
     'receivedAmountPiasters',
     'paidAmountPiasters',
@@ -75,11 +81,24 @@ function amountOf(o: Record<string, unknown>): number | null {
     'expectedAmountPiasters',
     'amount_cents',
   ]) {
-    const v = Number(o[key]);
-    if (o[key] !== undefined && o[key] !== null && Number.isFinite(v)) return v / 100;
+    const v = o[key];
+    if (v === undefined || v === null || v === '') continue;
+    const n = typeof v === 'number' ? v : /^\d+$/.test(String(v)) ? Number(v) : NaN;
+    return Number.isSafeInteger(n) && n >= 0 ? n : null;
   }
-  const egp = Number(o.amount_egp ?? o.amountEgp);
-  return Number.isFinite(egp) && (o.amount_egp ?? o.amountEgp) !== undefined ? egp : null;
+  const egp = o.amount_egp ?? o.amountEgp;
+  if (egp === undefined || egp === null) return null;
+  const m = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(String(egp).trim());
+  return m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : null;
+}
+
+/** The currency the provider states (ISO code, upper case), or null when it says none */
+export function currencyOf(...objects: Record<string, unknown>[]): string | null {
+  for (const o of objects) {
+    const c = str(o.currency, o.currencyCode, o.currency_code);
+    if (c) return c.toUpperCase();
+  }
+  return null;
 }
 
 export async function createPaymentPage(input: {
@@ -88,7 +107,7 @@ export async function createPaymentPage(input: {
   returnUrl: string;
   /** Left out when we have no public https address (local development): the status check finds the payment */
   notificationUrl: string | null;
-}): Promise<{ token: string; payUrl: string }> {
+}): Promise<{ token: string; payUrl: string; currency: string }> {
   const body = await requestJson(NAME, `${base()}/api/v1/intention`, {
     method: 'POST',
     headers: {
@@ -111,16 +130,33 @@ export async function createPaymentPage(input: {
   const token = str(top.client_secret, session.sessionToken, session.client_secret);
   const payUrl = str(top.checkout_url, session.checkoutUrl, session.checkout_url);
   if (!token || !payUrl) throw new Error('Cashly answered without a payment page');
-  return { token, payUrl };
+  const detail = isObject(top.intention_detail) ? top.intention_detail : {};
+  // What Cashly says it took the page in; it refuses any currency it doesn't support, so an accepted page
+  // with no currency in the answer is in the one we asked for
+  return { token, payUrl, currency: currencyOf(detail, session) ?? 'EGP' };
 }
 
-export async function getPayment(token: string): Promise<{ status: PaymentStatus; amount: number | null }> {
+export type ProviderPayment = {
+  status: PaymentStatus;
+  amountPiasters: number | null;
+  currency: string | null;
+  /** Our merchant_order_id as Cashly kept it: proves which order or checkout the page was made for */
+  merchantOrderId: string | null;
+};
+
+/** The authoritative state of a payment page, from Cashly's authenticated API */
+export async function getPayment(token: string): Promise<ProviderPayment> {
   const body = await requestJson(NAME, `${base()}/api/v1/intention/${encodeURIComponent(token)}`, {
     headers: auth(),
   });
   const session = sessionOf(body);
   const detail = isObject(body) && isObject(body.intention_detail) ? body.intention_detail : {};
-  return { status: paymentStatus(session.status ?? detail.status), amount: amountOf(session) };
+  return {
+    status: paymentStatus(session.status ?? detail.status),
+    amountPiasters: amountPiastersOf(session),
+    currency: currencyOf(session, detail),
+    merchantOrderId: str(session.merchantOrderId, session.merchant_order_id, detail.merchant_order_id),
+  };
 }
 
 /** Older than this (or from the future), a signed webhook is refused: a replayed copy can't be reused */
@@ -148,7 +184,9 @@ export type WebhookEvent = {
   token: string | null;
   /** The order or checkout it was made for (our merchant_order_id) */
   for: PaymentFor | null;
-  amount: number | null;
+  /** What the webhook claims: only a hint, the payment is always checked with getPayment */
+  amountPiasters: number | null;
+  currency: string | null;
   status: PaymentStatus;
 };
 
@@ -167,7 +205,8 @@ export function parseWebhook(body: unknown, eventHeader?: string): WebhookEvent 
   return {
     token: str(data.sessionToken, data.client_secret, data.clientSecret) ?? null,
     for: paymentFor(str(data.merchantOrderId, data.merchant_order_id)),
-    amount: amountOf(data),
+    amountPiasters: amountPiastersOf(data),
+    currency: currencyOf(data),
     status,
   };
 }
