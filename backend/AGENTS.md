@@ -14,7 +14,7 @@ This is the single source of truth. Tool-specific files only point here.
 - Do only what was asked. No speculative features, abstractions, config options or "future-proofing".
 - No new dependency unless Node or an existing dependency can't do it. Say why if you add one.
 - No comments that restate code. Comment only the _why_ (security or performance reasons especially).
-- No test suite in this project by design. Verify with `npm run check` and `requests.http` / Swagger (`/docs`).
+- Verify with `npm run verify` (checks + tests for what changed; see `../docs/DEVELOPMENT.md`), plus `requests.http` / Swagger (`/docs`).
 - Don't rewrite working code for style. Match the existing patterns exactly.
 
 ## Stack
