@@ -18,29 +18,37 @@ enum TokenType {
 }
 
 model User {
-  id              String         @id @default(uuid())
-  email           String         @unique @db.VarChar(254)
+  id                String           @id @default(uuid())
+  email             String           @unique @db.VarChar(254)
   /// E.164 format (+9665xxxxxxxx). Will receive the SMS OTP once it is enabled.
-  phone           String?        @unique @db.VarChar(16)
-  name            String?        @db.VarChar(100)
-  password        String
-  role            Role           @default(USER)
+  phone             String?          @unique @db.VarChar(16)
+  name              String?          @db.VarChar(100)
+  password          String
+  role              Role             @default(USER)
   /// Reset to false whenever the phone changes; set to true by the SMS OTP once it is enabled.
-  isPhoneVerified Boolean        @default(false)
+  isPhoneVerified   Boolean          @default(false)
   /// The customer's country. Admins have none.
-  zoneId          String?
-  zone            Zone?          @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  zoneId            String?
+  zone              Zone?            @relation(fields: [zoneId], references: [id], onDelete: Restrict)
   /// false = blocked by an admin: cannot log in or refresh tokens.
-  isActive        Boolean        @default(true)
+  isActive          Boolean          @default(true)
+  /// Set when the owner of the email proved it (a code sent to it, or a reset link). null = not proven.
+  /// Not needed to log in or buy; it is what makes the email proof of ownership.
+  emailVerifiedAt   DateTime?
+  /// The customer API shows only orders placed from this moment on. Set when the email's owner recovers an
+  /// account nobody had proven: orders placed before (maybe by whoever signed up with their email) stay hidden.
+  ordersVisibleFrom DateTime?
   /// The picture the customer picked from the store's avatars. Deleting the avatar clears it
-  avatarId        String?
-  avatar          Avatar?        @relation(fields: [avatarId], references: [id], onDelete: SetNull)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  refreshTokens   RefreshToken[]
-  tokens          Token[]
-  orders          Order[]
-  activities      ActivityLog[]
+  avatarId          String?
+  avatar            Avatar?          @relation(fields: [avatarId], references: [id], onDelete: SetNull)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  refreshTokens     RefreshToken[]
+  sessions          UserSession[]
+  emailChallenges   EmailChallenge[]
+  tokens            Token[]
+  orders            Order[]
+  activities        ActivityLog[]
 
   @@index([createdAt])
   @@index([role, createdAt])
@@ -90,19 +98,76 @@ model Zone {
   @@map("zones")
 }
 
-/// Refresh tokens are stored as SHA-256 hashes, never in plain text.
-model RefreshToken {
-  id        String    @id @default(uuid())
-  tokenHash String    @unique
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime  @default(now())
+/// A signed-in device. Access tokens carry its id (sid) and every authenticated request checks it is still
+/// open, so revoking it ends that device's access at once, whatever the token's expiry says.
+model UserSession {
+  id            String           @id @default(uuid())
+  userId        String
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Never cleared: a revoked session stays revoked (unblocking a user does not bring it back)
+  revokedAt     DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  refreshTokens RefreshToken[]
+  challenges    EmailChallenge[]
 
   @@index([userId])
+  @@map("user_sessions")
+}
+
+/// Refresh tokens are stored as SHA-256 hashes, never in plain text. One session's tokens are one rotation family.
+model RefreshToken {
+  id        String       @id @default(uuid())
+  tokenHash String       @unique
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// null only for tokens issued before sessions existed: moved into a new session on their next refresh
+  sessionId String?
+  session   UserSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime     @default(now())
+
+  @@index([userId])
+  @@index([sessionId])
   @@index([expiresAt])
   @@map("refresh_tokens")
+}
+
+enum EmailChallengePurpose {
+  /// A signed-in customer proves their email (bound to the session that asked)
+  VERIFY_EMAIL
+  /// Whoever owns the email takes the account over (new password, every other session ended)
+  RECOVER_ACCOUNT
+}
+
+/// A 6-digit code emailed to prove the address. Only its keyed hash is kept. One per user and purpose: a new
+/// code replaces the old one.
+model EmailChallenge {
+  id          String                @id @default(uuid())
+  userId      String
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose     EmailChallengePurpose
+  /// The address the code went to: it proves this address only (an email change voids it)
+  email       String                @db.VarChar(254)
+  /// VERIFY_EMAIL: the session that asked; only it can use the code
+  sessionId   String?
+  session     UserSession?          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  /// HMAC of the challenge's user, purpose and code, keyed by a server secret
+  codeHash    String                @db.VarChar(64)
+  expiresAt   DateTime
+  attempts    Int                   @default(0)
+  /// Codes sent in the current hour window, for the per-account limit
+  sends       Int                   @default(1)
+  windowStart DateTime              @default(now())
+  lastSentAt  DateTime              @default(now())
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@unique([userId, purpose])
+  @@index([sessionId])
+  @@index([expiresAt])
+  @@map("email_challenges")
 }
 
 enum OtpPurpose {
@@ -673,6 +738,10 @@ model Order {
   idempotencyKey   String?         @unique @db.VarChar(100)
   paymentUrl       String?         @db.VarChar(500)
   paymentAmount    Decimal?        @db.Decimal(14, 2)
+  /// The currency the gateway took the invoice in (EGP). A payment is accepted only in the order's currency
+  paymentCurrency  String?         @db.VarChar(3)
+  /// Why the last payment report was not accepted (short, no secrets): support reads it, the status check retries
+  paymentIssue     String?         @db.VarChar(255)
   /// When the gateway was last asked about this invoice (the backup to its webhook)
   paymentCheckedAt DateTime?
   paidAt           DateTime?
@@ -874,6 +943,7 @@ model CheckoutSession {
   paymentInvoiceId String?   @unique @db.VarChar(100)
   paymentUrl       String?   @db.VarChar(500)
   paymentAmount    Decimal?  @db.Decimal(14, 2)
+  paymentCurrency  String?   @db.VarChar(3)
   paymentCheckedAt DateTime?
   /// Set the moment a payment is taken in, before the account and order are made: a second report does nothing
   paidAt           DateTime?
