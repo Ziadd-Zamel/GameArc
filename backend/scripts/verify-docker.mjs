@@ -36,8 +36,9 @@ try {
   if (status) console.log('Note: uncommitted changes are not included (this checks the last commit).\n');
 
   // Build context = committed backend files only, copied to a temp folder (never the working tree)
-  const tar = execFileSync('git', ['archive', '--format=tar', 'HEAD:backend'], {
-    cwd: repo, // from a subfolder, git archive would only take that folder's part of the tree
+  const tar = execFileSync('git', ['-c', 'core.autocrlf=false', 'archive', '--format=tar', 'HEAD:backend'], {
+    // From the repo root (in a subfolder it takes only that folder's part); LF endings exactly as committed
+    cwd: repo,
     maxBuffer: 512 * 1024 * 1024,
   });
   execFileSync('tar', ['-xf', '-'], { input: tar, cwd: context }); // no path argument: GNU and Windows tar both work
