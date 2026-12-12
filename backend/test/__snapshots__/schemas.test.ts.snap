@@ -16,6 +16,14 @@ exports[`modules/activity/activity.schema.ts > empty input: same defaults and mi
 
 exports[`modules/auth/auth.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
 {
+  "emailCodeField": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+  },
   "forgotPasswordBody": {
     "asExported": {
       "missing": [
@@ -49,6 +57,16 @@ exports[`modules/auth/auth.schema.ts > empty input: same defaults and missing fi
       "ok": false,
     },
   },
+  "recoverAccountBody": {
+    "asExported": {
+      "missing": [
+        "code",
+        "email",
+        "password",
+      ],
+      "ok": false,
+    },
+  },
   "refreshTokenBody": {
     "asExported": {
       "missing": [
@@ -77,6 +95,22 @@ exports[`modules/auth/auth.schema.ts > empty input: same defaults and missing fi
       "ok": false,
     },
   },
+  "sendEmailCodeBody": {
+    "asExported": {
+      "data": {
+        "locale": "ar",
+      },
+      "ok": true,
+    },
+  },
+  "sendRecoveryCodeBody": {
+    "asExported": {
+      "missing": [
+        "email",
+      ],
+      "ok": false,
+    },
+  },
   "sendRegisterOtpBody": {
     "asExported": {
       "missing": [
@@ -84,6 +118,14 @@ exports[`modules/auth/auth.schema.ts > empty input: same defaults and missing fi
         "name",
         "password",
         "phone",
+      ],
+      "ok": false,
+    },
+  },
+  "verifyEmailBody": {
+    "asExported": {
+      "missing": [
+        "code",
       ],
       "ok": false,
     },
@@ -245,10 +287,15 @@ exports[`modules/categories/categories.schema.ts > empty input: same defaults an
 
 exports[`modules/checkout/checkout.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
 {
-  "checkoutIdParams": {
+  "checkoutBody": {
     "asExported": {
       "missing": [
-        "id",
+        "acceptTerms",
+        "email",
+        "name",
+        "packageId",
+        "password",
+        "phone",
       ],
       "ok": false,
     },
@@ -257,18 +304,6 @@ exports[`modules/checkout/checkout.schema.ts > empty input: same defaults and mi
     "asExported": {
       "missing": [
         "(root)",
-      ],
-      "ok": false,
-    },
-  },
-  "registerOrderBody": {
-    "asExported": {
-      "missing": [
-        "email",
-        "name",
-        "packageId",
-        "password",
-        "phone",
       ],
       "ok": false,
     },
@@ -473,6 +508,14 @@ exports[`modules/orders/orders.schema.ts > empty input: same defaults and missin
     "asExported": {
       "missing": [
         "note",
+      ],
+      "ok": false,
+    },
+  },
+  "optionalIdempotencyKey": {
+    "asExported": {
+      "missing": [
+        "(root)",
       ],
       "ok": false,
     },

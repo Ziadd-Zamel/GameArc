@@ -1,0 +1,158 @@
+# Customer authentication and checkout API
+
+Contract for the customer storefront (not built yet). Every path is under `/api/v1`. The live, generated
+reference is the OpenAPI document (`/docs` in development); this page explains how the pieces fit.
+
+Errors always have the shape `{ "error": { "message": string, "details"?: unknown } }`.
+
+## Session policy
+
+| Account          | Access token                       | Refresh token                                   |
+| ---------------- | ---------------------------------- | ----------------------------------------------- |
+| Customer (`USER`) | 7 days (`CUSTOMER_ACCESS_TOKEN_EXPIRES_IN`) | 15 days, rotated on every refresh (`CUSTOMER_REFRESH_TOKEN_EXPIRES_DAYS`) |
+| Staff (`ADMIN`)  | 15 minutes (`JWT_ACCESS_EXPIRES_IN`) | 7 days, rotated (`REFRESH_TOKEN_EXPIRES_DAYS`) |
+
+- The lifetime is picked from the role stored on the server. Request bodies are strict: a client can't send a
+  role, a lifetime or a user id.
+- Each sign-in opens a **session** (one device). The access token carries its id (`sid`). Every authenticated
+  request checks in the database that the session is open, the account is active and its role is unchanged.
+  So these take effect on the **next request**, even though the token hasn't expired:
+  blocking, deletion, a role change, logout, logout-all, a password change or reset, account recovery and
+  refresh-token reuse. Unblocking does not reopen old sessions.
+- Rolling session: each refresh returns a new pair with full lifetimes (7 days and 15 days). The old refresh
+  token stops working at once. Presenting an already-used refresh token is treated as theft and ends every
+  session of the account. If the refresh token expires (15 days without a refresh), the customer logs in again.
+- 401 `Session ended, sign in again` / `Invalid or expired token`: refresh once; if refresh fails, show the login.
+
+## Registration (signs in at once)
+
+`POST /auth/register`
+
+```json
+{ "name": "Nour Ali", "email": "nour@example.com", "phone": "01001234567", "password": "…",
+  "otp": "123456", "locale": "ar" }
+```
+
+- `otp` only when the store asks for the SMS code (`requirePhoneOtp`; off while `SMS_PROVIDER=off`).
+- `201` — same shape as login:
+
+```json
+{ "user": { "id": "…", "email": "nour@example.com", "role": "USER", "emailVerified": false, "emailVerifiedAt": null, … },
+  "accessToken": "…", "refreshToken": "…" }
+```
+
+- A 6-digit verification code is emailed in the background. Not needed to log in or buy. A failed email does not
+  fail the registration.
+- `409` `details: { "code": "ACCOUNT_EXISTS" }`: the email **or** phone has an account (same answer for both).
+
+## Login, refresh, logout
+
+| Request | Body | Answer |
+| --- | --- | --- |
+| `POST /auth/login` | `{ email, password }` | `200 { user, accessToken, refreshToken }`; `401` wrong email or password (same for unknown emails); `403` blocked |
+| `POST /auth/refresh` | `{ refreshToken }` | `200 { accessToken, refreshToken }` (both new); `401` expired, revoked, reused or blocked |
+| `POST /auth/logout` | `{ refreshToken }` | `204`; this device's access and refresh tokens stop working |
+| `POST /auth/logout-all` | — (Bearer) | `204`; every device of the account is logged out |
+
+## Email verification (signed in)
+
+| Request | Body | Answer |
+| --- | --- | --- |
+| `POST /auth/email/send-code` | `{ locale? }` | `200 { expiresInSeconds: 600, resendInSeconds: 60 }`; `429` wait / hourly cap; `409` already verified |
+| `POST /auth/email/verify` | `{ code }` | `200 { user }` (`emailVerified: true`); `400 Invalid or expired code` |
+
+Rules: 6 digits, 10 minutes, 5 wrong tries, one use, a new code replaces the old one, 60 s between sends and
+5 sends an hour per account, per-IP limits on top. A code works only in the session that asked for it.
+Verifying ends the account's **other** sessions.
+
+## Account recovery by code (inline, e.g. on the checkout page)
+
+| Request | Body | Answer |
+| --- | --- | --- |
+| `POST /auth/recover/send-code` | `{ email, locale? }` | always `204` (reveals nothing) |
+| `POST /auth/recover/verify` | `{ email, code, password }` | `200 { user, accessToken, refreshToken }`; `400 Invalid or expired code`; `403` blocked |
+
+The emailed reset link (`/auth/forgot-password` → `/auth/reset-password`) proves the email the same way.
+
+### Ownership rules (account pre-hijacking)
+
+- An email is proof of ownership only once its owner proves it (a verification code, a recovery code or a reset
+  link). A matching email never moves an order to an account.
+- **Recovery** (code or link) makes the account the email owner's. It sets the new password, marks the email
+  verified, ends every session and voids every outstanding code and link. Anyone who registered with that email
+  first is locked out.
+- If the account was **not verified** before the recovery, its earlier orders are hidden from the customer API.
+  They may belong to whoever registered first. They stay in the database for accounting and support. A verified
+  account recovering its password keeps its orders.
+
+## Checkout
+
+### New customer (`POST /checkout`, header `Idempotency-Key: <uuid>`)
+
+```json
+{ "name": "…", "email": "…", "phone": "…", "password": "…", "otp": "…", "locale": "ar", "acceptTerms": true,
+  "packageId": "…", "quantity": 1, "fields": { "PLAYER_ID": "5123456789" }, "serverListId": "…" }
+```
+
+No price, no user id, no zone: the server prices the order (Egypt).
+
+`201`:
+
+```json
+{ "user": { …, "emailVerified": false }, "accessToken": "…", "refreshToken": "…",
+  "order": { "id": "…", "number": 100023, "status": "PENDING_PAYMENT", "totalPrice": "500.00", … },
+  "payment": { "status": "READY", "paymentUrl": "https://cashlyeg.me/pay/ps_…", "amount": "500", "retryPath": null } }
+```
+
+- `payment.status`:
+  - `READY`: store the session, then redirect to `paymentUrl`.
+  - `PAID`: test mode, nothing to pay.
+  - `UNAVAILABLE`: Cashly failed. The account, session and order are kept. Store the session and call
+    `POST {retryPath}` (= `/orders/me/{id}/pay`) signed in.
+- The same `Idempotency-Key` again (a retry, a double click or a parallel copy) returns the same order and
+  account. It answers only with the same email and password (a new session is issued); otherwise `409`.
+- `409 ACCOUNT_EXISTS`: no account is created and nothing is overwritten. Show inline login (or recovery), keep
+  the form state in the page, then place the order signed in.
+- `503`: online payment is off (before anything is created). `400`: invalid package, region, fields or quantity.
+
+### Signed-in customer (`POST /orders`, optional header `Idempotency-Key`)
+
+Body `{ packageId, quantity, fields, serverListId }`. The order belongs to the account in the token. Answers
+the order with `paymentUrl` (or none: retry `POST /orders/me/{id}/pay`).
+
+### Payment return and tracking
+
+- Cashly sends the customer back to `{APP_URL}/orders/{orderId}`. No token is ever in that URL.
+- The storefront reads the order with `GET /orders/me/{id}` (signed in). Status goes
+  `PENDING_PAYMENT → PAID → PROCESSING → COMPLETED` (or `FAILED` / `CANCELED` / `REFUNDED`). Gift card `codes`
+  appear once the order is delivered, only to its owner.
+- `GET /orders/me` lists them. `POST /orders/me/{id}/cancel` cancels an unpaid one. Unpaid orders are
+  cancelled automatically after the store's payment window; a payment that still arrives is accepted.
+
+### Payment verification (server side)
+
+A Cashly webhook is only a hint. Before an order becomes `PAID`, the server asks Cashly's authenticated API
+(`GET /api/v1/intention/:clientSecret`). It requires:
+
+- status confirmed;
+- the invoice was made for this order (`merchant_order_id`);
+- amount ≥ what the page asked, compared in integer piasters;
+- currency = the order's (the one stated in the payment, else the invoice's own).
+
+Otherwise nothing is paid or fulfilled. The reason is kept on the order (`paymentIssue`), and the status check
+retries every few minutes. Duplicate and parallel webhooks pay the order once and wake fulfilment once.
+
+## Next.js integration (recommended)
+
+- Keep tokens **server side**: Route Handlers / Server Actions call the API and store the access and refresh
+  tokens in `Secure`, `HttpOnly`, `SameSite=Lax` cookies (or an encrypted session cookie, as the dashboard does
+  with NextAuth). Never store them in `localStorage`, never put them in URLs, query strings, analytics or error
+  reports.
+- `SameSite=Lax` keeps the session when Cashly redirects back (a top-level GET navigation). Mutations stay
+  same-site POSTs; add a CSRF token or check `Origin` on the storefront's own POST handlers.
+- Checkout flow: submit → server action calls `POST /checkout` → sets the cookies → returns `paymentUrl` →
+  the browser navigates to it. On return, the order page reads `GET /orders/me/{id}` with the cookie session.
+- Refresh in the server when the access token is near expiry (or on a 401), and rotate the stored refresh token
+  every time. Refresh calls for one session must be serialised: a reused refresh token logs the user out everywhere.
+- The API's CORS allow-list (`CORS_ORIGIN`) must include the storefront origin only if the browser calls the API
+  directly. With server-side calls it doesn't.

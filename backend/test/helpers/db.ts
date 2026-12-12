@@ -164,6 +164,8 @@ export async function createOrder(opts: {
   isTest?: boolean;
   paymentInvoiceId?: string | null;
   paymentAmount?: string | null;
+  /** Defaults to EGP when there is an invoice */
+  paymentCurrency?: string | null;
   paidAt?: Date | null;
   failureReason?: string | null;
   deliveredCodes?: string[];
@@ -190,6 +192,8 @@ export async function createOrder(opts: {
       paymentInvoiceId: opts.paymentInvoiceId ?? null,
       paymentUrl: opts.paymentInvoiceId ? 'https://pay.test.invalid/page' : null,
       paymentAmount: opts.paymentAmount ?? null,
+      paymentCurrency:
+        opts.paymentCurrency === undefined ? (opts.paymentInvoiceId ? 'EGP' : null) : opts.paymentCurrency,
       paidAt: opts.paidAt ?? null,
       failureReason: opts.failureReason ?? null,
       deliveredCodes: opts.deliveredCodes ?? [],
