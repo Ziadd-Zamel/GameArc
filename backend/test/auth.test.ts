@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import jwt from 'jsonwebtoken';
+import { hashToken } from '../src/lib/tokens';
 import { createUser, PASSWORD, prisma, resetDb, signedIn } from './helpers/db';
 import { http } from './helpers/http';
 
@@ -133,6 +134,11 @@ describe('refresh token rotation', () => {
     const { user, refreshToken } = await signedIn();
     const rotated = await refresh(refreshToken);
     expect(rotated.status).toBe(200);
+    // Past the 30-second window for parallel copies of the same refresh
+    await prisma.refreshToken.updateMany({
+      where: { tokenHash: hashToken(refreshToken) },
+      data: { revokedAt: new Date(Date.now() - 31_000) },
+    });
 
     const reuse = await refresh(refreshToken);
     expect(reuse.status).toBe(401);

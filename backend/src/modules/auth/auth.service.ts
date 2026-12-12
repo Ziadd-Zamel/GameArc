@@ -221,7 +221,19 @@ export async function adminLogin(input: LoginBody) {
  * Rotation: every refresh revokes the old token and issues a new pair in the same session, each with a full new
  * lifetime (7 days / 15 days for customers). Lifetimes follow the account's current role, never the request.
  */
-export async function refresh(refreshToken: string) {
+/**
+ * A token rotated this recently, in a session that is still open, was most likely sent twice by the customer's
+ * own app (two tabs or server components refreshing at once). Logout, blocking, password changes and theft
+ * detection all close the session, so an open session means the token was revoked by rotation only.
+ */
+const REFRESH_RACE_WINDOW_MS = 30_000;
+const refreshRace = () =>
+  new ApiError(401, 'This refresh token was just used: use the newest tokens', { code: 'REFRESH_RACE' });
+
+export async function refresh(
+  refreshToken: string,
+  retried = false,
+): Promise<{ accessToken: string; refreshToken: string }> {
   const invalid = ApiError.unauthorized('Invalid refresh token');
   const stored = await prisma.refreshToken.findUnique({
     where: { tokenHash: hashToken(refreshToken) },
@@ -233,6 +245,16 @@ export async function refresh(refreshToken: string) {
 
   if (!stored || stored.expiresAt < new Date() || !stored.user.isActive || stored.session?.revokedAt) {
     throw invalid;
+  }
+
+  // Rotated seconds ago in a still-open session: a parallel copy of the same refresh, not theft. Refused
+  // without ending anything; the copy that won already holds the new tokens. Nothing new is issued here.
+  if (
+    stored.revokedAt &&
+    stored.sessionId &&
+    Date.now() - stored.revokedAt.getTime() < REFRESH_RACE_WINDOW_MS
+  ) {
+    throw refreshRace();
   }
 
   // A revoked token being used again means it was stolen: end every session of this user
@@ -253,7 +275,11 @@ export async function refresh(refreshToken: string) {
     where: { id: stored.id, revokedAt: null },
     data: { revokedAt: new Date() },
   });
-  if (count !== 1) throw invalid;
+  // A parallel copy rotated it between our read and our update: answered like any other parallel copy
+  if (count !== 1) {
+    if (retried) throw invalid;
+    return refresh(refreshToken, true);
+  }
 
   // A token from before sessions existed: it becomes a session of its own now
   if (!stored.sessionId) return issueTokens(stored.user);
