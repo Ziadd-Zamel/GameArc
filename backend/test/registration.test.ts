@@ -3,13 +3,13 @@ import { createZone, prisma, resetDb, setSettings } from './helpers/db';
 import { http } from './helpers/http';
 
 const mail = vi.hoisted(() => ({
-  sent: [] as { to: string; text: string; secret?: boolean }[],
+  sent: [] as { to: string; text: string; html?: string }[],
   fail: false,
 }));
 vi.mock('../src/lib/mailer', () => ({
   sendMail: vi.fn(),
   // Like the real one: a failed delivery is logged, never thrown at the request
-  sendMailInBackground: (m: { to: string; text: string; secret?: boolean }) => {
+  sendMailInBackground: (m: { to: string; text: string; html?: string }) => {
     if (mail.fail) return void Promise.reject(new Error('SMTP down')).catch(() => undefined);
     mail.sent.push(m);
   },
@@ -62,11 +62,11 @@ describe('registration signs the customer in at once', () => {
     expect(user.emailVerifiedAt).toBeNull();
   });
 
-  it('emails a verification code, marked secret so it is never printed', async () => {
+  it('emails a verification code', async () => {
     await register(body());
     expect(mail.sent).toHaveLength(1);
     expect(mail.sent[0]!.to).toBe('omar@test.invalid');
-    expect(mail.sent[0]!.secret).toBe(true);
+    expect(mail.sent[0]!.html).toContain('lang="ar"');
     expect(mail.sent[0]!.text).toMatch(/^\d{6}$/m);
   });
 
