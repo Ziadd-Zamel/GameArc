@@ -59,7 +59,10 @@ doc({
   path: '/orders',
   tag,
   summary:
-    'Place an order (waits for payment). Price from the customer zone; fields by the product checkout fields',
+    'Checkout for a signed-in customer: place an order (waits for payment) for the account in the token, never a ' +
+    'user id from the body. Price from the customer zone, calculated on the server; fields by the product checkout ' +
+    'fields. Optional header Idempotency-Key (UUID): the same key again returns the same order. The answer has ' +
+    'paymentUrl (Cashly) when online payment is on; without one, retry POST /orders/me/{id}/pay',
   auth: true,
   body: placeOrderBody,
   status: 201,

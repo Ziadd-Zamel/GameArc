@@ -30,6 +30,9 @@ export const placeOrderBody = z
   .strict();
 export type PlaceOrderBody = z.infer<typeof placeOrderBody>;
 
+/** Optional on POST /orders: a retried request (double click, lost answer) returns the order it already made */
+export const optionalIdempotencyKey = z.string().trim().uuid('Idempotency-Key must be a UUID').optional();
+
 /** Staff placing an order from the dashboard: for their own account, in the country they pick */
 export const adminPlaceOrderBody = placeOrderBody.extend({ zoneId: z.string().uuid() }).strict();
 

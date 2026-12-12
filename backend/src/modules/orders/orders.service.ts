@@ -1,5 +1,5 @@
 import { logOrder } from './orders.activity';
-import { canPayOnline, createPayment } from '../payments/payments.service';
+import { canPayOnline, createPayment, ownOrdersWhere } from '../payments/payments.service';
 import { type Order, Prisma } from '@prisma/client';
 import { logger } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
@@ -306,6 +306,10 @@ export async function place(
   zoneId?: string,
   { idempotencyKey, staff = false }: { idempotencyKey?: string; staff?: boolean } = {},
 ) {
+  if (idempotencyKey) {
+    const again = await replayOrder(userId, idempotencyKey);
+    if (again) return again;
+  }
   await storeOpen();
 
   const user = await prisma.user.findUnique({
@@ -336,7 +340,18 @@ export async function place(
   const unpaid = await prisma.order.count({ where: { userId, status: 'PENDING_PAYMENT' } });
   if (unpaid >= MAX_UNPAID) throw ApiError.conflict('Pay or cancel your unpaid orders first');
 
-  const order = await prisma.order.create({ data: { ...draft, userId, idempotencyKey } });
+  let order: Order;
+  try {
+    order = await prisma.order.create({ data: { ...draft, userId, idempotencyKey } });
+  } catch (err) {
+    // A parallel copy of the same request made it first: answer with that one
+    const again =
+      idempotencyKey && err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002'
+        ? await replayOrder(userId, idempotencyKey)
+        : null;
+    if (again) return again;
+    throw err;
+  }
   logger.info({ orderId: order.id, number: order.number, isTest: order.isTest }, 'Order placed');
   logOrder(
     order,
@@ -349,6 +364,15 @@ export async function place(
     return markPaid(order.id, { paymentMethod: 'TEST' }).then(customerView);
   // The payment page (Cashly: e-wallet / InstaPay). Without one the order still waits for an admin's mark paid
   return customerView(await createPayment(order));
+}
+
+/** The order an Idempotency-Key already made: only its own customer gets it back (with its payment page) */
+async function replayOrder(userId: string, idempotencyKey: string) {
+  const found = await prisma.order.findUnique({ where: { idempotencyKey } });
+  if (!found) return null;
+  if (found.userId !== userId)
+    throw ApiError.conflict('This Idempotency-Key was already used. Send a new one');
+  return customerView(await createPayment(found));
 }
 
 /** The product's picture and store link, for the account's order list ("buy again"). null once it is hidden or deleted */
@@ -373,7 +397,10 @@ function myOrderView({ product, ...o }: Prisma.OrderGetPayload<{ include: typeof
 }
 
 export async function listMine(userId: string, query: MyOrdersQuery) {
-  const where: Prisma.OrderWhereInput = { userId, ...(query.status && { status: query.status }) };
+  const where: Prisma.OrderWhereInput = {
+    ...(await ownOrdersWhere(userId)),
+    ...(query.status && { status: query.status }),
+  };
   const [rows, total] = await Promise.all([
     prisma.order.findMany({
       where,
@@ -387,7 +414,10 @@ export async function listMine(userId: string, query: MyOrdersQuery) {
 }
 
 export async function getMine(userId: string, id: string) {
-  const order = await prisma.order.findFirst({ where: { id, userId }, include: myOrderInclude });
+  const order = await prisma.order.findFirst({
+    where: { id, ...(await ownOrdersWhere(userId)) },
+    include: myOrderInclude,
+  });
   if (!order) throw ApiError.notFound('Order not found');
   return myOrderView(order);
 }
@@ -395,7 +425,7 @@ export async function getMine(userId: string, id: string) {
 /** The customer gives up on an order they haven't paid */
 export async function cancelMine(userId: string, id: string) {
   const { count } = await prisma.order.updateMany({
-    where: { id, userId, status: 'PENDING_PAYMENT' },
+    where: { id, ...(await ownOrdersWhere(userId)), status: 'PENDING_PAYMENT' },
     data: { status: 'CANCELED' },
   });
   if (count === 0) throw ApiError.conflict('Only unpaid orders can be canceled');
