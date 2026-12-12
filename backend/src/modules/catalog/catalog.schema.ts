@@ -59,7 +59,8 @@ export const compareQuery = z.object({
   inStock: z
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
-    .default('false'),
+    // prefault: the default goes through the transform (Zod 4's .default would skip it)
+    .prefault('false'),
 });
 
 export type CompareQuery = z.infer<typeof compareQuery>;

@@ -1,0 +1,902 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`modules/activity/activity.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "listActivityQuery": {
+    "asExported": {
+      "data": {
+        "limit": 20,
+        "page": 1,
+      },
+      "ok": true,
+    },
+  },
+}
+`;
+
+exports[`modules/auth/auth.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "forgotPasswordBody": {
+    "asExported": {
+      "missing": [
+        "email",
+      ],
+      "ok": false,
+    },
+  },
+  "localeField": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+  },
+  "loginBody": {
+    "asExported": {
+      "missing": [
+        "email",
+        "password",
+      ],
+      "ok": false,
+    },
+  },
+  "otpField": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+  },
+  "refreshTokenBody": {
+    "asExported": {
+      "missing": [
+        "refreshToken",
+      ],
+      "ok": false,
+    },
+  },
+  "registerBody": {
+    "asExported": {
+      "missing": [
+        "email",
+        "name",
+        "password",
+        "phone",
+      ],
+      "ok": false,
+    },
+  },
+  "resetPasswordBody": {
+    "asExported": {
+      "missing": [
+        "password",
+        "token",
+      ],
+      "ok": false,
+    },
+  },
+  "sendRegisterOtpBody": {
+    "asExported": {
+      "missing": [
+        "email",
+        "name",
+        "password",
+        "phone",
+      ],
+      "ok": false,
+    },
+  },
+}
+`;
+
+exports[`modules/avatars/avatars.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "createAvatarBody": {
+    "asExported": {
+      "missing": [
+        "imagePath",
+      ],
+      "ok": false,
+    },
+  },
+  "listAvatarsQuery": {
+    "asExported": {
+      "data": {
+        "limit": 50,
+        "page": 1,
+      },
+      "ok": true,
+    },
+  },
+  "sortAvatarsBody": {
+    "asExported": {
+      "missing": [
+        "ids",
+      ],
+      "ok": false,
+    },
+  },
+  "updateAvatarBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+}
+`;
+
+exports[`modules/catalog/catalog.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "compareQuery": {
+    "asExported": {
+      "missing": [
+        "search",
+      ],
+      "ok": false,
+    },
+  },
+  "listGiftCardsQuery": {
+    "asExported": {
+      "missing": [
+        "providerId",
+      ],
+      "ok": false,
+    },
+  },
+  "listGroupsQuery": {
+    "asExported": {
+      "missing": [
+        "providerId",
+      ],
+      "ok": false,
+    },
+  },
+  "listRegionsQuery": {
+    "asExported": {
+      "missing": [
+        "platform",
+        "providerId",
+      ],
+      "ok": false,
+    },
+  },
+  "listTopupRegionsQuery": {
+    "asExported": {
+      "missing": [
+        "gameId",
+        "providerId",
+      ],
+      "ok": false,
+    },
+  },
+  "listTopupsQuery": {
+    "asExported": {
+      "missing": [
+        "providerId",
+      ],
+      "ok": false,
+    },
+  },
+}
+`;
+
+exports[`modules/categories/categories.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "createCategoryBody": {
+    "asExported": {
+      "missing": [
+        "descriptionAr",
+        "descriptionEn",
+        "imagePath",
+        "nameAr",
+        "nameEn",
+        "slug",
+      ],
+      "ok": false,
+    },
+  },
+  "listCategoriesQuery": {
+    "asExported": {
+      "data": {
+        "limit": 20,
+        "page": 1,
+      },
+      "ok": true,
+    },
+  },
+  "slugField": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+  },
+  "sortCategoriesBody": {
+    "asExported": {
+      "missing": [
+        "items",
+      ],
+      "ok": false,
+    },
+  },
+  "updateCategoryBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+}
+`;
+
+exports[`modules/checkout/checkout.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "checkoutIdParams": {
+    "asExported": {
+      "missing": [
+        "id",
+      ],
+      "ok": false,
+    },
+  },
+  "idempotencyHeader": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+  },
+  "registerOrderBody": {
+    "asExported": {
+      "missing": [
+        "email",
+        "name",
+        "packageId",
+        "password",
+        "phone",
+      ],
+      "ok": false,
+    },
+  },
+}
+`;
+
+exports[`modules/content-templates/content-templates.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "createTemplateBody": {
+    "asExported": {
+      "missing": [
+        "kind",
+      ],
+      "ok": false,
+    },
+  },
+  "faqItems": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+  },
+  "listTemplatesQuery": {
+    "asExported": {
+      "data": {},
+      "ok": true,
+    },
+  },
+  "stepItems": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+  },
+  "templateKind": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+  },
+}
+`;
+
+exports[`modules/home-page/home-page.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "createFaqBody": {
+    "asExported": {
+      "missing": [
+        "answerAr",
+        "answerEn",
+        "questionAr",
+        "questionEn",
+      ],
+      "ok": false,
+    },
+  },
+  "homeSeoBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+  "saveSectionBody": {
+    "asExported": {
+      "missing": [
+        "ids",
+        "isActive",
+      ],
+      "ok": false,
+    },
+  },
+  "sectionParams": {
+    "asExported": {
+      "missing": [
+        "key",
+      ],
+      "ok": false,
+    },
+  },
+  "sortFaqsBody": {
+    "asExported": {
+      "missing": [
+        "ids",
+      ],
+      "ok": false,
+    },
+  },
+  "updateFaqBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+}
+`;
+
+exports[`modules/home-slides/home-slides.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "createSlideBody": {
+    "asExported": {
+      "missing": [
+        "imagePath",
+      ],
+      "ok": false,
+    },
+  },
+  "sortSlidesBody": {
+    "asExported": {
+      "missing": [
+        "ids",
+      ],
+      "ok": false,
+    },
+  },
+  "updateSlideBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+}
+`;
+
+exports[`modules/orders/orders.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "adminPlaceOrderBody": {
+    "asExported": {
+      "missing": [
+        "packageId",
+        "zoneId",
+      ],
+      "ok": false,
+    },
+  },
+  "attemptParams": {
+    "asExported": {
+      "missing": [
+        "attemptId",
+        "id",
+      ],
+      "ok": false,
+    },
+  },
+  "checkoutFields": {
+    "asExported": {
+      "data": {},
+      "ok": true,
+    },
+  },
+  "listOrdersQuery": {
+    "asExported": {
+      "data": {
+        "limit": 20,
+        "page": 1,
+      },
+      "ok": true,
+    },
+  },
+  "markPaidBody": {
+    "asExported": {
+      "data": {
+        "paymentMethod": "MANUAL",
+      },
+      "ok": true,
+    },
+  },
+  "myOrdersQuery": {
+    "asExported": {
+      "data": {
+        "limit": 20,
+        "page": 1,
+      },
+      "ok": true,
+    },
+  },
+  "noteBody": {
+    "asExported": {
+      "missing": [
+        "note",
+      ],
+      "ok": false,
+    },
+  },
+  "placeOrderBody": {
+    "asExported": {
+      "missing": [
+        "packageId",
+      ],
+      "ok": false,
+    },
+  },
+  "reasonBody": {
+    "asExported": {
+      "data": {},
+      "ok": true,
+    },
+  },
+  "serversQuery": {
+    "asExported": {
+      "missing": [
+        "packageId",
+      ],
+      "ok": false,
+    },
+  },
+  "verifyPlayerBody": {
+    "asExported": {
+      "missing": [
+        "fields",
+        "packageId",
+      ],
+      "ok": false,
+    },
+  },
+}
+`;
+
+exports[`modules/products/packages.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "addRegionBody": {
+    "asExported": {
+      "missing": [
+        "regionId",
+      ],
+      "ok": false,
+    },
+  },
+  "createPackageBody": {
+    "asExported": {
+      "missing": [
+        "nameAr",
+        "nameEn",
+        "offerIds",
+        "prices",
+      ],
+      "ok": false,
+    },
+  },
+  "offerSearchQuery": {
+    "asExported": {
+      "missing": [
+        "search",
+      ],
+      "ok": false,
+    },
+  },
+  "packageBadge": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+  },
+  "packageParams": {
+    "asExported": {
+      "missing": [
+        "id",
+        "packageId",
+      ],
+      "ok": false,
+    },
+  },
+  "productParams": {
+    "asExported": {
+      "missing": [
+        "id",
+      ],
+      "ok": false,
+    },
+  },
+  "productRegionParams": {
+    "asExported": {
+      "missing": [
+        "id",
+        "linkId",
+      ],
+      "ok": false,
+    },
+  },
+  "saveGroupsBody": {
+    "asExported": {
+      "missing": [
+        "groups",
+      ],
+      "ok": false,
+    },
+  },
+  "sortBody": {
+    "asExported": {
+      "missing": [
+        "ids",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "missing": [
+        "ids",
+      ],
+      "ok": false,
+    },
+  },
+  "updatePackageBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+  "updateRegionBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+}
+`;
+
+exports[`modules/products/products.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "checkoutFieldKind": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+  },
+  "createProductBody": {
+    "asExported": {
+      "missing": [
+        "categoryId",
+        "descriptionAr",
+        "descriptionEn",
+        "imagePath",
+        "kind",
+        "nameAr",
+        "nameEn",
+        "slug",
+      ],
+      "ok": false,
+    },
+  },
+  "imagePathField": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+  },
+  "listProductsQuery": {
+    "asExported": {
+      "data": {
+        "limit": 20,
+        "page": 1,
+      },
+      "ok": true,
+    },
+  },
+  "productKind": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+  },
+  "updateProductBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+}
+`;
+
+exports[`modules/providers/providers.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "updateProviderBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+}
+`;
+
+exports[`modules/regions/regions.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "createRegionBody": {
+    "asExported": {
+      "missing": [
+        "code",
+        "nameAr",
+        "nameEn",
+      ],
+      "ok": false,
+    },
+  },
+  "listRegionsQuery": {
+    "asExported": {
+      "data": {
+        "limit": 20,
+        "page": 1,
+      },
+      "ok": true,
+    },
+  },
+  "updateRegionBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+}
+`;
+
+exports[`modules/settings/settings.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "storeLink": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+  },
+  "updateSettingsBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+}
+`;
+
+exports[`modules/store-pages/store-pages.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "pageKeyParams": {
+    "asExported": {
+      "missing": [
+        "key",
+      ],
+      "ok": false,
+    },
+  },
+  "savePageBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+}
+`;
+
+exports[`modules/users/users.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "changePasswordBody": {
+    "asExported": {
+      "missing": [
+        "currentPassword",
+        "newPassword",
+      ],
+      "ok": false,
+    },
+  },
+  "createUserBody": {
+    "asExported": {
+      "missing": [
+        "email",
+        "password",
+      ],
+      "ok": false,
+    },
+  },
+  "listUsersQuery": {
+    "asExported": {
+      "data": {
+        "limit": 20,
+        "page": 1,
+      },
+      "ok": true,
+    },
+  },
+  "updateMeBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+  "updateUserBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+}
+`;
+
+exports[`modules/zones/zones.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "createZoneBody": {
+    "asExported": {
+      "missing": [
+        "code",
+        "currencyAr",
+        "currencyCode",
+        "currencyEn",
+        "dialCode",
+        "nameAr",
+        "nameEn",
+      ],
+      "ok": false,
+    },
+  },
+  "listZonesQuery": {
+    "asExported": {
+      "data": {
+        "limit": 20,
+        "page": 1,
+      },
+      "ok": true,
+    },
+  },
+  "updateZoneBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+}
+`;
+
+exports[`utils/pagination.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "paginationQuery": {
+    "asExported": {
+      "data": {
+        "limit": 20,
+        "page": 1,
+      },
+      "ok": true,
+    },
+  },
+}
+`;
