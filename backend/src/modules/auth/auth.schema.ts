@@ -19,8 +19,13 @@ export const otpField = z
 /** Step 1: checks the details and, when the store asks for it, texts a code. Nothing is saved but the code */
 export const sendRegisterOtpBody = z.object(registerFields).strict();
 
-/** Step 2: the same details, plus the code when the store asks for it (requirePhoneOtp). Creates the account and signs in */
-export const registerBody = z.object({ ...registerFields, otp: otpField.optional() }).strict();
+/**
+ * Step 2: the same details, plus the code when the store asks for it (requirePhoneOtp). Creates the account and
+ * signs in (tokens in the answer). locale: the language of the verification email sent right after
+ */
+export const registerBody = z
+  .object({ ...registerFields, otp: otpField.optional(), locale: z.enum(['ar', 'en']).default('ar') })
+  .strict();
 
 export const loginBody = z
   .object({
@@ -38,6 +43,20 @@ export type Locale = z.infer<typeof localeField>;
 
 export const forgotPasswordBody = z.object({ email: emailField, locale: localeField }).strict();
 export const resetPasswordBody = z.object({ token: tokenField, password: passwordField }).strict();
+
+/** The 6-digit code from the email */
+export const emailCodeField = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'The code is 6 digits');
+
+export const sendEmailCodeBody = z.object({ locale: localeField }).strict();
+export const verifyEmailBody = z.object({ code: emailCodeField }).strict();
+export const sendRecoveryCodeBody = z.object({ email: emailField, locale: localeField }).strict();
+/** The code from the email and the new password: the account becomes the email owner's, signed in at once */
+export const recoverAccountBody = z
+  .object({ email: emailField, code: emailCodeField, password: passwordField })
+  .strict();
 
 export type SendRegisterOtpBody = z.infer<typeof sendRegisterOtpBody>;
 export type RegisterBody = z.infer<typeof registerBody>;

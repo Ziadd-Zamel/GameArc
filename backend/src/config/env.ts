@@ -36,12 +36,30 @@ export const envSchema = z
     DATABASE_URL: z.string().url(),
 
     JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
+    /** Staff (every role but USER): access token lifetime. Kept short: dashboard access is the most powerful */
     JWT_ACCESS_EXPIRES_IN: z
       .string()
       .regex(/^\d+[smhd]$/, 'use a value like 15m, 1h')
       .default('15m'),
     JWT_ISSUER: z.string().default('api'),
+    /** Staff: refresh token lifetime in days (each refresh starts it again) */
     REFRESH_TOKEN_EXPIRES_DAYS: z.coerce.number().int().positive().default(7),
+    /**
+     * Customers (role USER): access token lifetime. Long, so it is safe only because every request also checks
+     * the token's session and account in the database (middlewares/auth): blocking or logging out ends it at once
+     */
+    CUSTOMER_ACCESS_TOKEN_EXPIRES_IN: z
+      .string()
+      .regex(/^\d+[smhd]$/, 'use a value like 7d')
+      .default('7d'),
+    /** Customers: refresh token lifetime in days. Every refresh rotates it and starts the days again */
+    CUSTOMER_REFRESH_TOKEN_EXPIRES_DAYS: z.coerce.number().int().positive().max(365).default(15),
+    /** Emailed 6-digit codes (email verification, account recovery) */
+    EMAIL_CODE_EXPIRES_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
+    EMAIL_CODE_RESEND_SECONDS: z.coerce.number().int().min(10).max(3600).default(60),
+    EMAIL_CODE_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
+    /** Codes one account may be sent per hour, whatever the IP */
+    EMAIL_CODE_MAX_SENDS_PER_HOUR: z.coerce.number().int().min(1).max(50).default(5),
     RESET_PASSWORD_EXPIRES_MINUTES: z.coerce.number().int().positive().default(30),
 
     /** Comma-separated list of allowed origins. "*" is rejected in production. */

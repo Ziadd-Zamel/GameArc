@@ -1,9 +1,9 @@
 import { recordActivity } from '../../lib/activity';
-import jwt, { type SignOptions } from 'jsonwebtoken';
-import { TokenType, type Role } from '@prisma/client';
+import { Prisma, TokenType } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { env } from '../../config/env';
 import { can } from '../../config/roles';
+import { logger } from '../../lib/logger';
 import { generateToken, hashToken } from '../../lib/tokens';
 import { getDummyHash, hashPassword, verifyPassword } from '../../lib/password';
 import { sendMailInBackground } from '../../lib/mailer';
@@ -12,40 +12,23 @@ import { ApiError } from '../../utils/api-error';
 import { getSettings } from '../settings/settings.service';
 import { publicUserSelect } from '../users/users.service';
 import type { LoginBody, RegisterBody, SendRegisterOtpBody, Locale } from './auth.schema';
+import { consumeEmailCode, sendEmailCode, voidAllEmailCodes } from './email-codes.service';
 import { consumeOtp, sendOtp } from './otp.service';
+import {
+  issueTokens,
+  revokeAllSessions,
+  revokeAllSessionsOps,
+  revokeSession,
+  rotateInSession,
+  startSession,
+} from './sessions.service';
 
-type TokenSubject = { id: string; role: Role };
+export { issueTokens, revokeAllSessions };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+type PublicUser = Prisma.UserGetPayload<{ select: typeof publicUserSelect }>;
 
-function signAccessToken(user: TokenSubject) {
-  return jwt.sign({ role: user.role }, env.JWT_ACCESS_SECRET, {
-    algorithm: 'HS256',
-    subject: user.id,
-    issuer: env.JWT_ISSUER,
-    expiresIn: env.JWT_ACCESS_EXPIRES_IN as SignOptions['expiresIn'],
-  });
-}
-
-export async function issueTokens(user: TokenSubject) {
-  const refreshToken = generateToken(48);
-  await prisma.refreshToken.create({
-    data: {
-      tokenHash: hashToken(refreshToken),
-      userId: user.id,
-      expiresAt: new Date(Date.now() + env.REFRESH_TOKEN_EXPIRES_DAYS * DAY_MS),
-    },
-  });
-  return { accessToken: signAccessToken(user), refreshToken };
-}
-
-/** Revoke every active session of a user (password change/reset, token theft). */
-export async function revokeAllSessions(userId: string) {
-  await prisma.refreshToken.updateMany({
-    where: { userId, revokedAt: null },
-    data: { revokedAt: new Date() },
-  });
-}
+/** The user as auth answers return it: the public fields plus emailVerified */
+export const authUser = (user: PublicUser) => ({ ...user, emailVerified: user.emailVerifiedAt !== null });
 
 // ---------- single-use tokens (reset password) ----------
 
@@ -77,15 +60,33 @@ async function consumeOneTimeToken(token: string, type: TokenType) {
 
 // ---------- public API ----------
 
-/** Neither the email nor the phone may have an account yet */
+export const ACCOUNT_EXISTS = 'ACCOUNT_EXISTS';
+
+/**
+ * Neither the email nor the phone may have an account yet. Both cases give the same answer, so this can't tell
+ * which of the two is registered; the client offers to log in (or recover the account) instead.
+ */
 export async function assertNewCustomer(email: string, phone: string) {
-  const [byEmail, byPhone] = await Promise.all([
-    prisma.user.findUnique({ where: { email }, select: { id: true } }),
-    prisma.user.findUnique({ where: { phone }, select: { id: true } }),
-  ]);
-  if (byEmail) throw ApiError.conflict('This email already has an account. Log in instead');
-  if (byPhone) throw ApiError.conflict('This phone number already has an account. Log in instead');
+  const taken = await prisma.user.findFirst({
+    where: { OR: [{ email }, { phone }] },
+    select: { id: true },
+  });
+  if (taken) throw accountExists();
 }
+
+const accountExists = () =>
+  ApiError.conflict('An account already uses this email or phone. Log in to continue', {
+    code: ACCOUNT_EXISTS,
+  });
+
+/** A unique email/phone lost to a parallel sign-up: the same answer as when it was already taken */
+export function isUniqueViolation(err: unknown) {
+  return err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
+}
+export const rethrowAccountExists = (err: unknown): never => {
+  if (isUniqueViolation(err)) throw accountExists();
+  throw err;
+};
 
 /**
  * The sign-up SMS code, when the store asks for one (requirePhoneOtp): checked and used up.
@@ -117,25 +118,43 @@ export async function sendRegisterOtp(input: SendRegisterOtpBody) {
 }
 
 /**
- * Sign-up step 2: the details again, plus the code when the store asks for it. Creates the account and signs in.
- * The phone is verified only by a code: with the code switched off it's saved unverified.
+ * Emails the verification code for a new account's session. Never fails the caller: a sign-up stands even when
+ * the email can't be sent (the customer asks for a new code later).
+ */
+export async function sendWelcomeVerification(
+  user: { id: string; email: string },
+  sessionId: string,
+  locale: Locale,
+) {
+  try {
+    await sendEmailCode({ userId: user.id, email: user.email, purpose: 'VERIFY_EMAIL', sessionId, locale });
+  } catch (err) {
+    logger.warn({ userId: user.id, err: (err as Error).message }, 'Verification code not sent after sign-up');
+  }
+}
+
+/**
+ * Sign-up: creates the account and signs it in at once (access + refresh token), with no separate login and no
+ * email check first. The verification code is emailed in the background.
  */
 export async function register(input: RegisterBody) {
   await assertNewCustomer(input.email, input.phone);
   const zoneId = await egyptZoneId();
   const isPhoneVerified = await useSignUpCode(input.phone, input.otp);
 
-  const user = await prisma.user.create({
-    data: {
-      name: input.name,
-      email: input.email,
-      phone: input.phone,
-      password: await hashPassword(input.password),
-      zoneId,
-      isPhoneVerified,
-    },
-    select: publicUserSelect,
-  });
+  const user = await prisma.user
+    .create({
+      data: {
+        name: input.name,
+        email: input.email,
+        phone: input.phone,
+        password: await hashPassword(input.password),
+        zoneId,
+        isPhoneVerified,
+      },
+      select: publicUserSelect,
+    })
+    .catch(rethrowAccountExists);
   recordActivity({
     area: 'CUSTOMER',
     action: 'customer.registered',
@@ -144,16 +163,18 @@ export async function register(input: RegisterBody) {
     target: { type: 'user', id: user.id, label: user.email },
   });
 
-  return { user, ...(await issueTokens(user)) };
+  const { sessionId, accessToken, refreshToken } = await startSession(user);
+  await sendWelcomeVerification(user, sessionId, input.locale);
+  return { user: authUser(user), accessToken, refreshToken };
 }
 
-async function verifyCredentials({ email, password }: LoginBody, adminOnly: boolean) {
+/** Checks an email + password. Same work and same error whether the email exists or not */
+export async function verifyCredentials({ email, password }: LoginBody, adminOnly: boolean) {
   const user = await prisma.user.findUnique({
     where: { email },
     select: { ...publicUserSelect, password: true },
   });
 
-  // Same work and same error whether the email exists or not.
   // A customer trying the admin login gets the same error too, so it can't be used to find staff accounts.
   const valid = await verifyPassword(password, user?.password ?? (await getDummyHash()));
   if (!user || !valid || (adminOnly && !can(user.role, 'admin:access'))) {
@@ -168,7 +189,7 @@ async function verifyCredentials({ email, password }: LoginBody, adminOnly: bool
 
 export async function login(input: LoginBody) {
   const user = await verifyCredentials(input, false);
-  return { user, ...(await issueTokens(user)) };
+  return { user: authUser(user), ...(await issueTokens(user)) };
 }
 
 /** Dashboard login. The SMS OTP step will be added here: return an OTP challenge instead of tokens. */
@@ -193,23 +214,38 @@ export async function adminLogin(input: LoginBody) {
     actorId: user.id,
     target: { type: 'user', id: user.id, label: user.email },
   });
-  return { user, ...(await issueTokens(user)) };
+  return { user: authUser(user), ...(await issueTokens(user)) };
 }
 
-/** Rotation: every refresh revokes the old token and issues a new pair. */
+/**
+ * Rotation: every refresh revokes the old token and issues a new pair in the same session, each with a full new
+ * lifetime (7 days / 15 days for customers). Lifetimes follow the account's current role, never the request.
+ */
 export async function refresh(refreshToken: string) {
+  const invalid = ApiError.unauthorized('Invalid refresh token');
   const stored = await prisma.refreshToken.findUnique({
     where: { tokenHash: hashToken(refreshToken) },
-    include: { user: { select: { id: true, role: true, isActive: true } } },
+    include: {
+      user: { select: { id: true, role: true, isActive: true } },
+      session: { select: { revokedAt: true } },
+    },
   });
 
-  if (!stored || stored.expiresAt < new Date() || !stored.user.isActive) {
-    throw ApiError.unauthorized('Invalid refresh token');
+  if (!stored || stored.expiresAt < new Date() || !stored.user.isActive || stored.session?.revokedAt) {
+    throw invalid;
   }
 
   // A revoked token being used again means it was stolen: end every session of this user
   if (stored.revokedAt) {
     await revokeAllSessions(stored.userId);
+    recordActivity({
+      area: 'ACCOUNT',
+      action: 'account.token_reuse',
+      level: 'WARNING',
+      message: 'A used refresh token was presented again: every session of the account was ended',
+      actorId: stored.userId,
+      target: { type: 'user', id: stored.userId, label: stored.userId },
+    });
     throw ApiError.unauthorized('Refresh token reuse detected');
   }
 
@@ -217,15 +253,60 @@ export async function refresh(refreshToken: string) {
     where: { id: stored.id, revokedAt: null },
     data: { revokedAt: new Date() },
   });
-  if (count !== 1) throw ApiError.unauthorized('Invalid refresh token');
+  if (count !== 1) throw invalid;
 
-  return issueTokens(stored.user);
+  // A token from before sessions existed: it becomes a session of its own now
+  if (!stored.sessionId) return issueTokens(stored.user);
+  return rotateInSession(stored.user, stored.sessionId);
 }
 
+/** Logs out the device the refresh token belongs to: its access tokens stop working at once */
 export async function logout(refreshToken: string) {
+  const stored = await prisma.refreshToken.findUnique({
+    where: { tokenHash: hashToken(refreshToken) },
+    select: { id: true, sessionId: true },
+  });
+  if (!stored) return;
+  if (stored.sessionId) return revokeSession(stored.sessionId);
   await prisma.refreshToken.updateMany({
-    where: { tokenHash: hashToken(refreshToken), revokedAt: null },
+    where: { id: stored.id, revokedAt: null },
     data: { revokedAt: new Date() },
+  });
+}
+
+/**
+ * The email's owner proved it (a reset link or a recovery code reached them): from now on the account is theirs.
+ * New password, email marked verified, every session and outstanding code or link ended (whoever else held the
+ * account is out). An account nobody had proven before also hides its earlier orders from the customer view:
+ * they may have been placed by someone who registered with this email first, so they are never handed over.
+ */
+async function establishOwnership(userId: string, newPassword: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { emailVerifiedAt: true } });
+  if (!user) throw ApiError.badRequest('Invalid or expired code');
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: userId },
+      data: {
+        password: await hashPassword(newPassword),
+        emailVerifiedAt: now,
+        ...(user.emailVerifiedAt === null && { ordersVisibleFrom: now }),
+      },
+    }),
+    ...revokeAllSessionsOps(userId),
+    prisma.token.deleteMany({ where: { userId, usedAt: null } }),
+  ]);
+  await voidAllEmailCodes(userId);
+  recordActivity({
+    area: 'ACCOUNT',
+    action: 'account.recovered',
+    level: user.emailVerifiedAt === null ? 'WARNING' : 'INFO',
+    message:
+      user.emailVerifiedAt === null
+        ? 'The email owner took over an unverified account: every session ended, earlier orders hidden from it'
+        : 'Password reset by email: every session ended',
+    actorId: userId,
+    target: { type: 'user', id: userId, label: userId },
   });
 }
 
@@ -253,8 +334,101 @@ export async function forgotPassword(email: string, locale: Locale) {
   );
 }
 
+/** The reset link reached the inbox: that proves the email, so it is a full ownership change */
 export async function resetPassword(token: string, newPassword: string) {
   const userId = await consumeOneTimeToken(token, TokenType.RESET_PASSWORD);
-  await prisma.user.update({ where: { id: userId }, data: { password: await hashPassword(newPassword) } });
-  await revokeAllSessions(userId);
+  await establishOwnership(userId, newPassword);
+}
+
+// ---------- email verification ----------
+
+/** Emails a verification code to the signed-in customer's address; only this session can use it */
+export async function sendVerificationCode(auth: { id: string; sessionId: string }, locale: Locale) {
+  const user = await prisma.user.findUnique({
+    where: { id: auth.id },
+    select: { email: true, emailVerifiedAt: true },
+  });
+  if (!user) throw ApiError.unauthorized();
+  if (user.emailVerifiedAt) throw ApiError.conflict('Your email is already verified');
+  return sendEmailCode({
+    userId: auth.id,
+    email: user.email,
+    purpose: 'VERIFY_EMAIL',
+    sessionId: auth.sessionId,
+    locale,
+  });
+}
+
+/**
+ * The code from the inbox, typed in the session that asked for it: the email is proven. Every other session of
+ * the account ends (they only knew the password, which anyone who registered with this email chose).
+ */
+export async function verifyEmail(auth: { id: string; sessionId: string }, code: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: auth.id },
+    select: { email: true, emailVerifiedAt: true },
+  });
+  if (!user) throw ApiError.unauthorized();
+  if (user.emailVerifiedAt) throw ApiError.conflict('Your email is already verified');
+  await consumeEmailCode({
+    userId: auth.id,
+    email: user.email,
+    purpose: 'VERIFY_EMAIL',
+    code,
+    sessionId: auth.sessionId,
+  });
+  const [verified] = await prisma.$transaction([
+    prisma.user.update({
+      where: { id: auth.id },
+      data: { emailVerifiedAt: new Date() },
+      select: publicUserSelect,
+    }),
+    ...revokeAllSessionsOps(auth.id, auth.sessionId),
+  ]);
+  recordActivity({
+    area: 'ACCOUNT',
+    action: 'account.email_verified',
+    message: `Email verified: ${verified.email}`,
+    actorId: auth.id,
+    target: { type: 'user', id: auth.id, label: verified.email },
+  });
+  return { user: authUser(verified) };
+}
+
+// ---------- account recovery (by email code, without leaving checkout) ----------
+
+/** Emails a recovery code when the account exists. Always the same answer, so it reveals nothing */
+export async function sendRecoveryCode(email: string, locale: Locale) {
+  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true } });
+  if (!user) return;
+  try {
+    await sendEmailCode({ userId: user.id, email: user.email, purpose: 'RECOVER_ACCOUNT', locale });
+  } catch (err) {
+    // Too soon or too many: answered like a success, or the limit would reveal that the account exists
+    if (!(err instanceof ApiError && err.statusCode === 429)) throw err;
+  }
+}
+
+/**
+ * The recovery code + a new password: the account becomes the email owner's (see establishOwnership) and is
+ * signed in at once, so checkout continues without leaving the page.
+ */
+export async function recoverAccount(input: { email: string; code: string; password: string }) {
+  const invalid = ApiError.badRequest('Invalid or expired code');
+  const found = await prisma.user.findUnique({
+    where: { email: input.email },
+    select: { id: true, email: true, isActive: true },
+  });
+  if (!found) throw invalid;
+  await consumeEmailCode({
+    userId: found.id,
+    email: found.email,
+    purpose: 'RECOVER_ACCOUNT',
+    code: input.code,
+  });
+  // Only reached with the right code, so this reveals nothing to an attacker
+  if (!found.isActive) throw ApiError.forbidden('Account is disabled');
+  await establishOwnership(found.id, input.password);
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: found.id }, select: publicUserSelect });
+  return { user: authUser(user), ...(await issueTokens(user)) };
 }

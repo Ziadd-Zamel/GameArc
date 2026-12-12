@@ -3,7 +3,8 @@ import type { Role } from '@prisma/client';
 declare global {
   namespace Express {
     interface Request {
-      user?: { id: string; role: Role };
+      /** sessionId: the signed-in device (logout ends it) */
+      user?: { id: string; role: Role; sessionId: string };
     }
   }
 }

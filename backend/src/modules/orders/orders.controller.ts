@@ -9,6 +9,7 @@ import {
   markPaidBody,
   myOrdersQuery,
   noteBody,
+  optionalIdempotencyKey,
   placeOrderBody,
   reasonBody,
   serversQuery,
@@ -20,7 +21,12 @@ const id = (req: Request) => idParams.parse(req.params).id;
 
 // Customer
 export async function place(req: Request, res: Response) {
-  res.status(201).json(await ordersService.place(req.user!.id, placeOrderBody.parse(req.body)));
+  const idempotencyKey = optionalIdempotencyKey.parse(req.get('Idempotency-Key'));
+  res
+    .status(201)
+    .json(
+      await ordersService.place(req.user!.id, placeOrderBody.parse(req.body), undefined, { idempotencyKey }),
+    );
 }
 export async function listMine(req: Request, res: Response) {
   res.json(await ordersService.listMine(req.user!.id, myOrdersQuery.parse(req.query)));

@@ -6,6 +6,7 @@ import { hashPassword, verifyPassword } from '../../lib/password';
 import { ApiError } from '../../utils/api-error';
 import { paginated, toSkipTake } from '../../utils/pagination';
 import { publicZoneSelect } from '../zones/zones.service';
+import { revokeAllSessionsOps } from '../auth/sessions.service';
 import type { CreateUserBody, ListUsersQuery, UpdateMeBody, UpdateUserBody } from './users.schema';
 
 /** The only user fields that may leave the API. Never select `password` for a response. */
@@ -17,6 +18,8 @@ export const publicUserSelect = {
   role: true,
   isPhoneVerified: true,
   isActive: true,
+  /** null until the email's owner proved it */
+  emailVerifiedAt: true,
   avatarId: true,
   zone: { select: publicZoneSelect },
   createdAt: true,
@@ -96,22 +99,29 @@ export async function update(id: string, data: UpdateUserBody, actorId: string) 
   }
 
   const phoneChange = await preparePhoneChange(id, data);
+  const current = await prisma.user.findUnique({ where: { id }, select: { email: true, role: true } });
+  if (!current) throw ApiError.notFound('User not found');
+  // A new address is not proven: its verification and any code sent to the old one no longer count
+  const emailChange =
+    data.email !== undefined && data.email !== current.email ? { emailVerifiedAt: null } : {};
   const updateUser = prisma.user.update({
     where: { id },
-    data: { ...data, ...phoneChange },
+    data: { ...data, ...phoneChange, ...emailChange },
     select: publicUserSelect,
   });
-  if (data.isActive !== false && data.role === undefined) return updateUser;
-
-  // Blocking or a role change ends every session, so old refresh tokens can't keep the old access.
-  // Access tokens already issued stay valid until they expire (JWT_ACCESS_EXPIRES_IN).
-  const [user] = await prisma.$transaction([
+  const roleChange = data.role !== undefined && data.role !== current.role;
+  const ops = [
     updateUser,
-    prisma.refreshToken.updateMany({
-      where: { userId: id, revokedAt: null },
-      data: { revokedAt: new Date() },
-    }),
-  ]);
+    ...(emailChange.emailVerifiedAt === null
+      ? [prisma.emailChallenge.deleteMany({ where: { userId: id } })]
+      : []),
+  ] as const;
+  if (data.isActive !== false && !roleChange) return (await prisma.$transaction([...ops]))[0];
+
+  // Blocking or a role change ends every session in the same transaction: the very next request with any of
+  // the account's access tokens is refused (middlewares/auth checks the session), and no refresh token works.
+  // Unblocking later does not reopen them: the user signs in again.
+  const [user] = await prisma.$transaction([...ops, ...revokeAllSessionsOps(id)]);
   return user;
 }
 
@@ -152,13 +162,10 @@ export async function changePassword(id: string, currentPassword: string, newPas
     throw ApiError.badRequest('Current password is incorrect');
   }
 
-  // Change the password and end every session in one transaction
+  // Change the password and end every session (access tokens included) in one transaction
   await prisma.$transaction([
     prisma.user.update({ where: { id }, data: { password: await hashPassword(newPassword) } }),
-    prisma.refreshToken.updateMany({
-      where: { userId: id, revokedAt: null },
-      data: { revokedAt: new Date() },
-    }),
+    ...revokeAllSessionsOps(id),
   ]);
 }
 

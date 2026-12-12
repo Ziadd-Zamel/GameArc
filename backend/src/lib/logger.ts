@@ -15,6 +15,8 @@ export const logger = pino({
       '*.token',
       '*.refreshToken',
       '*.accessToken',
+      // SMS sign-up codes (emailed codes are never logged: the mailer never logs a body)
+      '*.otp',
       '*.apiKey',
       '*.api_key',
       '*.sign',

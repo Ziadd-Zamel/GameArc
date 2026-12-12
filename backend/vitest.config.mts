@@ -67,6 +67,10 @@ export default defineConfig({
       // The business-critical modules the tests target
       include: [
         'src/modules/auth/auth.service.ts',
+        'src/modules/auth/sessions.service.ts',
+        'src/modules/auth/email-codes.service.ts',
+        'src/modules/checkout/checkout.service.ts',
+        'src/modules/users/users.service.ts',
         'src/middlewares/auth.ts',
         'src/config/roles.ts',
         'src/config/env.ts',

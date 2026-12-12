@@ -25,8 +25,9 @@ export type Mail = {
 
 export async function sendMail({ to, subject, text, html, attachments }: Mail) {
   if (!transporter) {
-    // Development only: env.ts requires SMTP_HOST in production
-    logger.warn({ to, subject, body: text }, 'SMTP not configured, email printed instead of sent');
+    // Development only: env.ts requires SMTP_HOST in production. The body is never logged: mails carry
+    // one-time codes and reset links. Point SMTP_* at a local mail catcher to read them.
+    logger.warn({ to, subject }, 'SMTP not configured, email not sent');
     return;
   }
   await transporter.sendMail({ from: env.EMAIL_FROM, to, subject, text, html, attachments });

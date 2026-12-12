@@ -15,6 +15,7 @@ type Locale = 'ar' | 'en';
 /** Every word of the email, in each store language */
 const COPY = {
   ar: {
+    lang: 'ar',
     dir: 'rtl',
     align: 'right',
     font: 'Tahoma,Arial,sans-serif',
@@ -33,6 +34,7 @@ const COPY = {
     warning: 'لا تشارك هذا الرابط مع أي أحد',
   },
   en: {
+    lang: 'en',
     dir: 'ltr',
     align: 'left',
     font: 'Arial,Helvetica,sans-serif',
@@ -77,7 +79,7 @@ export function resetPasswordEmail({
     `<p style="margin:${margin};font-size:${size}px;line-height:1.8;color:${color};">${body}</p>`;
 
   const html = `<!DOCTYPE html>
-<html lang="${locale}" dir="${t.dir}">
+<html lang="${t.lang}" dir="${t.dir}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

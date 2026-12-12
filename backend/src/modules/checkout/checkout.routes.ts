@@ -1,7 +1,7 @@
 import { type Request, type Response, Router } from 'express';
 import { doc } from '../../docs/openapi';
-import { authLimiter, orderLimiter } from '../../middlewares/rate-limit';
-import { checkoutIdParams, idempotencyHeader, registerOrderBody } from './checkout.schema';
+import { authLimiter, orderLimiter, registerLimiter } from '../../middlewares/rate-limit';
+import { checkoutBody, idempotencyHeader } from './checkout.schema';
 import * as checkout from './checkout.service';
 
 const router = Router();
@@ -9,30 +9,22 @@ const tag = 'Checkout';
 
 doc({
   method: 'post',
-  path: '/checkout/register-order',
+  path: '/checkout',
   tag,
   summary:
-    'Guest checkout: sign-up details (+ SMS code when required) and the order. Header Idempotency-Key (UUID). ' +
-    'Saves no account or order: returns checkoutId and paymentUrl; the account and order are made when paid. ' +
-    'Test mode: paid at once, with tokens',
-  body: registerOrderBody,
+    'Checkout for a new customer: account details + the order in one request, header Idempotency-Key (UUID). ' +
+    'Creates the account and signs it in at once (no email check needed to buy), creates the order priced on the ' +
+    'server and opens the payment page. 201 { user, accessToken, refreshToken, order, payment: { status: ' +
+    'READY (go to paymentUrl) | PAID (test mode) | UNAVAILABLE (account and order kept: retry POST retryPath ' +
+    'signed in) } }. Store the session before redirecting to paymentUrl. 409 details.code ACCOUNT_EXISTS: log in ' +
+    '(or recover the account) and order with POST /orders. The same key again returns the same order (same ' +
+    'email + password only)',
+  body: checkoutBody,
   status: 201,
 });
-router.post('/register-order', authLimiter, orderLimiter, async (req: Request, res: Response) => {
+router.post('/', authLimiter, orderLimiter, registerLimiter, async (req: Request, res: Response) => {
   const key = idempotencyHeader.parse(req.get('Idempotency-Key'));
-  res.status(201).json(await checkout.registerOrder(registerOrderBody.parse(req.body), key));
-});
-
-doc({
-  method: 'get',
-  path: '/checkout/{id}',
-  tag,
-  summary:
-    'A guest checkout: PENDING_PAYMENT (with paymentUrl) or PAID (with the order). For the page the payment returns to',
-  params: checkoutIdParams,
-});
-router.get('/:id', async (req: Request, res: Response) => {
-  res.json(await checkout.status(checkoutIdParams.parse(req.params).id));
+  res.status(201).json(await checkout.checkout(checkoutBody.parse(req.body), key));
 });
 
 export default router;

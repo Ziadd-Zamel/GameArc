@@ -1,103 +1,102 @@
-import type { CheckoutSession, Prisma } from '@prisma/client';
+import type { CheckoutSession, Order, Prisma, Role } from '@prisma/client';
 import { recordActivity } from '../../lib/activity';
 import { logger } from '../../lib/logger';
 import { hashPassword, verifyPassword } from '../../lib/password';
 import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/api-error';
-import { assertNewCustomer, egyptZoneId, issueTokens, useSignUpCode } from '../auth/auth.service';
-import { createPaidOrder, orderDraft } from '../orders/orders.service';
-import { cashlyConfigured, cashlySandbox, type WebhookEvent } from '../payments/cashly';
 import {
-  newPaymentPage,
-  pageStillOpen,
-  payableAmount,
-  PAYMENT_METHOD,
+  assertNewCustomer,
+  authUser,
+  egyptZoneId,
+  isUniqueViolation,
+  rethrowAccountExists,
+  sendWelcomeVerification,
+  useSignUpCode,
+} from '../auth/auth.service';
+import { issueTokens, startSession } from '../auth/sessions.service';
+import { logOrder } from '../orders/orders.activity';
+import { createPaidOrder, customerView, markPaid, orderDraft } from '../orders/orders.service';
+import { cashlyConfigured, cashlySandbox, type ProviderPayment, type WebhookEvent } from '../payments/cashly';
+import {
   canPayOnline,
+  createPayment,
+  expectedPiasters,
+  PAYMENT_METHOD,
+  verifyPayment,
 } from '../payments/payments.service';
 import { publicUserSelect } from '../users/users.service';
-import type { RegisterOrderBody } from './checkout.schema';
+import type { CheckoutBody } from './checkout.schema';
 
 /**
- * Guest checkout (like Acwady's checkout/register-order): sign-up details and the order in one request.
+ * Checkout for a new customer, in one request: the account details and the order.
  *
- * Nothing is saved as an account or an order until the money arrives. The request is checked (details free, SMS
- * code when the store asks for one, the order itself), priced, and kept as a checkout session with its payment
- * page. When the payment comes in (webhook or status check), the account and the paid order are made from it and
- * its personal details are wiped. Never paid: the session is deleted when it expires, a day later, and the
- * person can check out again as if nothing happened.
+ * Every order belongs to an account, but this feels like guest checkout: the account is created here and signed
+ * in at once (access + refresh token in the answer), with no separate sign-up page, no email check first and no
+ * second login. The frontend stores the session first, then sends the customer to the payment page.
  *
- * In test mode there is no payment page: the checkout is paid at once and the answer signs them in.
+ *   1. Everything is checked before anything is saved: email/phone free, store open, package on sale in Egypt,
+ *      its fields, stock, the SMS code when the store asks for one. The price is calculated here, never sent.
+ *   2. One transaction makes the account and its order (waiting for payment), tagged with the Idempotency-Key.
+ *   3. Outside the transaction: the session and its tokens, the verification email (background), the payment page.
+ *   4. The payment page failing keeps the account, the session and the order: the answer says so
+ *      (payment.status UNAVAILABLE) and the customer tries again with POST /orders/me/{id}/pay.
+ *
+ * An email or phone that already has an account: 409 ACCOUNT_EXISTS (nothing made, nothing overwritten), the
+ * frontend logs in inline (or recovers the account by email code) and places the order signed in (POST /orders).
  */
 
-/** Unpaid for this long, a checkout is deleted (its payment page stops counting too) */
-const CHECKOUT_TTL_MS = 24 * 60 * 60 * 1000;
-/** Open (unpaid) checkouts one email or phone may have at once, like a customer's unpaid orders */
-const MAX_OPEN = 5;
-
-type CheckoutView = {
-  checkoutId: string;
-  status: 'PENDING_PAYMENT' | 'PAID';
+type PaymentView = {
+  /** READY: go to paymentUrl. PAID: nothing to pay (test mode). UNAVAILABLE: the page failed, retry with retryPath */
+  status: 'READY' | 'PAID' | 'UNAVAILABLE';
   paymentUrl: string | null;
   amount: string | null;
-  totalPrice: string;
-  currency: string;
-  expiresAt: Date;
-  /** Once paid: the order to follow after logging in */
-  order: { id: string; number: number } | null;
+  retryPath: string | null;
 };
 
-async function view(s: CheckoutSession): Promise<CheckoutView> {
-  const order = s.orderId
-    ? await prisma.order.findUnique({ where: { id: s.orderId }, select: { id: true, number: true } })
-    : null;
+function paymentView(order: Order): PaymentView {
+  if (order.paidAt || order.status !== 'PENDING_PAYMENT') {
+    return { status: 'PAID', paymentUrl: null, amount: null, retryPath: null };
+  }
+  if (order.paymentUrl) {
+    return {
+      status: 'READY',
+      paymentUrl: order.paymentUrl,
+      amount: order.paymentAmount?.toString() ?? null,
+      retryPath: null,
+    };
+  }
   return {
-    checkoutId: s.id,
-    status: s.paidAt ? 'PAID' : 'PENDING_PAYMENT',
-    paymentUrl: s.paidAt ? null : s.paymentUrl,
-    amount: s.paymentAmount?.toString() ?? null,
-    totalPrice: s.totalPrice.toString(),
-    currency: s.currency,
-    expiresAt: s.expiresAt,
-    order,
+    status: 'UNAVAILABLE',
+    paymentUrl: null,
+    amount: null,
+    retryPath: `/api/v1/orders/me/${order.id}/pay`,
   };
 }
 
-/** The payment page for a checkout; kept, so asking again returns the same one (a new one once it expired) */
-async function withPaymentPage(s: CheckoutSession) {
-  if (s.paidAt) return s;
-  if (s.paymentUrl) {
-    if (await pageStillOpen(s.paymentInvoiceId)) return s;
-    s = await prisma.checkoutSession.update({ where: { id: s.id }, data: { paymentUrl: null } });
-  }
-  const amount = payableAmount(s.totalPrice);
-  try {
-    const page = await newPaymentPage({ kind: 'checkout', id: s.id }, amount);
-    return await prisma.checkoutSession.update({
-      where: { id: s.id },
-      data: { paymentInvoiceId: page.token, paymentUrl: page.payUrl, paymentAmount: amount },
-    });
-  } catch (err) {
-    logger.error(
-      { checkoutId: s.id, err: (err as Error).message },
-      'Cashly payment page failed (guest checkout)',
-    );
-    recordActivity({
-      area: 'PAYMENT',
-      action: 'payment.invoice_failed',
-      level: 'ERROR',
-      message: `Cashly couldn't make the payment page for a guest checkout: ${(err as Error).message}`,
-    });
-    // Kept: the same request again (same Idempotency-Key) tries for a page again, without a new SMS code
-    throw new ApiError(502, "The payment page couldn't be opened. Try again in a minute.");
-  }
+/** Pays at once in test mode (unless Cashly runs on its sandbox), else opens the payment page */
+async function startPayment(order: Order) {
+  if (order.isTest && !canPayOnline(order)) return markPaid(order.id, { paymentMethod: 'TEST' });
+  return createPayment(order);
 }
 
-export async function registerOrder(body: RegisterOrderBody, idempotencyKey: string) {
-  const { name, email, phone, password, otp, ...orderRequest } = body;
+async function answer(order: Order, user: { id: string; role: Role }, tokens: object) {
+  const withPayment =
+    order.status === 'PENDING_PAYMENT' && !order.paymentUrl ? await startPayment(order) : order;
+  const full = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: publicUserSelect });
+  return {
+    user: authUser(full),
+    ...tokens,
+    order: customerView(withPayment),
+    payment: paymentView(withPayment),
+  };
+}
 
-  // The same request again (double click, lost answer): the checkout it already made
-  const again = await prisma.checkoutSession.findUnique({ where: { idempotencyKey } });
-  if (again) return retry(again, email, password);
+export async function checkout(body: CheckoutBody, idempotencyKey: string) {
+  const { name, email, phone, password, otp, locale, ...orderRequest } = body;
+
+  // The same request again (double click, lost answer, a parallel copy): the order it already made
+  const again = await findByKey(idempotencyKey);
+  if (again) return replay(again, email, password);
 
   await assertNewCustomer(email, phone);
   const zoneId = await egyptZoneId();
@@ -109,69 +108,81 @@ export async function registerOrder(body: RegisterOrderBody, idempotencyKey: str
   if (!draft.isTest && !(cashlyConfigured() && draft.currency === 'EGP')) {
     throw new ApiError(503, 'Online payment is not available right now. Try again later');
   }
-  const open = await prisma.checkoutSession.count({
-    where: { paidAt: null, expiresAt: { gt: new Date() }, OR: [{ email }, { phone }] },
-  });
-  if (open >= MAX_OPEN) {
-    throw ApiError.conflict('You have too many unpaid checkouts. Pay one of them or try again tomorrow');
-  }
-  // Last, so a refused checkout never uses up the code
+  // Last check, so a refused checkout never uses up the SMS code
   const isPhoneVerified = await useSignUpCode(phone, otp);
+  const passwordHash = await hashPassword(password);
 
-  const session = await prisma.checkoutSession.create({
-    data: {
-      idempotencyKey,
-      name,
-      email,
-      phone,
-      passwordHash: await hashPassword(password),
-      isPhoneVerified,
-      orderDraft: draft as unknown as Prisma.InputJsonValue,
-      totalPrice: draft.totalPrice,
-      currency: draft.currency,
-      expiresAt: new Date(Date.now() + CHECKOUT_TTL_MS),
-    },
-  });
-
-  // Test mode skips paying, unless Cashly runs on its sandbox: then the test order goes through its page (as orders do)
-  if (draft.isTest && !canPayOnline(draft)) {
-    const done = await completeCheckout(session.id, { paymentMethod: 'TEST' });
-    const paid = await prisma.checkoutSession.findUniqueOrThrow({ where: { id: session.id } });
-    return { ...(await view(paid)), ...(done && { user: done.user, ...(await issueTokens(done.user)) }) };
+  let created: { user: { id: string; email: string; role: Role }; order: Order };
+  try {
+    // No outside calls in here: the transaction holds only these two inserts
+    created = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: { name, email, phone, password: passwordHash, zoneId, isPhoneVerified },
+        select: { id: true, email: true, role: true },
+      });
+      const order = await tx.order.create({ data: { ...draft, userId: user.id, idempotencyKey } });
+      return { user, order };
+    });
+  } catch (err) {
+    // A parallel copy of this request won the race: answer as its replay. Else the email/phone was just taken
+    if (isUniqueViolation(err)) {
+      const won = await findByKey(idempotencyKey);
+      if (won) return replay(won, email, password);
+    }
+    return rethrowAccountExists(err);
   }
-  return view(await withPaymentPage(session));
-}
-
-/** A retried request: only by the same person (email + password), never a way to look at someone's checkout */
-async function retry(s: CheckoutSession, email: string, password: string) {
-  const reused = ApiError.conflict('This Idempotency-Key was already used. Send a new one');
-  if (s.email !== email) throw reused;
-  if (s.passwordHash) {
-    if (!(await verifyPassword(password, s.passwordHash))) throw reused;
-    return view(await withPaymentPage(s));
-  }
-  // Paid: the details were wiped, the account has the password now
-  const user = await prisma.user.findUnique({
-    where: { email },
-    select: { ...publicUserSelect, password: true },
+  const { user, order } = created;
+  recordActivity({
+    area: 'CUSTOMER',
+    action: 'customer.registered',
+    message: `New customer registered at checkout: ${user.email}`,
+    actorId: user.id,
+    target: { type: 'user', id: user.id, label: user.email },
   });
-  if (!user || !(await verifyPassword(password, user.password))) throw reused;
-  return view(s);
+  logger.info({ orderId: order.id, number: order.number, isTest: order.isTest }, 'Order placed at checkout');
+  logOrder(
+    order,
+    'order.placed',
+    `Order #${order.number} placed at checkout: ${order.productNameEn} – ${order.packageNameEn} × ${order.quantity} (${order.totalPrice} ${order.currency})${order.isTest ? ' [test]' : ''}`,
+  );
+
+  const { sessionId, accessToken, refreshToken } = await startSession(user);
+  await sendWelcomeVerification(user, sessionId, locale);
+  return answer(order, user, { accessToken, refreshToken });
 }
 
-/** For the page the payment returns to: paid yet? Shows no personal details */
-export async function status(id: string) {
-  const s = await prisma.checkoutSession.findUnique({ where: { id } });
-  if (!s || (!s.paidAt && s.expiresAt < new Date())) throw ApiError.notFound('Checkout not found or expired');
-  // Cashly's page lasts 30 minutes, the checkout a day: one the status check found expired is replaced
-  if (!s.paidAt && !s.paymentUrl && s.paymentInvoiceId) return view(await withPaymentPage(s));
-  return view(s);
-}
+const findByKey = (idempotencyKey: string) =>
+  prisma.order.findUnique({
+    where: { idempotencyKey },
+    include: { user: { select: { id: true, email: true, role: true, isActive: true, password: true } } },
+  });
 
 /**
- * The money arrived: the account (unless the email has one by now) and the paid order are made, and the
- * checkout's personal details wiped. Safe to repeat: only the first call does anything.
- * A failure releases the checkout, so the next payment report or status check tries again.
+ * A repeated checkout request: answered with the same order only to the same person (same email and password),
+ * so a key can never be used to look at or sign in to someone else's order. Signs in again (a new session).
+ */
+async function replay(
+  found: NonNullable<Awaited<ReturnType<typeof findByKey>>>,
+  email: string,
+  password: string,
+) {
+  const reused = ApiError.conflict('This Idempotency-Key was already used. Send a new one');
+  const { user, ...order } = found;
+  if (user.email !== email || !(await verifyPassword(password, user.password))) throw reused;
+  if (!user.isActive) throw ApiError.forbidden('Account is disabled');
+  return answer(order, user, await issueTokens(user));
+}
+
+// ── Legacy guest checkouts ────────────────────────────────────────────────
+// Before accounts were made at checkout, a checkout_sessions row kept the details until the payment came in.
+// No new ones are made; any still open when this version is deployed are completed here when paid.
+
+/**
+ * The money of a legacy checkout arrived: its account and paid order are made. Safe to repeat: only the first
+ * call does anything. A failure releases it, so the next payment report or status check tries again.
+ * The order is never added to an account that has this email by now: a matching email is not proof that the
+ * account's holder is the person who paid (that is how a guest order could be taken over). Such a payment waits
+ * for support.
  */
 export async function completeCheckout(
   id: string,
@@ -184,41 +195,39 @@ export async function completeCheckout(
   if (count === 0) return null;
   const s = await prisma.checkoutSession.findUniqueOrThrow({ where: { id } });
   const saved = s.orderDraft as unknown as Omit<Prisma.OrderUncheckedCreateInput, 'userId'>;
-  // A simulated (sandbox) payment pays for a test order: never bought from a provider for real
   const draft = payment.sandbox ? { ...saved, isTest: true } : saved;
   try {
-    let user = await prisma.user.findUnique({ where: { email: s.email }, select: publicUserSelect });
-    if (user) {
-      // They signed up some other way while the payment was open: the order goes to that account
+    const taken = await prisma.user.findUnique({ where: { email: s.email }, select: { id: true } });
+    if (taken) {
+      // Kept paid and unattached (paidAt stops any retry): support refunds it or attaches it after proof
       recordActivity({
-        area: 'CUSTOMER',
-        action: 'checkout.existing_account',
-        level: 'WARNING',
-        message: `A guest checkout was paid for ${s.email}, which has an account by now: the order was added to it`,
-        target: { type: 'user', id: user.id, label: s.email },
+        area: 'PAYMENT',
+        action: 'checkout.held',
+        level: 'ERROR',
+        message: `A paid guest checkout (${s.email}, ${s.paymentInvoiceId ?? 'no invoice'}) was not added to the account that has this email by now: an email match is not proof of ownership. Refund it, or attach it after checking with the customer`,
+        target: { type: 'user', id: taken.id, label: s.email },
       });
-    } else {
-      const phoneTaken = await prisma.user.findUnique({ where: { phone: s.phone }, select: { id: true } });
-      user = await prisma.user.create({
-        data: {
-          name: s.name,
-          email: s.email,
-          // Taken by another account meanwhile: saved without one, they can add another
-          phone: phoneTaken ? null : s.phone,
-          password: s.passwordHash, // already hashed
-          zoneId: draft.zoneId,
-          isPhoneVerified: !phoneTaken && s.isPhoneVerified,
-        },
-        select: publicUserSelect,
-      });
-      recordActivity({
-        area: 'CUSTOMER',
-        action: 'customer.registered',
-        message: `New customer registered at checkout (paid): ${user.email}`,
-        actorId: user.id,
-        target: { type: 'user', id: user.id, label: user.email },
-      });
+      return null;
     }
+    const phoneTaken = await prisma.user.findUnique({ where: { phone: s.phone }, select: { id: true } });
+    const user = await prisma.user.create({
+      data: {
+        name: s.name,
+        email: s.email,
+        phone: phoneTaken ? null : s.phone,
+        password: s.passwordHash, // already hashed
+        zoneId: draft.zoneId,
+        isPhoneVerified: !phoneTaken && s.isPhoneVerified,
+      },
+      select: publicUserSelect,
+    });
+    recordActivity({
+      area: 'CUSTOMER',
+      action: 'customer.registered',
+      message: `New customer registered at checkout (paid): ${user.email}`,
+      actorId: user.id,
+      target: { type: 'user', id: user.id, label: user.email },
+    });
     const order = await createPaidOrder(user.id, draft, {
       paymentMethod: payment.paymentMethod,
       paymentRef: payment.paymentRef ?? s.paymentInvoiceId,
@@ -247,39 +256,51 @@ export async function completeCheckout(
   }
 }
 
-/**
- * A Cashly payment for a guest checkout (payments.service sends it here when the page is one of ours).
- * Less than the page asked for is not accepted: logged for an admin.
- */
+/** A Cashly payment for a legacy checkout: verified with Cashly exactly like an order's (verifyPayment) */
 export async function confirmCheckoutPayment(
   s: CheckoutSession,
   event: WebhookEvent,
   source: 'webhook' | 'check',
+  fetched?: ProviderPayment,
 ) {
   if (s.paidAt) return;
-  const expected = Number(s.paymentAmount ?? payableAmount(s.totalPrice));
-  if (event.amount !== null && event.amount < expected) {
-    logger.warn({ checkoutId: s.id, paid: event.amount, expected }, 'Cashly payment short (guest checkout)');
+  const verified = await verifyPayment(
+    {
+      for: { kind: 'checkout', id: s.id },
+      invoiceId: s.paymentInvoiceId,
+      expectedPiasters: expectedPiasters(s.paymentAmount, s.totalPrice),
+      currency: s.currency,
+      invoiceCurrency: s.paymentCurrency,
+    },
+    event,
+    fetched,
+  );
+  if (!verified.ok) {
+    if (verified.status === 'unpaid') return;
+    logger.warn({ checkoutId: s.id, source }, 'Cashly payment not accepted (guest checkout)');
     recordActivity({
       area: 'PAYMENT',
-      action: 'payment.short',
+      action: 'payment.not_verified',
       level: 'WARNING',
-      message: `Guest checkout (${s.email}): paid ${event.amount} EGP, the page asked ${expected} EGP. Not accepted: check it in Cashly's dashboard (${event.token ?? s.paymentInvoiceId})`,
+      message: `Guest checkout (${s.email}): payment not accepted: ${verified.reason} (${s.paymentInvoiceId ?? '-'})`,
     });
     return;
   }
   const done = await completeCheckout(s.id, {
     paymentMethod: PAYMENT_METHOD,
-    paymentRef: event.token ?? s.paymentInvoiceId,
+    paymentRef: verified.token,
     sandbox: cashlySandbox(),
   });
-  if (done) {
-    logger.info({ orderId: done.order.id, source }, 'Guest checkout paid through Cashly');
-  }
+  if (done) logger.info({ orderId: done.order.id, source }, 'Guest checkout paid through Cashly');
 }
 
-/** Expired checkouts are deleted: unpaid ones were never anything, paid ones already are an order */
+/**
+ * Expired checkouts are deleted: unpaid ones were never anything, paid ones already are an order. A paid one
+ * held for support (no order) is kept.
+ */
 export async function cleanupCheckouts() {
-  const { count } = await prisma.checkoutSession.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+  const { count } = await prisma.checkoutSession.deleteMany({
+    where: { expiresAt: { lt: new Date() }, OR: [{ paidAt: null }, { orderId: { not: null } }] },
+  });
   if (count > 0) logger.info({ count }, 'Removed expired checkouts');
 }
