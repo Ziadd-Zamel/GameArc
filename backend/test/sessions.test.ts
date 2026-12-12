@@ -275,10 +275,43 @@ describe('password changes end old sessions', () => {
 });
 
 describe('refresh rotation under load', () => {
-  it('concurrent refreshes with the same token: exactly one succeeds', async () => {
-    const { refreshToken } = await signedIn();
+  it('concurrent refreshes with the same token: exactly one succeeds, the copies are refused without logging out', async () => {
+    const user = await createUser({ email: 'tabs@test.invalid' });
+    const other = (await login(user.email)).body;
+    const { refreshToken } = (await login(user.email)).body;
     const results = await Promise.all(Array.from({ length: 4 }, () => refresh(refreshToken)));
-    expect(results.filter((r) => r.status === 200)).toHaveLength(1);
+    const won = results.filter((r) => r.status === 200);
+    expect(won).toHaveLength(1);
+    for (const r of results.filter((x) => x.status !== 200)) {
+      expect(r.status).toBe(401);
+      expect(r.body.error.details).toEqual({ code: 'REFRESH_RACE' });
+    }
+    // Nothing was ended: the winner's tokens and the other device keep working
+    expect((await me(won[0]!.body.accessToken)).status).toBe(200);
+    expect((await refresh(won[0]!.body.refreshToken)).status).toBe(200);
+    expect((await me(other.accessToken)).status).toBe(200);
+    expect(await prisma.activityLog.count({ where: { action: 'account.token_reuse' } })).toBe(0);
+  });
+
+  it('a copy sent seconds after the refresh is refused the same way, and issues nothing', async () => {
+    const { refreshToken } = await signedIn();
+    const first = await refresh(refreshToken);
+    expect(first.status).toBe(200);
+    const tokensBefore = await prisma.refreshToken.count();
+    const late = await refresh(refreshToken);
+    expect(late.status).toBe(401);
+    expect(late.body.error.details).toEqual({ code: 'REFRESH_RACE' });
+    expect(await prisma.refreshToken.count()).toBe(tokensBefore);
+    expect((await me(first.body.accessToken)).status).toBe(200);
+  });
+
+  it('after logout the old refresh token is simply invalid, even seconds later', async () => {
+    const { refreshToken } = await signedIn();
+    const rotated = (await refresh(refreshToken)).body;
+    await http('post', '/api/v1/auth/logout').send({ refreshToken: rotated.refreshToken });
+    const res = await refresh(refreshToken);
+    expect(res.status).toBe(401);
+    expect(res.body.error.details).toBeUndefined();
   });
 
   it('reuse of a rotated token ends the session family and every other session', async () => {
@@ -286,7 +319,14 @@ describe('refresh rotation under load', () => {
     const a = (await login(user.email)).body;
     const b = (await login(user.email)).body;
     const rotated = (await refresh(a.refreshToken)).body;
-    expect((await refresh(a.refreshToken)).status).toBe(401);
+    // Past the 30-second window for parallel copies: this is theft, not a second tab
+    await prisma.refreshToken.updateMany({
+      where: { tokenHash: hashToken(a.refreshToken) },
+      data: { revokedAt: new Date(Date.now() - 31_000) },
+    });
+    const reuse = await refresh(a.refreshToken);
+    expect(reuse.status).toBe(401);
+    expect(reuse.body.error.message).toMatch(/reuse detected/);
     expect((await me(rotated.accessToken)).status).toBe(401);
     expect((await me(b.accessToken)).status).toBe(401);
   });

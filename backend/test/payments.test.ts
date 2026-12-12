@@ -516,6 +516,53 @@ describe('duplicate and concurrent webhooks (bug #4)', () => {
     expect(fulfil.wakes).toBe(1);
   });
 
+  it('a second, different page paid for an already-paid order is flagged once for a refund; delivered once', async () => {
+    const order = await unpaidOrder();
+    const first = event({ token: order.paymentInvoiceId!, orderId: order.id });
+    await send(first, sign(first));
+    const other = 'ps_second_page';
+    cashlySays(other, { merchantOrderId: `o_${order.id}` });
+    const second = event({ token: other, orderId: order.id });
+    const results = await Promise.all(Array.from({ length: 5 }, () => send(second, sign(second))));
+    expect(results.every((r) => r.status === 200)).toBe(true);
+    const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(after.status).toBe('PAID');
+    expect(after.paymentRef).toBe(order.paymentInvoiceId);
+    expect(after.paymentIssue).toMatch(/Paid twice/);
+    expect(fulfil.wakes).toBe(1);
+    expect(await prisma.activityLog.count({ where: { action: 'payment.paid_twice' } })).toBeLessThanOrEqual(
+      1,
+    );
+  });
+
+  it('an order marked paid by hand, then confirmed by Cashly: support is asked to check, not told to refund', async () => {
+    const order = await unpaidOrder();
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { status: 'PAID', paidAt: new Date(), paymentMethod: 'CASH', paymentRef: 'receipt 42' },
+    });
+    const raw = event({ token: order.paymentInvoiceId!, orderId: order.id });
+    await send(raw, sign(raw));
+    const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(after.status).toBe('PAID');
+    expect(after.paymentIssue).toMatch(/^Marked paid by hand, and Cashly also confirms/);
+    expect(fulfil.wakes).toBe(0);
+  });
+
+  it("a second page that is not provably this order's, or not paid, is not counted as a double payment", async () => {
+    const order = await unpaidOrder();
+    const first = event({ token: order.paymentInvoiceId!, orderId: order.id });
+    await send(first, sign(first));
+    cashlySays('ps_someone_else', { merchantOrderId: 'o_another-order' });
+    cashlySays('ps_unpaid', { status: 'unpaid', merchantOrderId: `o_${order.id}` });
+    for (const token of ['ps_someone_else', 'ps_unpaid']) {
+      const raw = event({ token, orderId: order.id });
+      await send(raw, sign(raw));
+    }
+    const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(after.paymentIssue).toBeNull();
+  });
+
   it('a genuine payment after a real cancellation is still flagged, once, even with parallel copies', async () => {
     const order = await unpaidOrder({ status: 'CANCELED' });
     const raw = event({ token: order.paymentInvoiceId!, orderId: order.id });

@@ -7,10 +7,10 @@ Errors always have the shape `{ "error": { "message": string, "details"?: unknow
 
 ## Session policy
 
-| Account          | Access token                       | Refresh token                                   |
-| ---------------- | ---------------------------------- | ----------------------------------------------- |
+| Account           | Access token                                | Refresh token                                                             |
+| ----------------- | ------------------------------------------- | ------------------------------------------------------------------------- |
 | Customer (`USER`) | 7 days (`CUSTOMER_ACCESS_TOKEN_EXPIRES_IN`) | 15 days, rotated on every refresh (`CUSTOMER_REFRESH_TOKEN_EXPIRES_DAYS`) |
-| Staff (`ADMIN`)  | 15 minutes (`JWT_ACCESS_EXPIRES_IN`) | 7 days, rotated (`REFRESH_TOKEN_EXPIRES_DAYS`) |
+| Staff (`ADMIN`)   | 15 minutes (`JWT_ACCESS_EXPIRES_IN`)        | 7 days, rotated (`REFRESH_TOKEN_EXPIRES_DAYS`)                            |
 
 - The lifetime is picked from the role stored on the server. Request bodies are strict: a client can't send a
   role, a lifetime or a user id.
@@ -22,6 +22,10 @@ Errors always have the shape `{ "error": { "message": string, "details"?: unknow
 - Rolling session: each refresh returns a new pair with full lifetimes (7 days and 15 days). The old refresh
   token stops working at once. Presenting an already-used refresh token is treated as theft and ends every
   session of the account. If the refresh token expires (15 days without a refresh), the customer logs in again.
+- Parallel refreshes: the same refresh token sent again within 30 seconds of its rotation, in a session that is
+  still open, is answered `401` with `details: { "code": "REFRESH_RACE" }` and ends nothing (two tabs or
+  server components refreshing at once). Use the newest tokens your app already stored; never show the login for
+  this code. Still refresh **one at a time** (one shared in-flight promise per session) so this stays rare.
 - 401 `Session ended, sign in again` / `Invalid or expired token`: refresh once; if refresh fails, show the login.
 
 ## Registration (signs in at once)
@@ -29,8 +33,14 @@ Errors always have the shape `{ "error": { "message": string, "details"?: unknow
 `POST /auth/register`
 
 ```json
-{ "name": "Nour Ali", "email": "nour@example.com", "phone": "01001234567", "password": "…",
-  "otp": "123456", "locale": "ar" }
+{
+  "name": "Nour Ali",
+  "email": "nour@example.com",
+  "phone": "01001234567",
+  "password": "…",
+  "otp": "123456",
+  "locale": "ar"
+}
 ```
 
 - `otp` only when the store asks for the SMS code (`requirePhoneOtp`; off while `SMS_PROVIDER=off`).
@@ -47,19 +57,19 @@ Errors always have the shape `{ "error": { "message": string, "details"?: unknow
 
 ## Login, refresh, logout
 
-| Request | Body | Answer |
-| --- | --- | --- |
-| `POST /auth/login` | `{ email, password }` | `200 { user, accessToken, refreshToken }`; `401` wrong email or password (same for unknown emails); `403` blocked |
-| `POST /auth/refresh` | `{ refreshToken }` | `200 { accessToken, refreshToken }` (both new); `401` expired, revoked, reused or blocked |
-| `POST /auth/logout` | `{ refreshToken }` | `204`; this device's access and refresh tokens stop working |
-| `POST /auth/logout-all` | — (Bearer) | `204`; every device of the account is logged out |
+| Request                 | Body                  | Answer                                                                                                                                                    |
+| ----------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/login`      | `{ email, password }` | `200 { user, accessToken, refreshToken }`; `401` wrong email or password (same for unknown emails); `403` blocked                                         |
+| `POST /auth/refresh`    | `{ refreshToken }`    | `200 { accessToken, refreshToken }` (both new); `401` expired, revoked, reused or blocked; `401` + `REFRESH_RACE`: a parallel copy, use the newest tokens |
+| `POST /auth/logout`     | `{ refreshToken }`    | `204`; this device's access and refresh tokens stop working                                                                                               |
+| `POST /auth/logout-all` | — (Bearer)            | `204`; every device of the account is logged out                                                                                                          |
 
 ## Email verification (signed in)
 
-| Request | Body | Answer |
-| --- | --- | --- |
+| Request                      | Body          | Answer                                                                                                |
+| ---------------------------- | ------------- | ----------------------------------------------------------------------------------------------------- |
 | `POST /auth/email/send-code` | `{ locale? }` | `200 { expiresInSeconds: 600, resendInSeconds: 60 }`; `429` wait / hourly cap; `409` already verified |
-| `POST /auth/email/verify` | `{ code }` | `200 { user }` (`emailVerified: true`); `400 Invalid or expired code` |
+| `POST /auth/email/verify`    | `{ code }`    | `200 { user }` (`emailVerified: true`); `400 Invalid or expired code`                                 |
 
 Rules: 6 digits, 10 minutes, 5 wrong tries, one use, a new code replaces the old one, 60 s between sends and
 5 sends an hour per account, per-IP limits on top. A code works only in the session that asked for it.
@@ -67,10 +77,10 @@ Verifying ends the account's **other** sessions.
 
 ## Account recovery by code (inline, e.g. on the checkout page)
 
-| Request | Body | Answer |
-| --- | --- | --- |
-| `POST /auth/recover/send-code` | `{ email, locale? }` | always `204` (reveals nothing) |
-| `POST /auth/recover/verify` | `{ email, code, password }` | `200 { user, accessToken, refreshToken }`; `400 Invalid or expired code`; `403` blocked |
+| Request                        | Body                        | Answer                                                                                  |
+| ------------------------------ | --------------------------- | --------------------------------------------------------------------------------------- |
+| `POST /auth/recover/send-code` | `{ email, locale? }`        | always `204` (reveals nothing)                                                          |
+| `POST /auth/recover/verify`    | `{ email, code, password }` | `200 { user, accessToken, refreshToken }`; `400 Invalid or expired code`; `403` blocked |
 
 The emailed reset link (`/auth/forgot-password` → `/auth/reset-password`) proves the email the same way.
 
@@ -90,8 +100,19 @@ The emailed reset link (`/auth/forgot-password` → `/auth/reset-password`) prov
 ### New customer (`POST /checkout`, header `Idempotency-Key: <uuid>`)
 
 ```json
-{ "name": "…", "email": "…", "phone": "…", "password": "…", "otp": "…", "locale": "ar", "acceptTerms": true,
-  "packageId": "…", "quantity": 1, "fields": { "PLAYER_ID": "5123456789" }, "serverListId": "…" }
+{
+  "name": "…",
+  "email": "…",
+  "phone": "…",
+  "password": "…",
+  "otp": "…",
+  "locale": "ar",
+  "acceptTerms": true,
+  "packageId": "…",
+  "quantity": 1,
+  "fields": { "PLAYER_ID": "5123456789" },
+  "serverListId": "…"
+}
 ```
 
 No price, no user id, no zone: the server prices the order (Egypt).
@@ -141,6 +162,9 @@ A Cashly webhook is only a hint. Before an order becomes `PAID`, the server asks
 
 Otherwise nothing is paid or fulfilled. The reason is kept on the order (`paymentIssue`), and the status check
 retries every few minutes. Duplicate and parallel webhooks pay the order once and wake fulfilment once.
+An order keeps one payment page: parallel `/orders/me/{id}/pay` requests all get the same page. If a second,
+different page of the same order is paid anyway, the order is still delivered once and `paymentIssue` says to
+refund the extra payment (activity `payment.paid_twice`).
 
 ## Next.js integration (recommended)
 
