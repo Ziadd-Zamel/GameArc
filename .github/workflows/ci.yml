@@ -4,7 +4,8 @@
 #   production database or key.
 # - Uses no GitHub secrets. Every value below is a dummy that only works inside the job's own throwaway
 #   Postgres container. No supplier, payment, SMS or R2 key is set, so the code can't reach those services.
-# - `ci-passed` is the one check branch protection requires: it fails if any required job failed.
+# - `ci-passed` is the one check branch protection requires: it fails if any required job failed, so a
+#   failing test (backend job) blocks the merge.
 # - Actions are pinned to full commit SHAs (the comment gives the release). Dependabot keeps them updated.
 
 name: CI
@@ -69,7 +70,7 @@ jobs:
   backend:
     name: Backend
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: backend
@@ -137,6 +138,20 @@ jobs:
             exit 1
           fi
           echo "Migrations match schema.prisma."
+
+      - name: Unit and integration tests
+        env:
+          # The job's own throwaway database (the tests refuse anything that isn't local and named *_test/*_ci).
+          # Every other value the tests use is a dummy set in vitest.config.mts; outgoing network is blocked.
+          TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/gamearc_ci?schema=public
+        run: |
+          npm run test:coverage
+          {
+            echo '## Coverage of critical modules'
+            echo '| File | Lines | Branches |'
+            echo '|---|---|---|'
+            node -e 'const s=require("./coverage/coverage-summary.json");for(const[f,v]of Object.entries(s))if(f!=="total")console.log("| "+f.replace(/.*\/backend\//,"")+" | "+v.lines.pct+"% | "+v.branches.pct+"% |")'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   frontend:
     name: Frontend

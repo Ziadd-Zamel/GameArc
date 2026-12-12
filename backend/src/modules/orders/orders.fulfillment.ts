@@ -417,3 +417,6 @@ async function complete(orderId: string, attempts: OrderAttempt[]) {
     );
   }
 }
+
+/** One fulfilment round, as the background loop runs it (under the database lock). For tests only */
+export const runFulfillmentRound = tickAlone;

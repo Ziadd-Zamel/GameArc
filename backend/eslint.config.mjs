@@ -31,4 +31,9 @@ export default tseslint.config(
     files: ['src/config/env.ts', 'prisma/seed.ts'],
     rules: { 'no-restricted-properties': 'off' },
   },
+  {
+    // Tests set up and check the environment itself (dummy values only)
+    files: ['test/**/*.ts', 'vitest.config.mts'],
+    rules: { 'no-restricted-properties': 'off' },
+  },
 );
