@@ -14,9 +14,19 @@ export async function resetDb() {
     SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
   if (tables.length === 0) return;
   const list = tables.map((t) => `"${t.tablename}"`).join(', ');
-  // Table names come from pg_tables, never from input
-  // eslint-disable-next-line no-restricted-syntax
-  await prisma.$executeRawUnsafe(`TRUNCATE ${list} RESTART IDENTITY CASCADE`);
+  // A background write from the previous test (recordActivity doesn't wait) can deadlock with TRUNCATE.
+  // Postgres aborts one side; retrying gives the same empty tables.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      // Table names come from pg_tables, never from input
+      // eslint-disable-next-line no-restricted-syntax
+      await prisma.$executeRawUnsafe(`TRUNCATE ${list} RESTART IDENTITY CASCADE`);
+      return;
+    } catch (err) {
+      if (attempt >= 3 || !String(err).includes('40P01')) throw err;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }
 }
 
 /**
