@@ -27,7 +27,14 @@
     "postinstall": "prisma generate",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:related": "vitest related --run",
+    "test:db:up": "docker compose -f docker-compose.test.yml up -d --wait",
+    "test:db:down": "docker compose -f docker-compose.test.yml down -v",
+    "test:db:reset": "npm run test:db:down && npm run test:db:up",
+    "verify": "node scripts/verify.mjs",
+    "verify:fast": "node scripts/verify.mjs --fast",
+    "verify:docker": "node scripts/verify-docker.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

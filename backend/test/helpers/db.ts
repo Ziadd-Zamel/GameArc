@@ -14,9 +14,19 @@ export async function resetDb() {
     SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
   if (tables.length === 0) return;
   const list = tables.map((t) => `"${t.tablename}"`).join(', ');
-  // Table names come from pg_tables, never from input
-  // eslint-disable-next-line no-restricted-syntax
-  await prisma.$executeRawUnsafe(`TRUNCATE ${list} RESTART IDENTITY CASCADE`);
+  // A background write from the previous test (recordActivity doesn't wait) can deadlock with TRUNCATE.
+  // Postgres aborts one side; retrying gives the same empty tables.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      // Table names come from pg_tables, never from input
+      // eslint-disable-next-line no-restricted-syntax
+      await prisma.$executeRawUnsafe(`TRUNCATE ${list} RESTART IDENTITY CASCADE`);
+      return;
+    } catch (err) {
+      if (attempt >= 3 || !String(err).includes('40P01')) throw err;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }
 }
 
 /**
@@ -47,6 +57,20 @@ export async function createZone(code: 'EG' | 'SA', currency: 'EGP' | 'SAR', isA
 
 export const PASSWORD = 'Correct-Horse-9';
 
+/**
+ * Real production scrypt hashes (~190 ms each), computed once per password per test file instead of once per
+ * user. Login still verifies them with the real policy; only the salt is shared between test users.
+ */
+const hashes = new Map<string, Promise<string>>();
+function testHash(password: string) {
+  let hash = hashes.get(password);
+  if (!hash) {
+    hash = hashPassword(password);
+    hashes.set(password, hash);
+  }
+  return hash;
+}
+
 export async function createUser(
   opts: { role?: Role; isActive?: boolean; email?: string; zoneId?: string; password?: string } = {},
 ) {
@@ -54,7 +78,7 @@ export async function createUser(
     data: {
       email: opts.email ?? `user-${uid()}@test.invalid`,
       name: 'Test User',
-      password: await hashPassword(opts.password ?? PASSWORD),
+      password: await testHash(opts.password ?? PASSWORD),
       role: opts.role ?? 'USER',
       isActive: opts.isActive ?? true,
       zoneId: opts.zoneId ?? null,

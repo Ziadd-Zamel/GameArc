@@ -1,0 +1,19 @@
+# Throwaway Postgres for the test suite only: npm run test:db:up / test:db:down.
+# Separate project and port from the dev database (docker-compose.yml, port 5432), so tests never touch dev data.
+# No volume: the tests empty every table anyway, and `test:db:down` deletes it all.
+name: gamearc-test
+
+services:
+  test-db:
+    image: postgres:17-alpine # same major version as production and CI
+    environment:
+      POSTGRES_USER: ci
+      POSTGRES_PASSWORD: ci # dummy, local only
+      POSTGRES_DB: gamearc_test # the tests refuse any name not ending in _test/_ci
+    ports:
+      - '127.0.0.1:5433:5432' # localhost only
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ci -d gamearc_test']
+      interval: 2s
+      timeout: 5s
+      retries: 30

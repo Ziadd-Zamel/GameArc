@@ -36,4 +36,10 @@ export default tseslint.config(
     files: ['test/**/*.ts', 'vitest.config.mts'],
     rules: { 'no-restricted-properties': 'off' },
   },
+  {
+    // Developer scripts (verify): plain Node, outside the app
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { process: 'readonly', console: 'readonly', setTimeout: 'readonly' } },
+    rules: { 'no-restricted-properties': 'off' },
+  },
 );

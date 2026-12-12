@@ -8,8 +8,9 @@ import { defineConfig } from 'vitest/config';
  * database can't be picked up by accident. It must be a local database whose name ends in _test or _ci
  * (checked in safety.ts before anything connects).
  */
+// 127.0.0.1, not localhost: Node tries ::1 first and the test container listens on IPv4 only (2x slower suite)
 const TEST_DATABASE_URL =
-  process.env.TEST_DATABASE_URL ?? 'postgresql://ci:ci@localhost:5432/gamearc_test?schema=public';
+  process.env.TEST_DATABASE_URL ?? 'postgresql://ci:ci@127.0.0.1:5433/gamearc_test?schema=public';
 
 const testEnv: Record<string, string> = {
   NODE_ENV: 'test',
