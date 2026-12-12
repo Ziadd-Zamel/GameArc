@@ -98,7 +98,7 @@ The same rules apply to Claude Code, Cursor, Codex and Copilot:
 | `npm run db:deploy`                          | apply migrations (production)   |
 | `npm run db:seed` / `db:studio` / `db:reset` | seed / GUI / reset (dev only)   |
 
-Git hooks (husky): lint + format staged files on commit, typecheck on push.
+Checks run in GitHub Actions on every pull request (`.github/workflows/ci.yml`). Run `npm run check` before pushing.
 
 ## Production
 

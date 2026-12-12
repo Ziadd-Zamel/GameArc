@@ -1,0 +1,282 @@
+# GameArc CI: checks every pull request and every push to main.
+#
+# - Deploys nothing. Coolify deploys main by itself; this workflow has no access to Coolify, the VPS or any
+#   production database or key.
+# - Uses no GitHub secrets. Every value below is a dummy that only works inside the job's own throwaway
+#   Postgres container. No supplier, payment, SMS or R2 key is set, so the code can't reach those services.
+# - `ci-passed` is the one check branch protection requires: it fails if any required job failed.
+# - Actions are pinned to full commit SHAs (the comment gives the release). Dependabot keeps them updated.
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run. Runs on main always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '22'
+  NEXT_TELEMETRY_DISABLED: '1'
+  CHECKPOINT_DISABLE: '1'
+
+jobs:
+  changes:
+    name: Detect Docker changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docker: ${{ steps.filter.outputs.docker }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: filter
+        name: Did Docker files change?
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          # Docker images are rebuilt when anything that goes into them by recipe changes: the Dockerfiles,
+          # .dockerignore files, the compose file, the lockfiles (npm ci runs inside the image) or this workflow.
+          pattern='^(backend/Dockerfile|frontend/Dockerfile|backend/\.dockerignore|frontend/\.dockerignore|docker-compose\.prod\.yml|backend/package-lock\.json|frontend/package-lock\.json|\.github/workflows/ci\.yml)$'
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "docker=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          base="$PR_BASE"
+          [ "$EVENT" = "push" ] && base="$PUSH_BEFORE"
+          # New branch or unknown base: build to be safe
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "docker=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if git diff --name-only "$base" HEAD | grep -Eq "$pattern"; then
+            echo "docker=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docker=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        # Same major version as production
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: gamearc_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d gamearc_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Dummy values for the job's own container. Not secrets; useless anywhere else.
+      NODE_ENV: development
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/gamearc_ci?schema=public
+      JWT_ACCESS_SECRET: ci-only-dummy-value-not-a-secret-0000000000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci # also runs prisma generate (postinstall)
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Build
+        run: npm run build
+
+      - name: Apply all migrations to an empty database
+        run: npx prisma migrate deploy
+
+      - name: Check for missing migrations
+        run: |
+          # The database now holds exactly what the migrations create. Any difference from schema.prisma
+          # means a schema change was made without a migration (or a migration was edited by hand).
+          if ! npx prisma migrate diff \
+            --from-url "$DATABASE_URL" \
+            --to-schema-datamodel prisma/schema.prisma \
+            --exit-code > diff.sql; then
+            echo "::error title=Missing migration::schema.prisma differs from the migrations. Run 'npm run db:migrate -- --name <change>' and commit the new migration."
+            cat diff.sql
+            exit 1
+          fi
+          echo "Migrations match schema.prisma."
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      # Build-time values (dummies). The build never calls the API.
+      API_URL: http://localhost:3000/api/v1
+      IMAGES_URL: https://images.example.invalid
+      NEXT_PUBLIC_STORE_URL: https://store.example.invalid
+      NEXTAUTH_URL: http://localhost:3001
+      NEXTAUTH_SECRET: ci-only-dummy-value-not-a-secret-0000000000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/src/**', 'frontend/messages/**', 'frontend/next.config.ts') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}-
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+  docker:
+    name: Docker builds
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate docker-compose.prod.yml
+        env:
+          # Dummies: only to satisfy the file's required variables
+          POSTGRES_PASSWORD: ci
+          PUBLIC_URL: https://api.example.invalid
+          NEXTAUTH_URL: https://admin.example.invalid
+          APP_URL: https://store.example.invalid
+          NEXT_PUBLIC_STORE_URL: https://store.example.invalid
+          CORS_ORIGIN: https://store.example.invalid
+          JWT_ACCESS_SECRET: ci-only-dummy-value-not-a-secret-0000000000
+          NEXTAUTH_SECRET: ci-only-dummy-value-not-a-secret-0000000000
+          CODES_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+          R2_ACCOUNT_ID: ci
+          R2_ACCESS_KEY_ID: ci
+          R2_SECRET_ACCESS_KEY: ci
+          R2_BUCKET: ci
+          R2_PUBLIC_URL: https://images.example.invalid
+          SMTP_HOST: smtp.example.invalid
+          EMAIL_FROM: CI <ci@example.invalid>
+        run: |
+          # exclude_from_hc is a Coolify-only key that plain Docker Compose rejects: drop it for the check
+          sed '/exclude_from_hc:/d' docker-compose.prod.yml > "$RUNNER_TEMP/compose.ci.yml"
+          docker compose -f "$RUNNER_TEMP/compose.ci.yml" --project-directory . config --quiet
+          echo "docker-compose.prod.yml is valid."
+
+      - name: Build backend image
+        run: docker build --pull --tag gamearc-api:ci ./backend
+
+      - name: Build frontend image
+        run: |
+          docker build --pull --tag gamearc-web:ci \
+            --build-arg API_URL=http://api:3000/api/v1 \
+            --build-arg IMAGES_URL=https://images.example.invalid \
+            --build-arg NEXT_PUBLIC_STORE_URL=https://store.example.invalid \
+            ./frontend
+
+  audit:
+    # Reports every known vulnerability without failing CI (temporary, until the zod and Prisma upgrades).
+    # Not part of ci-passed.
+    name: Dependency audit (report only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [backend, frontend]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: npm audit (${{ matrix.app }})
+        working-directory: ${{ matrix.app }}
+        run: |
+          # Reads the lockfile only: nothing is installed or run
+          {
+            echo "## npm audit: ${{ matrix.app }}"
+            echo '```'
+            npm audit --package-lock-only || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if ! npm audit --package-lock-only --audit-level=high > /dev/null; then
+            echo "::warning title=npm audit (${{ matrix.app }})::high or critical vulnerabilities found (report only for now)"
+          fi
+
+  ci-passed:
+    name: ci-passed
+    needs: [changes, backend, frontend, docker]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: All required jobs passed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          BACKEND: ${{ needs.backend.result }}
+          FRONTEND: ${{ needs.frontend.result }}
+          DOCKER: ${{ needs.docker.result }}
+        run: |
+          echo "changes=$CHANGES backend=$BACKEND frontend=$FRONTEND docker=$DOCKER"
+          [ "$CHANGES" = "success" ] || exit 1
+          [ "$BACKEND" = "success" ] || exit 1
+          [ "$FRONTEND" = "success" ] || exit 1
+          # Docker builds are skipped when no Docker-related file changed
+          [ "$DOCKER" = "success" ] || [ "$DOCKER" = "skipped" ] || exit 1
