@@ -3,6 +3,8 @@ import { doc } from '../../docs/openapi';
 import { authenticate } from '../../middlewares/auth';
 import {
   authLimiter,
+  codeCheckLimiter,
+  emailCodeLimiter,
   emailLimiter,
   loginLimiter,
   otpLimiter,
@@ -14,8 +16,12 @@ import {
   loginBody,
   refreshTokenBody,
   registerBody,
+  recoverAccountBody,
   resetPasswordBody,
+  sendEmailCodeBody,
+  sendRecoveryCodeBody,
   sendRegisterOtpBody,
+  verifyEmailBody,
 } from './auth.schema';
 
 const router = Router();
@@ -37,7 +43,9 @@ doc({
   path: '/auth/register',
   tag,
   summary:
-    'Sign up in one step: checks the details (email and phone not used yet) and creates the account, then signs in. When the SMS code is switched on, call send-otp first and add the code',
+    'Sign up in one step and get signed in at once: answers { user (emailVerified: false), accessToken, refreshToken } like login, ' +
+    'no separate login needed. A verification code is emailed in the background; it is not needed to log in or buy. ' +
+    '409 { details: { code: ACCOUNT_EXISTS } } when the email or phone has an account. When the SMS code is switched on, call send-otp first and add the code',
   body: registerBody,
   status: 201,
 });
@@ -55,14 +63,22 @@ doc({
 });
 router.post('/admin/login', loginLimiter, auth.adminLogin);
 
-doc({ method: 'post', path: '/auth/refresh', tag, summary: 'Rotate tokens', body: refreshTokenBody });
+doc({
+  method: 'post',
+  path: '/auth/refresh',
+  tag,
+  summary:
+    'Rotate tokens: the old refresh token stops working, a new pair comes back with full lifetimes ' +
+    '(customers: 7-day access, 15-day refresh; staff: shorter). Reusing an old refresh token ends every session',
+  body: refreshTokenBody,
+});
 router.post('/refresh', auth.refresh);
 
 doc({
   method: 'post',
   path: '/auth/logout',
   tag,
-  summary: 'Log out this session',
+  summary: 'Log out this device: its refresh token and its access tokens stop working at once',
   body: refreshTokenBody,
   status: 204,
 });
@@ -72,7 +88,7 @@ doc({
   method: 'post',
   path: '/auth/logout-all',
   tag,
-  summary: 'Log out every session',
+  summary: 'Log out every device of the account (access tokens included)',
   auth: true,
   status: 204,
 });
@@ -92,10 +108,59 @@ doc({
   method: 'post',
   path: '/auth/reset-password',
   tag,
-  summary: 'Set a new password',
+  summary:
+    'Set a new password from the emailed link. Proves the email: marks it verified and ends every session',
   body: resetPasswordBody,
   status: 204,
 });
 router.post('/reset-password', auth.resetPassword);
+
+// ── Email verification (signed in) ──
+
+doc({
+  method: 'post',
+  path: '/auth/email/send-code',
+  tag,
+  summary:
+    'Email a 6-digit code to verify the signed-in account email (10 min, 5 tries, one use; a new one every 60 s). ' +
+    'Only this session can use it',
+  auth: true,
+  body: sendEmailCodeBody,
+});
+router.post('/email/send-code', authenticate, emailCodeLimiter, auth.sendEmailCode);
+
+doc({
+  method: 'post',
+  path: '/auth/email/verify',
+  tag,
+  summary:
+    'Verify the email with the code (same session that asked). Every other session of the account is ended. Answers { user }',
+  auth: true,
+  body: verifyEmailBody,
+});
+router.post('/email/verify', authenticate, codeCheckLimiter, auth.verifyEmail);
+
+// ── Account recovery by email code (stays on the checkout page) ──
+
+doc({
+  method: 'post',
+  path: '/auth/recover/send-code',
+  tag,
+  summary: 'Email a recovery code if the account exists. Always 204, whether it exists or not',
+  body: sendRecoveryCodeBody,
+  status: 204,
+});
+router.post('/recover/send-code', emailCodeLimiter, auth.sendRecoveryCode);
+
+doc({
+  method: 'post',
+  path: '/auth/recover/verify',
+  tag,
+  summary:
+    'The recovery code and a new password: the email owner takes the account (every other session ends, the ' +
+    'email is verified) and is signed in at once: { user, accessToken, refreshToken }',
+  body: recoverAccountBody,
+});
+router.post('/recover/verify', codeCheckLimiter, auth.recoverAccount);
 
 export default router;

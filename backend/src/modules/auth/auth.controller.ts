@@ -5,8 +5,12 @@ import {
   loginBody,
   refreshTokenBody,
   registerBody,
+  recoverAccountBody,
   resetPasswordBody,
+  sendEmailCodeBody,
+  sendRecoveryCodeBody,
   sendRegisterOtpBody,
+  verifyEmailBody,
 } from './auth.schema';
 
 export async function sendRegisterOtp(req: Request, res: Response) {
@@ -49,4 +53,22 @@ export async function resetPassword(req: Request, res: Response) {
   const { token, password } = resetPasswordBody.parse(req.body);
   await authService.resetPassword(token, password);
   res.status(204).end();
+}
+
+export async function sendEmailCode(req: Request, res: Response) {
+  res.json(await authService.sendVerificationCode(req.user!, sendEmailCodeBody.parse(req.body ?? {}).locale));
+}
+
+export async function verifyEmail(req: Request, res: Response) {
+  res.json(await authService.verifyEmail(req.user!, verifyEmailBody.parse(req.body).code));
+}
+
+export async function sendRecoveryCode(req: Request, res: Response) {
+  const { email, locale } = sendRecoveryCodeBody.parse(req.body);
+  await authService.sendRecoveryCode(email, locale);
+  res.status(204).end();
+}
+
+export async function recoverAccount(req: Request, res: Response) {
+  res.json(await authService.recoverAccount(recoverAccountBody.parse(req.body)));
 }

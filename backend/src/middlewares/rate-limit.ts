@@ -47,3 +47,14 @@ export const orderLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 10 
 /** Player ID checks and server lists call the providers, whose quotas we share. Per IP: a burst, then an hourly cap */
 export const providerLookupLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 20 });
 export const providerLookupHourlyLimiter = rateLimit({ ...base, windowMs: 60 * 60 * 1000, limit: 100 });
+
+/** Emailed codes (verification, recovery): per IP. The per-account limits are in email-codes.service */
+export const emailCodeLimiter = rateLimit({ ...base, windowMs: 60 * 60 * 1000, limit: 10 });
+
+/** Typing emailed codes: per IP, only wrong ones count (each code also allows only a few tries) */
+export const codeCheckLimiter = rateLimit({
+  ...base,
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  skipSuccessfulRequests: true,
+});

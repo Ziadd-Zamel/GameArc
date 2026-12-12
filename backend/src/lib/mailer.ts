@@ -21,12 +21,17 @@ export type Mail = {
   html?: string;
   /** Pictures inside the html, shown with <img src="cid:..."> */
   attachments?: { filename: string; path: string; cid: string }[];
+  /** Carries a one-time code: never printed to the log, not even in development */
+  secret?: boolean;
 };
 
-export async function sendMail({ to, subject, text, html, attachments }: Mail) {
+export async function sendMail({ to, subject, text, html, attachments, secret }: Mail) {
   if (!transporter) {
     // Development only: env.ts requires SMTP_HOST in production
-    logger.warn({ to, subject, body: text }, 'SMTP not configured, email printed instead of sent');
+    logger.warn(
+      { to, subject, body: secret ? '[one-time code hidden]' : text },
+      'SMTP not configured, email printed instead of sent',
+    );
     return;
   }
   await transporter.sendMail({ from: env.EMAIL_FROM, to, subject, text, html, attachments });
