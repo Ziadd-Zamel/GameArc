@@ -89,16 +89,23 @@ The same rules apply to Claude Code, Cursor, Codex and Copilot:
 
 ## Scripts
 
-| Command                                      |                                 |
-| -------------------------------------------- | ------------------------------- |
-| `npm run dev`                                | dev server with reload          |
-| `npm run build` / `npm start`                | compile / run                   |
-| `npm run check`                              | typecheck + lint + format check |
-| `npm run db:migrate`                         | create + apply migration        |
-| `npm run db:deploy`                          | apply migrations (production)   |
-| `npm run db:seed` / `db:studio` / `db:reset` | seed / GUI / reset (dev only)   |
+| Command                                      |                                         |
+| -------------------------------------------- | --------------------------------------- |
+| `npm run dev`                                | dev server with reload                  |
+| `npm run build` / `npm start`                | compile / run                           |
+| `npm run check`                              | typecheck + lint + format check         |
+| `npm run db:migrate`                         | create + apply migration                |
+| `npm run db:deploy`                          | apply migrations (production)           |
+| `npm run db:seed` / `db:studio` / `db:reset` | seed / GUI / reset (dev only)           |
+| `npm run test:db:up` / `test:db:down`        | test Postgres on 127.0.0.1:5433         |
+| `npx vitest run test/<file>.test.ts`         | one test file                           |
+| `npm test` / `npm run test:coverage`         | full suite / with coverage              |
+| `npm run verify:fast`                        | changed files + related tests           |
+| `npm run verify`                             | checks for what changed: before pushing |
+| `npm run verify:docker`                      | optional CI-like run in Docker          |
 
-Checks run in GitHub Actions on every pull request (`.github/workflows/ci.yml`). Run `npm run check` before pushing.
+Checks run in GitHub Actions on every pull request (`.github/workflows/ci.yml`): that's the full, authoritative check.
+Run `npm run verify` before pushing. Details and timings: [`docs/DEVELOPMENT.md`](../docs/DEVELOPMENT.md).
 
 ## Production
 
