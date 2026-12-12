@@ -1,5 +1,5 @@
 import { OpenAPIRegistry, OpenApiGeneratorV3, extendZodWithOpenApi } from '@asteasolutions/zod-to-openapi';
-import { z, type AnyZodObject, type ZodTypeAny } from 'zod';
+import { z, type ZodObject, type ZodType } from 'zod';
 
 extendZodWithOpenApi(z);
 
@@ -22,9 +22,9 @@ type DocDefinition = {
   tag: string;
   summary: string;
   auth?: boolean;
-  body?: ZodTypeAny;
-  query?: AnyZodObject;
-  params?: AnyZodObject;
+  body?: ZodType;
+  query?: ZodObject;
+  params?: ZodObject;
   /** Success status code (default 200) */
   status?: number;
 };

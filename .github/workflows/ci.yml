@@ -244,16 +244,19 @@ jobs:
             ./frontend
 
   audit:
-    # Reports every known vulnerability without failing CI (temporary, until the zod and Prisma upgrades).
-    # Not part of ci-passed.
-    name: Dependency audit (report only)
+    # Blocks on high or critical vulnerabilities in production dependencies (what ships in the images).
+    # Development-only tools (test runner, linters, build tools) are reported as warnings, not blocked.
+    # Reads the lockfiles only: nothing is installed or run. Part of ci-passed.
+    name: Dependency audit (${{ matrix.app }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
         app: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -261,10 +264,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - name: npm audit (${{ matrix.app }})
-        working-directory: ${{ matrix.app }}
+
+      - name: Full report (all dependencies)
         run: |
-          # Reads the lockfile only: nothing is installed or run
           {
             echo "## npm audit: ${{ matrix.app }}"
             echo '```'
@@ -272,12 +274,19 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
           if ! npm audit --package-lock-only --audit-level=high > /dev/null; then
-            echo "::warning title=npm audit (${{ matrix.app }})::high or critical vulnerabilities found (report only for now)"
+            echo "::warning title=npm audit (${{ matrix.app }})::high or critical vulnerabilities in dependencies (see the job summary)"
+          fi
+
+      - name: Block high and critical vulnerabilities in production dependencies
+        run: |
+          if ! npm audit --package-lock-only --omit=dev --audit-level=high; then
+            echo "::error title=Vulnerable production dependency (${{ matrix.app }})::upgrade or override the package listed above (never npm audit fix --force without review)"
+            exit 1
           fi
 
   ci-passed:
     name: ci-passed
-    needs: [changes, backend, frontend, docker]
+    needs: [changes, backend, frontend, docker, audit]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -288,10 +297,12 @@ jobs:
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
           DOCKER: ${{ needs.docker.result }}
+          AUDIT: ${{ needs.audit.result }}
         run: |
-          echo "changes=$CHANGES backend=$BACKEND frontend=$FRONTEND docker=$DOCKER"
+          echo "changes=$CHANGES backend=$BACKEND frontend=$FRONTEND docker=$DOCKER audit=$AUDIT"
           [ "$CHANGES" = "success" ] || exit 1
           [ "$BACKEND" = "success" ] || exit 1
           [ "$FRONTEND" = "success" ] || exit 1
+          [ "$AUDIT" = "success" ] || exit 1
           # Docker builds are skipped when no Docker-related file changed
           [ "$DOCKER" = "success" ] || [ "$DOCKER" = "skipped" ] || exit 1
