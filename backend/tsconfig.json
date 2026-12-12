@@ -18,6 +18,6 @@
     "sourceMap": true,
     "types": ["node"]
   },
-  "include": ["src", "prisma", "scripts"],
+  "include": ["src", "prisma", "scripts", "test", "vitest.config.ts"],
   "exclude": ["node_modules", "dist"]
 }

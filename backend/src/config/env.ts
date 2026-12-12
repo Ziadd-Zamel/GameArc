@@ -8,9 +8,10 @@ const optionalString = z
   .optional()
   .transform((v) => v || undefined);
 
-const envSchema = z
+export const envSchema = z
   .object({
-    NODE_ENV: z.enum(['development', 'production']).default('development'),
+    /** test: automated tests only (vitest). Production rules apply only to production */
+    NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
     PORT: z.coerce.number().int().positive().default(3000),
 
     /** This API's own public URL, used to build links to uploaded images, e.g. https://api.example.com */

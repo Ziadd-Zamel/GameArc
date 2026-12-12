@@ -10,3 +10,5 @@ coverage
 
 # Uploaded images (kept on the server / a Docker volume, never in git)
 /uploads/
+test/.uploads
+coverage
