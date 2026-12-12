@@ -9,6 +9,7 @@ import path from 'node:path';
 const NET = 'ga-verify-net';
 const PG = 'ga-verify-pg';
 const IMAGE = 'gamearc-api-verify';
+const repo = path.resolve(import.meta.dirname, '../..');
 const DB_URL = 'postgresql://ci:ci@postgres:5432/gamearc_ci?schema=public';
 
 const run = (cmd, args, opts = {}) => {
@@ -36,9 +37,10 @@ try {
 
   // Build context = committed backend files only, copied to a temp folder (never the working tree)
   const tar = execFileSync('git', ['archive', '--format=tar', 'HEAD:backend'], {
+    cwd: repo, // from a subfolder, git archive would only take that folder's part of the tree
     maxBuffer: 512 * 1024 * 1024,
   });
-  execFileSync('tar', ['-x'], { input: tar, cwd: context }); // no path argument: GNU and Windows tar both work
+  execFileSync('tar', ['-xf', '-'], { input: tar, cwd: context }); // no path argument: GNU and Windows tar both work
   run('docker', ['build', '-f', path.join(context, 'test/docker/Dockerfile.verify'), '-t', IMAGE, context], {
     env: { ...process.env, DOCKER_BUILDKIT: '1' },
   });
