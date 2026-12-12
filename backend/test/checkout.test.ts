@@ -29,7 +29,12 @@ vi.mock('../src/lib/mailer', () => ({
  * Cashly, faked: a payment page per order (the same one for the same order, as Cashly's Idempotency-Key does),
  * a switch to make it fail, and what its API says about each page.
  */
-const cashly = vi.hoisted(() => ({ fail: false, created: 0, pages: new Map<string, unknown>() }));
+const cashly = vi.hoisted(() => ({
+  fail: false,
+  unique: false,
+  created: 0,
+  pages: new Map<string, unknown>(),
+}));
 vi.mock('../src/modules/payments/cashly', async (importOriginal) => {
   const real = await importOriginal<typeof import('../src/modules/payments/cashly')>();
   return {
@@ -37,9 +42,11 @@ vi.mock('../src/modules/payments/cashly', async (importOriginal) => {
     createPaymentPage: vi.fn(async (input: { for: { id: string } }) => {
       if (cashly.fail) throw new Error('Cashly timed out');
       cashly.created++;
+      // unique: a new page every call (Cashly's idempotency key changes every minute)
+      const id = cashly.unique ? `${input.for.id}_${cashly.created}` : input.for.id;
       return {
-        token: `ps_${input.for.id}`,
-        payUrl: `https://pay.test.invalid/ps_${input.for.id}`,
+        token: `ps_${id}`,
+        payUrl: `https://pay.test.invalid/ps_${id}`,
         currency: 'EGP',
       };
     }),
@@ -184,6 +191,24 @@ describe('payment failure and recovery', () => {
     expect(pay.body.paymentUrl).toMatch(/^https:\/\//);
     expect(await prisma.user.count()).toBe(1);
     expect(await prisma.order.count()).toBe(1);
+  });
+
+  it('parallel "Pay" requests keep one payment page: every answer shows the same page', async () => {
+    cashly.fail = true;
+    const res = await checkout(details());
+    cashly.fail = false;
+    cashly.unique = true;
+    const before = cashly.created;
+    const pays = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        http('post', res.body.payment.retryPath, { token: res.body.accessToken }),
+      ),
+    );
+    cashly.unique = false;
+    expect(pays.every((p) => p.status === 200)).toBe(true);
+    const order = await prisma.order.findUniqueOrThrow({ where: { id: res.body.order.id } });
+    expect(new Set(pays.map((p) => p.body.paymentUrl))).toEqual(new Set([order.paymentUrl]));
+    expect(cashly.created - before).toBeGreaterThanOrEqual(1);
   });
 
   it('the same checkout sent again after a failure retries the page on the same order and account', async () => {

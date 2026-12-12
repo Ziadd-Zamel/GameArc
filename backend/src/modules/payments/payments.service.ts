@@ -80,8 +80,10 @@ export async function createPayment(order: Order): Promise<Order> {
   const amount = payableAmount(order.totalPrice);
   try {
     const page = await newPaymentPage({ kind: 'order', id: order.id }, amount);
-    return await prisma.order.update({
-      where: { id: order.id },
+    // Only the first page is kept: a parallel request (double click on "Pay") that made a second one loses and
+    // shows the winner's page, so the customer is never offered two pages to pay
+    const { count } = await prisma.order.updateMany({
+      where: { id: order.id, paymentUrl: null, status: 'PENDING_PAYMENT' },
       data: {
         paymentInvoiceId: page.token,
         paymentUrl: page.payUrl,
@@ -89,6 +91,10 @@ export async function createPayment(order: Order): Promise<Order> {
         paymentCurrency: page.currency,
       },
     });
+    if (count === 0) {
+      logger.info({ orderId: order.id }, 'Parallel payment page request: the first page is kept');
+    }
+    return await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
   } catch (err) {
     logger.error({ orderId: order.id, err: (err as Error).message }, 'Cashly payment page failed');
     recordActivity({
@@ -270,8 +276,13 @@ export async function confirmPayment(
     return;
   }
   const { order } = target;
-  // Already paid, delivered, refunded…: a repeated report changes nothing and never moves an order back
-  if (order.paidAt || (order.status !== 'PENDING_PAYMENT' && order.status !== 'CANCELED')) return;
+  // Already paid: a repeat of the same payment changes nothing. A different page paid as well is money taken twice
+  if (order.paidAt) {
+    if (event.token && event.token !== order.paymentRef) await paidTwice(order, event, fetched);
+    return;
+  }
+  // Delivered, refunded, failed…: never moved back
+  if (order.status !== 'PENDING_PAYMENT' && order.status !== 'CANCELED') return;
 
   let verified: Verification;
   try {
@@ -315,6 +326,38 @@ export async function confirmPayment(
     target: { type: 'order', id: order.id, label: `#${order.number}` },
   });
   if ((await getSettings()).autoFulfill || cashlySandbox()) wakeFulfillment();
+}
+
+/**
+ * A second, different Cashly page reported paid for an order that is already paid (two pages made before the
+ * first-page rule, or one paid by hand and one online). Verified with Cashly like any payment; if real, support
+ * is told once to refund it. The order itself never changes: it is delivered once.
+ */
+async function paidTwice(order: Order, event: WebhookEvent, fetched?: ProviderPayment) {
+  // Same checks as any payment: a page that isn't provably this order's (merchant id) is never counted
+  const verified = await verifyPayment(orderTarget(order), event, fetched);
+  if (!verified.ok) return;
+  const page = verified.token.slice(0, 40);
+  const amount = `${(verified.amountPiasters / 100).toFixed(2)} ${order.currency}`;
+  // Marked paid by hand (often because this very payment's webhook was late): support checks before refunding
+  const issue = (
+    order.paymentMethod === PAYMENT_METHOD
+      ? `Paid twice through Cashly (${page}): refund the extra ${amount}`
+      : `Marked paid by hand, and Cashly also confirms page ${page} (${amount}): refund it if it is a second payment`
+  ).slice(0, 255);
+  const { count } = await prisma.order.updateMany({
+    where: { id: order.id, OR: [{ paymentIssue: null }, { paymentIssue: { not: issue } }] },
+    data: { paymentIssue: issue },
+  });
+  if (count === 0) return;
+  logger.warn({ orderId: order.id }, 'Order paid twice through Cashly');
+  recordActivity({
+    area: 'PAYMENT',
+    action: 'payment.paid_twice',
+    level: 'WARNING',
+    message: `Order #${order.number}: ${issue}`,
+    target: { type: 'order', id: order.id, label: `#${order.number}` },
+  });
 }
 
 /**
