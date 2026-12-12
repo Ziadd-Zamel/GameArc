@@ -47,6 +47,20 @@ export async function createZone(code: 'EG' | 'SA', currency: 'EGP' | 'SAR', isA
 
 export const PASSWORD = 'Correct-Horse-9';
 
+/**
+ * Real production scrypt hashes (~190 ms each), computed once per password per test file instead of once per
+ * user. Login still verifies them with the real policy; only the salt is shared between test users.
+ */
+const hashes = new Map<string, Promise<string>>();
+function testHash(password: string) {
+  let hash = hashes.get(password);
+  if (!hash) {
+    hash = hashPassword(password);
+    hashes.set(password, hash);
+  }
+  return hash;
+}
+
 export async function createUser(
   opts: { role?: Role; isActive?: boolean; email?: string; zoneId?: string; password?: string } = {},
 ) {
@@ -54,7 +68,7 @@ export async function createUser(
     data: {
       email: opts.email ?? `user-${uid()}@test.invalid`,
       name: 'Test User',
-      password: await hashPassword(opts.password ?? PASSWORD),
+      password: await testHash(opts.password ?? PASSWORD),
       role: opts.role ?? 'USER',
       isActive: opts.isActive ?? true,
       zoneId: opts.zoneId ?? null,
