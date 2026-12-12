@@ -24,23 +24,24 @@ npm run dev
 
 ## Security
 
-| What                | How                                                                                                                  |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Passwords           | scrypt from `node:crypto` (OWASP parameters), constant-time compare, no native deps                                  |
-| Access tokens       | JWT, 15 min, algorithm + issuer pinned on verify (blocks `alg:none` / confusion)                                     |
-| Refresh tokens      | random 384-bit, stored as SHA-256 hash, rotated on every use, reuse ⇒ all sessions revoked                           |
-| Password reset      | random single-use tokens, hashed, short expiry, atomic consume, only newest link works                               |
-| Account enumeration | login takes the same time for unknown emails; forgot-password always returns 204                                     |
-| Sessions            | password change/reset ends every session; `logout-all` endpoint                                                      |
-| Authorization       | permission-based (`config/roles.ts`), ownership checks return 404                                                    |
-| Input               | Zod on every body/query/param, `.strict()` (no mass assignment), max lengths, 100 kb body limit, simple query parser |
-| Output              | password never selected for responses, `Cache-Control: no-store` on API, no stack traces in prod                     |
-| Rate limits         | API 300/min, auth 50/15 min, failed logins 10/15 min, emails 5/hour                                                  |
-| HTTP                | helmet headers, CORS allow-list (`*` refused in prod), request timeouts (slowloris), safe `trust proxy`              |
-| Config              | env validated at startup; app refuses to start with weak/missing secrets                                             |
-| Logs                | pino with redaction of auth headers, passwords and tokens; request ids                                               |
-| Docker              | non-root, read-only filesystem, `no-new-privileges`, Postgres bound to localhost                                     |
-| AI agents           | `.env` blocked from Claude Code and Cursor; destructive DB commands denied                                           |
+| What                | How                                                                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Passwords           | scrypt from `node:crypto` (OWASP parameters), constant-time compare, no native deps                                                                              |
+| Access tokens       | JWT, customers 7 days / staff 15 min, bound to a server-side session checked on every request (block, logout, role change: immediate); algorithm + issuer pinned |
+| Refresh tokens      | random 384-bit, stored as SHA-256 hash, rotated on every use (customers 15 days, staff 7), reuse ⇒ all sessions revoked                                          |
+| Email codes         | 6 digits, HMAC-hashed, 10 min, 5 tries, single use, 60 s resend, hourly cap; see docs/AUTH_AND_CHECKOUT_API.md                                                   |
+| Password reset      | random single-use tokens, hashed, short expiry, atomic consume, only newest link works                                                                           |
+| Account enumeration | login takes the same time for unknown emails; forgot-password always returns 204                                                                                 |
+| Sessions            | password change/reset ends every session; `logout-all` endpoint                                                                                                  |
+| Authorization       | permission-based (`config/roles.ts`), ownership checks return 404                                                                                                |
+| Input               | Zod on every body/query/param, `.strict()` (no mass assignment), max lengths, 100 kb body limit, simple query parser                                             |
+| Output              | password never selected for responses, `Cache-Control: no-store` on API, no stack traces in prod                                                                 |
+| Rate limits         | API 300/min, auth 50/15 min, failed logins 10/15 min, emails 5/hour                                                                                              |
+| HTTP                | helmet headers, CORS allow-list (`*` refused in prod), request timeouts (slowloris), safe `trust proxy`                                                          |
+| Config              | env validated at startup; app refuses to start with weak/missing secrets                                                                                         |
+| Logs                | pino with redaction of auth headers, passwords and tokens; request ids                                                                                           |
+| Docker              | non-root, read-only filesystem, `no-new-privileges`, Postgres bound to localhost                                                                                 |
+| AI agents           | `.env` blocked from Claude Code and Cursor; destructive DB commands denied                                                                                       |
 
 ## Performance
 
@@ -64,7 +65,7 @@ src/
   lib/               prisma, logger, password, tokens, mailer
   middlewares/       auth, rate-limit, security, error-handler
   modules/
-    auth/            register, login, admin login, refresh, logout(-all), forgot/reset password
+    auth/            register, login, admin login, refresh, logout(-all), forgot/reset password, email verification, account recovery
     users/           me, change password, admin CRUD, block/unblock — reference module, copy it for new features
     health/          liveness + readiness
   utils/             api-error, pagination, validators
