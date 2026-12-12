@@ -6,9 +6,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -
 WORKDIR /app
 ENV CHECKPOINT_DISABLE=1 NODE_ENV=development
 
-# Dependencies change rarely: this layer and the npm cache mount are reused until the lockfile changes
+# Dependencies change rarely: this layer and the npm cache mount are reused until the lockfile or schema changes
+# (postinstall runs prisma generate, which needs only the schema; new migrations keep the cache)
 COPY package.json package-lock.json ./
-COPY prisma ./prisma
+COPY prisma/schema.prisma ./prisma/schema.prisma
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 
 COPY . .
