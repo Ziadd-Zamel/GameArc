@@ -12,6 +12,7 @@ type Purpose = 'verify' | 'recover';
 
 const COPY = {
   ar: {
+    lang: 'ar',
     dir: 'rtl',
     align: 'right',
     font: 'Tahoma,Arial,sans-serif',
@@ -25,6 +26,7 @@ const COPY = {
     warning: 'لا تشارك هذا الرمز مع أي أحد، ولن نطلبه منك أبدًا.',
   },
   en: {
+    lang: 'en',
     dir: 'ltr',
     align: 'left',
     font: 'Arial,Helvetica,sans-serif',
@@ -39,7 +41,7 @@ const COPY = {
   },
 } as const;
 
-/** A 6-digit code by email. `secret`: the mailer never prints it, even without SMTP (development) */
+/** A 6-digit code by email. The page uses only constants and the server-made code, never request text */
 export function emailCodeEmail({
   to,
   code,
@@ -55,7 +57,7 @@ export function emailCodeEmail({
 }): Mail {
   const t = COPY[locale];
   const html = `<!DOCTYPE html>
-<html lang="${locale}" dir="${t.dir}">
+<html lang="${t.lang}" dir="${t.dir}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${t.subject[purpose]}</title></head>
 <body style="margin:0;padding:0;background:${PAGE};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${PAGE};">
@@ -83,7 +85,6 @@ export function emailCodeEmail({
     subject: t.subject[purpose],
     text,
     html,
-    secret: true,
     attachments: [{ filename: 'gamearc.png', path: LOGO, cid: 'gamearc-logo' }],
   };
 }

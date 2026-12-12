@@ -12,7 +12,7 @@ import { ApiError } from '../../utils/api-error';
  * Only an HMAC of the code is stored (keyed by a server secret, bound to the account, purpose and address).
  * Limits: a code lives EMAIL_CODE_EXPIRES_MINUTES, allows EMAIL_CODE_MAX_ATTEMPTS wrong tries, is used once;
  * a new one can be sent every EMAIL_CODE_RESEND_SECONDS and EMAIL_CODE_MAX_SENDS_PER_HOUR an hour per account.
- * The per-IP limits are in the routes. Codes are never logged (the mail is marked secret).
+ * The per-IP limits are in the routes. Codes are never logged (the mailer never logs a body).
  */
 
 const HOUR_MS = 60 * 60_000;
