@@ -1,4 +1,4 @@
-# GameArc CI: checks every pull request and every push to main.
+# GameArc CI: checks every pull request and every push to main (and to dev, the future development branch).
 #
 # - Deploys nothing. Coolify deploys main by itself; this workflow has no access to Coolify, the VPS or any
 #   production database or key.
@@ -12,9 +12,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, dev]
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -51,7 +51,7 @@ jobs:
         run: |
           # Docker images are rebuilt when anything that goes into them by recipe changes: the Dockerfiles,
           # .dockerignore files, the compose file, the lockfiles (npm ci runs inside the image) or this workflow.
-          pattern='^(backend/Dockerfile|frontend/Dockerfile|backend/\.dockerignore|frontend/\.dockerignore|docker-compose\.prod\.yml|backend/package-lock\.json|frontend/package-lock\.json|\.github/workflows/ci\.yml)$'
+          pattern='^(backend/Dockerfile|frontend/Dockerfile|frontend-store/Dockerfile|backend/\.dockerignore|frontend/\.dockerignore|frontend-store/\.dockerignore|docker-compose\.prod\.yml|backend/package-lock\.json|frontend/package-lock\.json|frontend-store/package-lock\.json|\.github/workflows/ci\.yml)$'
           if [ "$EVENT" = "workflow_dispatch" ]; then
             echo "docker=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
@@ -196,6 +196,47 @@ jobs:
       - name: Build
         run: npm run build
 
+  store:
+    name: Store
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend-store
+    env:
+      # Build-time values (dummies, none secret). The build never calls the API.
+      API_URL: http://localhost:3000/api/v1
+      IMAGES_URL: https://images.example.invalid
+      STORE_INDEXING: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend-store/package-lock.json
+      - name: Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend-store/.next/cache
+          key: nextjs-store-${{ runner.os }}-${{ hashFiles('frontend-store/package-lock.json') }}-${{ hashFiles('frontend-store/src/**', 'frontend-store/messages/**', 'frontend-store/next.config.ts') }}
+          restore-keys: |
+            nextjs-store-${{ runner.os }}-${{ hashFiles('frontend-store/package-lock.json') }}-
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
   docker:
     name: Docker builds
     needs: changes
@@ -243,6 +284,14 @@ jobs:
             --build-arg NEXT_PUBLIC_STORE_URL=https://store.example.invalid \
             ./frontend
 
+      - name: Build store image
+        run: |
+          docker build --pull --tag gamearc-store:ci \
+            --build-arg API_URL=http://api:3000/api/v1 \
+            --build-arg IMAGES_URL=https://images.example.invalid \
+            --build-arg STORE_INDEXING=off \
+            ./frontend-store
+
   audit:
     # Blocks on high or critical vulnerabilities in production dependencies (what ships in the images).
     # Development-only tools (test runner, linters, build tools) are reported as warnings, not blocked.
@@ -253,7 +302,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [backend, frontend]
+        app: [backend, frontend, frontend-store]
     defaults:
       run:
         working-directory: ${{ matrix.app }}
@@ -286,7 +335,7 @@ jobs:
 
   ci-passed:
     name: ci-passed
-    needs: [changes, backend, frontend, docker, audit]
+    needs: [changes, backend, frontend, store, docker, audit]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -296,13 +345,15 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
+          STORE: ${{ needs.store.result }}
           DOCKER: ${{ needs.docker.result }}
           AUDIT: ${{ needs.audit.result }}
         run: |
-          echo "changes=$CHANGES backend=$BACKEND frontend=$FRONTEND docker=$DOCKER audit=$AUDIT"
+          echo "changes=$CHANGES backend=$BACKEND frontend=$FRONTEND store=$STORE docker=$DOCKER audit=$AUDIT"
           [ "$CHANGES" = "success" ] || exit 1
           [ "$BACKEND" = "success" ] || exit 1
           [ "$FRONTEND" = "success" ] || exit 1
+          [ "$STORE" = "success" ] || exit 1
           [ "$AUDIT" = "success" ] || exit 1
           # Docker builds are skipped when no Docker-related file changed
           [ "$DOCKER" = "success" ] || [ "$DOCKER" = "skipped" ] || exit 1

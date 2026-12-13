@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { envSchema } from '../src/config/env';
-import { isUploadPath } from '../src/modules/uploads/uploads.service';
+import { bucketKey, isUploadPath } from '../src/modules/uploads/uploads.service';
 import { cleanHtml } from '../src/modules/store-pages/store-pages.service';
 import { signedIn } from './helpers/db';
 import { http } from './helpers/http';
@@ -30,6 +30,12 @@ describe('upload path validation', () => {
     '',
   ])('refuses %j', (value) => {
     expect(isUploadPath(value, 'products')).toBe(false);
+  });
+
+  it('bucket keys stay inside the environment folder (R2_KEY_PREFIX), so dev never reaches production images', () => {
+    const stored = `/uploads/products/${UUID}.webp`;
+    expect(bucketKey(stored, undefined)).toBe(`products/${UUID}.webp`);
+    expect(bucketKey(stored, 'dev')).toBe(`dev/products/${UUID}.webp`);
   });
 });
 
@@ -131,6 +137,14 @@ describe('environment validation', () => {
     expect(envSchema.safeParse({ ...prod, NODE_ENV: 'development', R2_BUCKET: undefined }).success).toBe(
       false,
     );
+  });
+
+  it.each(['dev', 'dev-2'])('R2_KEY_PREFIX %j is accepted', (prefix) => {
+    expect(envSchema.safeParse({ ...prod, R2_KEY_PREFIX: prefix }).success).toBe(true);
+  });
+
+  it.each(['../prod', 'dev/', '/dev', 'Dev', 'a b'])('R2_KEY_PREFIX %j is refused', (prefix) => {
+    expect(envSchema.safeParse({ ...prod, R2_KEY_PREFIX: prefix }).success).toBe(false);
   });
 
   it('NODE_ENV=test is accepted', () => {

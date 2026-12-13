@@ -29,6 +29,17 @@ export const envSchema = z
     R2_BUCKET: optionalString,
     /** The bucket's public address, e.g. https://images.gamearc.com (a custom domain; r2.dev is for development only) */
     R2_PUBLIC_URL: optionalString.pipe(z.string().url().optional()),
+    /**
+     * Optional folder in the bucket for this environment, e.g. "dev" when development shares the production
+     * bucket. Every upload, image link and delete stays inside it, so that environment can never delete a
+     * production image (and uploads never overwrite anything). Empty = the bucket root (production).
+     */
+    R2_KEY_PREFIX: optionalString.pipe(
+      z
+        .string()
+        .regex(/^[a-z0-9][a-z0-9-]{0,30}$/, 'lowercase letters, digits and dashes only, e.g. dev')
+        .optional(),
+    ),
 
     /** Frontend URL used to build links in emails (reset password). */
     APP_URL: z.string().url().default('http://localhost:5173'),

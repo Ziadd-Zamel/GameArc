@@ -1,8 +1,8 @@
 // Local checks before a push, chosen by what changed since origin/main (committed, staged, unstaged, untracked).
 //   npm run verify         LOCAL: full backend checks + full test suite when backend changed; frontend typecheck
-//                          + lint when frontend changed. A fresh test database when prisma/ changed.
+//                          + lint when frontend (or frontend-store) changed. A fresh test database when prisma/ changed.
 //   npm run verify:fast    FAST: typecheck, lint/format of changed files, only the tests related to them.
-//   --build                also build (backend tsc build / frontend next build).
+//   --build                also build (backend tsc build / frontend and frontend-store next build).
 // GitHub Actions stays the full, authoritative check (coverage, Docker images, clean installs).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -14,6 +14,7 @@ const BUILD = args.has('--build');
 const backend = path.resolve(import.meta.dirname, '..');
 const repo = path.resolve(backend, '..');
 const frontend = path.join(repo, 'frontend');
+const store = path.join(repo, 'frontend-store');
 const TEST_DB_URL = 'postgresql://ci:ci@127.0.0.1:5433/gamearc_test?schema=public';
 
 const git = (...a) => execFileSync('git', a, { cwd: repo, encoding: 'utf8' }).trim();
@@ -64,22 +65,24 @@ const all = files === null;
 const under = (dir) => (all ? [] : files.filter((f) => f.startsWith(dir)));
 const backendFiles = under('backend/');
 const frontendFiles = under('frontend/');
+const storeFiles = under('frontend-store/');
 const backendChanged = all || backendFiles.length > 0;
 const frontendChanged = all || frontendFiles.length > 0;
+const storeChanged = all || storeFiles.length > 0;
 const prismaChanged = all || backendFiles.some((f) => f.startsWith('backend/prisma/'));
 const dockerChanged =
   all ||
   files.some((f) =>
-    /^(backend\/Dockerfile|frontend\/Dockerfile|backend\/\.dockerignore|frontend\/\.dockerignore|docker-compose\.prod\.yml|backend\/package-lock\.json|frontend\/package-lock\.json|\.github\/workflows\/ci\.yml)$/.test(
+    /^(backend\/Dockerfile|frontend\/Dockerfile|frontend-store\/Dockerfile|backend\/\.dockerignore|frontend\/\.dockerignore|frontend-store\/\.dockerignore|docker-compose\.prod\.yml|backend\/package-lock\.json|frontend\/package-lock\.json|frontend-store\/package-lock\.json|\.github\/workflows\/ci\.yml)$/.test(
       f,
     ),
   );
 
 console.log(
   `${FAST ? 'FAST' : 'LOCAL'} verify: ${all ? 'everything' : `${files.length} changed file(s)`}` +
-    ` (backend ${backendChanged ? 'yes' : 'no'}, frontend ${frontendChanged ? 'yes' : 'no'}, prisma ${prismaChanged ? 'yes' : 'no'})`,
+    ` (backend ${backendChanged ? 'yes' : 'no'}, frontend ${frontendChanged ? 'yes' : 'no'}, store ${storeChanged ? 'yes' : 'no'}, prisma ${prismaChanged ? 'yes' : 'no'})`,
 );
-if (!backendChanged && !frontendChanged) {
+if (!backendChanged && !frontendChanged && !storeChanged) {
   console.log('Nothing to check outside docs/CI files. GitHub Actions runs the rest.');
   process.exit(0);
 }
@@ -143,6 +146,12 @@ if (frontendChanged) {
   step('Typecheck (frontend)', 'npm', ['run', 'typecheck'], frontend);
   step('Lint (frontend)', 'npm', ['run', 'lint'], frontend);
   if (BUILD) step('Build (frontend)', 'npm', ['run', 'build'], frontend);
+}
+
+if (storeChanged) {
+  step('Typecheck (store)', 'npm', ['run', 'typecheck'], store);
+  step('Lint (store)', 'npm', ['run', 'lint'], store);
+  if (BUILD) step('Build (store)', 'npm', ['run', 'build'], store);
 }
 
 report();
