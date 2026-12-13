@@ -16,7 +16,7 @@ import {
   UPLOAD_FOLDERS,
   UPLOAD_ROOT,
   UPLOAD_URL_PREFIX,
-  objectKey,
+  bucketKey,
 } from '../src/modules/uploads/uploads.service';
 
 const NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
@@ -59,7 +59,11 @@ async function main() {
     for (const name of names) {
       if (!NAME.test(name)) continue;
       const file = path.join(dir, name);
-      local.push({ key: `${folder}/${name}`, file, size: (await stat(file)).size });
+      local.push({
+        key: bucketKey(`${UPLOAD_URL_PREFIX}/${folder}/${name}`),
+        file,
+        size: (await stat(file)).size,
+      });
     }
   }
   let uploaded = 0;
@@ -81,7 +85,7 @@ async function main() {
   // 2. Every image the database uses must be in R2
   const used = await pathsInUse();
   const missing: string[] = [];
-  for (const p of used) if ((await objectSize(objectKey(p))) === null) missing.push(p);
+  for (const p of used) if ((await objectSize(bucketKey(p))) === null) missing.push(p);
   console.log(`Images the database uses: ${used.length}, missing from R2: ${missing.length}`);
   for (const p of missing) console.log(`  missing ${p}`);
 

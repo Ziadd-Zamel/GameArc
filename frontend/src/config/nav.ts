@@ -24,15 +24,15 @@ export type NavItem = NavLeaf & { icon: LucideIcon; children?: NavLeaf[] };
 
 export const NAV_ITEMS: NavItem[] = [
   { name: "overview", href: DASHBOARD_PATH, icon: LayoutDashboard },
-  { name: "providers", href: `${DASHBOARD_PATH}/providers`, icon: Plug },
+  { name: "providers", href: `/providers`, icon: Plug },
   {
     name: "catalog",
     icon: FolderTree,
     children: [
-      { name: "categories", href: `${DASHBOARD_PATH}/categories` },
-      { name: "regions", href: `${DASHBOARD_PATH}/regions` },
-      { name: "compare", href: `${DASHBOARD_PATH}/compare` },
-      { name: "products", href: `${DASHBOARD_PATH}/products` },
+      { name: "categories", href: `/categories` },
+      { name: "regions", href: `/regions` },
+      { name: "compare", href: `/compare` },
+      { name: "products", href: `/products` },
     ],
   },
   {
@@ -50,15 +50,15 @@ export const NAV_ITEMS: NavItem[] = [
       "avatars",
     ].map((key) => ({
       name: `page_${key}`,
-      href: `${DASHBOARD_PATH}/pages/${key}`,
+      href: `/pages/${key}`,
     })),
   },
-  { name: "orders", href: `${DASHBOARD_PATH}/orders`, icon: ShoppingBag },
-  { name: "customers", href: `${DASHBOARD_PATH}/customers`, icon: Users },
-  { name: "zones", href: `${DASHBOARD_PATH}/zones`, icon: Globe },
+  { name: "orders", href: `/orders`, icon: ShoppingBag },
+  { name: "customers", href: `/customers`, icon: Users },
+  { name: "zones", href: `/zones`, icon: Globe },
   { name: "wallets", icon: Wallet },
-  { name: "activity", href: `${DASHBOARD_PATH}/activity`, icon: ScrollText },
-  { name: "settings", href: `${DASHBOARD_PATH}/settings`, icon: Settings },
+  { name: "activity", href: `/activity`, icon: ScrollText },
+  { name: "settings", href: `/settings`, icon: Settings },
 ];
 
 // Used where an icon is needed for a leaf (e.g. collapsed tooltips)

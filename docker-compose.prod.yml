@@ -4,7 +4,8 @@
 # Every value comes from Coolify's Environment Variables page; nothing is read from a file. ${VAR:?} must be
 # set or the deploy stops; ${VAR:-x} falls back to x.
 #
-# - No published ports: Coolify's proxy routes api.<domain> to api:3000 and admin.<domain> to web:3001.
+# - No published ports: Coolify's proxy routes the API domain to api:3000, the dashboard domain to web:3001
+#   and the store domain to store:3002. No domain is written here, so the same file serves other environments.
 #   Postgres is reachable only from this stack's own network.
 # - `migrate` runs `prisma migrate deploy` before the API starts. If it fails, the API is not started and
 #   the deploy fails. It only applies pending migrations: it never resets or drops the database.
@@ -71,6 +72,8 @@ services:
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?}
       R2_BUCKET: ${R2_BUCKET:?}
       R2_PUBLIC_URL: ${R2_PUBLIC_URL:?}
+      # Optional folder in the bucket for this environment (e.g. dev); empty in production
+      R2_KEY_PREFIX: ${R2_KEY_PREFIX:-}
       SMTP_HOST: ${SMTP_HOST:?}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
@@ -148,6 +151,39 @@ services:
     depends_on:
       api:
         condition: service_healthy
+
+  store:
+    build:
+      context: ./frontend-store
+      args:
+        # Read at build time (security headers, robots rules); changing one needs a redeploy. None is secret.
+        API_URL: http://api:3000/api/v1
+        IMAGES_URL: ${R2_PUBLIC_URL:?}
+        # "on" only at the public launch: until then search engines are told not to index the store
+        STORE_INDEXING: ${STORE_INDEXING:-off}
+    restart: unless-stopped
+    environment:
+      # The store calls the API from its own server, over this stack's network: never from the browser
+      API_URL: http://api:3000/api/v1
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      # Any answer below 500 means the server is up (the root redirects to the visitor's language)
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3002/',{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
 
 volumes:
   pgdata:

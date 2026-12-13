@@ -20,32 +20,33 @@ Each step says where it happens:
 
 ## 1. What runs where
 
-The repository has two apps:
+The repository has three apps:
 
 - `backend/`: the API (Express + Prisma + PostgreSQL). Customers' payments, providers' webhooks and the
   dashboard all go through it.
-- `frontend/`: the **admin dashboard** (Next.js). It is not the customer store: it is marked
-  `noindex` on every page, and it calls the API from its own server, never from the browser.
-  The customer store is not built yet; it will live on `gamearck.com`.
+- `frontend/`: the **admin dashboard** (Next.js). It is marked `noindex` on every page, and it calls
+  the API from its own server, never from the browser.
+- `frontend-store/`: the **customer store** (Next.js, Arabic and English). Only a placeholder home page
+  for now. It tells search engines not to index it until launch (`STORE_INDEXING`, section 5.3).
 
-| Address                                     | What                                     | Container (service) | Port inside           |
-| ------------------------------------------- | ---------------------------------------- | ------------------- | --------------------- |
-| `https://api.gamearck.com`                  | API, payment and provider webhooks       | `api`               | 3000                  |
-| `https://admin.gamearck.com`                | Admin dashboard                          | `web`               | 3001                  |
-| (private)                                   | PostgreSQL 17                            | `db`                | 5432, never published |
-| (runs once per deploy)                      | Database migrations                      | `migrate`           | none                  |
-| `https://images.gamearck.com` (your choice) | Uploaded images: a Cloudflare R2 bucket  | not on the VPS      |                       |
-| `https://gamearck.com`                      | Future customer store (not deployed now) | none                |                       |
+| Address                                     | What                                    | Container (service) | Port inside           |
+| ------------------------------------------- | --------------------------------------- | ------------------- | --------------------- |
+| `https://api.gamearck.com`                  | API, payment and provider webhooks      | `api`               | 3000                  |
+| `https://admin.gamearck.com`                | Admin dashboard                         | `web`               | 3001                  |
+| (private)                                   | PostgreSQL 17                           | `db`                | 5432, never published |
+| (runs once per deploy)                      | Database migrations                     | `migrate`           | none                  |
+| `https://images.gamearck.com` (your choice) | Uploaded images: a Cloudflare R2 bucket | not on the VPS      |                       |
+| `https://gamearck.com`                      | Customer store (placeholder for now)    | `store`             | 3002                  |
 
-The dashboard is **not** at the root of `admin.gamearck.com`: it is under the private path you already
-know. The root answers "not found" on purpose. Do not write that path in tickets, chats or docs.
+The dashboard sits at the root of `admin.gamearck.com`: every page except the sign-in page needs an
+admin session, and visitors who aren't signed in are sent to `https://admin.gamearck.com/ar/login`.
 
 All of this is defined in `docker-compose.prod.yml` at the root of the repository. On every deploy:
 
 1. `db` starts and waits until Postgres answers.
 2. `migrate` runs `prisma migrate deploy`: it applies new migrations only. It never resets, drops or
    re-seeds the database. If it fails, the deploy stops and the API is **not** started.
-3. `api` starts, then `web` once the API is healthy.
+3. `api` starts, then `web` once the API is healthy. `store` starts on its own (it doesn't call the API yet).
 
 The API runs as one process. That one process runs the order fulfilment loop and the payment checks,
 so they run once. On top of that, each fulfilment round holds a database lock, so even two API
@@ -68,13 +69,19 @@ You need:
 
 ## 3. Cloudflare DNS **[Cloudflare]**
 
-Go to **DNS → Records → Add record** and add these two. Leave every other record alone, in particular
+Go to **DNS → Records → Add record** and add these. Leave every other record alone, in particular
 **MX, SPF/DKIM/DMARC `TXT` records and anything about email**.
 
-| Type | Name    | Content (IPv4) | Proxy status              | TTL  |
-| ---- | ------- | -------------- | ------------------------- | ---- |
-| A    | `api`   | `<VPS_IP>`     | **DNS only** (grey cloud) | Auto |
-| A    | `admin` | `<VPS_IP>`     | **DNS only** (grey cloud) | Auto |
+| Type | Name    | Content (IPv4) | Proxy status              | TTL  | For                          |
+| ---- | ------- | -------------- | ------------------------- | ---- | ---------------------------- |
+| A    | `api`   | `<VPS_IP>`     | **DNS only** (grey cloud) | Auto | the API                      |
+| A    | `admin` | `<VPS_IP>`     | **DNS only** (grey cloud) | Auto | the dashboard                |
+| A    | `@`     | `<VPS_IP>`     | **DNS only** (grey cloud) | Auto | the store, `gamearck.com`    |
+| A    | `www`   | `<VPS_IP>`     | **DNS only** (grey cloud) | Auto | optional: `www.gamearck.com` |
+
+If an `A` or `CNAME` record for `@` (the bare `gamearck.com`) already exists, for example a parking page,
+**edit** that one instead of adding a second. Never touch the `MX` records: email keeps working, because it
+does not use the `A` record.
 
 Why "DNS only": the API counts exactly **one** proxy in front of it (Coolify's), which is how it sees
 each visitor's real IP for rate limits. With Cloudflare's orange cloud there would be two proxies, and
@@ -93,7 +100,11 @@ Resolve-DnsName api.gamearck.com
 Resolve-DnsName admin.gamearck.com
 ```
 
-Both must show `<VPS_IP>`.
+```powershell
+Resolve-DnsName gamearck.com -Type A
+```
+
+All must show `<VPS_IP>`.
 
 ---
 
@@ -117,7 +128,7 @@ This lets Coolify pull the code and redeploy when you push to `main`.
    - **Build Pack**: `Docker Compose`
    - **Base Directory**: `/`
    - **Docker Compose Location**: `/docker-compose.prod.yml`
-4. **Continue**. Coolify reads the file and lists the services `db`, `migrate`, `api`, `web`.
+4. **Continue**. Coolify reads the file and lists the services `db`, `migrate`, `api`, `store`, `web`.
 
 ### 4.3 Images bucket (Cloudflare R2) **[Cloudflare]**
 
@@ -164,14 +175,15 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 
 App → **Configuration** → **General**. Each service has a **Domains** field:
 
-| Service   | Domains                           |
-| --------- | --------------------------------- |
-| `api`     | `https://api.gamearck.com:3000`   |
-| `web`     | `https://admin.gamearck.com:3001` |
-| `db`      | leave empty                       |
-| `migrate` | leave empty                       |
+| Service   | Domains                                                                                         |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| `api`     | `https://api.gamearck.com:3000`                                                                 |
+| `web`     | `https://admin.gamearck.com:3001`                                                               |
+| `store`   | `https://gamearck.com:3002` (add `,https://www.gamearck.com:3002` if you made the `www` record) |
+| `db`      | leave empty                                                                                     |
+| `migrate` | leave empty                                                                                     |
 
-The `:3000` / `:3001` only tell Coolify's proxy which port inside the container to use; visitors still
+The `:3000` / `:3001` / `:3002` only tell Coolify's proxy which port inside the container to use; visitors still
 use normal HTTPS. Click **Save**.
 
 ### 5.3 Environment variables **[Coolify]**
@@ -180,9 +192,16 @@ App → **Environment Variables** → **Developer view** (the text box). Paste t
 every `<…>`, and click **Save All Environment Variables**. Leave the "Available during build" and
 "Available in the container" ticks as they are.
 
-Only three values are built into the dashboard image (`API_URL`, `R2_PUBLIC_URL`,
-`NEXT_PUBLIC_STORE_URL`): none is secret, and the Dockerfiles declare no other build value, so no secret
-ends up inside an image or in the browser.
+Some values are read when an image is **built**, the rest when a container **runs**:
+
+| When                           | Dashboard (`web`)                                           | Store (`store`)                                      | API                |
+| ------------------------------ | ----------------------------------------------------------- | ---------------------------------------------------- | ------------------ |
+| Build time (change = redeploy) | `API_URL` (fixed), `R2_PUBLIC_URL`, `NEXT_PUBLIC_STORE_URL` | `API_URL` (fixed), `R2_PUBLIC_URL`, `STORE_INDEXING` | none               |
+| Run time                       | `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `R2_PUBLIC_URL`          | `API_URL` (fixed)                                    | every API variable |
+
+No build value is secret, and the Dockerfiles declare no other build value, so no secret ends up inside an
+image or in browser code. Only variables named `NEXT_PUBLIC_*` are put into browser code: the dashboard has
+one (the store's address), the store has none. Backend secrets are given only to the `api` container.
 
 Copy-ready template (placeholders only):
 
@@ -208,6 +227,8 @@ R2_ACCESS_KEY_ID=<R2 token access key id>
 R2_SECRET_ACCESS_KEY=<R2 token secret>
 R2_BUCKET=gamearc-images
 R2_PUBLIC_URL=https://images.gamearck.com
+# Empty in production. "dev" in the future development environment (section 11)
+R2_KEY_PREFIX=
 
 # --- Email (password resets) ---
 SMTP_HOST=<smtp host>
@@ -234,6 +255,9 @@ RESELLCODES_API_KEY=
 
 # --- Background catalog sync, minutes. 0 = off (only "Sync now" in the dashboard) ---
 PROVIDER_SYNC_INTERVAL_MINUTES=0
+
+# --- Store: search engines kept out until the public launch ("on" lets them in) ---
+STORE_INDEXING=off
 ```
 
 Every variable:
@@ -253,7 +277,8 @@ Every variable:
 | `R2_ACCESS_KEY_ID`                            | yes         | R2 API token                                    |                                                                                                   |
 | `R2_SECRET_ACCESS_KEY`                        | yes         | R2 API token                                    |                                                                                                   |
 | `R2_BUCKET`                                   | yes         | bucket name                                     |                                                                                                   |
-| `R2_PUBLIC_URL`                               | yes         | bucket custom domain                            | Also the dashboard's image address (build time)                                                   |
+| `R2_PUBLIC_URL`                               | yes         | bucket custom domain                            | Also the dashboard's and the store's image address (build time)                                   |
+| `R2_KEY_PREFIX`                               | no          | empty in production; `dev` for development      | A folder in the bucket: uploads, image links and deletes stay inside it (section 11)              |
 | `SMTP_HOST`                                   | yes         | your SMTP provider                              | The API refuses to start without it                                                               |
 | `SMTP_PORT`                                   | no          | default `587`                                   |                                                                                                   |
 | `SMTP_USER` / `SMTP_PASSWORD`                 | usually     | your SMTP provider                              |                                                                                                   |
@@ -270,13 +295,14 @@ Every variable:
 | `PROVIDER_SYNC_INTERVAL_MINUTES`              | no          | default `0` (off)                               | e.g. `360` for every 6 h, once you want automatic syncs                                           |
 | `PROVIDER_LOOKUP_DAILY_LIMIT`                 | no          | default `3000`                                  | Player-ID checks per day, all customers                                                           |
 | `LOG_LEVEL`                                   | no          | default `info`                                  |                                                                                                   |
+| `STORE_INDEXING`                              | no          | default `off`                                   | Store only, build time. `on` at the public launch lets search engines index it                    |
 
 Fixed in `docker-compose.prod.yml`, not to be set in Coolify: `NODE_ENV=production`, `PORT`,
-`DATABASE_URL`, `TRUST_PROXY=1`, `CLUSTER_WORKERS=1`, `API_URL` (the dashboard reaches the API at
+`DATABASE_URL`, `TRUST_PROXY=1`, `CLUSTER_WORKERS=1`, `API_URL` (the dashboard and the store reach the API at
 `http://api:3000/api/v1` inside the stack), `API_LOG=basic`.
 
 **Leave Cashly and the provider keys empty for the first deploy.** Turn them on one at a time once the
-dashboard works, and only when you mean to take real orders: the customer store does not exist yet, so
+dashboard works, and only when you mean to take real orders: the store is still a placeholder, so
 Cashly's "return to store" page (`APP_URL`) has nowhere to land.
 
 ### 5.4 Preview deployments: keep them off **[Coolify]**
@@ -326,7 +352,7 @@ node dist/cli/create-admin.js
 Answer the questions (password: at least 12 characters, use your password manager to generate it).
 It refuses an email that already has an account, and changes nothing in that case.
 
-Then open `https://admin.gamearck.com/` followed by your private dashboard path, and sign in.
+Then open `https://admin.gamearck.com/` and sign in.
 
 Use the same command later for any further admin. Remove an admin from the dashboard, not the database.
 
@@ -366,13 +392,21 @@ Run these from **[Windows]** (`curl.exe`, not PowerShell's `curl` alias).
    Test-NetConnection <VPS_IP> -Port 5432
    ```
 
-6. Dashboard: `https://admin.gamearck.com` + your private path shows the sign-in page with a valid
+6. Dashboard: `https://admin.gamearck.com` redirects to the sign-in page, with a valid
    padlock. Sign in with the admin from section 6.
 7. Upload an image in the dashboard (e.g. an avatar): its address must start with
    `https://images.gamearck.com/`.
-8. **[Coolify]** All services are running and healthy; `migrate` exited with code 0.
-9. Run the backup once by hand (section 8) and see the file in the backups bucket.
-10. Only when you turn payments/providers on: set the webhook URLs from section 5.3 in Cashly's and
+8. Store: `https://gamearck.com` opens the placeholder home page in Arabic (`/en` in English), and
+   search engines are kept out: `https://gamearck.com/robots.txt` shows `Disallow: /`, and this shows
+   `x-robots-tag: noindex, nofollow`:
+
+   ```powershell
+   curl.exe -s -D - -o NUL https://gamearck.com/ar
+   ```
+
+9. **[Coolify]** All services are running and healthy; `migrate` exited with code 0.
+10. Run the backup once by hand (section 8) and see the file in the backups bucket.
+11. Only when you turn payments/providers on: set the webhook URLs from section 5.3 in Cashly's and
     FazerCards' panels and use their "send test webhook" button; the dashboard's activity log shows it.
 
 ---
@@ -530,3 +564,37 @@ backup (8.5). Never run `prisma migrate reset`, `prisma db push` or the seed aga
 - **Logs:** **[Coolify]** App → **Logs**, per service.
 - **Do not scale the API** to more than one container: the fulfilment loop is designed for one (the
   database lock keeps a second one harmless, but it does nothing useful).
+- **Sign-ins stay apart.** The dashboard's sign-in cookie is set for `admin.gamearck.com` only (no
+  `Domain` attribute), so the browser never sends it to `gamearck.com` or any other name, and the store's
+  cookies never reach the dashboard. Keep it that way: never set a cookie for `.gamearck.com` (all
+  subdomains) in either app.
+
+---
+
+## 11. Future development environment (not created yet)
+
+Everything above is ready for a second, separate environment. Nothing in the code or in
+`docker-compose.prod.yml` names a domain: each environment gets its addresses from its own Coolify settings.
+Do **not** create it until you decide to.
+
+|                                                                                     | Production                        | Development (future)                                                 |
+| ----------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------- |
+| Git branch                                                                          | `main`                            | `dev` (CI already checks pushes and pull requests to `dev`)          |
+| Coolify environment                                                                 | `production`                      | `dev` (Project GameArc → **+ Add environment**)                      |
+| Store                                                                               | `https://gamearck.com:3002`       | `https://dev.gamearck.com:3002`                                      |
+| Dashboard                                                                           | `https://admin.gamearck.com:3001` | `https://dev-admin.gamearck.com:3001`                                |
+| API                                                                                 | `https://api.gamearck.com:3000`   | `https://dev.api.gamearck.com:3000`                                  |
+| Database and volume                                                                 | its own                           | its own (a new app has its own volume; never point it at production) |
+| `JWT_ACCESS_SECRET`, `NEXTAUTH_SECRET`, `CODES_ENCRYPTION_KEY`, `POSTGRES_PASSWORD` | its own                           | **new** values (5.1)                                                 |
+| Cashly and provider keys                                                            | live                              | empty, or the providers' test keys only                              |
+| R2 images                                                                           | bucket root                       | **same** bucket, `R2_KEY_PREFIX=dev`                                 |
+
+Development's addresses go in its own variables: `PUBLIC_URL=https://dev.api.gamearck.com`,
+`NEXTAUTH_URL=https://dev-admin.gamearck.com`, `APP_URL` and `NEXT_PUBLIC_STORE_URL=https://dev.gamearck.com`,
+`CORS_ORIGIN=https://dev.gamearck.com`. It needs three more DNS-only `A` records: `dev`, `dev-admin` and
+`dev.api`.
+
+**Why development can't harm production images:** with `R2_KEY_PREFIX=dev`, every image it uploads goes
+into the bucket's `dev/` folder, its image links point there, and its deletes can only name keys inside
+`dev/`. Uploads never overwrite an existing object in any environment. Use a separate R2 API token for
+development (same bucket), so you can revoke it on its own.

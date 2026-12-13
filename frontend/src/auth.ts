@@ -4,7 +4,6 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { REFRESH_MARGIN_MS } from "@/lib/auth/constants";
 import {
   adminLoginService,
-  customerLoginService,
   logoutService,
   refreshTokensService,
 } from "@/lib/services/auth.service";
@@ -58,21 +57,6 @@ export const authOptions: AuthOptions = {
         if (!credentials?.email || !credentials.password) return null;
         const res = await adminLoginService({ email: credentials.email, password: credentials.password });
         // NextAuth hands this message to signIn() as result.error, so the form shows the backend message
-        if (!res.ok) throw new Error(res.message);
-        const { user, accessToken, refreshToken } = res.data;
-        return { ...user, name: user.name ?? user.email, accessToken, refreshToken };
-      },
-    }),
-    CredentialsProvider({
-      id: "customer-login",
-      name: "Store login",
-      credentials: {
-        email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" },
-      },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials.password) return null;
-        const res = await customerLoginService({ email: credentials.email, password: credentials.password });
         if (!res.ok) throw new Error(res.message);
         const { user, accessToken, refreshToken } = res.data;
         return { ...user, name: user.name ?? user.email, accessToken, refreshToken };

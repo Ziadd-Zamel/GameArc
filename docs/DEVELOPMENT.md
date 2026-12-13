@@ -44,7 +44,11 @@ Three levels of checking. Pick the smallest one that covers your change; GitHub 
    cd frontend; npm install
    ```
 
-   Backend and frontend each keep their own `node_modules`. Never mount a Windows `node_modules` into a Linux
+   ```powershell
+   cd frontend-store; npm install
+   ```
+
+   Backend, dashboard (`frontend`) and store (`frontend-store`) each keep their own `node_modules`. Never mount a Windows `node_modules` into a Linux
    container. If `npm install` fails at `prisma generate` with `EPERM`, the running dev server holds the Prisma
    engine file: stop `npm run dev` and run it again.
 
@@ -70,7 +74,7 @@ Three levels of checking. Pick the smallest one that covers your change; GitHub 
 | `npm run test:coverage`              | full suite + coverage (what CI runs)                                                         |
 | `npm run verify:fast`                | FAST: typecheck, lint + format of changed files, related tests                               |
 | `npm run verify`                     | LOCAL: see below                                                                             |
-| `npm run verify -- --build`          | LOCAL + backend build and/or frontend `next build`                                           |
+| `npm run verify -- --build`          | LOCAL + backend build and/or dashboard and store `next build`                                |
 | `npm run verify:docker`              | optional: the CI backend job in Docker, on the last commit                                   |
 
 Every test command needs the test database running (`npm run test:db:up`). `verify` starts it itself.
@@ -79,13 +83,14 @@ Every test command needs the test database running (`npm run test:db:up`). `veri
 
 It compares your branch (commits, staged, unstaged and new files) with `origin/main` and runs only what applies:
 
-| Changed                    | Checks                                                                                       |
-| -------------------------- | -------------------------------------------------------------------------------------------- |
-| anything in `backend/`     | typecheck, lint, format check, full test suite (all migrations applied to the test database) |
-| `backend/prisma/`          | + `prisma validate`, a **fresh** test database, and the missing-migration check CI runs      |
-| anything in `frontend/`    | frontend typecheck + lint (`--build` adds `next build`)                                      |
-| Dockerfiles, lockfiles, CI | prints a reminder: CI builds the images; run `npm run verify:docker` if you want it locally  |
-| only docs / CI files       | nothing (CI checks them)                                                                     |
+| Changed                       | Checks                                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------------------------- |
+| anything in `backend/`        | typecheck, lint, format check, full test suite (all migrations applied to the test database) |
+| `backend/prisma/`             | + `prisma validate`, a **fresh** test database, and the missing-migration check CI runs      |
+| anything in `frontend/`       | frontend typecheck + lint (`--build` adds `next build`)                                      |
+| anything in `frontend-store/` | store typecheck + lint (`--build` adds `next build`)                                         |
+| Dockerfiles, lockfiles, CI    | prints a reminder: CI builds the images; run `npm run verify:docker` if you want it locally  |
+| only docs / CI files          | nothing (CI checks them)                                                                     |
 
 Not run locally (CI runs them on every pull request): coverage, a clean `npm ci`, Docker image builds, frontend build.
 Run `npm run verify` before every push to a pull request. Merge only when CI is green.

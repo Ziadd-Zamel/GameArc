@@ -58,7 +58,7 @@ export async function saveImage(folder: UploadFolder, bytes: Buffer): Promise<st
   const name = `${randomUUID()}.${type.ext}`;
   if (useR2) {
     try {
-      await putObject(`${folder}/${name}`, bytes, CONTENT_TYPES[type.ext]);
+      await putObject(bucketKey(`${UPLOAD_URL_PREFIX}/${folder}/${name}`), bytes, CONTENT_TYPES[type.ext]);
     } catch (err) {
       logger.error({ err, folder }, 'Image upload to R2 failed');
       throw new ApiError(502, "The image couldn't be stored. Try again.");
@@ -83,12 +83,20 @@ export function isUploadPath(value: string, folder: UploadFolder): boolean {
 /** A stored path's key in the bucket: /uploads/categories/x.webp → categories/x.webp */
 export const objectKey = (storedPath: string) => storedPath.slice(UPLOAD_URL_PREFIX.length + 1);
 
+/**
+ * Where a stored path lives in the R2 bucket: its key inside this environment's folder (R2_KEY_PREFIX), if any.
+ * /uploads/categories/x.webp → categories/x.webp, or dev/categories/x.webp with R2_KEY_PREFIX=dev.
+ * Stored paths never carry the folder, so an environment can only reach the objects in its own folder.
+ */
+export const bucketKey = (storedPath: string, prefix = env.R2_KEY_PREFIX) =>
+  prefix ? `${prefix}/${objectKey(storedPath)}` : objectKey(storedPath);
+
 const r2Base = env.R2_PUBLIC_URL?.replace(/\/+$/, '');
 
 /** The public URL for a stored path (null stays null): the R2 public domain, else this API (development) */
 export function uploadUrl(storedPath: string | null): string | null {
   if (!storedPath) return null;
-  return r2Base ? `${r2Base}/${objectKey(storedPath)}` : `${publicUrl}${storedPath}`;
+  return r2Base ? `${r2Base}/${bucketKey(storedPath)}` : `${publicUrl}${storedPath}`;
 }
 
 /** Deletes an upload that is no longer used. Best effort: a missing file is fine, other errors are only logged. */
@@ -96,7 +104,7 @@ export async function removeUpload(storedPath: string | null | undefined, folder
   if (!storedPath || !isUploadPath(storedPath, folder)) return;
   if (useR2) {
     try {
-      await deleteObject(objectKey(storedPath));
+      await deleteObject(bucketKey(storedPath));
     } catch (err) {
       logger.warn({ err, storedPath }, 'Could not delete upload from R2');
     }
