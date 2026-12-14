@@ -1,0 +1,126 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/query/keys";
+import type {
+  ForgotPasswordInput,
+  LoginInput,
+  RecoverAccountInput,
+  RegisterInput,
+  ResetPasswordInput,
+  SendEmailCodeInput,
+  SendRecoveryCodeInput,
+  SendRegisterOtpInput,
+  VerifyEmailInput,
+} from "@/lib/schemas/auth.schema";
+import {
+  forgotPasswordService,
+  getSessionService,
+  loginService,
+  logoutAllService,
+  logoutService,
+  recoverAccountService,
+  registerService,
+  resetPasswordService,
+  sendEmailCodeService,
+  sendRecoveryCodeService,
+  sendRegisterOtpService,
+  verifyEmailService,
+} from "@/lib/services/auth.service";
+import { callAction } from "@/lib/utils/call-action";
+
+/**
+ * The customer's session in the browser. `useSession().data` is the customer, null when signed out, undefined
+ * while loading. Signing in or out updates it everywhere at once; orders are dropped on sign-out.
+ */
+
+export function useSession() {
+  return useQuery({
+    queryKey: queryKeys.session,
+    queryFn: () => callAction(getSessionService, undefined),
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** Stores the signed-in customer and refreshes everything that depends on who is signed in */
+function useSignedIn() {
+  const qc = useQueryClient();
+  return (user: Customer) => {
+    qc.setQueryData(queryKeys.session, user);
+    void qc.invalidateQueries({ queryKey: queryKeys.orders.all });
+  };
+}
+
+function useSignedOut() {
+  const qc = useQueryClient();
+  return () => {
+    qc.setQueryData(queryKeys.session, null);
+    qc.removeQueries({ queryKey: queryKeys.orders.all });
+  };
+}
+
+export function useLogin() {
+  const signedIn = useSignedIn();
+  return useMutation({ mutationFn: (input: LoginInput) => callAction(loginService, input), onSuccess: signedIn });
+}
+
+/** Sign-up step 1. When the answer says otpRequired, ask for the SMS code, then useRegister with `otp` */
+export function useSendRegisterOtp() {
+  return useMutation({ mutationFn: (input: SendRegisterOtpInput) => callAction(sendRegisterOtpService, input) });
+}
+
+/** Sign-up step 2: creates the account and signs in. error.code ACCOUNT_EXISTS: offer to log in */
+export function useRegister() {
+  const signedIn = useSignedIn();
+  return useMutation({ mutationFn: (input: RegisterInput) => callAction(registerService, input), onSuccess: signedIn });
+}
+
+/** Logs this device out. The browser forgets the customer even if the API couldn't be reached */
+export function useLogout() {
+  const signedOut = useSignedOut();
+  return useMutation({ mutationFn: () => callAction(logoutService, undefined), onSettled: signedOut });
+}
+
+export function useLogoutAll() {
+  const signedOut = useSignedOut();
+  return useMutation({ mutationFn: () => callAction(logoutAllService, undefined), onSuccess: signedOut });
+}
+
+export function useForgotPassword() {
+  return useMutation({ mutationFn: (input: ForgotPasswordInput) => callAction(forgotPasswordService, input) });
+}
+
+/** After a reset every session ends: send the customer to log in */
+export function useResetPassword() {
+  const signedOut = useSignedOut();
+  return useMutation({
+    mutationFn: (input: ResetPasswordInput) => callAction(resetPasswordService, input),
+    onSuccess: signedOut,
+  });
+}
+
+/** Wait `resendInSeconds` from the answer before offering to send again */
+export function useSendEmailCode() {
+  return useMutation({ mutationFn: (input: SendEmailCodeInput) => callAction(sendEmailCodeService, input) });
+}
+
+export function useVerifyEmail() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: VerifyEmailInput) => callAction(verifyEmailService, input),
+    onSuccess: (user) => qc.setQueryData(queryKeys.session, user),
+  });
+}
+
+export function useSendRecoveryCode() {
+  return useMutation({ mutationFn: (input: SendRecoveryCodeInput) => callAction(sendRecoveryCodeService, input) });
+}
+
+/** The recovery code and a new password: the customer is signed in */
+export function useRecoverAccount() {
+  const signedIn = useSignedIn();
+  return useMutation({
+    mutationFn: (input: RecoverAccountInput) => callAction(recoverAccountService, input),
+    onSuccess: signedIn,
+  });
+}

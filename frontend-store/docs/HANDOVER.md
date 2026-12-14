@@ -63,6 +63,8 @@ Written 2026-12-14, on branch `dev`.
 
 ## 3a. API endpoints the store uses
 
+The data layer that wraps every endpoint below (client, session, services, hooks, errors) is built: see [DATA_LAYER.md](DATA_LAYER.md).
+
 All under `/api/v1` (backend `backend/src/routes.ts`). Call them from the server (Server Components, Route Handlers, Server Actions); keep tokens in `HttpOnly`, `Secure`, `SameSite=Lax` cookies, never in the browser (`docs/AUTH_AND_CHECKOUT_API.md`). `?zone=EG` (two letters) prices a read in a country.
 
 | Area | Endpoint | For |
