@@ -9,7 +9,7 @@ import { useDebouncedValue } from "./use-debounced-value";
 
 /**
  * Catalogue reads in the browser: live search and "load more". The first page of a list should come from the
- * server (lib/api/store.api.ts) and be passed in as `initialPage`, so the page renders without waiting.
+ * server (lib/api/product.api.ts, category.api.ts) and be passed in as `initialPage`, so the page renders without waiting.
  */
 
 const nextPage = (last: { meta: PaginationMeta }) =>

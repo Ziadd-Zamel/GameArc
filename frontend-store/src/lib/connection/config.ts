@@ -13,3 +13,11 @@ export const DEFAULT_TIMEOUT_MS = 15_000;
 
 /** Seconds a public catalogue read may be served from Next's cache (the API caches it 15s too) */
 export const CATALOGUE_REVALIDATE = 60;
+
+/**
+ * Fetch options for a public catalogue read: cached by Next for CATALOGUE_REVALIDATE seconds and tagged "store" plus
+ * its own tags, so a page can be refreshed on demand (revalidateTag).
+ */
+export const catalogueCache = (...tags: string[]) => ({
+  next: { revalidate: CATALOGUE_REVALIDATE, tags: ["store", ...tags] },
+});

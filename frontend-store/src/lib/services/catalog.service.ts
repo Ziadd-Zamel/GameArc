@@ -8,7 +8,7 @@ import { categoryProductsSchema, productsSchema } from "@/lib/schemas/catalog.sc
 
 /**
  * Catalogue reads the browser asks for after the page has loaded: live search, "load more" and the avatar picker.
- * Pages read the catalogue on the server instead (lib/api/store.api.ts).
+ * Pages read the catalogue on the server instead (lib/api/*.api.ts).
  */
 
 const cache = { next: { revalidate: CATALOGUE_REVALIDATE, tags: ["store", "products"] } };

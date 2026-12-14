@@ -12,13 +12,13 @@ Endpoint list: [HANDOVER.md §3a](HANDOVER.md). Backend contracts: `backend/src/
 | `src/lib/connection/` | `api-client.ts` (the only `fetch` to the API), `store-action.ts` (server action wrapper), `config.ts`, `api-logger.ts` | server |
 | `src/lib/auth/` | `tokens.ts` (cookies, JWT expiry, single-flight refresh; used by the proxy), `session.ts` (read and write session cookies) | server |
 | `src/proxy.ts` | Renews the session before a page renders, then picks the language | server |
-| `src/lib/api/*.api.ts` | Reads for Server Components: `store.api.ts` (catalogue, cached), `settings.api.ts`, `account.api.ts` (signed in, never cached) | server |
+| `src/lib/api/*.api.ts` | Reads for Server Components, one file per resource (§4): catalogue and settings reads are cached, `user.api.ts` and `order.api.ts` (signed in) never are | server |
 | `src/lib/services/*.service.ts` | `"use server"` actions: `auth`, `checkout`, `order`, `account`, `catalog` | server, called from the browser |
 | `src/lib/schemas/*.schema.ts` | Zod input schemas, copied from the backend's rules; also usable in forms | both |
 | `src/lib/errors/` | `failure`, `ServiceError`, `unwrap`, `errorMessage` (ar/en), `fieldError`, `retryMessage` | both |
 | `src/lib/query/` | `keys.ts` (every query key), `query-client.ts` (retry and sign-out rules) | browser |
 | `src/hooks/` | React Query hooks over the services; `import { … } from "@/hooks"` | browser |
-| `src/lib/utils/` | `catchError` (pages), `callAction` (hooks), `pick` / `localized` / `toMoney`, `newIdempotencyKey` | both |
+| `src/lib/utils/` | `catchError` (pages), `callAction` (hooks), `pick` / `localized` / `toMoney`, `newIdempotencyKey`, `isRedirect` | both |
 | `src/components/providers/query-provider.tsx` | The QueryClient, mounted in `[locale]/layout.tsx` | browser |
 
 Setup: `API_URL` in `frontend-store/.env.local` (`http://localhost:3000/api/v1` locally). It is never sent to the browser.
@@ -56,21 +56,25 @@ Setup: `API_URL` in `frontend-store/.env.local` (`http://localhost:3000/api/v1` 
 
 ## 4. Reads for Server Components (`lib/api`)
 
-| Function | API |
-| --- | --- |
-| `getZones()` | `GET /store/zones` |
-| `getStoreHome(zone?)` | `GET /store/home` |
-| `getStoreShop(zone?)` | `GET /store/shop` |
-| `getStoreCategories()` | `GET /store/categories` |
-| `getStoreCategory(slug, { page, limit, zone, kind })` | `GET /store/categories/:slug`, may answer `{ redirect }` (check with `isRedirect`) |
-| `getStoreProducts({ page, limit, zone, q, kind })` | `GET /store/products` |
-| `getStoreProduct(slug, zone?)` | `GET /store/products/:slug`, may answer `{ redirect }` |
-| `getStorePage(key)` | `GET /store/pages/:key` |
-| `getStoreSitemap()`, `getStoreAvatars()` | `GET /store/sitemap`, `/store/avatars` |
-| `getPublicSettings()` | `GET /settings/public` |
-| `getMe()`, `getMyOrders(query)`, `getMyOrder(id)` | `GET /users/me`, `/orders/me`, `/orders/me/:id` (signed in) |
+One file per resource, named like the admin app's (`<resource>.api.ts`). Import from the file, for example `import { getStoreHome } from "@/lib/api/home.api"`.
 
-Catalogue reads are cached by Next for 60 seconds, tagged `store` plus their own tag (`home`, `product:<slug>`, …). Signed-in reads are never cached.
+| File | Function | API |
+| --- | --- | --- |
+| `zone.api.ts` | `getZones()` | `GET /store/zones` |
+| `home.api.ts` | `getStoreHome(zone?)` | `GET /store/home` |
+| `shop.api.ts` | `getStoreShop(zone?)` | `GET /store/shop` |
+| `category.api.ts` | `getStoreCategories()` | `GET /store/categories` |
+| | `getStoreCategory(slug, { page, limit, zone, kind })` | `GET /store/categories/:slug`, may answer `{ redirect }` (check with `isRedirect`, `lib/utils/is-redirect.ts`) |
+| `product.api.ts` | `getStoreProducts({ page, limit, zone, q, kind })` | `GET /store/products` |
+| | `getStoreProduct(slug, zone?)` | `GET /store/products/:slug`, may answer `{ redirect }` |
+| `store-page.api.ts` | `getStorePage(key)` | `GET /store/pages/:key` |
+| `sitemap.api.ts` | `getStoreSitemap()` | `GET /store/sitemap` |
+| `avatar.api.ts` | `getStoreAvatars()` | `GET /store/avatars` |
+| `settings.api.ts` | `getPublicSettings()` | `GET /settings/public` |
+| `user.api.ts` | `getMe()` | `GET /users/me` (signed in) |
+| `order.api.ts` | `getMyOrders(query)`, `getMyOrder(id)` | `GET /orders/me`, `/orders/me/:id` (signed in) |
+
+Catalogue reads (and settings) are cached by Next for 60 seconds through `catalogueCache` (`lib/connection/config.ts`), tagged `store` plus their own tag (`home`, `product:<slug>`, …). Signed-in reads are never cached.
 
 ## 5. Hooks (`src/hooks`)
 
@@ -129,7 +133,7 @@ checkout.mutate({ name, email, phone, password, acceptTerms: true, packageId, qu
 - New endpoint:
   1. add a type in `src/types`;
   2. add a schema in `lib/schemas` (copy the backend's rules);
-  3. add a read in `lib/api` (Server Components) and/or a service in `lib/services` (wrapped in `storeAction`, with the right `auth`);
+  3. add a read in its resource file in `lib/api` (Server Components; a new resource gets a new `<resource>.api.ts`) and/or a service in `lib/services` (wrapped in `storeAction`, with the right `auth`);
   4. add a hook in `src/hooks`, with its key in `lib/query/keys.ts`.
 - Never log or cache secrets: tokens, passwords, OTPs, gift card `codes`.
 - Previews and demos never call `placeOrderService`, `checkoutService`, `payOrderService` or `verifyPlayerService` against a real API.
