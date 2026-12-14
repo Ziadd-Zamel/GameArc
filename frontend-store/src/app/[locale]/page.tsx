@@ -1,9 +1,12 @@
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { allowIndexing } from "@/config/site";
-import { KitBoard } from "./_review/kit-board";
+import { CatalogueBoard } from "./_review/catalogue-board";
 
-/* Temporary: the home page shows the kit for review while it is rebuilt. Never reachable in production. */
+/*
+ * Temporary: until the real home is built, the home page shows the review board of the catalogue and product page
+ * components (simulated data only). Never reachable in production (allowIndexing → 404).
+ */
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -11,8 +14,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   if (allowIndexing) notFound();
 
   return (
-    <main className="mx-auto max-w-(--container-page) px-4 py-8 sm:px-6 sm:py-12">
-      <KitBoard locale={locale === "en" ? "en" : "ar"} />
+    <main>
+      <CatalogueBoard />
     </main>
   );
 }

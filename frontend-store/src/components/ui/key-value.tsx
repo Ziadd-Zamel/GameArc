@@ -14,7 +14,7 @@ function KeyValueRow({ label, total, className, children }: { label: React.React
     <div
       className={cn(
         "flex items-baseline justify-between gap-4 py-[11px]",
-        total ? "relative -mt-px border-t border-line-control pt-3.5" : "border-b border-dashed border-[#dde3ea] last:border-b-0 dark:border-line-subtle",
+        total ? "relative -mt-px border-t border-line-subtle pt-3.5" : "border-b border-dashed border-[#dde3ea] last:border-b-0 dark:border-line-subtle",
         className
       )}
     >
