@@ -7,5 +7,82 @@
     "title": "Page not found",
     "description": "The page you are looking for does not exist.",
     "back_home": "Back to the store"
+  },
+  "Store": {
+    "from": "From",
+    "fromShort": "From",
+    "now": "Current price",
+    "was": "Previous price",
+    "free": "Free",
+    "off": "{pct}% off",
+    "save": "Save",
+    "unavailable": "Unavailable right now",
+    "outOfStock": "Out of stock",
+    "loadingPrice": "Loading price",
+    "addFav": "Add {name} to favourites",
+    "removeFav": "Remove {name} from favourites",
+    "topUp": "Top up",
+    "view": "View",
+    "viewAll": "View all",
+    "products": "{n, plural, =0 {No products} one {# product} other {# products}}",
+    "regions": "{n, plural, one {# region} other {# regions}}",
+    "regionsList": "{count}: {names}",
+    "global": "Global",
+    "gift": "Gift card",
+    "topup": "Direct top-up",
+    "giftKind": "Digital card",
+    "promo": {
+      "new": "New",
+      "bestseller": "Bestseller"
+    },
+    "missingArt": "No image",
+    "tempArt": "Temporary image",
+    "artPending": "{ratio} template not delivered yet",
+    "region": "Region",
+    "notHere": "Not available in this region",
+    "bestValue": "Best value",
+    "badge": {
+      "HOT": "Hot",
+      "POPULAR": "Popular",
+      "NEW": "New",
+      "LIMITED": "Limited time"
+    },
+    "bonusWord": "bonus",
+    "bonusLine": "+{units} {unit} bonus",
+    "loadingPacks": "Loading packages",
+    "loadingDenoms": "Loading amounts",
+    "packages": "Packages",
+    "packageGroups": "Package type",
+    "faceLabel": "card value",
+    "regionOnly": "Available in",
+    "regionPlaceholder": "Choose a region",
+    "regionSearch": "Search for a country or region",
+    "regionList": "Regions",
+    "regionEmpty": "No region matches “{q}”",
+    "loadingRegions": "Loading regions…",
+    "denomCleared": "The amount you chose isn’t sold in this region, so we cleared it. Please choose another.",
+    "delivery": {
+      "topup": "Sent straight to your account by Player ID, no password",
+      "gift": "You get the code on your order page to redeem yourself"
+    },
+    "info": "Product information",
+    "about": "About the game",
+    "howTo": "How to top up",
+    "faq": "Questions",
+    "readMore": "Read more",
+    "readLess": "Show less",
+    "infoMore": {
+      "start": "Previous tabs",
+      "end": "More tabs"
+    },
+    "header": {
+      "search": "Search for a game or card",
+      "searchBtn": "Search",
+      "track": "Track order",
+      "login": "Log in",
+      "navLabel": "Store sections"
+    },
+    "currency": "EGP",
+    "unavailableShort": "Unavailable"
   }
 }
