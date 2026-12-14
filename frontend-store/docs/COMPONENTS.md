@@ -1,0 +1,107 @@
+# GameArc storefront: component inventory
+
+Every component the storefront is built from: its file, its looks and how to use it. The rules behind them are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md); status is in [HANDOVER.md](HANDOVER.md).
+
+**The code is the source of truth.** Each feature file opens with a comment describing its parts and variants; keep it and this document in step.
+
+Last updated 2026-12-15.
+
+## How to use them
+
+- Styling is Tailwind only, with the tokens from `src/styles/globals.css`. No component imports a stylesheet.
+- The root layout (`src/app/[locale]/layout.tsx`) already sets `lang`, `dir`, the fonts, the Radix `DirectionProvider`, next-intl and the query provider. Pages need no extra wrapper. Add one `Toaster` (`ui/sonner`) and `TooltipProvider` (`ui/tooltip`) where a page uses them.
+- Feature components are client components. They take data that is **already localised** (one `name`, not `nameAr` / `nameEn`) in the shapes of `src/components/features/types.ts`, and never fetch, order, pay or contact a provider themselves. Interface words come from the `Store` messages.
+- `force` props exist only to show hover, focus or pressed states without interaction. Real pages never pass them.
+
+---
+
+## 1. UI kit: `src/components/ui/`
+
+Restyled shadcn/ui (`components.json`, style `radix-nova`, RTL on). Basic, general pieces only; nothing store-specific.
+
+| Family | Files | Main exports |
+| --- | --- | --- |
+| Buttons | `button.tsx`, `button-group.tsx` | `Button` (`buttonVariants`), `NotifyButton`, `ButtonGroup` |
+| Inputs | `input.tsx`, `input-group.tsx`, `textarea.tsx`, `input-otp.tsx`, `label.tsx`, `field.tsx` | `Input` (and the shared `fieldShape` / `fieldStates` classes), `InputGroup*`, `Textarea`, `InputOTP*`, `Label`, `Field*` (label, description, error, groups) |
+| Selects and pickers | `select.tsx`, `combobox.tsx`, `command.tsx` | `Select*`, `Combobox`, `SearchableSelect`, `Highlight`, `Command*` |
+| Selection | `checkbox.tsx`, `radio-group.tsx`, `switch.tsx`, `toggle-group.tsx`, `slider.tsx` | `Checkbox`, `RadioGroup*`, `Switch`, `ToggleGroup*`, `Slider` |
+| Tabs | `tabs.tsx` | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` |
+| Badges and chips | `badge.tsx`, `chip.tsx` | `Badge`, `Count`, `Chip`, `ChipGroup`, `RemovableChip` |
+| Feedback | `alert.tsx`, `sonner.tsx`, `empty.tsx`, `illustration.tsx` | `Alert`, `Toaster` / `toast`, `Empty*`, `Illustration` |
+| Overlays | `dialog.tsx`, `sheet.tsx`, `popover.tsx`, `responsive-popover.tsx`, `tooltip.tsx` | `Dialog*` (with `DialogIcon`, `DialogMedia`), `Sheet*`, `Popover*`, `ResponsivePopover` (a bottom sheet on phones), `useIsPhone`, `Tooltip*`, `TruncatedText` |
+| Menus | `dropdown-menu.tsx`, `context-menu.tsx` | `DropdownMenu*`, `ContextMenu*` |
+| Accordion | `accordion.tsx` | `Accordion*` |
+| Navigation | `breadcrumb.tsx`, `pagination.tsx`, `nav.tsx`, `steps.tsx` | `Breadcrumb*`, `Pagination*` (`PaginationSummary`, `pageList`), `Nav`, `NavLink`, `PrevNext`, `StepIndicator`, `Stepper`, `Timeline` |
+| Loading | `spinner.tsx`, `skeleton.tsx`, `progress.tsx` | `Spinner`, `InlineLoading`, `Skeleton`, `SkeletonText`, `SkeletonCard`, `SkeletonList`, `Loading`, `Progress` |
+| Display | `card.tsx`, `item.tsx`, `avatar.tsx`, `icon-box.tsx`, `key-value.tsx`, `table.tsx`, `separator.tsx`, `section-heading.tsx`, `price.tsx`, `countdown.tsx`, `ltr.tsx` | `Card*`, `Item*`, `Avatar*`, `IconBox`, `KeyValue`, `Table*`, `Separator`, `SectionHeading`, `Price` / `formatEgp` (generic), `Countdown`, `Ltr` |
+
+Store pages use the catalogue `Price` (`features/catalogue/price.tsx`) for money; the kit `Price` stays generic.
+
+---
+
+## 2. Store components: `src/components/features/`
+
+### 2.1 Catalogue (`catalogue/`)
+
+| File | Exports | Notes |
+| --- | --- | --- |
+| `product-card.tsx` | `ProductCard`, `ProductCardSkeleton`, `productRatio` | The one card for gift cards and top-ups (one look, DESIGN_SYSTEM §8). Props: `product: CatalogueProduct`, `sizes` (required), `favorite`, `availability` (`"out"` · `"unavailable"`), `priority`, `force`. |
+| `category-card.tsx` | `CategoryCard`, `CATEGORY_CARD_VARIANTS` | `variant` `editorial` (default) · `framed`. Props: `category: CatalogueCategory`, `sizes`, `showCount` / `countLabel`, `priority`, `force`. |
+| `product-art.tsx` | `ProductArt`, `ArtFrame`, `ArtPending`, `FavoriteToggle` | The blurred-backdrop image area (`look` `area` · `gift` · `topup`); finished art in a fixed-ratio frame; the stand-in for undelivered art; the favourite button (`plain` · `on-art` · `on-dark`). |
+| `price.tsx` | `Price`, `Amount`, `DiscountTag`, `FaceValue`, `PriceRange`, `PriceLoading`, `PriceUnavailable`, `discountPct`, `formatNumber` | EGP with Latin digits; `from`; the previous price only when really higher; sizes `xs`–`xl`. |
+| `region.tsx` | `RegionMark`, `RegionTag`, `RegionList`, `KindTag`, `PlatformTag` | Real flags (a globe for Global, never a made-up flag); `RegionList` `tags` · `summary`. |
+
+A grid of cards:
+
+```tsx
+<ul className="grid grid-cols-2 gap-x-3.5 gap-y-6 sm:grid-cols-3 lg:grid-cols-5">
+  {products.map((p) => (
+    <li key={p.id}><ProductCard product={p} sizes="(min-width: 1024px) 220px, 45vw" /></li>
+  ))}
+</ul>
+```
+
+### 2.2 Product page (`product/`)
+
+| File | Exports | Notes |
+| --- | --- | --- |
+| `product-header.tsx` | `ProductHeader`, `HeroBackdrop`, `ProductChips`, `Banner` | Layout D's top: banner backdrop (or plain), art, breadcrumbs, name, chips, lead, region note. |
+| `package-options.tsx` | `PackageOptions` and its parts (`OptionCard`, `OptionGrid`, `PriceBand`, `OptionBadge`, `AmountPackages`, `ListPackages`, skeletons) | `variant` `card` (default) · `amount` · `amount-row` · `tile` · `row` · `chip`. `packages` or `groups`, `value` / `onValueChange`, `currencyArt`, `loading`. |
+| `gift-card-options.tsx` | `GiftCardOptions`, `GiftDenominationCards`, `RegionSelect` | Region first, then its amounts; a single region is a read-only line. |
+| `game-id-input.tsx` | `GameIdField`, `toAsciiDigits` | Player ID with a separate Verify pill; config per game; states `empty` · `entered` · `invalid` · `ready` · `checking` · `found` · `notfound` · `unavailable` · `error`. Never a password. |
+| `player-id-steps.tsx` | `PlayerIdSteps` | Numbered "where to find your ID" steps, from the product's data only. |
+| `quantity-stepper.tsx` | `QuantityStepper` | 1–10 (the backend's limit). |
+| `content.tsx` | `ProductInfo`, `About`, `HowTo`, `Faq`, `ProductInfoSummary`, `GameInfo` | Plain text only, never injected HTML. `About` `plain` · `rich` · `intro`; `HowTo` `numbered` · `list` · `timeline`; `Faq` `panel` · `compact`; `ProductInfo` tabs or stacked. |
+| `notes.tsx` | `DeliveryLine`, `BonusLine`, `CompatibilityNote`, `RequirementLine`, `BenefitItem`, `BenefitCollection`, `InfoBlock`, `PurchaseNotice` | Every statement must be true of GameArc today. |
+
+### 2.3 Layout, search, auth, order
+
+| File | Exports | Notes |
+| --- | --- | --- |
+| `layout/store-header.tsx` | `StoreHeader`, `NavItem` | The approved header; still needs real links, the settings announcement and the search page. |
+| `search/search-input.tsx` | `SearchInput` | Search pill: icon, clear, spinner, optional lime submit. |
+| `auth/phone-input.tsx` | `PhoneInput`, `EgyptFlag`, `normalizePhone` | +20, Egyptian flag, LTR. |
+| `auth/password-input.tsx` | `PasswordInput` | Show/hide toggle, LTR. |
+| `order/copy-input.tsx` | `CopyInput` | Read-only value with a copy button (order number, link, code). |
+
+### 2.4 Shapes (`types.ts`)
+
+`Region`, `Artwork`, `CatalogueProduct`, `CatalogueCategory`, `PackageOption`: localised shapes that pages build from the API types in `src/types/store.d.ts`.
+
+---
+
+## 3. Approved but not ported yet
+
+These were approved in the design phase and exist only in commit `a64dc65` (`frontend-store/src/components/commerce/…`, with their old CSS sheets in `src/styles/`). Port each into `features/` in Tailwind, matching the approved look, when the page that needs it is built.
+
+| Part (old file) | Needed for |
+| --- | --- |
+| `HeroCarousel`, `PromoBanner`, `CampaignPair`, `BannerPicture` (`banner.tsx`) | home |
+| `SectionHeader`, `Rail`, `RailArrows`, `useRail` (`section.tsx`) | home, categories |
+| `Shortcut`, `ShortcutRail` (`shortcut.tsx`, neutral outline) | home |
+| `CatalogueBrowser`, `applyFilters` (`catalogue-browser.tsx`) | categories, shop |
+| `SearchResultList`, suggestion panel parts (`search.tsx`) | search (without `ProductRow`, which was removed) |
+| `PurchaseFlow`, `usePurchase` (`pdp.tsx`); `QuantityField`, `OrderSummary`, `BuyBar`, `CheckoutSummary` (`purchase.tsx`); `AccountPanel` (`options.tsx`) | product page, checkout |
+| `OrderCard`, `OrderRow`, `OrderProgress`, `OrderInfo`, `OrderStatusTag`, `GiftCode`, `DeliveryInfo`, `PaymentStatus` (`order.tsx`, `payment.tsx`) | order status, account |
+
+The product page layout D markup is in `a64dc65:frontend-store/src/app/[locale]/product-review/review.tsx`.

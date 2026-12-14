@@ -1,16 +1,14 @@
-import { Changa } from "next/font/google";
+import { Changa, Noto_Kufi_Arabic } from "next/font/google";
 
 /*
- * Body: Cairo, self-hosted from ./files and declared in styles/globals.css ("GA Cairo").
- * It is declared there, not with next/font, because its vertical metrics need correcting:
- * as shipped, Cairo sits Arabic letters about 3px below the centre of every button, badge and pill.
- *
- * Headings: Changa (free, SIL Open Font License). Squared and technical like the brand's
- * headline font, with real Arabic and Latin letters. Used only for page and section titles.
+ * One family per role, each drawing Arabic and English together, so both scripts share the same
+ * baseline and sit centred in buttons, fields and chips without per-language adjustments.
  */
-export const displayFont = Changa({
-  subsets: ["arabic", "latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-display",
-  display: "swap",
-});
+
+/* Body: Noto Kufi Arabic (Arabic + Latin). Exposed as --font-body. */
+const body = Noto_Kufi_Arabic({ subsets: ["arabic", "latin"], variable: "--font-body", display: "swap" });
+
+/* Headings: Changa (Arabic + Latin), a squared sporty Kufi. Exposed as --font-display. */
+const display = Changa({ subsets: ["arabic", "latin"], variable: "--font-display", display: "swap" });
+
+export const fontVariables = `${body.variable} ${display.variable}`;
