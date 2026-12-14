@@ -1,0 +1,284 @@
+/* =====================================================================================================
+   Category (genre) card: three approved variants, kept together so any of them can be switched on and tested.
+   Component: src/components/commerce/category-card.tsx (CategoryCard, CategoryGrid; variant plate | editorial | spotlight).
+     plate      frosted name plate in the artwork's lower corner, no full-width gradient
+     editorial  artwork untouched, strong title beneath, lime rule that grows on hover
+     spotlight  bento layout (lead tile large), short scrim under each title, lime count pill
+   The 4:5 artwork is never cropped (object-fit cover on an exact 4:5 box). Scoped under .ds, logical properties.
+   ===================================================================================================== */
+
+.ds {
+  --gn-r: 20px;
+}
+
+/* ------------------------------------------------ Grids ------------------------------------------------ */
+
+.ds .gn-wrap {
+  container-type: inline-size;
+  min-width: 0;
+}
+.ds .gn-grid {
+  --cols: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 22px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds .gn-grid > li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+@container (min-width: 520px) {
+  .ds .gn-grid {
+    --cols: 3;
+    gap: 26px 18px;
+  }
+}
+@container (min-width: 740px) {
+  .ds .gn-grid {
+    --cols: 4;
+  }
+}
+@container (min-width: 940px) {
+  .ds .gn-grid {
+    --cols: 5;
+    gap: 30px 22px;
+  }
+}
+
+/* Spotlight bento: the lead tile is full width on phones, then spans two columns and two rows of a 4-column grid. */
+.ds .gn-grid[data-variant="spotlight"] {
+  gap: 12px;
+}
+.ds .gn-grid[data-variant="spotlight"] > li:first-child {
+  grid-column: 1 / -1;
+}
+@container (min-width: 620px) {
+  .ds .gn-grid[data-variant="spotlight"] {
+    --cols: 4;
+    gap: 16px;
+  }
+  .ds .gn-grid[data-variant="spotlight"] > li:first-child {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+  .ds .gn-grid[data-variant="spotlight"] > li:first-child .gn,
+  .ds .gn-grid[data-variant="spotlight"] > li:first-child .gn__media {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+}
+
+/* ------------------------------------------------ Card ------------------------------------------------ */
+
+.ds .gn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  color: var(--text);
+  text-decoration: none;
+  outline: none;
+  border-radius: var(--gn-r);
+  -webkit-tap-highlight-color: transparent;
+}
+.ds .gn__media {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--gn-r);
+  overflow: hidden;
+  background: #142443;
+  isolation: isolate;
+  transition:
+    transform 260ms var(--card-ease),
+    box-shadow 260ms var(--card-ease);
+}
+.ds .gn__img {
+  object-fit: cover; /* 1080×1350 = 4:5 exactly: nothing is cut */
+  transition: transform 600ms var(--card-ease);
+}
+.ds .gn__title {
+  font-family: var(--font-title);
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.ds .gn__count {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.ds .gn:focus-visible .gn__media,
+.ds .gn[data-force="focus"] .gn__media {
+  box-shadow:
+    0 0 0 3px var(--bg-page, #fff),
+    0 0 0 5px var(--focus);
+}
+.ds .gn:active .gn__media,
+.ds .gn[data-force="pressed"] .gn__media {
+  transform: scale(0.975);
+  transition-duration: 90ms;
+}
+
+/* ---------- Variant A · plate: a compact frosted name plate, the artwork stays uncovered ---------- */
+
+.ds .gn[data-variant="plate"] .gn__media {
+  box-shadow: 0 12px 24px -16px rgb(11 26 58 / 0.6);
+}
+.ds .gn[data-variant="plate"] .gn__cap {
+  position: absolute;
+  inset-block-end: 10px;
+  inset-inline-start: 10px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100% - 20px);
+  padding: 7px 12px 8px;
+  border-radius: 12px;
+  background: rgb(9 20 44 / 0.62);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  color: #fff;
+  transition: box-shadow 200ms ease;
+}
+.ds .gn[data-variant="plate"] .gn__title {
+  font-size: var(--fs-md);
+}
+.ds .gn[data-variant="plate"] .gn__count {
+  color: #c8ec74;
+}
+@media (hover: hover) {
+  .ds .gn[data-variant="plate"]:hover .gn__img,
+  .ds .gn[data-variant="plate"][data-force="hover"] .gn__img {
+    transform: scale(1.05);
+  }
+  .ds .gn[data-variant="plate"]:hover .gn__cap,
+  .ds .gn[data-variant="plate"][data-force="hover"] .gn__cap {
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.12),
+      inset 3px 0 0 var(--lime);
+  }
+  .ds[dir="rtl"] .gn[data-variant="plate"]:hover .gn__cap,
+  .ds[dir="rtl"] .gn[data-variant="plate"][data-force="hover"] .gn__cap {
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.12),
+      inset -3px 0 0 var(--lime);
+  }
+}
+
+/* ---------- Variant B · editorial: the artwork untouched, a strong title beneath, a lime rule ---------- */
+
+.ds .gn[data-variant="editorial"] .gn__media {
+  box-shadow: 0 10px 22px -16px rgb(11 26 58 / 0.55);
+}
+.ds .gn[data-variant="editorial"] .gn__cap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 2px 0;
+}
+.ds .gn[data-variant="editorial"] .gn__title {
+  position: relative;
+  font-size: 18px;
+  padding-bottom: 8px;
+}
+.ds .gn[data-variant="editorial"] .gn__title::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  width: 22px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--lime);
+  transition: width 260ms var(--card-ease);
+}
+.ds .gn[data-variant="editorial"] .gn__count {
+  color: var(--text-muted);
+}
+@media (hover: hover) {
+  .ds .gn[data-variant="editorial"]:hover .gn__media,
+  .ds .gn[data-variant="editorial"][data-force="hover"] .gn__media {
+    transform: translateY(-5px);
+    box-shadow: 0 22px 30px -18px rgb(11 26 58 / 0.6);
+  }
+  .ds .gn[data-variant="editorial"]:hover .gn__title::after,
+  .ds .gn[data-variant="editorial"][data-force="hover"] .gn__title::after {
+    width: 100%;
+  }
+}
+
+/* ---------- Variant C · spotlight: bento composition, short scrim only under each title ---------- */
+
+.ds .gn[data-variant="spotlight"] .gn__media::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 34%;
+  background: linear-gradient(
+    180deg,
+    rgb(6 14 32 / 0) 0%,
+    rgb(6 14 32 / 0.78) 100%
+  );
+  pointer-events: none;
+}
+.ds .gn[data-variant="spotlight"] .gn__cap {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  color: #fff;
+}
+.ds .gn[data-variant="spotlight"] .gn__title {
+  font-size: var(--fs-lg);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+}
+.ds .gn[data-variant="spotlight"] .gn__count {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--navy);
+  font-weight: 800;
+  font-size: 12px;
+}
+.ds .gn[data-variant="spotlight"][data-lead] .gn__title {
+  font-size: 28px;
+}
+.ds .gn[data-variant="spotlight"][data-lead] .gn__cap {
+  padding: 20px 22px;
+}
+@media (hover: hover) {
+  .ds .gn[data-variant="spotlight"]:hover .gn__img,
+  .ds .gn[data-variant="spotlight"][data-force="hover"] .gn__img {
+    transform: scale(1.05);
+  }
+  .ds .gn[data-variant="spotlight"]:hover .gn__media,
+  .ds .gn[data-variant="spotlight"][data-force="hover"] .gn__media {
+    box-shadow: 0 0 0 2px var(--lime);
+  }
+}
+
+/* ------------------------------------------------ Motion ------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .ds .gn__media,
+  .ds .gn__img,
+  .ds .gn[data-variant="editorial"] .gn__title::after {
+    transition: none;
+  }
+  .ds .gn:hover .gn__media,
+  .ds .gn:hover .gn__img {
+    transform: none;
+  }
+}

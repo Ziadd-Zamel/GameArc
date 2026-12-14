@@ -1,0 +1,1698 @@
+/*
+ * GameArc design system (round four: foundation reset). Light theme, Arabic first.
+ * Everything is scoped under .ds so nothing changes in the live store until the system is approved.
+ *
+ * Approved and untouched: logo, brand colours (Navy #0B1F3D, Deep Blue #0A2D5B, Royal #2E6FD6, Lime #B6E63E,
+ * Teal #00A88E, Deep Teal #072A2F, Off White #F8FAFC) and the font families (Cairo for text, Changa for titles).
+ *
+ * Roles (light theme: no dark fills on the main surfaces)
+ *   Lime  - the primary action, always with navy text (11.3:1).
+ *   Royal - selected controls, secondary actions, links, keyboard focus, information.
+ *   Navy  - text only (it has to stay dark to be readable), plus the dark theme later.
+ *   Teal  - success (fills and icons; text uses a darker teal that passes 4.5:1).
+ * Measured contrast (on white unless noted): text 16.4, text-2 8.7, muted 5.5 (on page), placeholder 4.8,
+ * control border 3.15, link 4.8, success text 5.3, warning text 5.0 (on its tint), error text 5.9, navy on lime 11.3.
+ */
+
+.ds {
+  /* ---------- Brand ---------- */
+  --navy: #0b1f3d;
+  --deep-blue: #0a2d5b;
+  --royal: #2e6fd6;
+  --lime: #b6e63e;
+  --teal: #00a88e;
+  --deep-teal: #072a2f;
+  --off-white: #f8fafc;
+
+  /* ---------- Surfaces ---------- */
+  --bg-page: var(--off-white);
+  --bg-surface: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-inset: #f1f4f8;
+  --bg-input: #ffffff;
+  --bg-hover: #f1f4f8;
+  --bg-pressed: #e6ebf1;
+  --bg-selected: #eef3fb;
+  --bg-overlay: rgb(7 16 32 / 0.48);
+
+  /* ---------- Text ---------- */
+  --text: var(--navy);
+  --text-2: #3e4c64;
+  --text-muted: #59667d;
+  --text-placeholder: #66738a;
+  --text-disabled: #8a95a6;
+  --text-on-navy: #ffffff;
+  --text-on-lime: var(--navy);
+  --link: var(--royal);
+  --link-hover: #1f56b0;
+
+  /* ---------- Lines ---------- */
+  --border-control: #8592a6; /* fields, checkboxes, radios: 3.15:1 */
+  --border-control-hover: #5a6780;
+  --border: #dde3ea; /* cards and containers: decorative, not required for recognition */
+  --divider: #e8ecf1;
+
+  /* ---------- Actions ---------- */
+  --primary: var(--lime);
+  --primary-hover: #a9da2c;
+  --primary-pressed: #9ccd1f;
+  --on-primary: var(--navy);
+  --accent: var(--lime);
+  --accent-hover: #a8d930;
+  --accent-pressed: #98c824;
+  --on-accent: var(--navy);
+  --secondary-bg: #eaf1fd;
+  --secondary-hover: #dce8fc;
+  --secondary-pressed: #cddff9;
+  --on-secondary: #1f56b0;
+  --royal-tint: #eaf1fd;
+  --royal-text: #1f56b0;
+  --lime-tint: #f3fadf;
+  --lime-text: #3f5a00;
+  --focus: var(--royal);
+  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--royal);
+  --selected: var(--royal);
+
+  /* ---------- Status ---------- */
+  --success: var(--teal);
+  --success-text: #0a7a66;
+  --success-bg: #e7f6f2;
+  --warning: #d9820f;
+  --warning-text: #a3540a;
+  --warning-bg: #fdf3e3;
+  --error: #c0262f;
+  --error-text: #c0262f;
+  --error-bg: #fdeeee;
+  --error-hover: #a51f27;
+  --error-pressed: #8c1a21;
+  --info: var(--royal);
+  --info-text: #1f56b0;
+  --info-bg: #edf3fd;
+
+  /* ---------- Type ---------- */
+  --font-text: "GA Cairo", ui-sans-serif, system-ui, sans-serif;
+  --font-title: var(--font-display), "GA Cairo", ui-sans-serif, sans-serif;
+
+  /* ---------- Space (4px base) ---------- */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --s-20: 80px;
+
+  /* ---------- Geometry ---------- */
+  --r-xs: 5px; /* checkbox */
+  --r-sm: 8px; /* small buttons, badges, menu items */
+  --r-md: 12px; /* buttons, fields */
+  --r-lg: 18px; /* cards, menus */
+  --r-xl: 24px; /* dialogs, sheets */
+  --r-full: 999px; /* chips, switches, avatars */
+  --h-sm: 32px;
+  --h-md: 40px;
+  --h-lg: 44px;
+  --h-field: 52px;
+  --h-field-lg: 56px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+
+  /* ---------- Elevation (sparingly) ---------- */
+  --shadow-1: 0 1px 2px rgb(11 31 61 / 0.05), 0 2px 8px -2px rgb(11 31 61 / 0.06);
+  --shadow-2: 0 2px 4px rgb(11 31 61 / 0.04), 0 12px 32px -8px rgb(11 31 61 / 0.14);
+  --shadow-3: 0 4px 8px rgb(11 31 61 / 0.06), 0 24px 56px -12px rgb(11 31 61 / 0.28);
+
+  /* ---------- Motion ---------- */
+  --t-fast: 120ms;
+  --t-base: 180ms;
+  --t-slow: 260ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ---------- Type scale (Cairo text, Changa titles) ---------- */
+  --fs-2xs: 12px; /* badges, counters */
+  --fs-xs: 13px; /* captions, small badges */
+  --fs-sm: 14px; /* helper text, descriptions */
+  --fs-md: 15px; /* controls, tabs, list titles */
+  --fs-base: 16px; /* body */
+  --fs-lg: 17px; /* card and section titles */
+  --fs-xl: 20px; /* dialog titles */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --lh-tight: 1.35;
+  --lh-snug: 1.5;
+  --lh-body: 1.7;
+
+  /* ---------- Radius scale (approved geometry) ---------- */
+  --r-pill: 9999px; /* buttons, single-line inputs, chips, badges, tabs, segmented controls, icon buttons */
+  --r-check: 6px; /* checkbox */
+  --r-cell: 12px; /* OTP cells, icon containers, menu items */
+  --r-alert: 16px; /* alerts, toasts, notes */
+  --r-card: 18px; /* cards, menus, popovers */
+  --r-multi: 20px; /* textarea and other multi-line fields */
+  --r-overlay: 24px; /* dialogs, drawers, sheets */
+
+  /* ---------- Component heights ---------- */
+  --h-badge-sm: 24px;
+  --h-badge: 28px;
+  --h-chip: 36px;
+  --h-tab: 40px;
+  --h-row: 56px; /* list rows, table rows */
+  --icon-xs: 14px;
+  --icon-lg: 24px;
+  --icon-stroke: 1.75;
+  --icon-stroke-strong: 2;
+
+  /* ---------- Layers ---------- */
+  --z-sticky: 20;
+  --z-dropdown: 50;
+  --z-overlay: 60;
+  --z-modal: 61;
+  --z-popover: 70;
+  --z-toast: 80;
+  --z-tooltip: 90;
+
+  /* ---------- Breakpoints (reference; media queries use the same literal values) ---------- */
+  --bp-sm: 480px;
+  --bp-md: 768px;
+  --bp-lg: 1024px;
+  --bp-xl: 1280px;
+
+  --flip: 1;
+  color: var(--text);
+  font-family: var(--font-text);
+  font-size: 16px;
+  line-height: 1.7;
+}
+.ds[dir="rtl"],
+[dir="rtl"] .ds {
+  --flip: -1;
+}
+.ds *,
+.ds *::before,
+.ds *::after {
+  box-sizing: border-box;
+}
+
+/* ================================ Typography ================================ */
+.ds .t-display {
+  font-family: var(--font-title);
+  font-size: clamp(32px, 4.2vw, 44px);
+  font-weight: 500;
+  line-height: 1.25;
+}
+.ds .t-h1 {
+  font-family: var(--font-title);
+  font-size: clamp(28px, 3.2vw, 34px);
+  font-weight: 500;
+  line-height: 1.3;
+}
+.ds .t-h2 {
+  font-family: var(--font-title);
+  font-size: clamp(23px, 2.5vw, 27px);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.ds .t-h3 {
+  font-family: var(--font-title);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ds .t-h4 {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.ds .t-h5 {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.ds .t-h6 {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.ds .t-body-lg {
+  font-size: 18px;
+  line-height: 1.75;
+  color: var(--text-2);
+}
+.ds .t-body {
+  font-size: 16px;
+  line-height: 1.7;
+}
+.ds .t-body-sm {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-2);
+}
+.ds .t-caption {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.ds .t-overline {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.ds .t-num {
+  font-variant-numeric: tabular-nums;
+}
+.ds .t-price {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ds .t-link {
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  border-radius: 4px;
+}
+.ds .t-link:hover {
+  color: var(--link-hover);
+}
+.ds .t-link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.ds .t-muted {
+  color: var(--text-muted);
+}
+.ds .t-2 {
+  color: var(--text-2);
+}
+
+/* ================================ Icons ================================ */
+.ds .ds-icon {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  flex: none;
+  stroke-width: 1.75;
+}
+/* Directional icons (arrows, chevrons) mirror in RTL; search, close, eye and others never do */
+.ds .ds-dir {
+  transform: scaleX(var(--flip));
+}
+
+/* ================================ Buttons ================================ */
+.ds .ds-btn {
+  --btn-h: var(--h-md);
+  --btn-px: 18px;
+  --btn-fs: 15px;
+  --btn-gap: 8px;
+  --btn-icon: 18px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--btn-gap);
+  height: var(--btn-h);
+  min-width: var(--btn-h);
+  padding-inline: var(--btn-px);
+  border: 0;
+  border-radius: var(--r-md);
+  font: inherit;
+  font-size: var(--btn-fs);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out),
+    box-shadow var(--t-fast) var(--ease-out),
+    transform var(--t-fast) var(--ease-out);
+}
+.ds .ds-btn svg {
+  width: var(--btn-icon);
+  height: var(--btn-icon);
+  flex: none;
+  stroke-width: 2;
+}
+.ds .ds-btn[data-size="sm"] {
+  --btn-h: var(--h-sm);
+  --btn-px: 14px;
+  --btn-fs: 14px;
+  --btn-gap: 6px;
+  --btn-icon: 16px;
+  border-radius: var(--r-sm);
+}
+.ds .ds-btn[data-size="lg"] {
+  --btn-h: var(--h-lg);
+  --btn-px: 24px;
+  --btn-fs: 16px;
+  --btn-icon: 20px;
+  border-radius: 12px;
+}
+.ds .ds-btn[data-block] {
+  display: flex;
+  width: 100%;
+}
+.ds .ds-btn:focus-visible,
+.ds .ds-btn[data-force="focus"] {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.ds .ds-btn:active:not(:disabled),
+.ds .ds-btn[data-force="pressed"] {
+  transform: translateY(1px);
+}
+
+.ds .ds-btn[data-variant="primary"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.ds .ds-btn[data-variant="primary"]:hover:not(:disabled),
+.ds .ds-btn[data-variant="primary"][data-force="hover"] {
+  background: var(--primary-hover);
+}
+.ds .ds-btn[data-variant="primary"]:active:not(:disabled),
+.ds .ds-btn[data-variant="primary"][data-force="pressed"] {
+  background: var(--primary-pressed);
+}
+
+.ds .ds-btn[data-variant="accent"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ds .ds-btn[data-variant="accent"]:hover:not(:disabled),
+.ds .ds-btn[data-variant="accent"][data-force="hover"] {
+  background: var(--accent-hover);
+}
+.ds .ds-btn[data-variant="accent"]:active:not(:disabled),
+.ds .ds-btn[data-variant="accent"][data-force="pressed"] {
+  background: var(--accent-pressed);
+}
+
+.ds .ds-btn[data-variant="secondary"] {
+  background: var(--secondary-bg);
+  color: var(--navy);
+}
+.ds .ds-btn[data-variant="secondary"]:hover:not(:disabled),
+.ds .ds-btn[data-variant="secondary"][data-force="hover"] {
+  background: var(--secondary-hover);
+}
+.ds .ds-btn[data-variant="secondary"]:active:not(:disabled),
+.ds .ds-btn[data-variant="secondary"][data-force="pressed"] {
+  background: var(--secondary-pressed);
+}
+
+.ds .ds-btn[data-variant="outline"] {
+  background: var(--bg-surface);
+  color: var(--navy);
+  box-shadow: inset 0 0 0 1px var(--border-control);
+}
+.ds .ds-btn[data-variant="outline"]:hover:not(:disabled),
+.ds .ds-btn[data-variant="outline"][data-force="hover"] {
+  background: var(--bg-hover);
+  box-shadow: inset 0 0 0 1px var(--border-control-hover);
+}
+.ds .ds-btn[data-variant="outline"]:active:not(:disabled),
+.ds .ds-btn[data-variant="outline"][data-force="pressed"] {
+  background: var(--bg-pressed);
+}
+.ds .ds-btn[data-variant="outline"]:focus-visible,
+.ds .ds-btn[data-variant="outline"][data-force="focus"] {
+  box-shadow: inset 0 0 0 1px var(--border-control-hover), var(--focus-ring);
+}
+
+.ds .ds-btn[data-variant="ghost"] {
+  background: transparent;
+  color: var(--navy);
+}
+.ds .ds-btn[data-variant="ghost"]:hover:not(:disabled),
+.ds .ds-btn[data-variant="ghost"][data-force="hover"] {
+  background: var(--bg-hover);
+}
+.ds .ds-btn[data-variant="ghost"]:active:not(:disabled),
+.ds .ds-btn[data-variant="ghost"][data-force="pressed"] {
+  background: var(--bg-pressed);
+}
+
+/* Text action: no container; the hit area stays 44px tall on touch */
+.ds .ds-btn[data-variant="text"] {
+  --btn-px: 4px;
+  height: auto;
+  min-height: 32px;
+  min-width: 0;
+  background: transparent;
+  color: var(--navy);
+  border-radius: 6px;
+}
+.ds .ds-btn[data-variant="text"]::after {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+.ds .ds-btn[data-variant="text"] .ds-btn__label {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+  transition: text-decoration-color var(--t-fast) var(--ease-out);
+}
+.ds .ds-btn[data-variant="text"]:hover:not(:disabled) .ds-btn__label,
+.ds .ds-btn[data-variant="text"][data-force="hover"] .ds-btn__label {
+  text-decoration-color: currentColor;
+}
+.ds .ds-btn[data-variant="text"]:hover:not(:disabled) svg,
+.ds .ds-btn[data-variant="text"][data-force="hover"] svg {
+  translate: calc(var(--flip) * 2px) 0;
+}
+.ds .ds-btn[data-variant="text"] svg {
+  transition: translate var(--t-fast) var(--ease-out);
+}
+.ds .ds-btn[data-variant="text"]:active:not(:disabled),
+.ds .ds-btn[data-variant="text"][data-force="pressed"] {
+  color: var(--deep-blue);
+  transform: none;
+}
+
+.ds .ds-btn[data-variant="danger"] {
+  background: var(--error);
+  color: #fff;
+}
+.ds .ds-btn[data-variant="danger"]:hover:not(:disabled),
+.ds .ds-btn[data-variant="danger"][data-force="hover"] {
+  background: var(--error-hover);
+}
+.ds .ds-btn[data-variant="danger"]:active:not(:disabled),
+.ds .ds-btn[data-variant="danger"][data-force="pressed"] {
+  background: var(--error-pressed);
+}
+.ds .ds-btn[data-variant="danger-subtle"] {
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+.ds .ds-btn[data-variant="danger-subtle"]:hover:not(:disabled),
+.ds .ds-btn[data-variant="danger-subtle"][data-force="hover"] {
+  background: #fbdfe0;
+}
+
+/* Icon-only */
+.ds .ds-btn[data-icon-only] {
+  --btn-px: 0;
+  width: var(--btn-h);
+}
+
+/* Disabled: one quiet look for every variant, same size */
+.ds .ds-btn:disabled {
+  cursor: not-allowed;
+  background: var(--bg-inset);
+  color: var(--text-disabled);
+  box-shadow: none;
+}
+.ds .ds-btn[data-variant="text"]:disabled,
+.ds .ds-btn[data-variant="ghost"]:disabled {
+  background: transparent;
+}
+
+/* Loading: the label keeps the width, a spinner sits on top */
+.ds .ds-btn[aria-busy="true"] {
+  cursor: progress;
+}
+.ds .ds-btn[aria-busy="true"] > :not(.ds-spinner) {
+  opacity: 0; /* not visibility:hidden, which would drop the accessible name */
+}
+.ds .ds-btn > .ds-spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+.ds .ds-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  animation: ds-spin 0.7s linear infinite;
+}
+@keyframes ds-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Button group: joined, one outline */
+.ds .ds-btn-group {
+  display: inline-flex;
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--border-control);
+}
+.ds .ds-btn-group > .ds-btn {
+  border-radius: 0;
+  box-shadow: none;
+}
+.ds .ds-btn-group > .ds-btn + .ds-btn {
+  box-shadow: inset calc(var(--flip) * -1px) 0 0 var(--border);
+}
+.ds .ds-btn-group > .ds-btn:first-child {
+  border-start-start-radius: var(--r-md);
+  border-end-start-radius: var(--r-md);
+}
+.ds .ds-btn-group > .ds-btn:last-child {
+  border-start-end-radius: var(--r-md);
+  border-end-end-radius: var(--r-md);
+}
+
+/* ================================ Motion preference ================================ */
+@media (prefers-reduced-motion: reduce) {
+  .ds *,
+  .ds *::before,
+  .ds *::after,
+  .ds-overlay {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .ds .ds-spinner {
+    animation: ds-spin 1.6s linear infinite !important;
+  }
+}
+
+
+/* Radix renders a hidden native input beside each checkbox/radio/switch inside a <form>, shifted by
+   translateX(-100%). It is invisible and inert; keep it in place so nothing sits off-canvas in LTR. */
+.ds .ds-choice,
+.ds .ds-fieldset {
+  position: relative;
+}
+.ds .ds-choice input[aria-hidden="true"],
+.ds .ds-fieldset input[aria-hidden="true"] {
+  transform: none !important;
+}
+
+/* =====================================================================================================
+   Light, brand-forward layer. Lime carries the action, royal tints carry selection, white surfaces
+   carry depth. No dark fills on the main surfaces.
+   ===================================================================================================== */
+
+/* ---------- Buttons ---------- */
+.ds .ds-btn {
+  border-radius: var(--r-md);
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out),
+    box-shadow var(--t-fast) var(--ease-out),
+    translate var(--t-fast) var(--ease-out),
+    transform var(--t-fast) var(--ease-out);
+}
+.ds .ds-btn[data-size="sm"] {
+  border-radius: 10px;
+}
+.ds .ds-btn[data-size="lg"] {
+  border-radius: 14px;
+}
+.ds .ds-btn[data-variant="primary"] {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 -1px 0 rgb(63 90 0 / 0.18),
+    0 1px 2px rgb(11 31 61 / 0.1),
+    0 6px 16px -6px rgb(120 170 10 / 0.6);
+}
+.ds .ds-btn[data-variant="primary"]:hover:not(:disabled),
+.ds .ds-btn[data-variant="primary"][data-force="hover"] {
+  background: var(--primary-hover);
+  translate: 0 -1px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 -1px 0 rgb(63 90 0 / 0.2),
+    0 2px 4px rgb(11 31 61 / 0.1),
+    0 10px 22px -8px rgb(120 170 10 / 0.7);
+}
+.ds .ds-btn[data-variant="primary"]:active:not(:disabled),
+.ds .ds-btn[data-variant="primary"][data-force="pressed"] {
+  background: var(--primary-pressed);
+  translate: 0 0;
+  transform: none;
+  box-shadow: inset 0 2px 3px rgb(63 90 0 / 0.25);
+}
+.ds .ds-btn[data-variant="primary"]:focus-visible,
+.ds .ds-btn[data-variant="primary"][data-force="focus"] {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    var(--focus-ring);
+}
+
+.ds .ds-btn[data-variant="secondary"] {
+  background: var(--secondary-bg);
+  color: var(--on-secondary);
+}
+.ds .ds-btn[data-variant="secondary"]:hover:not(:disabled),
+.ds .ds-btn[data-variant="secondary"][data-force="hover"] {
+  background: var(--secondary-hover);
+}
+.ds .ds-btn[data-variant="secondary"]:active:not(:disabled),
+.ds .ds-btn[data-variant="secondary"][data-force="pressed"] {
+  background: var(--secondary-pressed);
+}
+
+.ds .ds-btn[data-variant="outline"] {
+  background: var(--bg-surface);
+  color: var(--text);
+  box-shadow:
+    inset 0 0 0 1px #cbd4e1,
+    var(--shadow-1);
+}
+.ds .ds-btn[data-variant="outline"]:hover:not(:disabled),
+.ds .ds-btn[data-variant="outline"][data-force="hover"] {
+  background: var(--bg-surface);
+  color: var(--royal-text);
+  box-shadow:
+    inset 0 0 0 1px var(--royal),
+    var(--shadow-1);
+}
+.ds .ds-btn[data-variant="outline"]:active:not(:disabled),
+.ds .ds-btn[data-variant="outline"][data-force="pressed"] {
+  background: var(--royal-tint);
+  color: var(--royal-text);
+  box-shadow: inset 0 0 0 1px var(--royal);
+}
+.ds .ds-btn[data-variant="outline"]:focus-visible,
+.ds .ds-btn[data-variant="outline"][data-force="focus"] {
+  box-shadow:
+    inset 0 0 0 1px #cbd4e1,
+    var(--focus-ring);
+}
+
+.ds .ds-btn[data-variant="ghost"] {
+  color: var(--text-2);
+}
+.ds .ds-btn[data-variant="ghost"]:hover:not(:disabled),
+.ds .ds-btn[data-variant="ghost"][data-force="hover"] {
+  background: var(--royal-tint);
+  color: var(--royal-text);
+}
+.ds .ds-btn[data-variant="ghost"]:active:not(:disabled),
+.ds .ds-btn[data-variant="ghost"][data-force="pressed"] {
+  background: var(--secondary-pressed);
+  color: var(--royal-text);
+}
+
+.ds .ds-btn[data-variant="text"] {
+  color: var(--royal-text);
+  font-weight: 700;
+}
+.ds .ds-btn[data-variant="text"]:active:not(:disabled),
+.ds .ds-btn[data-variant="text"][data-force="pressed"] {
+  color: var(--navy);
+}
+
+.ds .ds-btn:disabled {
+  background: #eef1f5;
+  color: var(--text-disabled);
+  box-shadow: none;
+  translate: 0 0;
+}
+
+/* =====================================================================================================
+   Standard buttons (approved): fully rounded, roomy padding, lime gradient, calm shadow.
+   Heights 32 / 40 / 48. On touch screens an invisible hit area keeps every target at least 44px.
+   ===================================================================================================== */
+.ds .ds-btn,
+.ds .ds-btn[data-size] {
+  border-radius: 9999px;
+}
+/* More side padding, so labels don’t crowd the round ends */
+.ds .ds-btn:not([data-icon-only]):not([data-variant="text"]) {
+  --btn-px: 22px;
+}
+.ds .ds-btn[data-size="sm"]:not([data-icon-only]):not([data-variant="text"]) {
+  --btn-px: 16px;
+}
+.ds .ds-btn[data-size="lg"]:not([data-icon-only]):not([data-variant="text"]) {
+  --btn-px: 28px;
+}
+/* Primary: a gentle lime gradient (same hue) and a calm navy shadow */
+.ds .ds-btn[data-variant="primary"]:not(:disabled) {
+  background: linear-gradient(180deg, #c4ef55 0%, var(--lime) 100%);
+}
+.ds .ds-btn[data-variant="primary"]:not(:disabled):not(:hover):not(:active):not(:focus-visible):not([data-force]) {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -1px 0 rgb(63 90 0 / 0.16),
+    0 1px 2px rgb(11 31 61 / 0.1),
+    0 3px 8px -3px rgb(11 31 61 / 0.18);
+}
+.ds .ds-btn[data-variant="primary"]:hover:not(:disabled),
+.ds .ds-btn[data-variant="primary"][data-force="hover"] {
+  background: linear-gradient(180deg, var(--lime) 0%, var(--primary-hover) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 -1px 0 rgb(63 90 0 / 0.18),
+    0 2px 4px rgb(11 31 61 / 0.1),
+    0 6px 14px -6px rgb(11 31 61 / 0.25);
+}
+.ds .ds-btn[data-variant="primary"]:active:not(:disabled),
+.ds .ds-btn[data-variant="primary"][data-force="pressed"] {
+  background: var(--primary-pressed);
+  box-shadow: inset 0 2px 3px rgb(63 90 0 / 0.25);
+}
+.ds .ds-btn[data-variant="primary"]:focus-visible:not(:disabled),
+.ds .ds-btn[data-variant="primary"][data-force="focus"] {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    var(--focus-ring);
+}
+/* Secondary: a hairline royal ring so it holds its shape on light surfaces */
+.ds .ds-btn[data-variant="secondary"]:not(:disabled):not(:focus-visible):not([data-force="focus"]) {
+  box-shadow: inset 0 0 0 1px rgb(46 111 214 / 0.16);
+}
+/* Ghost icon buttons rest on a light fill, so they read as pressable */
+.ds .ds-btn[data-variant="ghost"][data-icon-only]:not(:hover):not(:active):not([data-force]):not(:disabled) {
+  background: #eef2f7;
+}
+/* Touch: extend the target invisibly to 44px without changing the look */
+@media (pointer: coarse) {
+  .ds .ds-btn:not([data-variant="text"])::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+  }
+  .ds .ds-btn[data-size="sm"]:not([data-variant="text"])::before {
+    inset: -6px;
+  }
+}
+
+/* =====================================================================================================
+   Input family (v4). One surface for every input: a softly filled neutral well with a subtle edge,
+   comfortable 14px corners, dark values and a restrained focus (white well, royal edge, thin halo).
+   Anatomy: label row → field → one message line. Prefixes, flags, icons and inline actions sit inside
+   the field without containers of their own. Actions that are their own step (Player ID verification)
+   sit outside the field as approved pill buttons.
+   ===================================================================================================== */
+.ds {
+  --field-h: 44px; /* matches the large button; md 40, sm 32 */
+  --field-r: 9999px; /* fully rounded, like the buttons */
+  --field-px: 20px;
+  --field-bg: #ffffff; /* color/surface */
+  --field-edge: transparent; /* no visible border at rest */
+  --field-edge-hover: #8fa3c2;
+  --field-focus: var(--royal);
+  --field-value: var(--navy);
+  --field-placeholder: #56637a; /* 5.3:1 on the well */
+  --field-muted: #5b677c; /* prefixes, icons, helper text */
+  --field-label: #24324a;
+  --field-verified: #0a7a66;
+}
+
+/* ---------- Anatomy ---------- */
+.ds .ds-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ds .ds-field__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+}
+.ds .ds-label {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--field-label);
+}
+.ds .ds-label__req {
+  margin-inline-start: 2px;
+  color: var(--error);
+}
+.ds .ds-label__opt {
+  margin-inline-start: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--field-muted);
+}
+.ds .ds-field__action {
+  flex: none;
+  font-size: 13px;
+}
+
+/* Message line: helper, error, warning, correct format or verified. One at a time. */
+.ds .ds-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--field-muted);
+}
+.ds .ds-msg:not(:empty) {
+  margin-top: 6px;
+}
+.ds .ds-msg svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  stroke-width: 2.25;
+}
+.ds .ds-msg[data-tone="error"] {
+  color: var(--error-text);
+}
+.ds .ds-msg[data-tone="warning"] {
+  color: var(--warning-text);
+}
+.ds .ds-msg[data-tone="verified"] {
+  color: var(--field-verified);
+  font-weight: 600;
+}
+.ds .ds-msg__end {
+  margin-inline-start: auto;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.ds .ds-error {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--error-text);
+}
+
+/* ---------- Field surface ---------- */
+.ds .ds-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  height: var(--field-h);
+  padding-inline: var(--field-px);
+  border: 0;
+  border-radius: var(--field-r);
+  background: var(--field-bg);
+  box-shadow: inset 0 0 0 1px var(--field-edge);
+  color: var(--field-value);
+  font: inherit;
+  text-align: start;
+  transition:
+    box-shadow var(--t-fast) var(--ease-out),
+    background-color var(--t-fast) var(--ease-out);
+}
+.ds .ds-control__lead,
+.ds .ds-control__trail {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--field-muted);
+}
+.ds .ds-control__lead svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.9;
+}
+/* Prefix / suffix text inside the field: secondary to the value, no container */
+.ds .ds-affix {
+  flex: none;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--field-muted);
+  white-space: nowrap;
+}
+/* Inline icon action (show password, clear, copy): 40px target, quiet until hovered */
+.ds .ds-control__btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-inline-end: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--field-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out);
+}
+.ds .ds-control__btn:hover {
+  background: rgb(11 31 61 / 0.06);
+  color: var(--navy);
+}
+.ds .ds-control__btn:focus-visible {
+  outline: 2px solid var(--royal);
+  outline-offset: -2px;
+}
+.ds .ds-control__btn svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.9;
+}
+.ds .ds-control__btn:disabled {
+  cursor: not-allowed;
+}
+.ds .ds-control__btn[data-done] {
+  color: var(--field-verified);
+}
+
+/* The value. width:0 + flex-grow: the input never forces the field wider than its column */
+.ds .ds-input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--field-value);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: start;
+}
+.ds .ds-input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+.ds .ds-input::placeholder {
+  color: var(--field-placeholder);
+  font-weight: 400;
+  opacity: 1;
+}
+/* Values typed left to right (email, phone, codes, IDs) start at the left in both interfaces */
+.ds .ds-input[dir="ltr"] {
+  text-align: left;
+}
+/* Free text follows what is typed; while empty it follows the interface */
+.ds[dir="rtl"] .ds-input[dir="auto"]:placeholder-shown {
+  direction: rtl;
+}
+.ds .ds-input[type="search"]::-webkit-search-cancel-button,
+.ds .ds-input[type="search"]::-webkit-search-decoration {
+  appearance: none;
+}
+.ds .ds-input:-webkit-autofill {
+  -webkit-text-fill-color: var(--field-value);
+  box-shadow: 0 0 0 100px var(--field-bg) inset;
+}
+.ds .t-code {
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- States: identical for every input ----------
+   The fill never changes on interaction: hover darkens the edge, focus is a clean 2px royal border
+   (no glow), invalid is a red border. */
+.ds .ds-control:hover:not([data-disabled]):not([data-readonly]):not([data-invalid]):not(:focus-within):not([data-state="open"]),
+.ds .ds-control[data-force="hover"] {
+  box-shadow: inset 0 0 0 1px var(--field-edge-hover);
+}
+.ds .ds-control:focus-within:not([data-disabled]):not([data-readonly]),
+.ds .ds-control[data-force="focus"],
+.ds .ds-control[data-state="open"] {
+  box-shadow: inset 0 0 0 2px var(--field-focus);
+}
+.ds .ds-control:focus-visible {
+  outline: none;
+}
+.ds .ds-control[data-invalid] {
+  box-shadow: inset 0 0 0 1.5px var(--error);
+}
+.ds .ds-control[data-invalid]:focus-within,
+.ds .ds-control[data-invalid][data-force="focus"] {
+  box-shadow: inset 0 0 0 2px var(--error);
+}
+/* Read-only: information, not a control. White, dashed edge, full value (wraps, never cut off) */
+.ds .ds-control[data-readonly] {
+  height: auto;
+  min-height: var(--field-h);
+  padding-block: 10px;
+  background: #fff;
+  box-shadow: none;
+  outline: 1px dashed #b5bfcc;
+  outline-offset: -1px;
+}
+.ds .ds-control[data-readonly]:focus-within,
+.ds .ds-control[data-readonly]:focus-visible {
+  outline: 2px solid var(--royal);
+}
+.ds .ds-readonly__value {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+/* Disabled: the whole field fades together, prefixes, flags and icons included */
+.ds .ds-control[data-disabled] {
+  box-shadow: none;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ds .ds-control[data-disabled] * {
+  cursor: not-allowed;
+}
+
+/* ---------- Textarea ---------- */
+.ds .ds-control[data-kind="textarea"] {
+  height: auto;
+  padding: 0;
+}
+.ds .ds-textarea {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  padding: 14px var(--field-px);
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--field-value);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.6;
+  resize: vertical;
+}
+.ds .ds-textarea::placeholder {
+  color: var(--field-placeholder);
+  font-weight: 400;
+}
+.ds[dir="rtl"] .ds-textarea[dir="auto"]:placeholder-shown {
+  direction: rtl;
+}
+
+/* ---------- Phone: flag · +20 · number, one field, always left to right ---------- */
+.ds .ds-control[data-kind="phone"] {
+  gap: 0;
+}
+.ds .ds-phone__flag {
+  flex: none;
+  width: 26px;
+  height: 18px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgb(11 31 61 / 0.12);
+  overflow: hidden;
+}
+.ds .ds-phone__dial {
+  margin-inline: 10px 8px;
+}
+.ds .ds-phone__number {
+  letter-spacing: 0.03em;
+  font-weight: 600;
+}
+.ds .ds-phone__number::placeholder {
+  letter-spacing: 0.03em;
+}
+
+/* ---------- Search: purpose-built, fully rounded ---------- */
+.ds .ds-control[data-kind="search"] {
+  border-radius: 9999px;
+  padding-inline: var(--field-px);
+}
+.ds .ds-control[data-kind="search"] .ds-control__btn {
+  margin-inline-end: -8px;
+}
+.ds .ds-control__spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgb(46 111 214 / 0.22);
+  border-top-color: var(--royal);
+  border-radius: 50%;
+  animation: ds-spin 0.8s linear infinite;
+}
+@keyframes ds-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Game ID: field + separate verify button ---------- */
+.ds .ds-idrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ds .ds-idrow > .ds-control {
+  flex: 1;
+}
+.ds .ds-idrow__server {
+  flex: 0 0 34% !important;
+}
+.ds .ds-idrow .ds-btn {
+  flex: none;
+}
+@media (max-width: 479px) {
+  .ds .ds-idrow {
+    flex-wrap: wrap;
+  }
+  .ds .ds-idrow > .ds-control:not(.ds-idrow__server) {
+    flex: 1 1 60%;
+  }
+  .ds .ds-idrow .ds-btn {
+    flex: 1 1 100%;
+  }
+}
+.ds .ds-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #eef8f5;
+}
+.ds .ds-result > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--field-verified);
+  stroke-width: 2.25;
+}
+.ds .ds-result__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.4;
+}
+.ds .ds-result__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--field-verified);
+}
+.ds .ds-result__name {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+.ds .ds-inline-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--royal-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ds .ds-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--royal-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ds .ds-link-btn:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ds .ds-link-btn:focus-visible,
+.ds .ds-inline-link:focus-visible {
+  outline: 2px solid var(--royal);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.ds .ds-link-btn svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.25;
+}
+.ds .ds-help-pop {
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-inset);
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+.ds .ds-help-pop[hidden] {
+  display: none;
+}
+.ds .ds-help-pop ol {
+  margin: 4px 0 0;
+  padding-inline-start: 20px;
+}
+
+/* ---------- Quantity stepper ---------- */
+.ds .ds-control[data-kind="stepper"] {
+  width: 152px;
+  padding-inline: 6px;
+  gap: 0;
+}
+.ds .ds-stepper__btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(11 31 61 / 0.08),
+    inset 0 0 0 1px rgb(11 31 61 / 0.08);
+  color: var(--navy);
+  cursor: pointer;
+}
+.ds .ds-stepper__btn:hover:not(:disabled) {
+  background: var(--royal-tint);
+  color: var(--royal-text);
+}
+.ds .ds-stepper__btn:focus-visible {
+  outline: 2px solid var(--royal);
+  outline-offset: 1px;
+}
+.ds .ds-stepper__btn:disabled {
+  background: transparent;
+  box-shadow: none;
+  color: #a3acb9;
+  cursor: not-allowed;
+}
+.ds .ds-stepper__btn svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.25;
+}
+.ds .ds-stepper__value {
+  text-align: center !important;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* ---------- OTP ---------- */
+.ds .ds-otp {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+}
+.ds .ds-otp__cell {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 50px;
+  border-radius: 12px;
+  background: var(--field-bg);
+  box-shadow: inset 0 0 0 1px var(--field-edge);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+  transition:
+    box-shadow var(--t-fast) var(--ease-out),
+    background-color var(--t-fast) var(--ease-out);
+}
+@media (max-width: 379px) {
+  .ds .ds-otp {
+    gap: 6px;
+  }
+  .ds .ds-otp__cell {
+    width: 42px;
+    height: 52px;
+  }
+}
+.ds .ds-otp__cell[data-active] {
+  box-shadow: inset 0 0 0 2px var(--field-focus);
+}
+.ds .ds-otp__cell[data-active]:empty::after {
+  content: "";
+  width: 2px;
+  height: 24px;
+  background: var(--royal);
+  animation: ds-caret 1s steps(1) infinite;
+}
+@keyframes ds-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.ds .ds-otp[data-invalid] .ds-otp__cell {
+  box-shadow: inset 0 0 0 1.5px var(--error);
+}
+.ds .ds-otp[data-disabled] {
+  opacity: 0.55;
+}
+.ds .ds-otp__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  letter-spacing: 40px;
+  opacity: 0.01;
+}
+
+/* ---------- Select trigger ---------- */
+.ds .ds-select {
+  cursor: pointer;
+}
+.ds .ds-select__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ds .ds-select[data-placeholder] .ds-select__value,
+.ds .ds-select__value[data-empty] {
+  color: var(--field-placeholder);
+  font-weight: 400;
+}
+.ds .ds-select__chevron {
+  width: 18px;
+  height: 18px;
+  color: var(--field-muted);
+  stroke-width: 2.25;
+  transition: transform var(--t-base) var(--ease-out);
+}
+.ds .ds-control[data-state="open"] .ds-select__chevron {
+  transform: rotate(180deg);
+  color: var(--royal);
+}
+
+/* ---------- Menu (select, searchable select, combobox, autocomplete) ---------- */
+.ds .ds-menu {
+  z-index: 70;
+  min-width: var(--radix-select-trigger-width, 220px);
+  overflow: hidden;
+  padding: 6px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(11 31 61 / 0.08),
+    0 10px 28px -10px rgb(11 31 61 / 0.22);
+  animation: ds-menu-in var(--t-base) var(--ease-out);
+}
+.ds .ds-menu--pop {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 6px);
+}
+.ds .ds-menu--static {
+  position: relative;
+  margin-top: 6px;
+  animation: none;
+}
+@keyframes ds-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.ds .ds-menu__viewport,
+.ds .ds-menu__list {
+  max-height: 264px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+.ds .ds-menu__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin-bottom: 6px;
+  padding-inline: 12px;
+  border-radius: 10px;
+  background: #f2f5fa;
+  box-shadow: none;
+}
+.ds .ds-menu__search:focus-within {
+  box-shadow: inset 0 0 0 2px var(--field-focus);
+}
+.ds .ds-menu__search svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--field-muted);
+}
+.ds .ds-menu__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--navy);
+  font: inherit;
+  font-size: 15px;
+}
+.ds .ds-menu__search input::placeholder {
+  color: var(--field-placeholder);
+}
+.ds[dir="rtl"] .ds-menu__search input:placeholder-shown {
+  direction: rtl;
+}
+.ds .ds-menu__label {
+  padding: 10px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--field-muted);
+}
+.ds .ds-menu__group:first-child .ds-menu__label {
+  padding-top: 4px;
+}
+.ds .ds-menu__label:lang(en) {
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 11.5px;
+}
+.ds .ds-menu__sep {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--divider);
+}
+.ds .ds-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--navy);
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+.ds .ds-menu__item[data-highlighted],
+.ds .ds-menu__item[data-active] {
+  background: #f0f4fa;
+}
+.ds .ds-menu__item[data-state="checked"],
+.ds .ds-menu__item[aria-selected="true"] {
+  font-weight: 600;
+}
+.ds .ds-menu__item[data-disabled],
+.ds .ds-menu__item[aria-disabled="true"] {
+  color: #7a8597;
+  cursor: not-allowed;
+  background: transparent;
+}
+.ds .ds-menu__item-text {
+  flex: 1;
+  min-width: 0;
+}
+.ds .ds-menu__item-text mark {
+  background: none;
+  color: var(--royal-text);
+  font-weight: 700;
+}
+/* Optional leading mark of an option (a flag, a globe), in the menu row and in the trigger. Added 2026-12-14. */
+.ds .ds-menu__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 18px;
+  margin-inline-end: 10px;
+  vertical-align: -3px;
+}
+.ds .ds-menu__icon > svg {
+  width: 100%;
+  height: 100%;
+}
+.ds .ds-menu__meta {
+  font-size: 13px;
+  color: var(--field-muted);
+}
+.ds .ds-menu__tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--bg-inset);
+  font-size: 12px;
+  font-weight: 600;
+  color: #5b677c;
+}
+.ds .ds-menu__check-slot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.ds .ds-menu__check {
+  width: 18px;
+  height: 18px;
+  color: var(--royal);
+  stroke-width: 2.5;
+}
+.ds .ds-menu__empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--field-muted);
+}
+.ds .ds-menu__empty strong {
+  display: block;
+  color: var(--navy);
+  font-weight: 600;
+}
+
+/* Review: a small tag naming the state shown below it */
+.ds .ds-state-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--bg-inset);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--text-2);
+}
+
+/* Field sizes, same scale as the buttons: lg 44 (default), md 40, sm 32 */
+.ds [data-field-size="md"] {
+  --field-h: 40px;
+  --field-r: 9999px;
+  --field-px: 18px;
+}
+.ds [data-field-size="sm"] {
+  --field-h: 32px;
+  --field-r: 9999px;
+  --field-px: 14px;
+}
+.ds [data-field-size="md"] .ds-input,
+.ds [data-field-size="md"] .ds-select__value,
+.ds [data-field-size="md"] .ds-affix {
+  font-size: 15px;
+}
+.ds [data-field-size="sm"] .ds-input,
+.ds [data-field-size="sm"] .ds-select__value,
+.ds [data-field-size="sm"] .ds-affix {
+  font-size: 14px;
+}
+.ds [data-field-size="md"] .ds-control__btn {
+  width: 34px;
+  height: 34px;
+  margin-inline-end: -8px;
+}
+.ds [data-field-size="sm"] .ds-control__btn {
+  width: 28px;
+  height: 28px;
+  margin-inline-end: -6px;
+}
+.ds [data-field-size="sm"] .ds-control__lead svg,
+.ds [data-field-size="sm"] .ds-control__btn svg {
+  width: 16px;
+  height: 16px;
+}
+.ds [data-field-size="sm"] .ds-phone__flag {
+  width: 21px;
+  height: 14px;
+}
+
+/* Search with an attached submit: the lime button fills the end of the field, full height,
+   rounded on the outer side (following the pill), square on the inner side where it meets the text */
+.ds .ds-control[data-kind="search"][data-submit] {
+  padding-inline-end: 0;
+  overflow: hidden;
+}
+.ds .ds-control[data-kind="search"][data-submit] .ds-control__btn {
+  margin-inline-end: 4px;
+}
+.ds .ds-control .ds-btn.ds-search__submit {
+  flex: none;
+  align-self: stretch;
+  height: auto;
+  --btn-px: 22px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-start-end-radius: 9999px;
+  border-end-end-radius: 9999px;
+}
+/* The field clips outside shadows, so the attached button shows keyboard focus inside its edge */
+.ds .ds-control .ds-btn.ds-search__submit:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--navy) !important;
+}
+
+/* Search: no focus border; the field keeps its resting edge while typing */
+.ds .ds-control[data-kind="search"]:focus-within:not([data-disabled]),
+.ds .ds-control[data-kind="search"][data-force="focus"] {
+  box-shadow: inset 0 0 0 1px var(--field-edge);
+}
+
+/* Inputs are white with no resting border, so they sit on a tinted surface */
+.ds .ds-surface[data-tone="inset"] {
+  background: #eef2f8;
+}
+.ds .ds-surface[data-tone="inset"] .ds-state-tag,
+.ds .ds-surface[data-tone="inset"] .ds-help-pop {
+  background: #fff;
+}
+.ds .ds-surface[data-tone="inset"] .border-\[var\(--divider\)\] {
+  border-color: #dde4ee;
+}
+
+/* Fully rounded geometry applies to single-line inputs only. Multi-line and content containers keep
+   proportional corners: textarea, wrapping read-only values, menus, OTP cells, result panels. */
+.ds .ds-control[data-kind="textarea"] {
+  border-radius: 20px;
+}
+.ds .ds-control[data-readonly] {
+  border-radius: 22px;
+}
