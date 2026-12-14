@@ -15,6 +15,6 @@ The code is the source of truth; keep these documents in step with it.
 - Arabic (RTL, default) first, English (LTR) equally complete: logical CSS properties, `<bdi>`/`Ltr` for Latin text, IDs and prices, never mirror logos or artwork.
 - Artwork is shown whole and never recreated, cropped, stretched or overlaid; never show the `$00` / `FLAG` placeholders.
 - Never invent business claims, prices, discounts, availability, delivery times, guarantees or refund policies. Never ask for a game password.
-- Internal review pages (`/[locale]/design-review`, `commerce-review`, `product-review`, `options-review`, `storefront-review`) are the permanent visual reference. Keep them working. They must stay unreachable in production through the `allowIndexing` gate (`notFound()`), use simulated data only, and never send orders, payments, emails, SMS or provider requests.
+- The review pages were removed after approval; they and their simulated data are in commit `a64dc65` (`git show a64dc65:frontend-store/<path>`), including the product page layout D markup. Any new preview page must stay unreachable in production through the `allowIndexing` gate (`notFound()`), use simulated data only, and never send orders, payments, emails, SMS or provider requests.
 - Don't change the backend, database, API contracts or the admin app without approval. Work on `dev`; commit only with approval; never push to `main` or deploy without approval.
 - Run `npm run check` (typecheck + lint) before saying a task is done; `npm run build` for larger changes.

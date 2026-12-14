@@ -12,7 +12,7 @@ Last updated: 2026-12-14 (consolidation: one component per family, appearances a
 - **Kept** means an alternative look that is part of the design system but not the default. Never delete a kept variant because it is not the default.
 - **Locked** means the foundational kit: build on it, never restyle it.
 - Every component is client-side, takes data that is **already localised** (one `name`, not `nameAr` / `nameEn`), and never fetches, orders, pays or contacts a provider by itself.
-- `force` props exist only so review pages can show hover, focus or pressed states without interaction. Real pages never pass them.
+- `force` props exist only so previews can show hover, focus or pressed states without interaction. Real pages never pass them.
 
 ## Using components on a page
 
@@ -30,7 +30,7 @@ Last updated: 2026-12-14 (consolidation: one component per family, appearances a
 
 ## 1. Foundational kit (locked): `src/components/ds/`
 
-Styles: `src/styles/ds.css` (tokens and core), `ds-kit.css` (full kit), `ds-refine.css` (toasts, dialogs, empty states, floating, accordion). Every family, with every variant and state, is on `/design-review`.
+Styles: `src/styles/ds.css` (tokens and core), `ds-kit.css` (full kit), `ds-refine.css` (toasts, dialogs, empty states, floating, accordion). Every family, with every variant and state, was shown on `/design-review` (removed; in commit `a64dc65`).
 
 | Family | File | Components | Variants, sizes and states |
 | --- | --- | --- | --- |
@@ -52,7 +52,7 @@ Styles: `src/styles/ds.css` (tokens and core), `ds-kit.css` (full kit), `ds-refi
 | Root | `root.tsx` | `DsRoot`, `DsPortalScope`, `Ltr`, `useDsDir` | `Ltr` isolates Latin text, IDs and codes. |
 | Card primitive | `card.tsx` | `Card`, `LinkCard`, `SelectableCard`, … | **Deferred, not approved.** Not used by any page. |
 
-Two kit components overlap with commerce ones, by design: the kit `Price` (generic, shown on `/design-review`) and the kit `SectionHeading`. Storefront pages use the commerce `Price` (`commerce/price.tsx`, built on `Amount`) and the commerce `SectionHeader` (`commerce/section.tsx`), which follow the store's money and rail rules. The kit versions stay locked as they are.
+Two kit components overlap with commerce ones, by design: the kit `Price` (generic) and the kit `SectionHeading`. Storefront pages use the commerce `Price` (`commerce/price.tsx`, built on `Amount`) and the commerce `SectionHeader` (`commerce/section.tsx`), which follow the store's money and rail rules. The kit versions stay locked as they are.
 
 ---
 
@@ -144,7 +144,7 @@ Circular game and category shortcuts: `Shortcut`, `ShortcutRail`, `ShortcutGrid`
 - `SearchResultList`: variant `rich` (**approved, default**: live count line + `ProductRow search`) or `dense` (summary + `ProductRow dense`). Props: `products`, `query`, `loading` (rows with the final footprint), `summary`, `loadingLabel`, `rows`. No results → kit `EmptyState` (compact, search icon) with what to try.
 - Suggestion panel parts (kept): `SuggestionPanel`, `SuggestionItem`, `CategoryResult`, `RecentSearch`, `PopularSearch`.
 - `FilterBar` (kept): a presentational filter/sort toolbar. The working toolbar is part of `CatalogueBrowser`.
-- Search input: the kit `SearchField`. Matching on review pages uses the kit's `normalizeText`.
+- Search input: the kit `SearchField`. Use the kit's `normalizeText` for Arabic/Latin matching on the client.
 
 ### 2.8 CatalogueBrowser (`catalogue-browser.tsx`)
 
@@ -159,9 +159,9 @@ Category tabs, filters, sorting and the product grid. **Approved.**
 
 - `ProductHeader`: **approved**. Layout D's hero as one component: banner backdrop (`HeroBackdrop`) or a plain light header, the artwork whole, `Breadcrumbs`, the name, fact chips (type, region summary, category link), the lead and the region note. Props: `kind`, `name`, `art`, `banner`, `crumbs`, `crumbsLabel`, `crumbsMore`, `category`, `regions`, `lead`, `note`. Phones (≤ 620px container): 104px art beside the title.
 - `PurchaseFlow`: the three steps (Player ID → package → quantity), variant `plain` · `rail` · `cards`, `tiles` `row` · `stack`, `columns`.
-- `usePurchase(product)`: the page's purchase state (`pkg`, `qty`, `total`, `notice`, `choose`, `setQty`, `buy`). `buy` never sends anything on preview pages.
+- `usePurchase(product)`: the page's purchase state (`pkg`, `qty`, `total`, `notice`, `choose`, `setQty`, `buy`). `buy` only shows a preview notice today; the real page replaces it with the checkout call.
 - `StoreHeader` (the user's own header design), `Banner`, `HeroBackdrop`, `ProductChips`, `usePdpText`, types `PdpProduct`, `PdpGroup`.
-- The product page preview (`/product-review`) keeps layouts A, B, C and D (D is the default).
+- Layout D is the approved product page. Its page markup, and layouts A–C, are in commit `a64dc65` (`src/app/[locale]/product-review/review.tsx`); their styles are in `pdp.css`.
 
 ### 2.10 Product options (`options.tsx`): approved 2026-12-14
 

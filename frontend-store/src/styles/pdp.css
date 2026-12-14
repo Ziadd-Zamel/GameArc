@@ -1,5 +1,5 @@
 /* =====================================================================================================
-   Product details page (top-up): src/components/commerce/pdp.tsx and the three layouts on the review page.
+   Product details page (top-up): src/components/commerce/pdp.tsx (ProductHeader, PurchaseFlow) and purchase.tsx; layout D is the approved one.
    Builds on ds.css tokens and the locked kit; the product art uses product-art.css and the related row the
    finished cards (cards.css, topup-card.css). Scoped under .ds. Artwork is never cropped or overlaid.
    ===================================================================================================== */
@@ -1015,39 +1015,6 @@
   .ds .pdp-pack:active {
     transform: none;
   }
-}
-
-/* ------------------------------------------------ Review-only strip (not part of the page) ------------------------------------------------ */
-
-.ds .pdp-review-bar {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  background: #fff7d6;
-  border-bottom: 1px solid #ecdca0;
-}
-.ds .pdp-review-bar__in {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding-block: 8px;
-}
-.ds .pdp-review-bar__t {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--navy);
-}
-.ds .pdp-review-bar__opts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.ds .pdp-review-bar__lang {
-  margin-inline-start: auto;
-  color: var(--royal);
-  font-size: 13px;
-  font-weight: 700;
 }
 
 /* ------------------------------------------------ Stacked package tiles: the amount alone, centred ------------------------------------------------ */

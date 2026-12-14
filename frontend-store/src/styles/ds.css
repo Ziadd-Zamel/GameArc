@@ -587,11 +587,6 @@
 }
 
 
-/* The Next.js dev badge overlaps the review page (this stylesheet only loads there) */
-nextjs-portal {
-  display: none !important;
-}
-
 /* Radix renders a hidden native input beside each checkbox/radio/switch inside a <form>, shifted by
    translateX(-100%). It is invisible and inert; keep it in place so nothing sits off-canvas in LTR. */
 .ds .ds-choice,

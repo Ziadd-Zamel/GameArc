@@ -19,19 +19,13 @@ Last updated: 2026-12-14, on branch `dev`.
 
 Do not redesign, restyle or replace anything marked locked or approved. Pages are assembled from these components; a new component is made only for a real need nothing here covers. A new look for an existing component is a new `variant` of it, never a copy.
 
-## 2. Review pages (internal, development only)
+## 2. Review pages (removed)
 
-| Route | Shows |
-| --- | --- |
-| `/ar/design-review`, `/en/design-review` | The approved foundational kit, with its checklist in `_board/manifest.md` |
-| `/ar/commerce-review`, `/en/commerce-review` | Every commerce family and its kept variants (phase 2), with its checklist in `_showcase/manifest.md` |
-| `/ar/product-review`, `/en/product-review` | The product page preview: layouts A–D, D is the default (kept) |
-| `/ar/options-review`, `/en/options-review` | The four product page option components (approved 2026-12-14, §9.5) |
-| `/ar/storefront-review`, `/en/storefront-review` | Ten storefront components (approved 2026-12-14, §9.6) |
+The internal review pages (`design-review`, `commerce-review`, `product-review`, `options-review`, `storefront-review`) showed every component, variant and state on simulated data while the design was being approved. They were removed on 2026-12-14 at the user's request, once everything was approved, so the project holds only what the store uses.
 
-These five pages are the permanent visual reference of the design system. Keep them working when a component changes; never delete one.
+They stay in the git history as the visual reference: commit `a64dc65` on `dev` has all five pages, their simulated data (`_data.ts`, `_showcase/`, `_board/`) and their artwork (`public/review/`). Read them with `git show a64dc65:frontend-store/<path>` (or `git checkout a64dc65 -- <path>` to bring a page back for a while). The product page layouts A–C and the layout D page markup are there too (`src/app/[locale]/product-review/review.tsx`).
 
-Every review page calls `notFound()` when `allowIndexing` is true (`STORE_INDEXING=on`), which is set only on the public production build (`src/config/site.ts`). This is an environment control, not a robots directive. They use isolated, clearly labelled simulated data only: nothing sends an order, payment, email, SMS or provider lookup.
+If a preview page is ever needed again, it must call `notFound()` when `allowIndexing` is true (`STORE_INDEXING=on`, set only on the public production build, `src/config/site.ts`), and use clearly simulated data only.
 
 ## 3. Brand
 
@@ -62,7 +56,7 @@ All tokens live in `src/styles/ds.css`, scoped under `.ds`. Never hard-code a co
 
 ## 6. Locked foundational components
 
-The approved behaviour of each family (see `src/components/ds/` and the design-review page for every variant):
+The approved behaviour of each family (see `src/components/ds/`; the design-review page in commit `a64dc65` shows every variant):
 
 - **Buttons:** fully rounded pills, circular icon buttons, lime gradient primary with a calm navy shadow, hairline royal ring on secondary, light grey resting fill on ghost icon buttons. Side padding 22/16/28.
 - **Inputs:** white fill with a transparent border at rest. They are always placed on a tinted surface (`#eef2f8`). The fill never changes on hover, focus or error. Focus is a clean 2px royal border. No floating labels.
@@ -94,7 +88,7 @@ The approved behaviour of each family (see `src/components/ds/` and the design-r
 
 - Never invent business claims: delivery times, response times, guarantees, refund policies, customer counts, ratings, certifications, loyalty points or discounts.
 - Only show a discount when a real `compareAtPrice` is higher than the price.
-- Mock data in review pages is clearly simulated. Order numbers and codes are fake. No real customer data.
+- Mock data in any preview is clearly simulated. Order numbers and codes are fake. No real customer data.
 
 ## 9. Commerce layer (approved 2026-12-14)
 
@@ -108,7 +102,7 @@ Architecture (each layer only uses the ones above it):
 5. **Collections and sections:** `src/components/commerce/section.tsx` and `banner.tsx`.
 6. **Pages:** not built yet (see HANDOVER.md for the order).
 
-**One component per family.** Each family has one public component and a `variant` prop; the approved look is the default. Consolidated on 2026-12-14 with no visual change (checked by full-page screenshots of every review page, before and after):
+**One component per family.** Each family has one public component and a `variant` prop; the approved look is the default. Consolidated on 2026-12-14 with no visual change (checked by full-page screenshots of every review page, before and after, in commit `a64dc65`):
 
 | Was | Now |
 | --- | --- |
@@ -138,7 +132,7 @@ Data shapes follow the real store API (`backend/src/modules/store/store.service.
 | Package and shortcut source art | 1:1 |
 | Home banner | desktop about 1600×600 (the product page banner is 1920×600); a separate mobile image of about 800×800 |
 
-The phase 2 checklist is in `src/app/[locale]/commerce-review/_showcase/manifest.md`.
+The phase 2 checklist was `src/app/[locale]/commerce-review/_showcase/manifest.md` (in commit `a64dc65`).
 
 ### 9.1 Category card (approved 2026-12-13: all three variants kept)
 
@@ -155,7 +149,7 @@ The user approved all three category card variants and asked to keep them togeth
   - The whole card is one link, with nothing interactive inside it.
   - The caption of the overlaid variants sits inside the artwork box.
   - Hover, keyboard focus and pressed states are included, and motion is off under reduced motion.
-- **Testing:** `/storefront-review` shows them (carousels and the category rail). To compare all three, render `CategoryGrid` once per value of `variant` on a gated review page.
+- **Testing:** to compare the three, render `CategoryGrid` once per value of `variant`.
 
 ```tsx
 <CategoryGrid categories={categories} variant="editorial" countLabel={(n) => `${n} منتجات`} />
@@ -222,7 +216,7 @@ The shared image area behind the gift and top-up cards.
 
 ### 9.5 Product page options (approved 2026-12-14)
 
-Four components in `src/components/commerce/options.tsx`, styles in `src/styles/options.css`, preview at `/options-review`. They are built only from kit parts; nothing in them restyles the kit.
+Four components in `src/components/commerce/options.tsx`, styles in `src/styles/options.css`. They are built only from kit parts; nothing in them restyles the kit.
 
 - **Top-up packages** (`PackageOptions`, default variant `card`):
   - One option card shared with gift card amounts: the kit radio (`.ds-radio`) at the top, one promo badge at most (the catalogue's badge, otherwise the computed best value), the artwork, what you get, then a full-width price band at the bottom.
@@ -230,7 +224,7 @@ Four components in `src/components/commerce/options.tsx`, styles in `src/styles/
   - Quantity first (Changa), the unit smaller; the bonus is shown once, as `base + bonus` in a subtle lime pill, from the catalogue's total (`units`) and free part (`bonusUnits`).
   - **Artwork:** a package's own picture first; then the game's currency art (`CurrencyArt`: icon, small, medium, large, picked by the package's place in its group). Memberships, passes and subscriptions (no `units`) never use the currency art: without a picture of their own they show a neutral kit `IconBox` (a calendar for a duration, otherwise a ticket). A grid with no art at all drops the art row.
   - Packages without a numeric quantity show their name (it wraps naturally) and their duration.
-  - PUBG Mobile uses the user's gem image (`public/review/currency/gem.webp`) for every UC package.
+  - The previews used the user's gem image for every PUBG Mobile UC package (`public/review/currency/gem.webp` in commit `a64dc65`). The real currency art must come from the catalogue.
 - **Gift card amounts** (`GiftDenominationCards`, `GiftCardOptions`): the real 5:7 card art whole (never the `$00` / `FLAG` templates), the face value apart from the EGP price; amounts follow the region, and an amount the new region does not sell is cleared with a kit warning `Alert`.
 - **Region selector** (`RegionSelect`): the kit `Select` (the kit `SearchableSelect` from 9 regions), real flags (`flags.tsx`), a globe for Global, the currency code, a reason for unavailable regions; a single region is a read-only line. It sits on the kit's tinted surface.
 - **Player ID** (`AccountPanel`): the kit `GameIdField`, `TextField` and `Select` on the kit's tinted surface, fields and rules from the product's configuration, the kit `ResponsivePopover` for "where do I find it?", and distinct invalid, not found, unavailable, network error and found states. Never the game password.
@@ -246,7 +240,7 @@ Kit extensions made for these (additive; no visual change to existing uses):
 
 ### 9.6 Storefront components (approved 2026-12-14)
 
-Preview at `/storefront-review`. Each reuses an existing component where one exists; new parts are in the files named below (styles `src/styles/storefront.css`).
+Each reuses an existing component where one exists; new parts are in the files named below (styles `src/styles/storefront.css`).
 
 | # | Component | Built from |
 | --- | --- | --- |
@@ -279,16 +273,16 @@ The store is built phone-first and checked at 390px and 1280px wide. Components 
 
 What the components do by themselves, and what the pages still have to wire to the store API (`backend/src/modules/store`, `docs/AUTH_AND_CHECKOUT_API.md` at the repository root):
 
-| Real in the components | Simulated on review pages, to be wired on real pages |
+| Real in the components | Simulated in the previews, to be wired on real pages |
 | --- | --- |
-| Rendering of every state from the data given | The catalogue, categories, products and packages (review data files: `*/_data.ts`) |
-| Filtering, sorting and tab counts (`applyFilters`, `CatalogueBrowser`) on the products given | Search: review pages filter a local list; the real store should query the API |
-| Search highlighting and Arabic/Latin text normalising (`normalizeText`) | Player ID lookup: review pages return canned results after a delay; never contact a real provider from a preview |
+| Rendering of every state from the data given | The catalogue, categories, products and packages (come from the store API) |
+| Filtering, sorting and tab counts (`applyFilters`, `CatalogueBrowser`) on the products given | Search: the previews filtered a local list; the real store queries the API |
+| Search highlighting and Arabic/Latin text normalising (`normalizeText`) | Player ID lookup: the previews returned canned results; the real page calls `POST /api/v1/orders/verify-player` (and `GET /orders/servers` for games with servers); never contact a real provider from a preview |
 | Player ID format checks (digits, length, leading zeros kept) from the product's configuration | Buying: `usePurchase().buy` only shows "Preview only: this page sends no order and takes no payment." The real flow creates the order and sends the customer to Cashly's payment page |
 | Package, region and amount selection; quantity (1–10); totals | Favourites: the heart toggles local state only; there is no favourites API yet |
 | Money formatting (EGP, Latin digits) and region flags | Order status, gift codes and saved accounts: shown with fake data only; there is no saved-accounts API |
 
-Rules for preview pages: clearly labelled simulated data only, fake order numbers and codes, no real customer data, and nothing that sends an order, payment, email, SMS or provider request.
+Rules for any preview: clearly labelled simulated data only, fake order numbers and codes, no real customer data, and nothing that sends an order, payment, email, SMS or provider request.
 
 ## 12. Artwork and asset requirements
 
@@ -300,17 +294,17 @@ All product artwork is supplied by the user as finished images. The website show
 | Top-up card art | 3:4 (the admin's 600×800 slot; the user's template is about 0.95:1, the card shows either whole; still to be brought into line) | `ProductCard`, search rows |
 | Category art | 4:5 | `CategoryCard` |
 | Shortcut and package art | 1:1 | `Shortcut`, `PackageOptions` |
-| Currency art per game (icon, small, medium, large) | 1:1, transparent | `PackageOptions` `card`, when a package has no picture of its own (PUBG Mobile: `public/review/currency/gem.webp`) |
+| Currency art per game (icon, small, medium, large) | 1:1, transparent | `PackageOptions` `card`, when a package has no picture of its own (must be supplied through the catalogue) |
 | Home banner | desktop about 1600×600, mobile about 800×800 | `HeroCarousel`, `PromoBanner` |
 | Product page banner | 1920×600 | `ProductHeader` backdrop |
 | Logo | `public/brand/logo-lockup.png` (never `wordmark.png`) | header, footer |
 
-Art for review pages lives in `public/review/` and is for previews only. Missing art never breaks a layout: cards show `ArtPending`, shortcuts show the initials or an icon, and package grids drop the art row.
+Missing art never breaks a layout: cards show `ArtPending`, shortcuts show the initials or an icon, and package grids drop the art row.
 
 ## 13. Remaining implementation tasks
 
 - Build the storefront pages from these components (order in HANDOVER.md), with real data from the store API.
-- Build the approved header (§6) and a footer as components; they are only drawn on review pages today.
+- Build the approved header (§6) and a footer as components; `StoreHeader` (`pdp.tsx`) draws the header; it still needs real links, search and the announcement.
 - Wire search, Player ID lookup, checkout (order → Cashly), order status and gift code delivery to the API.
 - Decide the live category card variant (plate is the default; editorial and spotlight are approved too).
 - Bring the top-up art ratio of the template and the admin slot into line.
