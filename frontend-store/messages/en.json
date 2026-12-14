@@ -3,19 +3,6 @@
     "title": "GameArc",
     "description": "Game top-ups and gift cards in Egypt."
   },
-  "Home": {
-    "title": "Top up your games in seconds",
-    "subtitle": "Game credit and gift cards, paid in Egyptian pounds.",
-    "categories": "Browse by category",
-    "category": {
-      "battle-royale": "Battle royale",
-      "shooters": "Shooters",
-      "moba": "MOBA",
-      "strategy": "Strategy",
-      "survival": "Survival",
-      "casual": "Casual"
-    }
-  },
   "NotFound": {
     "title": "Page not found",
     "description": "The page you are looking for does not exist.",
