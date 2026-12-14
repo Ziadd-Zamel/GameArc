@@ -3,22 +3,86 @@
     "title": "GameArc",
     "description": "شحن الألعاب وبطاقات الهدايا في مصر."
   },
-  "Home": {
-    "title": "اشحن ألعابك في ثوانٍ",
-    "subtitle": "رصيد الألعاب وبطاقات الهدايا، بالجنيه المصري.",
-    "categories": "تصفح حسب الفئة",
-    "category": {
-      "battle-royale": "باتل رويال",
-      "shooters": "ألعاب التصويب",
-      "moba": "موبا",
-      "strategy": "استراتيجية",
-      "survival": "البقاء",
-      "casual": "ألعاب خفيفة"
-    }
-  },
   "NotFound": {
     "title": "الصفحة غير موجودة",
     "description": "الصفحة التي تبحث عنها غير موجودة.",
     "back_home": "العودة إلى المتجر"
+  },
+  "Store": {
+    "from": "يبدأ من",
+    "fromShort": "من",
+    "now": "السعر الحالي",
+    "was": "السعر قبل الخصم",
+    "free": "مجانًا",
+    "off": "خصم {pct}%",
+    "save": "توفير",
+    "unavailable": "غير متاح حاليًا",
+    "outOfStock": "نفدت الكمية",
+    "loadingPrice": "جارٍ تحميل السعر",
+    "addFav": "أضف {name} إلى المفضلة",
+    "removeFav": "أزل {name} من المفضلة",
+    "topUp": "اشحن الآن",
+    "view": "عرض",
+    "viewAll": "عرض الكل",
+    "products": "{n, plural, =0 {لا منتجات} one {منتج واحد} two {منتجان} few {# منتجات} other {# منتجًا}}",
+    "regions": "{n, plural, few {# مناطق} other {# منطقة}}",
+    "regionsList": "{count}: {names}",
+    "global": "عالمي",
+    "gift": "بطاقة هدايا",
+    "topup": "شحن مباشر",
+    "giftKind": "بطاقة رقمية",
+    "promo": {
+      "new": "جديد",
+      "bestseller": "الأكثر مبيعًا"
+    },
+    "missingArt": "لا توجد صورة",
+    "tempArt": "صورة مؤقتة",
+    "artPending": "قالب {ratio} لم يُسلَّم بعد",
+    "region": "المنطقة",
+    "notHere": "غير متاح في هذه المنطقة",
+    "bestValue": "أفضل قيمة",
+    "badge": {
+      "HOT": "رائج",
+      "POPULAR": "الأكثر طلبًا",
+      "NEW": "جديد",
+      "LIMITED": "لفترة محدودة"
+    },
+    "bonusWord": "هدية",
+    "bonusLine": "+{units} {unit} هدية",
+    "loadingPacks": "جارٍ تحميل الباقات",
+    "loadingDenoms": "جارٍ تحميل الفئات",
+    "packages": "الباقات",
+    "packageGroups": "نوع الباقة",
+    "faceLabel": "قيمة البطاقة",
+    "regionOnly": "متاح في",
+    "regionPlaceholder": "اختر المنطقة",
+    "regionSearch": "ابحث عن دولة أو منطقة",
+    "regionList": "المناطق",
+    "regionEmpty": "لا توجد منطقة تطابق «{q}»",
+    "loadingRegions": "جارٍ تحميل المناطق…",
+    "denomCleared": "الفئة التي اخترتها غير متاحة في هذه المنطقة، فألغينا اختيارها. اختر فئة أخرى.",
+    "delivery": {
+      "topup": "يُشحن مباشرة إلى حسابك برقم اللاعب، بدون كلمة مرور",
+      "gift": "تستلم الكود في صفحة طلبك لتسترده بنفسك"
+    },
+    "info": "معلومات المنتج",
+    "about": "عن اللعبة",
+    "howTo": "طريقة الشحن",
+    "faq": "الأسئلة الشائعة",
+    "readMore": "اقرأ المزيد",
+    "readLess": "عرض أقل",
+    "infoMore": {
+      "start": "تبويبات سابقة",
+      "end": "تبويبات تالية"
+    },
+    "header": {
+      "search": "ابحث عن لعبة أو بطاقة",
+      "searchBtn": "بحث",
+      "track": "تتبع الطلب",
+      "login": "تسجيل الدخول",
+      "navLabel": "أقسام المتجر"
+    },
+    "currency": "ج.م",
+    "unavailableShort": "غير متاح حاليًا"
   }
 }

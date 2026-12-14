@@ -6,7 +6,8 @@ import type { ReactNode } from "react";
 import QueryProvider from "@/components/providers/query-provider";
 import { allowIndexing } from "@/config/site";
 import { isRtl, routing } from "@/i18n/routing";
-import { displayFont } from "@/lib/fonts";
+import { Direction } from "radix-ui";
+import { fontVariables } from "@/lib/fonts";
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -35,11 +36,13 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
 
   return (
-    <html lang={locale} dir={isRtl(locale) ? "rtl" : "ltr"} className={displayFont.variable}>
+    <html lang={locale} dir={isRtl(locale) ? "rtl" : "ltr"} className={fontVariables}>
       <body className="min-h-screen font-sans">
-        <NextIntlClientProvider>
-          <QueryProvider>{children}</QueryProvider>
-        </NextIntlClientProvider>
+        <Direction.DirectionProvider dir={isRtl(locale) ? "rtl" : "ltr"}>
+          <NextIntlClientProvider>
+            <QueryProvider>{children}</QueryProvider>
+          </NextIntlClientProvider>
+        </Direction.DirectionProvider>
       </body>
     </html>
   );

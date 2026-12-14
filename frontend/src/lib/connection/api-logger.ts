@@ -21,7 +21,13 @@ const LEVEL: Level = (() => {
   return process.env.NODE_ENV === "production" ? "basic" : "full";
 })();
 
-const SECRET_KEYS = /pass(word)?|token|secret|authorization|cookie|otp|code$/i;
+/*
+ * Secret fields: passwords, tokens, OTPs, and gift codes in any form (code, codes, giftCode, deliveredCodes, pin).
+ * Codes that only describe something (regionCode, currencyCode...) stay visible.
+ */
+const SECRET_KEYS = /pass(word)?|token|secret|authorization|cookie|otp|pin$|codes?$/i;
+const PLAIN_CODE_KEYS = /^(region|currency|dial|country|language|locale|status)codes?$/i;
+const isSecret = (key: string) => SECRET_KEYS.test(key) && !PLAIN_CODE_KEYS.test(key);
 const MAX_BODY_CHARS = 2000;
 
 /** Copies the value with every secret field replaced, so it can be logged safely. */
@@ -31,7 +37,7 @@ function redact(value: unknown, depth = 0): unknown {
   return Object.fromEntries(
     Object.entries(value).map(([key, inner]) => [
       key,
-      SECRET_KEYS.test(key) ? "[redacted]" : redact(inner, depth + 1),
+      isSecret(key) ? "[redacted]" : redact(inner, depth + 1),
     ]),
   );
 }
