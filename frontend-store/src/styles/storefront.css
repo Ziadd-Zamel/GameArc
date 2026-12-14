@@ -1,0 +1,448 @@
+/*
+ * Storefront parts: ProductRow "search" (product-row.tsx), SearchResultList (search.tsx), CatalogueBrowser
+ * (catalogue-browser.tsx), ProductHeader (pdp.tsx), QuantityField (purchase.tsx), ProductInfo (content.tsx), shortcut
+ * additions (shortcut.tsx) and RegionList "summary" (meta.tsx). Import after ds*.css, commerce.css, cards.css
+ * and pdp.css. Tokens only; every part reuses a kit or approved product page style where one exists.
+ */
+
+/* ---------------------------------------------- 1. Shortcuts (additions) ---------------------------------------------- */
+.ds .cm-sc__fallback svg {
+  width: calc(var(--sc) * 0.36);
+  height: calc(var(--sc) * 0.36);
+  stroke-width: 1.8;
+}
+.ds .cm-sc[data-skeleton] .cm-sc__disc {
+  box-shadow: none;
+}
+/* The name's two-line footprint, with one short bar in it */
+.ds .cm-sc__line {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: calc(2 * 1.35 * var(--fs-xs));
+}
+.ds .cm-sc__line .ds-skel {
+  width: 70%;
+  height: 10px;
+  margin-top: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds .cm-sc:active .cm-sc__disc {
+    transform: scale(0.95);
+  }
+}
+
+/* ---------------------------------------------- Region summary ---------------------------------------------- */
+.ds .sf-region {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.ds .sf-region .cm-region-mark,
+.ds .sf-region > svg {
+  flex: none;
+  width: 16px;
+  height: 12px;
+}
+.ds .sf-region > svg {
+  height: 14px;
+}
+
+/* ---------------------------------------------- 5. Search result item ---------------------------------------------- */
+.ds .sf-srlist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds .sf-sr__link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 8px 10px;
+  border-radius: var(--r-card);
+  color: var(--text);
+  text-decoration: none;
+  outline: none;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    transform var(--t-fast) var(--ease-out);
+}
+@media (hover: hover) {
+  .ds .sf-sr:not([data-skeleton]) .sf-sr__link:hover {
+    background: var(--bg-inset);
+  }
+  .ds .sf-sr__link:hover .sf-sr__name {
+    color: var(--royal-text);
+  }
+}
+.ds .sf-sr[data-force="hover"] .sf-sr__link {
+  background: var(--bg-inset);
+}
+.ds .sf-sr[data-force="hover"] .sf-sr__name {
+  color: var(--royal-text);
+}
+.ds .sf-sr__link:focus-visible,
+.ds .sf-sr[data-force="focus"] .sf-sr__link {
+  box-shadow: var(--focus-ring);
+}
+.ds .sf-sr__link:active,
+.ds .sf-sr[data-force="pressed"] .sf-sr__link {
+  background: var(--bg-inset);
+  transform: scale(0.985);
+}
+/* The artwork whole, at its own ratio, on the neutral art tile */
+.ds .sf-sr__thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--bg-inset);
+}
+.ds .sf-sr__thumb[data-ratio="5/7"] {
+  width: 40px;
+}
+.ds .sf-sr__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ds .sf-sr__none svg {
+  width: 20px;
+  height: 20px;
+  color: var(--text-muted);
+}
+.ds .sf-sr__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.ds .sf-sr__name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  transition: color var(--t-fast) var(--ease-out);
+}
+.ds .sf-sr__name .cm-mark {
+  border-radius: 3px;
+  background: var(--lime-tint);
+  color: inherit;
+}
+.ds .sf-sr__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+}
+.ds .sf-sr__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--royal-text);
+}
+.ds .sf-sr__kind[data-kind="gift"] {
+  color: var(--text-2);
+}
+.ds .sf-sr__kind svg {
+  width: 13px;
+  height: 13px;
+}
+.ds .sf-sr__end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  text-align: end;
+}
+.ds .sf-sr__go {
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+}
+.ds .sf-sr__na {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+.ds .sf-sr[data-off] .sf-sr__thumb img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.ds .sf-sr[data-skeleton] .sf-sr__text > .ds-skel {
+  display: block;
+}
+.ds .sf-results__count {
+  margin: 0 0 6px;
+  padding-inline: 10px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+/* ---------------------------------------------- 6. Browse: tabs, filters, sorting ---------------------------------------------- */
+.ds .sf-browse {
+  container: sfb / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ds .sf-toolbar__wide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+}
+.ds .sf-filter-group {
+  flex-wrap: wrap;
+}
+.ds .sf-toolbar__wide .sf-filter-group + .sf-filter-group {
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid var(--border);
+}
+/* One row: (phones: the Filters button) · result count and active filters · sort at the end */
+.ds .sf-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+.ds .sf-toolbar__narrow {
+  display: none;
+}
+.ds .sf-summary {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+  min-height: 44px;
+}
+.ds .sf-summary__count {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+.ds .sf-active {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ds .sf-sort {
+  flex: none;
+  width: 220px;
+}
+.ds .sf-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ds .sf-sheet .sf-filter-group + .sf-filter-group {
+  padding: 14px 0 0;
+  border-inline-start: 0;
+  border-top: 1px solid var(--border);
+}
+/* Narrow containers: the chips move into the bottom sheet; the filter button and sort share one row. */
+@container sfb (max-width: 719px) {
+  .ds .sf-toolbar__wide {
+    display: none;
+  }
+  .ds .sf-toolbar {
+    flex-wrap: wrap;
+  }
+  .ds .sf-toolbar__narrow {
+    display: block;
+    flex: none;
+  }
+  .ds .sf-sort {
+    flex: 1;
+    width: auto;
+  }
+  .ds .sf-summary {
+    order: 3;
+    flex-basis: 100%;
+    min-height: 0;
+  }
+}
+
+/* ---------------------------------------------- 7. Product information header ---------------------------------------------- */
+.ds .sf-ph {
+  container: sfph / inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--r-card);
+}
+.ds .sf-ph[data-tone="plain"] {
+  overflow: visible;
+}
+.ds .sf-ph[data-tone="banner"] {
+  padding: 22px clamp(16px, 3vw, 32px) 26px;
+}
+.ds .sf-ph .pdp-backdrop {
+  height: 100%;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.ds .sf-ph__in {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-areas:
+    "art crumbs"
+    "art title"
+    "art chips"
+    "art lead"
+    "art note";
+  grid-template-rows: auto auto auto auto 1fr;
+  gap: 10px clamp(20px, 3vw, 36px);
+  align-items: start;
+}
+.ds .sf-ph__art {
+  grid-area: art;
+}
+.ds .sf-ph__in .ds-crumbs {
+  grid-area: crumbs;
+}
+.ds .sf-ph__title {
+  grid-area: title;
+}
+.ds .sf-ph__chips {
+  grid-area: chips;
+}
+.ds .sf-ph__lead {
+  grid-area: lead;
+}
+.ds .sf-ph__note {
+  grid-area: note;
+}
+.ds .sf-ph[data-tone="banner"] .sf-ph__title {
+  color: #fff;
+}
+.ds .sf-ph[data-tone="banner"] .pdp-chip[data-kind="cat"] a,
+.ds .sf-ph .pdp-chip[data-kind="cat"] a {
+  color: inherit;
+  text-decoration: none;
+}
+.ds .sf-ph .pdp-chip[data-kind="cat"] a:hover {
+  text-decoration: underline;
+}
+.ds .sf-ph .pdp-chip .sf-region .cm-region-mark {
+  width: 15px;
+  height: 11px;
+}
+.ds .sf-ph__none {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  border-radius: 16px;
+  background: var(--bg-inset);
+  color: var(--text-muted);
+}
+.ds .sf-ph__none svg {
+  width: 40px;
+  height: 40px;
+}
+.ds .sf-ph[data-kind="gift"] .sf-ph__none {
+  aspect-ratio: 5 / 7;
+}
+/* The artwork whole, as on the approved layout D (no tile, no crop) */
+.ds .sf-ph__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  box-shadow: 0 18px 36px -18px rgb(11 31 61 / 0.45);
+}
+.ds .sf-ph[data-tone="banner"] .sf-ph__img {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.14),
+    0 26px 50px -14px rgb(0 0 0 / 0.6);
+}
+.ds .sf-ph__chips {
+  justify-content: flex-start;
+}
+/* Phones: the art beside the name, then everything full width (as on the approved layout D). */
+@container sfph (max-width: 620px) {
+  .ds .sf-ph__in {
+    grid-template-columns: 104px minmax(0, 1fr);
+    grid-template-areas:
+      "crumbs crumbs"
+      "art title"
+      "art chips"
+      "lead lead"
+      "note note";
+    grid-template-rows: none;
+    gap: 10px 14px;
+    align-items: center;
+  }
+  .ds .sf-ph__title {
+    align-self: end;
+    font-size: 24px;
+  }
+  .ds .sf-ph__chips {
+    align-self: start;
+  }
+  .ds .sf-ph__img {
+    border-radius: 12px;
+  }
+  .ds .sf-ph[data-tone="banner"] {
+    padding: 16px 16px 20px;
+  }
+}
+
+/* ---------------------------------------------- 8. Quantity ---------------------------------------------- */
+.ds .sf-qty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ds .sf-qty__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.ds .sf-qty__line strong {
+  color: var(--text);
+}
+.ds .sf-qty[data-off] .sf-qty__line {
+  font-weight: var(--fw-semibold);
+}
+
+/* ---------------------------------------------- 10. Product information ---------------------------------------------- */
+.ds .sf-info[data-layout="stacked"] {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.ds .sf-info .ds-collapsible__content .pdp-about p {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds .sf-sr__link,
+  .ds .sf-sr__name {
+    transition: none;
+  }
+}

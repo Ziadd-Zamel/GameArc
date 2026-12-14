@@ -1,0 +1,200 @@
+/* =====================================================================================================
+   Game top-up card: ProductCard "floating" for a TOPUP product (src/components/commerce/product-card.tsx). Same family as the gift card (cards.css):
+   a 4:5 tile with a 16px radius, tinted by a blurred, saturated copy of the artwork (product-art.css), with the
+   finished top-up artwork floating in it, whole at its own ratio, with real depth. The name, favourite and price
+   below share the gift card's text styles (.gc__body and friends). Scoped under .ds.
+   ===================================================================================================== */
+
+.ds .tc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  color: var(--text);
+  container: tc / inline-size;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ds .tc__media {
+  position: relative;
+  display: block;
+  border-radius: 16px;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform 200ms var(--ease-out, ease-out);
+}
+.ds .tc .pa {
+  --pa-ratio: 4 / 5;
+  --pa-blur: 10px;
+  --pa-opacity: 0.5;
+  --pa-sat: 1.6;
+  border-radius: inherit;
+  background: #e9eef6;
+}
+
+/* The artwork: 86% of the tile's width at its own ratio (about 0.95:1 for the current template), centred, so the tile
+   keeps room above it for the badge. Contact shadow plus a softer cast shadow, as on the gift card. */
+.ds .tc .pa__frame {
+  width: 86%;
+  height: auto;
+  max-width: none;
+  filter: drop-shadow(0 1px 1.5px rgb(4 12 32 / 0.35))
+    drop-shadow(0 10px 14px rgb(4 12 32 / 0.34));
+}
+.ds .tc .pa__img {
+  border-radius: 10px;
+}
+
+/* Badges: the promo badge top-left and the type badge top-right, as on the gift card. Both sit in the clear margin
+   above the artwork (never on it), so the GameArc logo in the artwork's top-left corner is not covered. */
+.ds .tc__badge {
+  top: 6px;
+}
+.ds .tc .gc__type {
+  top: 6px;
+}
+
+/* Favourite: the same small size as on the gift card. */
+.ds .tc .cm-fav {
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  margin-top: -1px;
+  background: #eef2f8;
+  color: var(--text-muted);
+}
+.ds .tc .cm-fav::before {
+  inset: -9px;
+}
+.ds .tc .cm-fav svg {
+  width: 14px;
+  height: 14px;
+}
+.ds .tc .cm-fav[aria-pressed="true"] {
+  background: var(--royal-tint);
+  color: var(--cm-heart);
+}
+
+/* ------------------------------------------------ States ------------------------------------------------ */
+
+/* The same gentle grow as the gift card (1.04), not the generic area's 1.1. */
+@media (hover: hover) {
+  .ds .tc.pa-group:hover .pa__frame {
+    scale: 1.04;
+  }
+  .ds .tc:hover .gc__title,
+  .ds .tc[data-force="hover"] .gc__title {
+    color: var(--royal);
+  }
+}
+.ds .tc .pa[data-force="hover"] .pa__frame {
+  scale: 1.04;
+}
+.ds .tc:has(.gc__link:focus-visible) .tc__media,
+.ds .tc[data-force="focus"] .tc__media {
+  box-shadow:
+    0 0 0 3px var(--bg-page, #fff),
+    0 0 0 5px var(--focus);
+}
+.ds .tc:active:not(:has(.cm-fav:active)) .tc__media,
+.ds .tc[data-force="pressed"] .tc__media {
+  transform: scale(0.97);
+  transition-duration: 90ms;
+}
+.ds .tc[data-off] .tc__media {
+  filter: saturate(0.25) brightness(0.95);
+}
+
+@container tc (max-width: 190px) {
+  .ds .tc .pa__frame {
+    width: 84%;
+  }
+  .ds .tc__badge {
+    top: 4px;
+    left: 4px;
+    height: 20px;
+    padding-inline: 7px;
+    font-size: 11px;
+  }
+  .ds .tc .gc__type {
+    top: 4px;
+    right: 4px;
+    height: 20px;
+    min-width: 20px;
+    padding-inline: 6px 7px;
+    font-size: 10.5px;
+  }
+  .ds .tc__media:has(.gc__badge) .gc__type {
+    padding-inline: 0;
+  }
+  .ds .tc__media:has(.gc__badge) .gc__type-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@container tc (max-width: 150px) {
+  .ds .tc .pa__frame {
+    width: 82%;
+  }
+  .ds .tc .gc__now .cm-amount[data-size="lg"] {
+    font-size: 18px;
+  }
+  .ds .tc__badge {
+    top: 3px;
+    left: 3px;
+    height: 18px;
+    padding-inline: 6px;
+  }
+  .ds .tc .gc__type {
+    top: 3px;
+    right: 3px;
+    height: 18px;
+    min-width: 18px;
+    padding-inline: 0;
+  }
+  .ds .tc .gc__type-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Very small tiles (a 2-column grid inside a narrow frame): keep the badge clear. */
+@container tc (max-width: 120px) {
+  .ds .tc__badge {
+    height: 16px;
+    padding-inline: 5px;
+    gap: 2px;
+    font-size: 9.5px;
+  }
+  .ds .tc .gc__type {
+    height: 16px;
+    min-width: 16px;
+  }
+  .ds .tc .gc__type svg,
+  .ds .tc__badge svg {
+    width: 9px;
+    height: 9px;
+  }
+  .ds .tc .pa__frame {
+    width: 76%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds .tc__media {
+    transition: none;
+  }
+  .ds .tc.pa-group:hover .pa__frame,
+  .ds .tc .pa[data-force="hover"] .pa__frame,
+  .ds .tc:active .tc__media {
+    scale: 1;
+    transform: none;
+  }
+}

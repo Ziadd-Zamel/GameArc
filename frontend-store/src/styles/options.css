@@ -1,0 +1,491 @@
+/*
+ * Product page option components (src/components/commerce/options.tsx).
+ * Built on the locked kit: the selection language is the kit radio card's (royal ring on the royal tint, the kit
+ * radio as the indicator, the kit focus outline); badges, selects, fields and buttons are the kit's own and are
+ * not restyled here. Only the option card layout, its price band and the account panel layout live in this file.
+ * Import after ds.css, ds-kit.css, ds-refine.css and commerce.css.
+ */
+
+/* ---------------------------------------------- Grid ---------------------------------------------- */
+.ds .opt-group {
+  container: opt / inline-size;
+}
+.ds .opt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Every row as tall as the tallest card, so a long name never leaves cards of different heights */
+  grid-auto-rows: 1fr;
+  gap: 10px;
+}
+@container opt (min-width: 440px) {
+  .ds .opt-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container opt (min-width: 620px) {
+  .ds .opt-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---------------------------------------------- Option card ---------------------------------------------- */
+/* Every row of the card has a fixed height, so every card in a grid (and its skeleton) is the same size. */
+.ds .opt-card {
+  --opt-ring: 1px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 10px 0;
+  border-radius: var(--r-lg);
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    box-shadow var(--t-fast) var(--ease-out),
+    transform var(--t-fast) var(--ease-out);
+}
+@media (hover: hover) {
+  .ds .opt-card:hover:not([data-disabled]):not([data-checked]):not([data-skeleton]) {
+    box-shadow:
+      inset 0 0 0 1px var(--border-control),
+      var(--shadow-1);
+  }
+  .ds .opt-card:hover:not([data-disabled]) .ds-radio:not([data-state="checked"]) {
+    background: var(--bg-hover);
+    box-shadow: inset 0 0 0 1.5px var(--border-control-hover);
+  }
+}
+.ds .opt-card[data-force="hover"]:not([data-checked]) {
+  box-shadow:
+    inset 0 0 0 1px var(--border-control),
+    var(--shadow-1);
+}
+.ds .opt-card[data-force="hover"] .ds-radio:not([data-state="checked"]) {
+  background: var(--bg-hover);
+  box-shadow: inset 0 0 0 1.5px var(--border-control-hover);
+}
+.ds .opt-card:active:not([data-disabled]):not([data-skeleton]),
+.ds .opt-card[data-force="pressed"] {
+  transform: scale(0.98);
+}
+.ds .opt-card[data-checked] {
+  --opt-ring: 1.5px;
+  background: var(--royal-tint);
+  box-shadow: inset 0 0 0 1.5px var(--royal);
+}
+/* Keyboard focus: the kit radio card's outline around the whole card */
+.ds .opt-card:has(.ds-radio:focus-visible),
+.ds .opt-card[data-force="focus"] {
+  outline: 2px solid var(--royal);
+  outline-offset: 2px;
+}
+.ds .opt-card .ds-radio:focus-visible {
+  outline: none;
+}
+.ds .opt-card[data-disabled] {
+  background: #f6f8fb;
+  cursor: not-allowed;
+}
+.ds .opt-card[data-skeleton] {
+  cursor: default;
+}
+
+/* Top row: one small promo badge at the start, the kit radio at the end. Always present, so nothing moves. */
+.ds .opt-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 24px;
+  min-width: 0;
+}
+.ds .opt-card__badge {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+}
+.ds .opt-card__badge .ds-badge {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ds .opt-card .ds-radio {
+  margin: 0;
+}
+
+.ds .opt-card__what {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding-bottom: 10px;
+}
+
+/* Full-width price band: the same place and size on every card. Inset by the ring so the edge stays whole. */
+.ds .opt-band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  margin: auto calc(var(--opt-ring) - 10px) var(--opt-ring);
+  padding-inline: 8px;
+  border-radius: 0 0 calc(var(--r-lg) - var(--opt-ring)) calc(var(--r-lg) - var(--opt-ring));
+  background: var(--bg-inset);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  white-space: nowrap;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+.ds .opt-band .cm-price {
+  flex-wrap: nowrap;
+  justify-content: center;
+  column-gap: 6px;
+  min-width: 0;
+}
+.ds .opt-band .cm-amount[data-size="sm"] {
+  font-size: var(--fs-md);
+}
+/* Selected: the band turns royal; the amount, its currency and any previous price are all white (4.6:1). */
+.ds .opt-card[data-checked] .opt-band {
+  background: var(--royal);
+  color: #fff;
+}
+.ds .opt-card[data-checked] .opt-band :is(.cm-amount, .cm-amount__num, .cm-amount__cur, .cm-price__was) {
+  color: #fff;
+}
+/* Out of stock / not sold here: a status in words with its own icon, never a price */
+.ds .opt-band[data-status] {
+  color: #5f6b7e;
+}
+.ds .opt-band[data-status] svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.ds .opt-band[data-status="out"] {
+  background: repeating-linear-gradient(-45deg, #eef1f5 0 6px, #e7ebf1 6px 12px);
+}
+
+/* Disabled cards stay readable: muted text, desaturated artwork */
+.ds .opt-card[data-disabled] :is(.opt-pack__num, .opt-pack__name, .opt-denom__face .cm-face) {
+  color: #6b778a;
+}
+.ds .opt-card[data-disabled] :is(.opt-pack__art, .opt-denom__media) {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+/* ---------------------------------------------- 1. Top-up package ---------------------------------------------- */
+/* Currency art: a transparent image straight on the card, no container behind it */
+.ds .opt-pack__art {
+  display: block;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 4px;
+}
+.ds .opt-pack__art.ds-skel {
+  border-radius: 50%;
+}
+.ds .opt-pack__art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgb(11 31 61 / 0.14));
+}
+.ds .opt-pack__qty {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  max-width: 100%;
+  padding-top: 2px;
+}
+.ds .opt-grid:not([data-art]) .opt-pack__qty {
+  height: 40px;
+  padding-top: 6px;
+}
+.ds .opt-card[data-skeleton] .opt-card__what > * {
+  align-self: stretch;
+}
+.ds .opt-card[data-skeleton] .ds-skel:not(.opt-band) {
+  margin-inline: auto;
+}
+.ds .opt-pack__qty .ds-skel {
+  align-self: center;
+}
+.ds .opt-pack__num {
+  font-family: var(--font-title);
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ds .opt-pack__unit {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+/* Package names (memberships, passes, long names) wrap naturally; the price band stays pinned to the bottom. */
+.ds .opt-pack__qty:has(.opt-pack__name) {
+  align-items: center;
+  height: auto;
+  min-height: 34px;
+}
+.ds .opt-pack__name {
+  font-family: var(--font-title);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.ds .opt-pack__sub:not(:has(.opt-pack__base)) {
+  white-space: normal;
+  text-wrap: balance;
+}
+/* No art of its own: a neutral icon keeps the art row, so names line up with the amounts beside them */
+.ds .opt-pack__art .ds-iconbox {
+  margin: 10px auto 0;
+}
+.ds .opt-pack__sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 22px;
+  max-width: 100%;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.ds .opt-pack__base {
+  font-variant-numeric: tabular-nums;
+}
+/* Bonus: the subtle lime tint, never the solid promo lime */
+.ds .opt-bonus {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 20px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--lime-tint);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  line-height: 1.5;
+  color: var(--lime-text);
+  white-space: normal;
+}
+.ds .opt-card[data-checked] .opt-bonus {
+  background: #fff;
+}
+@container opt (max-width: 439px) {
+  .ds .opt-pack__art {
+    width: 64px;
+    height: 64px;
+  }
+  .ds .opt-pack__num {
+    font-size: 22px;
+  }
+}
+
+/* ---------------------------------------------- 2. Gift card amount ---------------------------------------------- */
+/* The finished 5:7 card, whole and upright, the same size on every option */
+.ds .opt-denom__media {
+  display: block;
+  width: 64%;
+  aspect-ratio: 5 / 7;
+  margin: 0 auto 8px;
+}
+.ds .opt-denom__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  box-shadow:
+    0 2px 4px rgb(11 31 61 / 0.12),
+    0 10px 18px -8px rgb(11 31 61 / 0.3);
+}
+.ds .opt-denom__media.ds-skel {
+  border-radius: 6px;
+}
+/* No artwork for this amount yet: a plain tile with the region mark and the brand name. Never the template. */
+.ds .opt-denom__media[data-fallback] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--bg-inset);
+  box-shadow: inset 0 0 0 1px var(--divider);
+}
+.ds .opt-card[data-checked] .opt-denom__media[data-fallback] {
+  background: #fff;
+}
+.ds .opt-denom__media[data-fallback] .cm-flag {
+  width: 30px;
+  height: 22px;
+}
+.ds .opt-denom__media[data-fallback] .cm-region-mark {
+  width: 26px;
+  height: 26px;
+}
+.ds .opt-denom__brand {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  line-height: 1.4;
+  color: var(--text-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.ds .opt-denom__face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  max-width: 100%;
+}
+.ds .opt-denom__face .cm-face {
+  overflow: hidden;
+  font-family: var(--font-title);
+  font-size: 22px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+}
+@container opt (max-width: 439px) {
+  .ds .opt-denom__face .cm-face {
+    font-size: 20px;
+  }
+}
+
+/* ---------------------------------------------- 3. Region ---------------------------------------------- */
+.ds .cm-flag {
+  display: block;
+  width: 24px;
+  height: 18px;
+}
+.ds .cm-region-mark {
+  width: 20px;
+  height: 20px;
+  color: var(--royal-text);
+  stroke-width: 1.9;
+}
+/* The kit's tinted surface behind the region field, as behind the account fields */
+.ds .opt-surface {
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+}
+@media (max-width: 479px) {
+  .ds .opt-surface {
+    padding: 12px;
+  }
+}
+/* Only one region: no choice to make, so a read-only line instead of a select */
+.ds .opt-region-one__line {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  margin: 0;
+  padding-inline: 18px;
+  border-radius: var(--r-pill);
+  background: rgb(255 255 255 / 0.6);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text);
+}
+.ds .opt-region-one__name {
+  flex: 1;
+  min-width: 0;
+}
+.ds .opt-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------------------------------------------- 4. Account panel ---------------------------------------------- */
+/* The kit's tinted input surface, so the white kit fields read as fields */
+.ds .opt-acct {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+}
+.ds .opt-acct__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 2px;
+  gap: 10px;
+  min-width: 0;
+}
+.ds .opt-acct__icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+.ds .opt-acct__title {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+  white-space: nowrap;
+}
+.ds .opt-acct__game {
+  min-width: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.ds .opt-acct__game::before {
+  content: "·";
+  margin-inline-end: 8px;
+}
+@media (max-width: 479px) {
+  .ds .opt-acct {
+    padding: 14px 12px;
+  }
+}
+/* Space-efficient on phones: Verify stays beside a single ID field while the panel is at least 300px wide
+   (the kit field stacks it below on narrow screens; with a Server / Zone field the kit layout is kept). */
+.ds .opt-acct {
+  container: acct / inline-size;
+}
+@container acct (min-width: 300px) {
+  .ds .opt-acct .ds-idrow:not(:has(.ds-idrow__server)) {
+    flex-wrap: nowrap;
+  }
+  .ds .opt-acct .ds-idrow:not(:has(.ds-idrow__server)) .ds-btn {
+    flex: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds .opt-card,
+  .ds .opt-band {
+    transition: none;
+  }
+  .ds .opt-card:active,
+  .ds .opt-card[data-force="pressed"] {
+    transform: none;
+  }
+}
