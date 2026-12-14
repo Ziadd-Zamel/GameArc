@@ -8,7 +8,7 @@ import { RadioGroup as RadioPrimitive } from "radix-ui"
 import { cn } from "cn"
 
 import type { Artwork, PackageOption } from "@/components/features/types"
-import { Amount, DiscountTag, Price, PriceLoading } from "@/components/ui/price"
+import { Amount, DiscountTag, Price, PriceLoading } from "@/components/features/catalogue/price"
 import { Skeleton } from "@/components/ui/skeleton"
 import { isRtl } from "@/i18n/routing"
 
@@ -69,7 +69,6 @@ function OptionBadge({ badge, bestValue }: { badge?: PackageBadge | null; bestVa
 /** Full-width price band at the bottom of every option card. "Out of stock" and "not sold here" read differently. */
 function PriceBand({ id, option, price, was }: { id: string; option: { inStock: boolean; unavailable?: boolean }; price: number; was?: number | null }) {
   const t = useTranslations("Store")
-  const locale = useLocale()
   const band =
     "mx-[calc(var(--ring)-10px)] mt-auto mb-(--ring) flex min-h-10 items-center justify-center gap-1.5 rounded-b-[calc(14px-var(--ring))] bg-hover px-2 py-1 text-center text-[13px] leading-tight font-semibold text-fg-strong transition-colors duration-(--duration-fast)"
   if (option.unavailable || !option.inStock)
@@ -88,7 +87,7 @@ function PriceBand({ id, option, price, was }: { id: string; option: { inStock: 
     )
   return (
     <span id={id} className={cn(band, "group-data-checked/opt:bg-accent-solid group-data-checked/opt:text-white group-data-checked/opt:[&_*]:text-white")}>
-      <Price amount={price} was={was} locale={locale} size="sm" labels={{ now: t("now"), was: t("was") }} className="flex-wrap justify-center gap-x-1.5 gap-y-0 [&_[data-slot=amount]]:text-[16px]" />
+      <Price amount={price} was={was} size="sm" className="flex-wrap justify-center gap-x-1.5 gap-y-0 [&_[data-slot=amount]]:text-[16px]" />
     </span>
   )
 }
@@ -358,7 +357,6 @@ function Flag({ option }: { option: PackageOption }) {
 
 function ListBody({ option, composition, loading }: { option: PackageOption; composition: ListComposition; loading?: boolean }) {
   const t = useTranslations("Store")
-  const locale = useLocale()
   const n = useNumber()
   const off = isOff(option)
   return (
@@ -404,7 +402,7 @@ function ListBody({ option, composition, loading }: { option: PackageOption; com
         )}
       >
         {loading ? (
-          <PriceLoading label={t("loadingPrice")} size="sm" />
+          <PriceLoading size="sm" />
         ) : off ? (
           <span className="text-[13px] font-bold text-fg-muted group-data-[off=out]/pkg:before:me-[5px] group-data-[off=out]/pkg:before:inline-block group-data-[off=out]/pkg:before:size-1.5 group-data-[off=out]/pkg:before:rounded-full group-data-[off=out]/pkg:before:bg-warning group-data-[off=out]/pkg:before:align-middle">
             {option.unavailable ? t("unavailable") : t("outOfStock")}
@@ -414,13 +412,11 @@ function ListBody({ option, composition, loading }: { option: PackageOption; com
             <Price
               amount={option.price}
               was={option.compareAtPrice}
-              locale={locale}
               size={composition === "chip" ? "sm" : "md"}
               stack={composition !== "row"}
-              labels={{ now: t("now"), was: t("was") }}
               className={composition === "chip" ? "items-center" : composition === "row" ? "items-end" : undefined}
             />
-            {composition === "row" ? <DiscountTag price={option.price} was={option.compareAtPrice} locale={locale} label={(pct) => t("off", { pct })} /> : null}
+            {composition === "row" ? <DiscountTag price={option.price} was={option.compareAtPrice} /> : null}
           </>
         )}
       </span>
@@ -586,7 +582,6 @@ function AmountPackages({
   tiles?: "row" | "stack"
 }) {
   const t = useTranslations("Store")
-  const locale = useLocale()
   const dir = useDir()
   const [gid, setGid] = React.useState(groups[0]?.id)
   const group = groups.find((g) => g.id === gid) ?? groups[0]
@@ -672,11 +667,11 @@ function AmountPackages({
                   <span className="text-[13px] font-bold text-fg-muted">{p.unavailable ? t("unavailable") : t("outOfStock")}</span>
                 ) : (
                   <>
-                    <Amount value={p.price} locale={locale} size="md" className="font-heading font-extrabold" />
+                    <Amount value={p.price} size="md" className="font-heading font-extrabold" />
                     {p.compareAtPrice && p.compareAtPrice > p.price ? (
                       <s>
                         <span className="sr-only">{t("was")} </span>
-                        <Amount value={p.compareAtPrice} locale={locale} size="xs" muted />
+                        <Amount value={p.compareAtPrice} size="xs" muted />
                       </s>
                     ) : null}
                   </>

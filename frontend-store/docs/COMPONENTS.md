@@ -64,18 +64,11 @@ Shared foundations: `types.ts` (data shapes that mirror the store API), `i18n.ts
 
 A gift card or game top-up in a grid. **One component for both kinds**: the product's `kind` picks the type badge and the ratio.
 
-| Variant | Status | Look | Styles |
-| --- | --- | --- | --- |
-| `floating` | **Approved, default** (DESIGN_SYSTEM §9.2–9.4) | artwork floating whole in a 4:5 tile tinted by a blurred copy of itself; type badge top-right, one promo top-left; name, small favourite, «يبدأ من» + EGP price beneath, no container | `cards.css`, `topup-card.css`, `product-art.css` |
-| `footer`, `inset`, `minimal` | Kept (gift cards) | art over an information footer; art in a quiet frame with the face value first; the art is the card | `commerce.css` (`.cm-pcard`) |
-| `clean`, `cta`, `panel` | Kept (top-ups) | the art is the card; a visible "Top up" button; a fused navy panel | `commerce.css` |
-| `featured` | Kept (any) | large art beside a description, regions and a primary action (`description`, `cta`) | `commerce.css` (`.cm-feat`) |
-| `mini` | Kept (any) | small art and name, for "recently viewed" | `commerce.css` (`.cm-recent`) |
+**One look only** (the other looks were removed on 2026-12-15 at the owner's request): the artwork floats whole in a 4:5 tile tinted by a blurred copy of itself; type badge top-right, one promo top-left; name, small favourite, «يبدأ من» + EGP price beneath, no container (DESIGN_SYSTEM §9.2–9.4).
 
-- **Props:** `product: CatalogueProduct`, `sizes` (required, for image loading), `variant`, `favorite`, `availability` (`"out"` · `"unavailable"`), `priority`, `headingLevel`, `description`, `cta`, `force`.
+- **Props:** `product: CatalogueProduct`, `sizes` (required, for image loading), `favorite`, `availability` (`"out"` · `"unavailable"`), `priority`, `force` (review pages only).
 - **States:** hover (title turns royal, tile grows slightly), focus (royal ring), pressed (0.97), discount (only when `compareAtPrice` is really higher), new / bestseller promo, out of stock, unavailable (price replaced by the status, art desaturated), missing art (`ArtPending`).
-- A gift-only variant on a top-up (or the reverse) falls back to `floating`.
-- `ProductCardSkeleton` gives the footprint of a `.cm-pcard` variant while loading.
+- `ProductCardSkeleton` gives the card's footprint (tile, name, price) while loading.
 
 ```tsx
 <div className="cc">
@@ -87,32 +80,16 @@ A gift card or game top-up in a grid. **One component for both kinds**: the prod
 </div>
 ```
 
-### 2.2 ProductRow (`product-row.tsx`)
+### 2.2 CategoryCard (`category-card.tsx`)
 
-A product as one list item, for search, menus, sidebars and favourites.
+**Two looks only** (the others, `CategoryGrid` and `CategoryRow` were removed on 2026-12-15 at the owner's request):
 
-| Variant | Status | Look |
-| --- | --- | --- |
-| `search` | **Approved, default** | the art whole at its ratio, the name with the matched part marked, type and region summary, starting price, chevron (`storefront.css`, `.sf-sr`) |
-| `dense` | Kept | name, category and price in a tight row (`.cm-srow`) |
-| `compact`, `horizontal`, `recommended`, `wishlist` | Kept | thumbnail rows: name and price; + type, regions and favourite; + category kicker; + remove button (`.cm-vcard`) |
+| Variant | Look |
+| --- | --- |
+| `editorial` (default) | artwork untouched, strong title beneath, lime rule grows on hover, muted count |
+| `framed` | art inset in a light tile, title and count beneath, a round direction cue that turns lime on hover |
 
-Props: `product`, `variant`, `query` (marks the match, via `Highlight`), `favorite` (horizontal), `onRemove` (wishlist), `force`. `search` and `dense` render an `<li>`; put them in a `<ul>`.
-
-### 2.3 CategoryCard, CategoryGrid, CategoryRow (`category-card.tsx`)
-
-| Variant | Status | Look | Styles |
-| --- | --- | --- | --- |
-| `plate` | **Approved, default** | frosted name plate on the artwork's lower corner | `category-card.css` (`.gn`) |
-| `editorial` | **Approved** | artwork untouched, strong title beneath, lime rule grows on hover | `category-card.css` |
-| `spotlight` | **Approved** | bento layout (`lead` tile large), short scrim under titles, lime count pill | `category-card.css` |
-| `cover`, `caption`, `framed` | Kept | title on a navy scrim; title beneath; art inset in a light tile with a cue | `commerce.css` (`.cm-ccard`) |
-| `tile` | Kept | square thumbnail with a one-line title (dense grids, phone rails) | `commerce.css` |
-| `icon` | Kept | an icon instead of art (`icon`), for categories without artwork | `commerce.css` |
-| `featured` | Kept | art beside the description, count and an action (`cta`) | `commerce.css` |
-
-- Props: `category: CatalogueCategory`, `variant`, `sizes`, `showCount` / `countLabel`, `lead`, `priority`, `icon`, `cta`, `force`.
-- `CategoryGrid` lays out `plate` / `editorial` / `spotlight` lists (spotlight as a bento). `CategoryRow` is the navigation row for menus and sheets (`showCount`, `current`).
+- Props: `category: CatalogueCategory`, `variant`, `sizes`, `showCount` / `countLabel`, `priority`, `force`.
 - Categories never show a price or a favourite; the whole card is one link.
 
 ### 2.4 Shortcut (`shortcut.tsx`)

@@ -11,7 +11,7 @@ import type { Artwork } from "@/components/features/types"
 import { Alert } from "@/components/ui/alert"
 import { SearchableSelect } from "@/components/ui/combobox"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { FaceValue } from "@/components/ui/price"
+import { FaceValue } from "@/components/features/catalogue/price"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 

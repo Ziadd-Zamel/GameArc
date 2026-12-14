@@ -4,7 +4,7 @@ import { allowIndexing } from "@/config/site";
 import { CatalogueBoard } from "./_review/catalogue-board";
 
 /*
- * Temporary: until the real home is built, the home page shows the review board of the catalogue and product page
+ * Temporary: until the real home is built, the home page shows the review board of the kept catalogue
  * components (simulated data only). Never reachable in production (allowIndexing → 404).
  */
 

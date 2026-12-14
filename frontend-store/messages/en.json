@@ -81,6 +81,8 @@
       "track": "Track order",
       "login": "Log in",
       "navLabel": "Store sections"
-    }
+    },
+    "currency": "EGP",
+    "unavailableShort": "Unavailable"
   }
 }

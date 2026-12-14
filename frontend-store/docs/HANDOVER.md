@@ -21,8 +21,8 @@ Written 2026-12-14, on branch `dev`.
 - **Shapes:** pills for buttons, inputs, chips and tabs. Inputs sit on the tinted surface `#eef2f8`.
 - **Foundational kit:** locked (`src/components/ds/`, `src/styles/ds*.css`); every family was shown on `/design-review` (commit `a64dc65`).
 - **Header:** the user's own design (lime announcement bar, navy bar with logo, search, Track order and Log in, white row of pill links). Not to be redesigned; not yet a component.
-- **Gift and top-up cards:** one `ProductCard`, default variant `floating`. The artwork floats whole in a 4:5 tile tinted by a blurred copy of itself, with the name and «يبدأ من» price beneath. Listings show the name and starting price only.
-- **Category cards:** `plate` (default), `editorial` and `spotlight` are all approved and kept. The live choice is still open.
+- **Gift and top-up cards:** one `ProductCard`, a single look (floating); the other looks were removed. The artwork floats whole in a 4:5 tile tinted by a blurred copy of itself, with the name and «يبدأ من» price beneath. Listings show the name and starting price only.
+- **Category cards:** `CategoryCard` with two looks, `editorial` (default) and `framed`.
 - **Product page:** layout D (banner as the page backdrop) is the default; its page markup and layouts A–C are in commit `a64dc65` (`src/app/[locale]/product-review/review.tsx`), their styles in `pdp.css`. Rebuild the real page from that markup. Purchase steps: Player ID → package → quantity, then summary and buy.
 - **Options:** `PackageOptions` (`card`), gift card amounts, `RegionSelect`, `AccountPanel` (Player ID; never a password). Approved 2026-12-14.
 - **Storefront parts:** all approved 2026-12-14:

@@ -97,7 +97,7 @@ Architecture (each layer only uses the ones above it):
 1. **Foundational primitives:** `src/components/ds/*` (locked).
    Shared commerce foundations: `types.ts`, `i18n.tsx`, `copy.ts`, `art.tsx`, `product-art.tsx`, `price.tsx`, `meta.tsx`, `flags.tsx`.
 2. **Product artwork assets:** supplied separately by the user as finished images. The website never recreates, decorates, stretches, mirrors or overlays them.
-3. **Commerce cards and rows:** `product-card.tsx` (gift and top-up), `product-row.tsx`, `category-card.tsx`, `shortcut.tsx`, `options.tsx` (packages, amounts, region, Player ID).
+3. **Commerce cards and rows:** `product-card.tsx` (gift and top-up), `category-card.tsx`, `shortcut.tsx`, `options.tsx` (packages, amounts, region, Player ID).
 4. **Commerce compositions:** `pdp.tsx`, `purchase.tsx`, `content.tsx`, `search.tsx`, `catalogue-browser.tsx`, `payment.tsx`, `account.tsx`, `order.tsx`, `info.tsx`.
 5. **Collections and sections:** `src/components/commerce/section.tsx` and `banner.tsx`.
 6. **Pages:** not built yet (see HANDOVER.md for the order).
@@ -106,9 +106,9 @@ Architecture (each layer only uses the ones above it):
 
 | Was | Now |
 | --- | --- |
-| `GiftCard`, `TopupCard`, the phase 2 gift/top-up card proposals, `FeaturedProductCard`, `RecentItem` | `ProductCard` (`floating` default; `footer`, `inset`, `minimal`, `clean`, `cta`, `panel`, `featured`, `mini`) |
-| `SearchResultItem`, `SearchResultRow`, the vertical card proposals | `ProductRow` (`search` default; `dense`, `compact`, `horizontal`, `recommended`, `wishlist`) |
-| `GenreCard`, `GenreGrid`, the category card proposals | `CategoryCard`, `CategoryGrid` (`plate` default; `editorial`, `spotlight`, `cover`, `caption`, `framed`, `tile`, `icon`, `featured`) |
+| `GiftCard`, `TopupCard`, the phase 2 gift/top-up card proposals, `FeaturedProductCard`, `RecentItem` | `ProductCard` (one look: floating) |
+| `SearchResultItem`, `SearchResultRow`, the vertical card proposals | Removed 2026-12-15 (`ProductRow` deleted at the owner's request) |
+| `GenreCard`, `GenreGrid`, the category card proposals | `CategoryCard` (`editorial` default; `framed`) |
 | `TopupPackageCards`, the product page `PackagePicker`, the phase 2 `PackagePicker` | `PackageOptions` (`card` default; `amount`, `amount-row`, `tile`, `row`, `chip`) |
 | `QuantityField`, `QuantityBlock` | `QuantityField` (`total` default; `each`) |
 | `BuyBar`, `StickyPurchaseBar` | `BuyBar` (`pinned` default; `simple`) |
