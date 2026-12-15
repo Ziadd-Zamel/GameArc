@@ -225,6 +225,16 @@
   /* Loading motion: skeleton shimmer and the indeterminate progress bar (flips in RTL via --flip) */
   --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-indeterminate: indeterminate 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  /* Home hero backdrop: each column of game cards rises and falls slowly */
+  --animate-wall-rise: wall-rise 50s linear infinite alternate;
+  @keyframes wall-rise {
+    from {
+      transform: translateY(-6%);
+    }
+    to {
+      transform: translateY(6%);
+    }
+  }
   @keyframes shimmer {
     from {
       background-position: 100% 0;

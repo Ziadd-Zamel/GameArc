@@ -170,6 +170,17 @@
       "startChat": "Start a chat",
       "sendMail": "Send an email",
       "callNow": "Call now"
+    },
+    "home": {
+      "hero": {
+        "label": "Offers",
+        "slide": "Slide {n} of {total}",
+        "fallback": {
+          "gacha": "Your favourite characters in one place: every gacha game top-up at GameArc, Genshin Impact, Wuthering Waves and Honkai: Star Rail",
+          "topup": "Top up your games the easiest, fastest way: safe, fast, trusted",
+          "giftCards": "Gift cards for the top platforms: iTunes, PlayStation, Google Play, Steam"
+        }
+      }
     }
   }
 }
