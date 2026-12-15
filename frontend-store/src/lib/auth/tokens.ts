@@ -63,9 +63,12 @@ const inFlight = new Map<string, Promise<ApiResult<AuthTokens>>>();
 export function refreshTokens(refreshToken: string): Promise<ApiResult<AuthTokens>> {
   const running = inFlight.get(refreshToken);
   if (running) return running;
-  const next = callRefresh(refreshToken).finally(() => {
-    // Keep the answer briefly so late parallel requests reuse it instead of replaying a rotated token
-    setTimeout(() => inFlight.delete(refreshToken), 30_000);
+  const next = callRefresh(refreshToken).then((res) => {
+    // A new pair is kept briefly so late parallel requests reuse it instead of replaying the rotated token.
+    // A failure is dropped at once: network trouble is retried on the next request.
+    if (res.ok) setTimeout(() => inFlight.delete(refreshToken), 10_000);
+    else inFlight.delete(refreshToken);
+    return res;
   });
   inFlight.set(refreshToken, next);
   return next;

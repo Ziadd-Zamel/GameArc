@@ -32,6 +32,11 @@ export default function ResetForm({ token }: { token: string | null }) {
   const [confirm, setConfirm] = React.useState("")
   const [errors, setErrors] = React.useState<{ password?: CheckKey | null; confirm?: CheckKey | null }>({})
 
+  // The token is in this component now: take it out of the address bar and history
+  React.useEffect(() => {
+    if (token) window.history.replaceState(window.history.state, "", window.location.pathname)
+  }, [token])
+
   const newLink = (
     <Button asChild size="sm">
       <Link href="/forgot-password">{t("reset.newLink")}</Link>
