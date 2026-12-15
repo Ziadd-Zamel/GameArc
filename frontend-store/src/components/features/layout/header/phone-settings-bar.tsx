@@ -10,7 +10,7 @@ import { applyTheme, useIsDark } from "./theme-switch"
 
 /*
  * Phones only (below md): a slim light row.
- *  - At the start (right in Arabic): a round WhatsApp button to the store's number (the store settings,
+ *  - At the start (right in Arabic): a round green WhatsApp button (the footer's look) to the store's number (the store settings,
  *    or the fallback in lib/store-contact).
  *  - At the end (left in Arabic): the language and light/dark as small outlined pills.
  * From md the language and light/dark live in the navy bar's grouped control instead.
@@ -35,9 +35,10 @@ export default function PhoneSettingsBar({ whatsapp }: { whatsapp?: string | nul
           target="_blank"
           rel="noopener noreferrer"
           aria-label={tf("whatsapp")}
-          className={`${pill} w-8 text-[#1fa855]`}
+          className="inline-flex size-8 flex-none items-center justify-center rounded-full bg-[#25d366] text-white shadow-[0_6px_16px_-8px_rgb(0_0_0/0.6)] outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
-          <WhatsappIcon className="size-4" />
+          {/* The same green WhatsApp disc as the footer */}
+          <WhatsappIcon className="size-[18px]" />
         </a>
       ) : null}
       <div className="ms-auto flex items-center gap-2">
