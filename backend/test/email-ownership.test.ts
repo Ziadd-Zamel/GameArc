@@ -33,8 +33,25 @@ function lastCode(to: string) {
   const m = [...mail.sent].reverse().find((x) => x.to === to);
   return /^(\d{6})$/m.exec(m?.text ?? '')?.[1] ?? '';
 }
-const register = (email: string, password = 'Attacker-Pass-1', phone = '+201234567890') =>
-  http('post', '/api/v1/auth/register').send({ name: 'Someone', email, phone, password });
+/**
+ * An account whose email is not verified yet (one made before sign-up needed the emailed code, or whose email an
+ * admin changed), signed in, with a verification code sent to its session: the state these tests start from.
+ * Sign-up itself now always proves the email first (signup-code.test.ts).
+ */
+async function register(email: string, password = 'Attacker-Pass-1', _phone?: string) {
+  const user = await createUser({ email, password, zoneId });
+  const tokens = await issueTokens(user);
+  await http('post', '/api/v1/auth/email/send-code', { token: tokens.accessToken }).send({});
+  return { status: 201, body: { user: { id: user.id }, ...tokens } };
+}
+/** Sign-up through the API: refused for an email or phone that has an account */
+const signUpStep1 = (email: string, phone: string) =>
+  http('post', '/api/v1/auth/register/send-otp').send({
+    name: 'Someone',
+    email,
+    phone,
+    password: 'x-Owner-Pass-1',
+  });
 const verify = (token: string, code: string) =>
   http('post', '/api/v1/auth/email/verify', { token }).send({ code });
 const sendCode = (token: string, ip?: string) =>
@@ -183,7 +200,7 @@ describe('account pre-hijacking and recovery by the email owner', () => {
     });
 
     // The real owner can't register (taken) and recovers through their inbox, without leaving checkout
-    expect((await register('victim@test.invalid', 'x-Owner-Pass-1', '+201555555555')).status).toBe(409);
+    expect((await signUpStep1('victim@test.invalid', '+201555555555')).status).toBe(409);
     const ask = await http('post', '/api/v1/auth/recover/send-code').send({ email: 'victim@test.invalid' });
     expect(ask.status).toBe(204);
     const recovered = await http('post', '/api/v1/auth/recover/verify').send({

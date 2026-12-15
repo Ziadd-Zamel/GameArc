@@ -13,11 +13,17 @@ GET {{base}}/health/ready
 
 ########## Auth ##########
 
-### Register
+### Register, step 1: emails the 6-digit sign-up code
+POST {{api}}/auth/register/send-otp
+Content-Type: application/json
+
+{ "email": "me@example.com", "phone": "01001234567", "password": "Password123!", "name": "Me", "locale": "en" }
+
+### Register, step 2: the emailed code creates the account (email verified) and signs in
 POST {{api}}/auth/register
 Content-Type: application/json
 
-{ "email": "me@example.com", "phone": "+966501234567", "password": "Password123!", "name": "Me" }
+{ "email": "me@example.com", "phone": "01001234567", "password": "Password123!", "name": "Me", "emailCode": "123456" }
 
 ### Login (seeded admin)
 POST {{api}}/auth/login

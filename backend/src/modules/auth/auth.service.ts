@@ -3,7 +3,6 @@ import { Prisma, TokenType } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { env } from '../../config/env';
 import { can } from '../../config/roles';
-import { logger } from '../../lib/logger';
 import { generateToken, hashToken } from '../../lib/tokens';
 import { getDummyHash, hashPassword, verifyPassword } from '../../lib/password';
 import { sendMailInBackground } from '../../lib/mailer';
@@ -13,6 +12,7 @@ import { getSettings } from '../settings/settings.service';
 import { publicUserSelect } from '../users/users.service';
 import type { LoginBody, RegisterBody, SendRegisterOtpBody, Locale } from './auth.schema';
 import { consumeEmailCode, sendEmailCode, voidAllEmailCodes } from './email-codes.service';
+import { consumeSignupCode, sendSignupCode } from './signup-codes.service';
 import { consumeOtp, sendOtp } from './otp.service';
 import {
   issueTokens,
@@ -107,39 +107,27 @@ export async function egyptZoneId() {
 }
 
 /**
- * Sign-up step 1: checks the details and texts a code. Saves nothing but the code.
- * With the code switched off (requirePhoneOtp) it only checks the details: { otpRequired: false }, no SMS.
+ * Sign-up step 1: checks the details and emails the sign-up code (always). Saves nothing but the codes.
+ * When the store asks for the SMS code too (requirePhoneOtp) it also texts one: { otpRequired: true }.
  */
 export async function sendRegisterOtp(input: SendRegisterOtpBody) {
   await assertNewCustomer(input.email, input.phone);
   await egyptZoneId();
-  if (!(await getSettings()).requirePhoneOtp) return { phone: input.phone, otpRequired: false };
-  return { ...(await sendOtp(input.phone, 'REGISTER')), otpRequired: true };
-}
-
-/**
- * Emails the verification code for a new account's session. Never fails the caller: a sign-up stands even when
- * the email can't be sent (the customer asks for a new code later).
- */
-export async function sendWelcomeVerification(
-  user: { id: string; email: string },
-  sessionId: string,
-  locale: Locale,
-) {
-  try {
-    await sendEmailCode({ userId: user.id, email: user.email, purpose: 'VERIFY_EMAIL', sessionId, locale });
-  } catch (err) {
-    logger.warn({ userId: user.id, err: (err as Error).message }, 'Verification code not sent after sign-up');
+  const emailCode = await sendSignupCode(input.email, input.locale);
+  if (!(await getSettings()).requirePhoneOtp) {
+    return { email: input.email, emailCode, phone: input.phone, otpRequired: false };
   }
+  return { email: input.email, emailCode, ...(await sendOtp(input.phone, 'REGISTER')), otpRequired: true };
 }
 
 /**
- * Sign-up: creates the account and signs it in at once (access + refresh token), with no separate login and no
- * email check first. The verification code is emailed in the background.
+ * Sign-up step 2: the emailed code proves the inbox, so the account is created with the email verified and signed
+ * in at once (access + refresh token), with no separate login.
  */
 export async function register(input: RegisterBody) {
   await assertNewCustomer(input.email, input.phone);
   const zoneId = await egyptZoneId();
+  await consumeSignupCode(input.email, input.emailCode);
   const isPhoneVerified = await useSignUpCode(input.phone, input.otp);
 
   const user = await prisma.user
@@ -151,6 +139,7 @@ export async function register(input: RegisterBody) {
         password: await hashPassword(input.password),
         zoneId,
         isPhoneVerified,
+        emailVerifiedAt: new Date(),
       },
       select: publicUserSelect,
     })
@@ -163,8 +152,7 @@ export async function register(input: RegisterBody) {
     target: { type: 'user', id: user.id, label: user.email },
   });
 
-  const { sessionId, accessToken, refreshToken } = await startSession(user);
-  await sendWelcomeVerification(user, sessionId, input.locale);
+  const { accessToken, refreshToken } = await startSession(user);
   return { user: authUser(user), accessToken, refreshToken };
 }
 
