@@ -6,16 +6,25 @@
  */
 export type PageSection = { id: string; text: string }
 
-const stripTags = (html: string) =>
-  html
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
+const ENTITIES: Record<string, string> = { nbsp: " ", amp: "&", quot: "\"", "#39": "'", lt: "<", gt: ">" }
+
+/**
+ * A heading as plain text (shown by React, which escapes it again). Tags are removed until none is left, so a
+ * nested one (`<scr<script>ipt>`) can't survive a single pass; entities are decoded in one pass, so
+ * "&amp;lt;" becomes "&lt;" and is never decoded twice.
+ */
+function stripTags(html: string) {
+  let text = html
+  let previous
+  do {
+    previous = text
+    text = text.replace(/<[^>]*>/g, "")
+  } while (text !== previous)
+  return text
+    .replace(/[<>]/g, "")
+    .replace(/&(nbsp|amp|quot|#39|lt|gt);/g, (_m, name: string) => ENTITIES[name])
     .trim()
+}
 
 export function preparePageHtml(html: string, locale: string): { html: string; sections: PageSection[] } {
   const sections: PageSection[] = []
