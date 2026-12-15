@@ -12,7 +12,7 @@ import { getSettings } from '../settings/settings.service';
 import { publicUserSelect } from '../users/users.service';
 import type { LoginBody, RegisterBody, SendRegisterOtpBody, Locale } from './auth.schema';
 import { consumeEmailCode, sendEmailCode, voidAllEmailCodes } from './email-codes.service';
-import { consumeSignupCode, sendSignupCode } from './signup-codes.service';
+import { checkSignupCode, sendSignupCode, spendSignupCode } from './signup-codes.service';
 import { consumeOtp, sendOtp } from './otp.service';
 import {
   issueTokens,
@@ -111,10 +111,13 @@ export async function egyptZoneId() {
  * When the store asks for the SMS code too (requirePhoneOtp) it also texts one: { otpRequired: true }.
  */
 export async function sendRegisterOtp(input: SendRegisterOtpBody) {
-  await assertNewCustomer(input.email, input.phone);
-  await egyptZoneId();
+  const [, , settings] = await Promise.all([
+    assertNewCustomer(input.email, input.phone),
+    egyptZoneId(),
+    getSettings(),
+  ]);
   const emailCode = await sendSignupCode(input.email, input.locale);
-  if (!(await getSettings()).requirePhoneOtp) {
+  if (!settings.requirePhoneOtp) {
     return { email: input.email, emailCode, phone: input.phone, otpRequired: false };
   }
   return { email: input.email, emailCode, ...(await sendOtp(input.phone, 'REGISTER')), otpRequired: true };
@@ -125,23 +128,28 @@ export async function sendRegisterOtp(input: SendRegisterOtpBody) {
  * in at once (access + refresh token), with no separate login.
  */
 export async function register(input: RegisterBody) {
-  await assertNewCustomer(input.email, input.phone);
-  const zoneId = await egyptZoneId();
-  await consumeSignupCode(input.email, input.emailCode);
+  const [, zoneId] = await Promise.all([assertNewCustomer(input.email, input.phone), egyptZoneId()]);
+  // The email code is checked first and spent with the insert: a wrong SMS code or a refused insert never uses it up
+  const signupCode = await checkSignupCode(input.email, input.emailCode);
   const isPhoneVerified = await useSignUpCode(input.phone, input.otp);
+  const password = await hashPassword(input.password);
 
-  const user = await prisma.user
-    .create({
-      data: {
-        name: input.name,
-        email: input.email,
-        phone: input.phone,
-        password: await hashPassword(input.password),
-        zoneId,
-        isPhoneVerified,
-        emailVerifiedAt: new Date(),
-      },
-      select: publicUserSelect,
+  const user = await prisma
+    .$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          name: input.name,
+          email: input.email,
+          phone: input.phone,
+          password,
+          zoneId,
+          isPhoneVerified,
+          emailVerifiedAt: new Date(),
+        },
+        select: publicUserSelect,
+      });
+      await spendSignupCode(signupCode, tx);
+      return created;
     })
     .catch(rethrowAccountExists);
   recordActivity({
