@@ -140,7 +140,10 @@
       "label": "Store sections",
       "home": "Home",
       "shop": "Store",
-      "categories": "Categories"
+      "categories": "Categories",
+      "tabs": "Quick navigation",
+      "search": "Search",
+      "login": "Log in"
     },
     "page": {
       "onThisPage": "On this page",
@@ -180,7 +183,141 @@
           "topup": "Top up your games the easiest, fastest way: safe, fast, trusted",
           "giftCards": "Gift cards for the top platforms: iTunes, PlayStation, Google Play, Steam"
         }
+      },
+      "categories": {
+        "title": "Browse categories",
+        "subtitle": "Pick your type of game and see its top-ups and cards"
+      },
+      "topups": {
+        "title": "Game top-ups",
+        "subtitle": "Enter your player ID, pick a pack and pay in EGP"
+      },
+      "popular": {
+        "title": "Most popular",
+        "subtitle": "The games players top up the most",
+        "kicker": "Trending now"
+      },
+      "giftCards": {
+        "title": "Gift cards",
+        "subtitle": "Digital cards for the top platforms"
+      },
+      "faq": {
+        "title": "Common questions",
+        "subtitle": "Quick answers about top-ups, payment and orders",
+        "moreTitle": "Another question?",
+        "moreText": "Our support team is here to help.",
+        "whatsapp": "Message us on WhatsApp",
+        "allWays": "All ways to reach us"
+      },
+      "about": {
+        "title": "About GameArc",
+        "more": "Learn more"
+      },
+      "shortcuts": {
+        "label": "Games and cards"
+      },
+      "how": {
+        "kicker": "Simple and clear",
+        "title": "Top up in three steps",
+        "subtitle": "From picking the game to receiving your top-up or code, all from one page.",
+        "steps": {
+          "choose": {
+            "title": "Pick your game and pack",
+            "text": "From the categories or search, then choose the pack that suits you."
+          },
+          "details": {
+            "title": "Enter your player ID",
+            "text": "Your Player ID (and server if the game has one). For many games we show your name before you pay."
+          },
+          "pay": {
+            "title": "Pay in EGP",
+            "text": "Top-ups go straight to your game account; codes show on your order page."
+          }
+        },
+        "points": {
+          "egp": {
+            "title": "In Egyptian pounds",
+            "text": "Every price and payment in EGP."
+          },
+          "noPassword": {
+            "title": "No password",
+            "text": "We only need your player ID, never your password."
+          },
+          "codes": {
+            "title": "Codes in your order",
+            "text": "Gift card codes are kept on your order page."
+          },
+          "support": {
+            "title": "WhatsApp support",
+            "text": "Our support team helps with any order."
+          }
+        },
+        "payWith": "Pay with",
+        "payments": {
+          "vodafone": "Vodafone Cash",
+          "instapay": "InstaPay",
+          "orange": "Orange Cash"
+        }
       }
-    }
+    },
+    "rail": {
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "categories": {
+      "title": "Categories",
+      "subtitle": "Every type of game and card in one place",
+      "count": "{n, plural, one {# category} other {# categories}}",
+      "metaTitle": "Game and gift card categories · GameArc",
+      "metaDescription": "Browse GameArc categories: game top-ups and digital gift cards in Egypt, priced in Egyptian pounds.",
+      "errorTitle": "We could not load the categories",
+      "emptyTitle": "No categories yet",
+      "emptyText": "No categories with products have been added yet. Check back soon."
+    },
+    "category": {
+      "metaTitle": "{name} · GameArc",
+      "metaFallback": "{name} products at GameArc, priced in Egyptian pounds.",
+      "filterLabel": "Product type",
+      "kinds": {
+        "all": "All",
+        "topup": "Direct top-ups",
+        "gift": "Gift cards"
+      },
+      "listLabel": "{name} products",
+      "pages": "Product pages",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {n}",
+      "pageOf": "Page {n} of {total}",
+      "errorTitle": "We could not load this category",
+      "emptyTitle": "No products in this category right now",
+      "emptyText": "Browse another category, or check back later.",
+      "emptyFilteredTitle": "No products of this type",
+      "emptyFilteredText": "Try another type, or show every product in the category.",
+      "showAll": "Show all products",
+      "otherCategories": "Browse categories",
+      "about": "About {name}"
+    },
+    "shop": {
+      "title": "Store",
+      "subtitle": "Every game and card in one place: search or pick a type",
+      "metaTitle": "Store: game top-ups and gift cards · GameArc",
+      "metaDescription": "Every GameArc product in one place: direct game top-ups and digital gift cards in Egypt, priced in Egyptian pounds.",
+      "searchPlaceholder": "Search by game or card name…",
+      "searchLabel": "Search the store",
+      "clearSearch": "Clear search",
+      "resultsFor": "{n, plural, =0 {No results} one {# result} other {# results}} for “{q}”",
+      "listLabel": "Store products",
+      "errorTitle": "We could not load the products",
+      "emptyTitle": "No products yet",
+      "emptyText": "Check back soon.",
+      "noResultsTitle": "No results for “{q}”",
+      "noResultsText": "Try another word or a shorter name."
+    },
+    "cardDelivery": {
+      "playerId": "To your player ID",
+      "code": "Digital code"
+    },
+    "rank": "Number {n}"
   }
 }

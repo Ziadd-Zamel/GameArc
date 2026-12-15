@@ -1,11 +1,11 @@
-"use client";
+"use client"
 
-import * as React from "react";
-import { getImageProps } from "next/image";
-import { useTranslations } from "next-intl";
-import { cn } from "cn";
+import * as React from "react"
+import { getImageProps } from "next/image"
+import { useTranslations } from "next-intl"
+import { cn } from "cn"
 
-import { Link } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation"
 
 /*
  * The home slides from the dashboard, on top of the card wall.
@@ -19,85 +19,76 @@ import { Link } from "@/i18n/navigation";
  *    slider only, never the page.
  */
 export type HeroSlide = {
-  id: string;
-  desktop: string;
-  mobile: string | null;
-  alt: string;
-  title: string;
-  text: string;
-  button: string;
-  href: string | null;
-};
+  id: string
+  desktop: string
+  mobile: string | null
+  alt: string
+  title: string
+  text: string
+  button: string
+  href: string | null
+}
 
-const DESKTOP = { width: 1600, height: 600 };
-const MOBILE = { width: 800, height: 800 };
-const INTERVAL = 6000;
+const DESKTOP = { width: 1600, height: 600 }
+const MOBILE = { width: 800, height: 800 }
+const INTERVAL = 6000
 
 export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
-  const t = useTranslations("Store.home.hero");
-  const track = React.useRef<HTMLDivElement>(null);
-  const [active, setActive] = React.useState(0);
-  const [paused, setPaused] = React.useState(false);
-  const many = slides.length > 1;
+  const t = useTranslations("Store.home.hero")
+  const track = React.useRef<HTMLDivElement>(null)
+  const [active, setActive] = React.useState(0)
+  const [paused, setPaused] = React.useState(false)
+  const many = slides.length > 1
 
   const goTo = React.useCallback((index: number) => {
-    const root = track.current;
-    const el = root?.children[index] as HTMLElement | undefined;
-    if (!root || !el) return;
+    const root = track.current
+    const el = root?.children[index] as HTMLElement | undefined
+    if (!root || !el) return
     // Scroll the track by the distance to the slide (right for LTR and RTL alike); the page never moves
     root.scrollBy({
       left: el.getBoundingClientRect().left - root.getBoundingClientRect().left,
       behavior: "smooth",
-    });
-  }, []);
+    })
+  }, [])
 
   // Which slide is showing: the one most inside the track
   React.useEffect(() => {
-    const root = track.current;
-    if (!root || !many) return;
+    const root = track.current
+    if (!root || !many) return
     const observer = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries)
-          if (entry.isIntersecting)
-            setActive(Number((entry.target as HTMLElement).dataset.index));
+        for (const entry of entries) if (entry.isIntersecting) setActive(Number((entry.target as HTMLElement).dataset.index))
       },
-      { root, threshold: 0.6 },
-    );
-    for (const child of Array.from(root.children)) observer.observe(child);
-    return () => observer.disconnect();
-  }, [many]);
+      { root, threshold: 0.6 }
+    )
+    for (const child of Array.from(root.children)) observer.observe(child)
+    return () => observer.disconnect()
+  }, [many])
 
   // The track takes the height of the slide showing (a slide with text under its picture is taller)
   React.useEffect(() => {
-    const root = track.current;
-    if (!root || !many) return;
+    const root = track.current
+    if (!root || !many) return
     const fit = () => {
-      const slide = root.children[active] as HTMLElement | undefined;
-      if (slide) root.style.height = `${slide.offsetHeight}px`;
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    for (const child of Array.from(root.children)) observer.observe(child);
-    return () => observer.disconnect();
-  }, [many, active]);
+      const slide = root.children[active] as HTMLElement | undefined
+      if (slide) root.style.height = `${slide.offsetHeight}px`
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    for (const child of Array.from(root.children)) observer.observe(child)
+    return () => observer.disconnect()
+  }, [many, active])
 
   // Moves on its own, unless paused, hidden or reduced motion
   React.useEffect(() => {
-    if (
-      !many ||
-      paused ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
+    if (!many || paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const id = window.setInterval(() => {
-      const box = track.current?.getBoundingClientRect();
-      const onScreen = box
-        ? box.bottom > 0 && box.top < window.innerHeight
-        : false;
-      if (!document.hidden && onScreen) goTo((active + 1) % slides.length);
-    }, INTERVAL);
-    return () => window.clearInterval(id);
-  }, [many, paused, active, slides.length, goTo]);
+      const box = track.current?.getBoundingClientRect()
+      const onScreen = box ? box.bottom > 0 && box.top < window.innerHeight : false
+      if (!document.hidden && onScreen) goTo((active + 1) % slides.length)
+    }, INTERVAL)
+    return () => window.clearInterval(id)
+  }, [many, paused, active, slides.length, goTo])
 
   return (
     <section
@@ -127,7 +118,7 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
         ))}
       </div>
     </section>
-  );
+  )
 }
 
 function Slide({ slide, priority }: { slide: HeroSlide; priority: boolean }) {
@@ -137,7 +128,7 @@ function Slide({ slide, priority }: { slide: HeroSlide; priority: boolean }) {
     ...DESKTOP,
     sizes: "(min-width: 1240px) 1192px, 100vw",
     priority,
-  });
+  })
   const mobile = slide.mobile
     ? getImageProps({
         src: slide.mobile,
@@ -146,30 +137,17 @@ function Slide({ slide, priority }: { slide: HeroSlide; priority: boolean }) {
         sizes: "100vw",
         priority,
       })
-    : null;
-  const hasText = Boolean(slide.title || slide.text || slide.button);
+    : null
+  const hasText = Boolean(slide.title || slide.text || slide.button)
 
   const picture = (
-    <picture
-      className={cn(
-        "block w-full bg-navy",
-        mobile
-          ? "aspect-square sm:aspect-[8/3]"
-          : "aspect-[12/5] sm:aspect-[8/3]",
-      )}
-    >
-      {mobile ? (
-        <source media="(max-width: 639px)" srcSet={mobile.props.srcSet} />
-      ) : null}
+    <picture className={cn("block w-full bg-navy", mobile ? "aspect-square sm:aspect-[8/3]" : "aspect-[12/5] sm:aspect-[8/3]")}>
+      {mobile ? <source media="(max-width: 639px)" srcSet={mobile.props.srcSet} /> : null}
       <source media="(min-width: 640px)" srcSet={desktop.props.srcSet} />
       {/* eslint-disable-next-line jsx-a11y/alt-text -- alt comes from getImageProps */}
-      <img
-        {...desktop.props}
-        className="size-full object-cover"
-        draggable={false}
-      />
+      <img {...desktop.props} className="size-full object-cover" draggable={false} />
     </picture>
-  );
+  )
 
   const body = (
     <>
@@ -177,16 +155,8 @@ function Slide({ slide, priority }: { slide: HeroSlide; priority: boolean }) {
       {hasText ? (
         <div className="flex flex-col gap-1.5 bg-navy px-5 py-4 text-start sm:flex-row sm:items-center sm:gap-6 sm:px-7">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            {slide.title ? (
-              <p className="text-[17px] leading-snug font-bold text-white sm:text-[20px]">
-                {slide.title}
-              </p>
-            ) : null}
-            {slide.text ? (
-              <p className="text-[14px] leading-6 text-white/75">
-                {slide.text}
-              </p>
-            ) : null}
+            {slide.title ? <p className="text-[17px] leading-snug font-bold text-white sm:text-[20px]">{slide.title}</p> : null}
+            {slide.text ? <p className="text-[14px] leading-6 text-white/75">{slide.text}</p> : null}
           </div>
           {slide.button ? (
             <span className="mt-1 inline-flex h-10 shrink-0 items-center self-start rounded-full bg-lime px-5 text-[14px] font-bold text-navy sm:mt-0 sm:self-center">
@@ -196,24 +166,18 @@ function Slide({ slide, priority }: { slide: HeroSlide; priority: boolean }) {
         </div>
       ) : null}
     </>
-  );
+  )
 
-  if (!slide.href) return <div className="block">{body}</div>;
-  const external = /^https?:\/\//.test(slide.href);
-  const className =
-    "block outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-inset";
+  if (!slide.href) return <div className="block">{body}</div>
+  const external = /^https?:\/\//.test(slide.href)
+  const className = "block outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-inset"
   return external ? (
-    <a
-      href={slide.href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={className}
-    >
+    <a href={slide.href} target="_blank" rel="noopener noreferrer" className={className}>
       {body}
     </a>
   ) : (
     <Link href={slide.href} className={className} draggable={false}>
       {body}
     </Link>
-  );
+  )
 }

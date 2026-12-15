@@ -14,7 +14,7 @@ import type { Artwork } from "@/components/features/types"
  *    of the same image that tints the area in the product's own colours; the real image sits on top, whole, with a soft
  *    drop shadow. Hover (on the area, or on an ancestor marked `group/art`, the whole card) grows and turns the backdrop
  *    and grows the image slightly; off under reduced motion. `look`: "area" (the plain area), "gift" (gift card:
- *    4:5, the card top-aligned) or "topup" (top-up: 4:5, centred). "gift" and "topup" follow the card's width
+ *    4:5, the card top-aligned) or "topup" (top-up: 4:5, centred, every artwork in the same square frame). "gift" and "topup" follow the card's width
  *    (a `@container/card` ancestor).
  *  - ArtFrame: finished artwork in a fixed-ratio frame. When the file has the frame's ratio it fills it; otherwise it
  *    is shown whole (contain) on a quiet backdrop, so logos, denominations and faces are never cropped.
@@ -61,6 +61,10 @@ const LOOK = {
     frame:
       "h-auto w-[86%] max-w-none drop-shadow-[0_1px_1.5px_rgb(4_12_32/0.35)] drop-shadow-[0_10px_14px_rgb(4_12_32/0.34)] group-hover/pa:scale-[1.04] group-hover/art:scale-[1.04] group-data-[force=hover]/pa:scale-[1.04] @max-[190.5px]/card:w-[84%] @max-[150.5px]/card:w-[82%] @max-[120.5px]/card:w-[76%]",
     img: "rounded-[10px]",
+    /* Every top-up gets the same square frame, whatever its file's shape (square, 3:4, …): the artwork is fitted
+       inside whole (a tall image keeps the full height and is a little narrower), so all top-up cards match. */
+    box: "1 / 1",
+    fit: "mx-auto h-full w-auto max-w-full object-contain",
   },
 } as const
 
@@ -85,7 +89,7 @@ function ProductArt({
 }) {
   // The backdrop is blurred, so a small file is enough.
   const { props: bg } = getImageProps({ src: art.src, alt: "", width: 128, height: Math.round((128 * art.height) / art.width), quality: 75 })
-  const l = LOOK[look]
+  const l: { root: string; bg: string; fg: string; frame: string; img: string; box?: string; fit?: string } = LOOK[look]
   return (
     <div data-force={force} className={cn("group/pa relative isolate w-full overflow-hidden", l.root, className)}>
       <div
@@ -99,7 +103,7 @@ function ProductArt({
         )}
       />
       <div className={cn("absolute inset-0 z-[1] flex justify-center", l.fg)}>
-        <span style={{ aspectRatio: `${art.width} / ${art.height}` }} className={cn("relative block transition-[scale] duration-300 ease-out motion-reduce:transition-none motion-reduce:scale-100!", l.frame)}>
+        <span style={{ aspectRatio: l.box ?? `${art.width} / ${art.height}` }} className={cn(l.box ? "relative flex justify-center" : "relative block", "transition-[scale] duration-300 ease-out motion-reduce:transition-none motion-reduce:scale-100!", l.frame)}>
           <Image
             src={art.src}
             alt={art.alt}
@@ -107,7 +111,7 @@ function ProductArt({
             height={art.height}
             sizes={sizes}
             quality={75}
-            className={cn("block size-full object-contain", l.img)}
+            className={cn(l.fit ?? "block size-full object-contain", l.img)}
             {...(priority ? { priority: true } : { loading: "lazy" as const, fetchPriority: "low" as const })}
           />
           {overlay}
