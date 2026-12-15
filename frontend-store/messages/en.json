@@ -330,7 +330,9 @@
         "dial": "Egypt code",
         "code": "Verification code",
         "show": "Show password",
-        "hide": "Hide password"
+        "hide": "Hide password",
+        "emailCode": "Code from your email",
+        "smsCode": "Code from the text message"
       },
       "errors": {
         "wrongLogin": "Wrong email or password",
@@ -346,7 +348,8 @@
         "phone": "That mobile number doesn't look right, use 11 digits starting with 010, 011, 012 or 015",
         "code": "Enter the 6-digit code",
         "confirmRequired": "Type the new password again",
-        "mismatch": "The passwords don't match"
+        "mismatch": "The passwords don't match",
+        "wrongCode": "The code is wrong or expired, type it again or ask for a new one"
       },
       "login": {
         "title": "Log in",
@@ -360,12 +363,11 @@
       "register": {
         "title": "Create an account",
         "subtitle": "One account for all your orders and codes.",
-        "submit": "Create account",
+        "submit": "Continue",
         "create": "Confirm and create account",
         "agree": "By signing up you accept the <terms>terms</terms> and <privacy>privacy policy</privacy>.",
         "haveAccount": "Already have an account?",
         "toLogin": "Log in",
-        "codeSent": "We texted a verification code to",
         "changeDetails": "Edit details",
         "resend": "Send the code again",
         "resendIn": "You can send again in {s}s",
@@ -373,7 +375,10 @@
         "existsText": "This email or mobile number is already registered. Log in, or reset your password if you forgot it.",
         "existsLogin": "Log in",
         "existsForgot": "Forgot password",
-        "heading": "Create your account"
+        "heading": "Create your account",
+        "emailSent": "We sent a 6-digit code to",
+        "smsToo": "and by text to",
+        "checkSpam": "No email? Check your spam folder"
       },
       "forgot": {
         "title": "Forgot your password",

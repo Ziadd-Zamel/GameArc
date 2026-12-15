@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowRightIcon, MessageSquareTextIcon } from "lucide-react"
+import { ArrowRightIcon, MailCheckIcon } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 
 import { PasswordInput } from "@/components/features/auth/password-input"
@@ -19,14 +19,14 @@ import FormMessage from "./form-message"
 
 /*
  * Sign-up (the API's two steps, through useSendRegisterOtp and useRegister):
- *  1. Details: name, email, Egyptian mobile, password (8+). POST /auth/register/send-otp checks them and, when the store
- *     asks for it (otpRequired), texts a 6-digit code; otherwise the account is created straight away.
- *  2. Code (only when asked): the 6 digits, a resend once resendInSeconds has passed, and a way back to fix the details.
- * The account is created and signed in at once (POST /auth/register), then back to ?next= or home.
+ *  1. Details: name, email, Egyptian mobile, password (8+). POST /auth/register/send-otp checks them and emails a 6-digit
+ *     code (and texts one too when the store asks for it: otpRequired). Nothing is created yet.
+ *  2. Codes: the emailed 6 digits (plus the SMS ones when asked), a resend once resendInSeconds has passed, and a way back
+ *     to fix the details. POST /auth/register creates the account (email verified) and signs in, then back to ?next= or home.
  * An email or phone that already has an account (409 ACCOUNT_EXISTS) gets links to log in or reset the password.
  */
 type Details = { name: string; email: string; phone: string; password: string }
-type Errors = Partial<Record<keyof Details | "code", CheckKey | null>>
+type Errors = Partial<Record<keyof Details | "emailCode" | "otp", CheckKey | null>>
 
 /** Seconds left until `until` (a timestamp), counting down each second */
 function useSecondsLeft(until: number) {
@@ -54,7 +54,9 @@ export default function RegisterForm({ next }: { next: string | null }) {
   // Form state
   const [step, setStep] = React.useState<"details" | "code">("details")
   const [details, setDetails] = React.useState<Details>({ name: "", email: "", phone: "", password: "" })
+  const [emailCode, setEmailCode] = React.useState("")
   const [otp, setOtp] = React.useState("")
+  const [smsToo, setSmsToo] = React.useState(false)
   const [errors, setErrors] = React.useState<Errors>({})
   const [resendAt, setResendAt] = React.useState(0)
   const secondsLeft = useSecondsLeft(resendAt)
@@ -66,7 +68,12 @@ export default function RegisterForm({ next }: { next: string | null }) {
   const done = () => router.replace(next ?? "/")
   const payload = () => ({ name: details.name.trim(), email: details.email.trim(), phone: details.phone, password: details.password })
 
-  // Step 1: check, then ask the API (it texts the code when the store wants one)
+  const codesSent = (sent: RegisterOtpSent) => {
+    setSmsToo(sent.otpRequired)
+    setResendAt(Date.now() + Math.max(sent.emailCode.resendInSeconds, sent.otpRequired ? sent.resendInSeconds : 0) * 1000)
+  }
+
+  // Step 1: check, then ask the API to email the code (and text one when the store wants it)
   const submitDetails = (e: React.FormEvent) => {
     e.preventDefault()
     const found: Errors = {
@@ -78,42 +85,40 @@ export default function RegisterForm({ next }: { next: string | null }) {
     setErrors(found)
     if (Object.values(found).some(Boolean)) return
     register.reset()
-    sendOtp.mutate(payload(), {
-      onSuccess: (sent) => {
-        if (sent.otpRequired) {
+    sendOtp.mutate(
+      { ...payload(), locale },
+      {
+        onSuccess: (sent) => {
+          setEmailCode("")
           setOtp("")
-          setResendAt(Date.now() + sent.resendInSeconds * 1000)
+          setErrors({})
+          codesSent(sent)
           setStep("code")
-        } else {
-          register.mutate({ ...payload(), locale }, { onSuccess: done })
-        }
-      },
-    })
+        },
+      }
+    )
   }
 
-  // Step 2: the code from the SMS
+  // Step 2: the emailed code (and the SMS one when asked)
   const submitCode = (e: React.FormEvent) => {
     e.preventDefault()
-    const found = checkCode(otp)
-    setErrors({ code: found })
-    if (found) return
-    register.mutate({ ...payload(), otp, locale }, { onSuccess: done })
+    const found: Errors = { emailCode: checkCode(emailCode), otp: smsToo ? checkCode(otp) : null }
+    setErrors(found)
+    if (found.emailCode || found.otp) return
+    register.mutate({ ...payload(), emailCode, ...(smsToo ? { otp } : {}) }, { onSuccess: done })
   }
 
   const resend = () => {
     register.reset()
-    sendOtp.mutate(payload(), {
-      onSuccess: (sent) => {
-        if (sent.otpRequired) setResendAt(Date.now() + sent.resendInSeconds * 1000)
-      },
-    })
+    sendOtp.mutate({ ...payload(), locale }, { onSuccess: codesSent })
   }
 
   // The API's answer, as one line (or the "account exists" box)
   const exists = errorCode === "ACCOUNT_EXISTS"
   const formError = !error || exists ? null : kind === "rate_limited" ? (retry ?? message) : kind === "validation" && step === "details" ? null : message
-  const fieldError = (key: keyof Details | "code") =>
-    errors[key] ? t(`errors.${errors[key]}`) : key === "code" ? (kind === "validation" ? message : null) : field(key === "phone" ? "phone" : key)
+  const fieldError = (key: keyof Details) => (errors[key] ? t(`errors.${errors[key]}`) : field(key))
+  // On the code step a refused register means a wrong, expired or used code
+  const codeError = step === "code" && kind === "validation" ? t("errors.wrongCode") : null
 
   const existsBox = exists ? (
     <Alert
@@ -134,47 +139,68 @@ export default function RegisterForm({ next }: { next: string | null }) {
     </Alert>
   ) : null
 
+  const codeField = (id: "emailCode" | "otp", value: string, onChange: (v: string) => void, autoFocus: boolean) => {
+    const err = errors[id] ? t(`errors.${errors[id]}`) : null
+    return (
+      <Field data-invalid={Boolean(err) || undefined}>
+        <FieldLabel htmlFor={`register-${id}`}>{t(id === "emailCode" ? "fields.emailCode" : "fields.smsCode")}</FieldLabel>
+        <InputOTP
+          id={`register-${id}`}
+          maxLength={6}
+          value={value}
+          onChange={(v: string) => {
+            onChange(v)
+            setErrors((x) => ({ ...x, [id]: null }))
+            register.reset()
+          }}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          autoFocus={autoFocus}
+          containerClassName="justify-center sm:justify-start"
+        >
+          <InputOTPGroup>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <InputOTPSlot key={i} index={i} aria-invalid={Boolean(err) || undefined} />
+            ))}
+          </InputOTPGroup>
+        </InputOTP>
+        {err ? <FieldError>{err}</FieldError> : null}
+      </Field>
+    )
+  }
+
   if (step === "code") {
     return (
       <form noValidate onSubmit={submitCode} className="flex flex-col gap-5">
         <div className="flex items-start gap-3 rounded-[18px] bg-accent-subtle p-4 text-[14px] leading-6 text-fg-body">
-          <MessageSquareTextIcon aria-hidden className="mt-0.5 size-5 flex-none text-accent-text" />
-          <p>
-            {t("register.codeSent")}{" "}
-            <bdi dir="ltr" className="font-bold text-fg-strong">
-              {details.phone}
-            </bdi>
-          </p>
+          <MailCheckIcon aria-hidden className="mt-0.5 size-5 flex-none text-accent-text" />
+          <div>
+            <p>
+              {t("register.emailSent")}{" "}
+              <bdi dir="ltr" className="font-bold break-all text-fg-strong">
+                {details.email.trim()}
+              </bdi>
+              {smsToo ? (
+                <>
+                  {" "}
+                  {t("register.smsToo")}{" "}
+                  <bdi dir="ltr" className="font-bold text-fg-strong">
+                    {details.phone}
+                  </bdi>
+                </>
+              ) : null}
+            </p>
+            <p className="mt-1 text-[13px] text-fg-muted">{t("register.checkSpam")}</p>
+          </div>
         </div>
 
         <FormMessage show={exists}>{existsBox}</FormMessage>
-        <FormMessage show={Boolean(formError && kind !== "validation")}>
-          <Alert tone="error" title={formError} />
+        <FormMessage show={Boolean(codeError || (formError && kind !== "validation"))}>
+          <Alert tone="error" title={codeError ?? formError} />
         </FormMessage>
 
-        <Field data-invalid={Boolean(fieldError("code")) || undefined}>
-          <FieldLabel htmlFor="register-code">{t("fields.code")}</FieldLabel>
-          <InputOTP
-            id="register-code"
-            maxLength={6}
-            value={otp}
-            onChange={(v: string) => {
-              setOtp(v)
-              setErrors({})
-            }}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            autoFocus
-            containerClassName="justify-center sm:justify-start"
-          >
-            <InputOTPGroup>
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <InputOTPSlot key={i} index={i} aria-invalid={Boolean(fieldError("code")) || undefined} />
-              ))}
-            </InputOTPGroup>
-          </InputOTP>
-          {fieldError("code") ? <FieldError>{fieldError("code")}</FieldError> : null}
-        </Field>
+        {codeField("emailCode", emailCode, setEmailCode, true)}
+        {smsToo ? codeField("otp", otp, setOtp, false) : null}
 
         <Button type="submit" size="lg" className="w-full" loading={register.isPending}>
           {t("register.create")}
@@ -281,7 +307,7 @@ export default function RegisterForm({ next }: { next: string | null }) {
         })}
       </p>
 
-      <Button type="submit" size="lg" className="w-full" loading={sendOtp.isPending || register.isPending}>
+      <Button type="submit" size="lg" className="w-full" loading={sendOtp.isPending}>
         {t("register.submit")}
       </Button>
     </form>

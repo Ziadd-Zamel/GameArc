@@ -12,7 +12,6 @@ import { JsonLd } from "@/lib/meta/json-ld/json-ld"
 import { buildFaqJsonLd } from "@/lib/meta/json-ld/schema"
 import { absoluteUrl } from "@/lib/meta/seo-host"
 import { storeContact } from "@/lib/store-contact"
-import { pick } from "@/lib/utils/localize"
 
 /*
  * Home: common questions from the dashboard (StoreHome.faqs), as the kit's Accordion ("grouped": one card, one
@@ -26,7 +25,7 @@ export default async function HomeFaq({ faqs, locale }: { faqs: StoreFaq[]; loca
 
   // Questions in the page's language (answers are plain text; blank lines start a new paragraph)
   const items = faqs
-    .map((f) => ({ id: f.id, question: pick(locale, f.questionEn, f.questionAr), answer: pick(locale, f.answerEn, f.answerAr) }))
+    .map((f) => ({ id: f.id, question: f.question ?? "", answer: f.answer ?? "" }))
     .filter((f) => f.question && f.answer)
   if (!items.length) return null
 

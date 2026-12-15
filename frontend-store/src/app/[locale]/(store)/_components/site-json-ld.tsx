@@ -13,7 +13,8 @@ export default async function SiteJsonLd() {
   // Store settings (names, contacts and social links; the fallbacks when the dashboard is empty)
   const result = await getPublicSettings()
   const settings = result.ok ? result.data : null
-  const names = { en: settings?.storeNameEn || "GameArc", ar: settings?.storeNameAr || "جيم آرك" }
+  // The API sends the name in this page's language only; the other one is the built-in name
+  const names = { en: "GameArc", ar: "جيم آرك", ...(settings?.storeName ? { [locale === "ar" ? "ar" : "en"]: settings.storeName } : {}) }
 
   // Structured data
   const graph = [

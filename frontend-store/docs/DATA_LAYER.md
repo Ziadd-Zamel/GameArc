@@ -18,7 +18,7 @@ Endpoint list: [HANDOVER.md §3a](HANDOVER.md). Backend contracts: `backend/src/
 | `src/lib/errors/` | `failure`, `ServiceError`, `unwrap`, `errorMessage` (ar/en), `fieldError`, `retryMessage` | both |
 | `src/lib/query/` | `keys.ts` (every query key), `query-client.ts` (retry and sign-out rules) | browser |
 | `src/hooks/` | React Query hooks over the services; `import { … } from "@/hooks"` | browser |
-| `src/lib/utils/` | `catchError` (pages), `callAction` (hooks), `pick` / `localized` / `toMoney`, `newIdempotencyKey`, `isRedirect` | both |
+| `src/lib/utils/` | `catchError` (pages), `callAction` (hooks), `toMoney`, `newIdempotencyKey`, `isRedirect` | both |
 | `src/components/providers/query-provider.tsx` | The QueryClient, mounted in `[locale]/layout.tsx` | browser |
 
 Setup: `API_URL` in `frontend-store/.env.local` (`http://localhost:3000/api/v1` locally). It is never sent to the browser.
@@ -130,6 +130,7 @@ checkout.mutate({ name, email, phone, password, acceptTerms: true, packageId, qu
 ## 7. Rules
 
 - Only `lib/connection/api-client.ts` calls the API. Pages, components and hooks never `fetch` it.
+- The client sends `Accept-Language` (the page's locale) on every call, so the API answers in that language: one `name`, `description`, `title`… instead of `nameEn` / `nameAr`. Public reads are cached per language.
 - New endpoint:
   1. add a type in `src/types`;
   2. add a schema in `lib/schemas` (copy the backend's rules);

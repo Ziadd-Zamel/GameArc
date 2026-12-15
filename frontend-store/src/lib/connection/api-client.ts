@@ -1,5 +1,7 @@
 import "server-only";
 
+import { getLocale } from "next-intl/server";
+
 import { getAccessToken } from "@/lib/auth/session";
 import { apiBaseUrl, DEFAULT_TIMEOUT_MS } from "@/lib/connection/config";
 import { logRequest, logResponse } from "@/lib/connection/api-logger";
@@ -53,6 +55,8 @@ async function request<T>(method: Method, endpoint: string, opts: RequestOptions
 
   const headers = new Headers(opts.headers);
   headers.set("Accept", "application/json");
+  // The API answers in the page's language (one `name`, not nameEn/nameAr)
+  if (!headers.has("Accept-Language")) headers.set("Accept-Language", await getLocale().catch(() => "ar"));
 
   if (auth) {
     const token = opts.token ?? (await getAccessToken());

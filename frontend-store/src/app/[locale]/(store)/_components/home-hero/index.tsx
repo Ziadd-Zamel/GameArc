@@ -1,6 +1,5 @@
 import { getTranslations } from "next-intl/server"
 
-import { pick } from "@/lib/utils/localize"
 
 import HeroSlider, { type HeroSlide } from "./hero-slider"
 import HeroWall from "./hero-wall"
@@ -17,7 +16,7 @@ const FALLBACK = [
   { id: "giftCards", src: "/home/slide-gift-cards.jpg" },
 ] as const
 
-export default async function HomeHero({ home, locale }: { home: StoreHome; locale: string }) {
+export default async function HomeHero({ home }: { home: StoreHome }) {
   // Translation
   const t = await getTranslations("Metadata")
   const th = await getTranslations("Store.home.hero")
@@ -29,15 +28,15 @@ export default async function HomeHero({ home, locale }: { home: StoreHome; loca
   const fromDashboard: HeroSlide[] = home.slides
     .filter((s) => s.imageUrl)
     .map((s) => {
-      const title = pick(locale, s.titleEn, s.titleAr)
+      const title = s.title ?? ""
       return {
         id: s.id,
         desktop: s.imageUrl as string,
         mobile: s.mobileImageUrl,
-        alt: title || pick(locale, s.subtitleEn, s.subtitleAr) || t("title"),
+        alt: title || s.subtitle || t("title"),
         title,
-        text: pick(locale, s.subtitleEn, s.subtitleAr),
-        button: pick(locale, s.buttonEn, s.buttonAr),
+        text: s.subtitle ?? "",
+        button: s.button ?? "",
         href: s.linkUrl,
       }
     })

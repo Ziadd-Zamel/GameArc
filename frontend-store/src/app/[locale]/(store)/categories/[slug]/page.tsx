@@ -17,7 +17,6 @@ import { absoluteUrl } from "@/lib/meta/seo-host"
 import { sampleCategoryPage } from "@/lib/dev/sample-data"
 import catchError from "@/lib/utils/catch-error"
 import { isRedirect } from "@/lib/utils/is-redirect"
-import { pick } from "@/lib/utils/localize"
 
 import CatalogueState from "@/components/features/catalogue/catalogue-state"
 import TitleBand from "@/components/features/layout/title-band"
@@ -63,18 +62,18 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const category = result.data.category
 
   // Texts: the dashboard's SEO fields, else the name and the description's first lines
-  const name = pick(locale, category.nameEn, category.nameAr)
-  const title = pick(locale, category.metaTitleEn, category.metaTitleAr) || t("metaTitle", { name })
+  const name = category.name ?? ""
+  const title = category.metaTitle || t("metaTitle", { name })
   const description =
-    pick(locale, category.metaDescriptionEn, category.metaDescriptionAr) ||
-    shortText(pick(locale, category.descriptionEn, category.descriptionAr)) ||
+    category.metaDescription ||
+    shortText(category.description ?? "") ||
     t("metaFallback", { name })
   const image = category.imageUrl
     ? {
         url: category.imageUrl,
         width: 1080,
         height: 1350,
-        alt: pick(locale, category.imageAltEn, category.imageAltAr) || name,
+        alt: category.imageAlt || name,
       }
     : null
 
@@ -125,8 +124,8 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   // Category texts and products, in the page's language
   const category = data.category
-  const name = pick(locale, category.nameEn, category.nameAr)
-  const paragraphs = (pick(locale, category.descriptionEn, category.descriptionAr) || "")
+  const name = category.name ?? ""
+  const paragraphs = (category.description || "")
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean)
