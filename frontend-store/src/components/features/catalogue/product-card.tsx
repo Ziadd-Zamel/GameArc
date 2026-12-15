@@ -1,22 +1,25 @@
 "use client"
 
 import * as React from "react"
-import { GiftIcon, SparklesIcon, StarIcon, ZapIcon } from "lucide-react"
+import { ChevronLeftIcon, GiftIcon, Globe2Icon, GlobeIcon, SparklesIcon, StarIcon, ZapIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { cn } from "cn"
 
-import { ArtPending, FavoriteToggle, ProductArt, type ArtRatio } from "@/components/features/catalogue/product-art"
+import { ArtPending, ProductArt, type ArtRatio } from "@/components/features/catalogue/product-art"
 import { Amount, discountPct } from "@/components/features/catalogue/price"
+import { RegionMark } from "@/components/features/catalogue/region"
 import type { CatalogueProduct } from "@/components/features/types"
 import { Link } from "@/i18n/navigation"
 
 /*
  * ProductCard (from the old commerce kit, as approved): the one catalogue card for gift cards and game top-ups.
  *
- * The finished artwork floats whole in a 4:5 tile tinted by a blurred copy of itself (ProductArt); the name, a small
- * favourite and the EGP starting price sit on the page underneath. The type badge (gift card / direct top-up) and at
- * most one promo mark sit on the tile's top band, never on the artwork. One link per card, the favourite outside it,
- * states that never change the card's size, artwork never cropped or covered.
+ * The finished artwork floats whole in a 4:5 tile tinted by a blurred copy of itself (ProductArt); the name, one quiet
+ * line saying where it works (Global, one country's flag and name, or "n regions") and how it arrives (on the player
+ * ID / a digital code), and the EGP starting price sit on the page underneath, the price always on the card's last line (so prices line up across a
+ * row) with a round arrow at its end that turns lime on hover. No favourite: the store has no wishlist. The type badge (gift card / direct top-up) and at
+ * most one promo mark sit on the tile's top band, never on the artwork. One link per card (the whole card), states
+ * that never change the card's size, artwork never cropped or covered.
  * Container steps use max-width semantics (≤ N px), as approved.
  */
 type CardForce = "hover" | "pressed" | "focus"
@@ -27,8 +30,6 @@ type ProductCardProps = {
   product: CatalogueProduct
   /** Real display width of the artwork, for image loading. */
   sizes: string
-  /** The favourite's starting state (the favourite is always shown). */
-  favorite?: boolean | "pressed"
   /** Review pages only: shows a state without interaction. */
   force?: CardForce
   availability?: Availability
@@ -40,11 +41,23 @@ const productRatio = (p: Pick<CatalogueProduct, "kind">): ArtRatio => (p.kind ==
 const BADGE =
   "absolute z-[2] inline-flex h-[22px] items-center gap-1 rounded-full text-[12px] leading-none font-extrabold whitespace-nowrap shadow-[0_2px_6px_rgb(4_12_32/0.25)] [&>svg]:size-3 [&>svg]:stroke-[2.4]"
 
-function ProductCard({ product, sizes, favorite, force, availability, priority }: ProductCardProps) {
+function ProductCard({ product, sizes, force, availability, priority }: ProductCardProps) {
   const t = useTranslations("Store")
   const gift = product.kind === "GIFT_CARD"
   const off = availability ?? (product.fromPrice === null ? "unavailable" : undefined)
   const pct = !off && product.fromPrice !== null ? discountPct(product.fromPrice, product.compareAtPrice) : 0
+
+  // Where it works and how it arrives
+  const regions = product.regions
+  const worldwide = regions.some((r) => /^(GLB|GLOBAL|WW)$/i.test(r.code))
+  const regionText = !regions.length ? null : worldwide ? t("global") : regions.length === 1 ? regions[0].name : t("regions", { n: regions.length })
+  const regionIcon = worldwide ? (
+    <GlobeIcon aria-hidden className="size-3.5 flex-none text-accent-text" />
+  ) : regions.length === 1 ? (
+    <RegionMark code={regions[0].code} className="h-3 w-4" />
+  ) : (
+    <Globe2Icon aria-hidden className="size-3.5 flex-none text-accent-text" />
+  )
 
   // One mark at most: availability, then a real discount, then a hand-picked promo.
   const kind = off ? null : pct ? "sale" : (product.promo ?? null)
@@ -73,9 +86,9 @@ function ProductCard({ product, sizes, favorite, force, availability, priority }
     >
       <div
         className={cn(
-          "relative isolate block overflow-hidden rounded-[16px] transition-transform duration-200 ease-out",
+          "relative isolate block overflow-hidden rounded-[16px] shadow-[0_0_0_1px_rgb(11_31_61/0.06)] transition-transform duration-200 ease-out dark:shadow-[0_0_0_1px_rgb(255_255_255/0.06)]",
           "group-has-[a:focus-visible]/card:shadow-[0_0_0_3px_var(--bg-page),0_0_0_5px_var(--focus-ring)] group-data-[force=focus]/card:shadow-[0_0_0_3px_var(--bg-page),0_0_0_5px_var(--focus-ring)]",
-          "group-active/card:scale-[0.97] group-active/card:duration-[90ms] group-has-[[data-slot=favorite-toggle]:active]/card:scale-100 group-data-[force=pressed]/card:scale-[0.97] group-data-[force=pressed]/card:duration-[90ms]",
+          "group-active/card:scale-[0.97] group-active/card:duration-[90ms] group-data-[force=pressed]/card:scale-[0.97] group-data-[force=pressed]/card:duration-[90ms]",
           off && "saturate-[0.25] brightness-95"
         )}
       >
@@ -109,15 +122,29 @@ function ProductCard({ product, sizes, favorite, force, availability, priority }
         )}
       </div>
       <div className="relative flex min-w-0 flex-1 flex-col gap-1 px-0.5 pt-2.5">
-        <div className="flex items-start gap-1.5">
+        <div className="flex items-start">
           <h3 className="line-clamp-2 min-w-0 flex-1 text-[15px] leading-[1.35] font-extrabold [overflow-wrap:anywhere] transition-colors duration-150 group-hover/card:text-royal group-data-[force=hover]/card:text-royal dark:group-hover/card:text-accent-text">
             <Link href={product.href} dir="auto" className="text-inherit no-underline outline-none after:absolute after:inset-0 after:z-[1] after:content-['']">
               {product.name}
             </Link>
           </h3>
-          <FavoriteToggle name={product.name} defaultPressed={!!favorite} size="xs" />
         </div>
-        <div className="flex items-center">
+        <p className="flex min-w-0 items-center gap-1.5 text-[12.5px] leading-5 text-fg-muted">
+          {regionText ? (
+            <>
+              <span className="inline-flex min-w-0 flex-none items-center gap-1">
+                {regionIcon}
+                <span className="truncate">{regionText}</span>
+              </span>
+              <span aria-hidden className="text-fg-disabled @max-[200.5px]/card:hidden">
+                ·
+              </span>
+            </>
+          ) : null}
+          {/* Narrow cards keep the region only (the tile's badge already says the type), so nothing is cut */}
+          <span className="truncate @max-[200.5px]/card:hidden">{t(gift ? "cardDelivery.code" : "cardDelivery.playerId")}</span>
+        </p>
+        <div className="mt-auto flex items-center justify-between gap-2 pt-0.5">
           {off ? (
             <span
               className={cn(
@@ -128,7 +155,7 @@ function ProductCard({ product, sizes, favorite, force, availability, priority }
               {off === "out" ? t("outOfStock") : t("unavailable")}
             </span>
           ) : (
-            <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+            <span className="flex min-w-0 items-baseline gap-x-1.5 whitespace-nowrap">
               <span className="text-[13px] leading-[1.3] font-semibold text-fg-muted">{t("from")}</span>
               <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <Amount value={product.fromPrice!} size="lg" className="font-heading text-[21px] font-extrabold tracking-[-0.01em] @max-[150.5px]/card:text-[18px]" />
@@ -141,6 +168,13 @@ function ProductCard({ product, sizes, favorite, force, availability, priority }
               </span>
             </span>
           )}
+          {/* The way in: decoration only (the whole card is the link); left out on narrow cards so the price keeps one line */}
+          <span
+            aria-hidden
+            className="inline-grid size-[30px] flex-none place-items-center rounded-full bg-hover text-fg-strong transition-colors duration-150 group-hover/card:bg-lime group-hover/card:text-navy group-data-[force=hover]/card:bg-lime group-data-[force=hover]/card:text-navy @max-[190.5px]/card:hidden"
+          >
+            <ChevronLeftIcon className="size-4 ltr:rotate-180" />
+          </span>
         </div>
       </div>
     </article>

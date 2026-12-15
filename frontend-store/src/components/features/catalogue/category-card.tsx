@@ -15,7 +15,9 @@ import { Link } from "@/i18n/navigation"
  * CategoryCard (from the old commerce kit): a category as a card. Categories never look like products: no price, no
  * favourite, the whole card is one link, and the 4:5 category artwork is shown whole and stays dominant.
  * Two looks:
- *  - "editorial" (default): the artwork untouched, a strong title beneath with a lime rule that grows on hover
+ *  - "editorial" (default): the artwork untouched, a strong title beneath with a lime rule that grows on hover, and
+ *    optionally a line naming some of the games inside (`games`). The name always stays on one line, a size smaller in narrow
+ *    tiles (≤ 200px, ≤ 160px); in the narrowest the game names are left out.
  *  - "framed": the artwork inset in a light tile, the title and count beneath, a direction cue that turns lime on hover
  */
 const CATEGORY_CARD_VARIANTS = ["editorial", "framed"] as const
@@ -34,6 +36,8 @@ type CategoryCardProps = {
   /** Review pages only: shows a state without interaction. */
   force?: CardForce
   priority?: boolean
+  /** "editorial": names of some games in the category, shown on one line under the count. */
+  games?: string[]
 }
 
 function CategoryCard({ variant = "editorial", ...p }: CategoryCardProps) {
@@ -47,12 +51,12 @@ type P = Omit<CategoryCardProps, "variant"> & { count: string | null }
 
 /* ------------------------------------------------ editorial ------------------------------------------------ */
 
-function Editorial({ category, sizes = SIZES, force, priority, count }: P) {
+function Editorial({ category, sizes = SIZES, force, priority, count, games }: P) {
   return (
     <Link
       href={category.href}
       data-force={force}
-      className="group/cat relative flex h-full min-w-0 flex-col rounded-[20px] text-fg-strong no-underline outline-none [-webkit-tap-highlight-color:transparent]"
+      className="group/cat @container/cat relative flex h-full min-w-0 flex-col rounded-[20px] text-fg-strong no-underline outline-none [-webkit-tap-highlight-color:transparent]"
     >
       <span
         className={cn(
@@ -68,11 +72,16 @@ function Editorial({ category, sizes = SIZES, force, priority, count }: P) {
           <ArtPending ratio="4/5" name={category.name} />
         )}
       </span>
-      <span className="flex flex-col items-start gap-1.5 px-0.5 pt-3">
-        <span className="relative pb-2 font-heading text-[18px] leading-[1.25] font-extrabold text-fg-strong [overflow-wrap:anywhere] after:absolute after:start-0 after:bottom-0 after:h-[3px] after:w-[22px] after:rounded-[3px] after:bg-lime after:transition-[width] after:duration-[260ms] group-hover/cat:after:w-full group-data-[force=hover]/cat:after:w-full motion-reduce:after:transition-none">
+      <span className="flex flex-col items-start gap-1.5 px-0.5 pt-3 @max-[160px]/cat:gap-1 @max-[160px]/cat:pt-2.5">
+        <span className="relative pb-2 font-heading text-[18px] leading-[1.25] max-w-full truncate font-extrabold whitespace-nowrap text-fg-strong @max-[200px]/cat:text-[15px] @max-[160px]/cat:pb-1.5 @max-[160px]/cat:text-[14px] @max-[160px]/cat:leading-[1.35] after:absolute after:start-0 after:bottom-0 after:h-[3px] after:w-[22px] after:rounded-[3px] after:bg-lime after:transition-[width] after:duration-[260ms] group-hover/cat:after:w-full group-data-[force=hover]/cat:after:w-full motion-reduce:after:transition-none">
           {category.name}
         </span>
-        {count ? <span className="text-[13px] font-semibold text-fg-muted">{count}</span> : null}
+        {count ? <span className="text-[13px] font-semibold text-fg-muted @max-[160px]/cat:text-[12px]">{count}</span> : null}
+        {games?.length ? (
+          <span dir="auto" className="w-full truncate text-[13px] leading-5 text-fg-body @max-[160px]/cat:hidden">
+            {games.join(" · ")}
+          </span>
+        ) : null}
       </span>
     </Link>
   )
