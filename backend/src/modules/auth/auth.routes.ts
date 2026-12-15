@@ -6,6 +6,7 @@ import {
   codeCheckLimiter,
   emailCodeLimiter,
   emailLimiter,
+  loginEmailLimiter,
   loginLimiter,
   otpLimiter,
   registerLimiter,
@@ -55,7 +56,7 @@ doc({
 router.post('/register', registerLimiter, auth.register);
 
 doc({ method: 'post', path: '/auth/login', tag, summary: 'Log in', body: loginBody });
-router.post('/login', loginLimiter, auth.login);
+router.post('/login', loginLimiter, loginEmailLimiter, auth.login);
 
 doc({
   method: 'post',
@@ -64,7 +65,7 @@ doc({
   summary: 'Dashboard log in (staff only)',
   body: loginBody,
 });
-router.post('/admin/login', loginLimiter, auth.adminLogin);
+router.post('/admin/login', loginLimiter, loginEmailLimiter, auth.adminLogin);
 
 doc({
   method: 'post',

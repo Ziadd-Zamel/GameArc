@@ -83,6 +83,12 @@ export const envSchema = z
     CORS_ORIGIN: z.string().default('http://localhost:5173'),
     /** Number of reverse proxies in front of the app (0 = none). Wrong values let clients spoof their IP. */
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    /**
+     * Shared with the store's server (its STORE_SERVER_KEY). The store calls this API from its own server, so every
+     * shopper would share the store's IP in the rate limits; with this key the store passes on the shopper's IP and
+     * the API trusts it from the store only. 32+ random characters; required in production.
+     */
+    STORE_SERVER_KEY: z.string().min(32).optional(),
     /** Worker processes (node:cluster). 1 = single process. In Docker/K8s prefer scaling containers. */
     CLUSTER_WORKERS: z.coerce.number().int().min(1).default(1),
 
@@ -192,6 +198,13 @@ export const envSchema = z
         code: 'custom',
         path: ['CORS_ORIGIN'],
         message: 'wildcard is not allowed in production',
+      });
+    }
+    if (!e.STORE_SERVER_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STORE_SERVER_KEY'],
+        message: "required in production: without it every shopper shares the store's IP in the rate limits",
       });
     }
     if (!e.CODES_ENCRYPTION_KEY) {

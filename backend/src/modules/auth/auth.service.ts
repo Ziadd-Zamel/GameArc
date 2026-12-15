@@ -14,7 +14,7 @@ import { publicUserSelect } from '../users/users.service';
 import type { LoginBody, RegisterBody, SendRegisterOtpBody, Locale } from './auth.schema';
 import { consumeEmailCode, sendEmailCode, voidAllEmailCodes } from './email-codes.service';
 import { checkSignupCode, sendSignupCode, spendSignupCode } from './signup-codes.service';
-import { consumeOtp, sendOtp } from './otp.service';
+import { checkOtp, sendOtp, spendOtp } from './otp.service';
 import {
   issueTokens,
   revokeAllSessions,
@@ -33,15 +33,26 @@ export const authUser = (user: PublicUser) => ({ ...user, emailVerified: user.em
 
 // ---------- single-use tokens (reset password) ----------
 
-async function createOneTimeToken(userId: string, type: TokenType, ttlMs: number) {
+/**
+ * A new one-time link for this account, unless one was made in the last `waitMs` (then null). A lock per account
+ * and type makes the check and the insert one step: parallel requests can't each pass the check and each send a link.
+ */
+async function createOneTimeToken(userId: string, type: TokenType, ttlMs: number, waitMs: number) {
   const token = generateToken();
-  await prisma.$transaction([
-    prisma.token.deleteMany({ where: { userId, type, usedAt: null } }), // only the newest link works
-    prisma.token.create({
+  const created = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${type}:${userId}`}))`;
+    const recent = await tx.token.findFirst({
+      where: { userId, type, createdAt: { gt: new Date(Date.now() - waitMs) } },
+      select: { id: true },
+    });
+    if (recent) return false;
+    await tx.token.deleteMany({ where: { userId, type, usedAt: null } }); // only the newest link works
+    await tx.token.create({
       data: { tokenHash: hashToken(token), type, userId, expiresAt: new Date(Date.now() + ttlMs) },
-    }),
-  ]);
-  return token;
+    });
+    return true;
+  });
+  return created ? token : null;
 }
 
 /** Atomically marks the token as used and returns its user id. */
@@ -90,14 +101,13 @@ export const rethrowAccountExists = (err: unknown): never => {
 };
 
 /**
- * The sign-up SMS code, when the store asks for one (requirePhoneOtp): checked and used up.
- * Returns whether the phone is now verified (false with the code switched off).
+ * The sign-up SMS code, when the store asks for one (requirePhoneOtp): checked, not used. Returns what spendOtp
+ * needs (spent inside the account's insert, so a refused insert never uses it up), or null with the code off.
  */
-export async function useSignUpCode(phone: string, otp: string | undefined) {
-  if (!(await getSettings()).requirePhoneOtp) return false;
+export async function checkSignUpSms(phone: string, otp: string | undefined) {
+  if (!(await getSettings()).requirePhoneOtp) return null;
   if (!otp) throw ApiError.badRequest('Enter the code we sent to your phone');
-  await consumeOtp(phone, 'REGISTER', otp);
-  return true;
+  return checkOtp(phone, 'REGISTER', otp);
 }
 
 /** Customers sign up in Egypt: its zone must be on */
@@ -130,9 +140,9 @@ export async function sendRegisterOtp(input: SendRegisterOtpBody) {
  */
 export async function register(input: RegisterBody) {
   const [, zoneId] = await Promise.all([assertNewCustomer(input.email, input.phone), egyptZoneId()]);
-  // The email code is checked first and spent with the insert: a wrong SMS code or a refused insert never uses it up
+  // Both codes are checked first and spent with the insert: a wrong code or a refused insert never uses the other up
   const signupCode = await checkSignupCode(input.email, input.emailCode);
-  const isPhoneVerified = await useSignUpCode(input.phone, input.otp);
+  const smsCode = await checkSignUpSms(input.phone, input.otp);
   const password = await hashPassword(input.password);
 
   const user = await prisma
@@ -144,12 +154,13 @@ export async function register(input: RegisterBody) {
           phone: input.phone,
           password,
           zoneId,
-          isPhoneVerified,
+          isPhoneVerified: smsCode !== null,
           emailVerifiedAt: new Date(),
         },
         select: publicUserSelect,
       });
       await spendSignupCode(signupCode, tx);
+      if (smsCode) await spendOtp(smsCode, tx);
       return created;
     })
     .catch(rethrowAccountExists);
@@ -348,21 +359,13 @@ export async function forgotPassword(email: string, locale: Locale) {
 
 async function sendResetLink(user: { id: string; email: string; name: string | null }, locale: Locale) {
   // One link a minute per account, whatever the IP: nobody can flood an inbox (answered the same, it reveals nothing)
-  const recent = await prisma.token.findFirst({
-    where: {
-      userId: user.id,
-      type: TokenType.RESET_PASSWORD,
-      createdAt: { gt: new Date(Date.now() - env.EMAIL_CODE_RESEND_SECONDS * 1000) },
-    },
-    select: { id: true },
-  });
-  if (recent) return;
-
   const token = await createOneTimeToken(
     user.id,
     TokenType.RESET_PASSWORD,
     env.RESET_PASSWORD_EXPIRES_MINUTES * 60 * 1000,
+    env.EMAIL_CODE_RESEND_SECONDS * 1000,
   );
+  if (!token) return;
   sendMailInBackground(
     resetPasswordEmail({
       to: user.email,

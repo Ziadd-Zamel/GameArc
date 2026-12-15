@@ -1,3 +1,4 @@
+import { clientIpHeaders } from "@/lib/connection/client-ip";
 import { apiBaseUrl, DEFAULT_TIMEOUT_MS } from "@/lib/connection/config";
 import { failure, fromApiError } from "@/lib/errors/failure";
 
@@ -60,25 +61,33 @@ export const expiredCookies = () => [
  */
 const inFlight = new Map<string, Promise<ApiResult<AuthTokens>>>();
 
-export function refreshTokens(refreshToken: string): Promise<ApiResult<AuthTokens>> {
+/** `requestHeaders`: the shopper's request, so the API's rate limits see the shopper's IP (client-ip.ts) */
+export function refreshTokens(refreshToken: string, requestHeaders: Headers): Promise<ApiResult<AuthTokens>> {
   const running = inFlight.get(refreshToken);
   if (running) return running;
-  const next = callRefresh(refreshToken).then((res) => {
+  const next = callRefresh(refreshToken, clientIpHeaders(requestHeaders)).then((res) => {
     // A new pair is kept briefly so late parallel requests reuse it instead of replaying the rotated token.
-    // A failure is dropped at once: network trouble is retried on the next request.
-    if (res.ok) setTimeout(() => inFlight.delete(refreshToken), 10_000);
-    else inFlight.delete(refreshToken);
+    // A busy or unreachable API (429, 5xx, network) is kept a few seconds too, so every request doesn't ask again
+    // and keep the customer rate-limited; other failures are dropped at once.
+    setTimeout(() => inFlight.delete(refreshToken), res.ok ? 10_000 : holdFailureMs(res));
     return res;
   });
   inFlight.set(refreshToken, next);
   return next;
 }
 
-async function callRefresh(refreshToken: string): Promise<ApiResult<AuthTokens>> {
+/** How long to reuse a failed refresh: the API's Retry-After for a 429 (up to 30s), 5s for 5xx or network trouble */
+function holdFailureMs(f: ApiFailure) {
+  if (f.status === 429) return Math.min(Math.max(f.retryAfter ?? 5, 1), 30) * 1000;
+  if (f.status === 0 || f.status >= 500) return 5_000;
+  return 0;
+}
+
+async function callRefresh(refreshToken: string, ipHeaders: Record<string, string>): Promise<ApiResult<AuthTokens>> {
   try {
     const res = await fetch(`${apiBaseUrl()}/auth/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...ipHeaders },
       body: JSON.stringify({ refreshToken }),
       cache: "no-store",
       signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),

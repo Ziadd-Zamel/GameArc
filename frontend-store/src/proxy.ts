@@ -24,7 +24,7 @@ export default async function proxy(request: NextRequest) {
   let cookies: ReturnType<typeof sessionCookies> | null = null;
 
   if (refreshToken && needsRenewal(request.cookies.get(ACCESS_COOKIE)?.value)) {
-    const res = await refreshTokens(refreshToken);
+    const res = await refreshTokens(refreshToken, request.headers);
     if (res.ok) cookies = sessionCookies(res.data);
     else if (shouldEndSession(res)) cookies = expiredCookies();
     for (const c of cookies ?? []) {

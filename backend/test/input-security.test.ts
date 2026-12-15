@@ -98,6 +98,7 @@ describe('environment validation', () => {
     APP_URL: 'https://store.example.test',
     CORS_ORIGIN: 'https://admin.example.test',
     CODES_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64url'),
+    STORE_SERVER_KEY: 'p'.repeat(32),
     R2_ACCOUNT_ID: 'acc',
     R2_ACCESS_KEY_ID: 'key',
     R2_SECRET_ACCESS_KEY: 'secret',
@@ -114,6 +115,7 @@ describe('environment validation', () => {
 
   it.each([
     ['without CODES_ENCRYPTION_KEY', { CODES_ENCRYPTION_KEY: undefined }],
+    ['without STORE_SERVER_KEY', { STORE_SERVER_KEY: undefined }],
     ['with CORS_ORIGIN *', { CORS_ORIGIN: '*' }],
     [
       'without R2 storage',

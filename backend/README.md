@@ -114,4 +114,4 @@ Run `npm run verify` before pushing. Details and timings: [`docs/DEVELOPMENT.md`
 docker compose --profile app up --build   # uses .env, runs migrations, then starts
 ```
 
-Checklist: strong `JWT_ACCESS_SECRET`, real `CORS_ORIGIN`, SMTP settings, correct `TRUST_PROXY`, HTTPS at your proxy, committed `prisma/migrations`. Swagger is off in production.
+Checklist: strong `JWT_ACCESS_SECRET`, real `CORS_ORIGIN`, SMTP settings, correct `TRUST_PROXY`, `STORE_SERVER_KEY` (same value in the store), HTTPS at your proxy, committed `prisma/migrations`. Swagger is off in production.

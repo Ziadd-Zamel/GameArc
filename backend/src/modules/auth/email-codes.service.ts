@@ -159,8 +159,9 @@ async function voidCode(record: { id: string; codeHash: string }) {
 
 /** Every code of an account stops working (ownership changed hands, the email changed) */
 export async function voidAllEmailCodes(userId: string) {
-  await prisma.emailChallenge.updateMany({
-    where: { userId },
-    data: { codeHash: VOID, expiresAt: new Date(0) },
-  });
+  await voidAllEmailCodesOp(userId);
 }
+
+/** The same, as one operation for a transaction (the password changed) */
+export const voidAllEmailCodesOp = (userId: string) =>
+  prisma.emailChallenge.updateMany({ where: { userId }, data: { codeHash: VOID, expiresAt: new Date(0) } });

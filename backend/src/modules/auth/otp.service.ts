@@ -114,10 +114,11 @@ export async function sendOtp(phone: string, purpose: OtpPurpose) {
 }
 
 /**
- * Checks a typed code and uses it up. A wrong code counts against the code's tries; at the limit the code
+ * Checks a typed code without using it. A wrong code counts against the code's tries; at the limit the code
  * is deleted, so guessing all million needs a new SMS every 5 tries (and those are limited too).
+ * Returns what spendOtp needs.
  */
-export async function consumeOtp(phone: string, purpose: OtpPurpose, code: string) {
+export async function checkOtp(phone: string, purpose: OtpPurpose, code: string) {
   const expired = ApiError.badRequest('The code has expired. Ask for a new one');
   const record = await prisma.phoneOtp.findUnique({ where: { phone_purpose: { phone, purpose } } });
   if (!record || record.expiresAt < new Date()) throw expired;
@@ -143,7 +144,17 @@ export async function consumeOtp(phone: string, purpose: OtpPurpose, code: strin
     throw ApiError.badRequest(`Wrong code. ${left} ${left === 1 ? 'try' : 'tries'} left`);
   }
 
-  // Deleting it is what uses it: two requests with the right code can't both pass
-  const { count } = await prisma.phoneOtp.deleteMany({ where: { id: record.id, codeHash: record.codeHash } });
-  if (count !== 1) throw expired;
+  return { id: record.id, codeHash: record.codeHash };
+}
+
+/**
+ * Uses up a checked code. Deleting it is what uses it: two requests with the right code can't both pass. Takes the
+ * transaction client the account is created in, so a refused insert never spends the code.
+ */
+export async function spendOtp(
+  record: { id: string; codeHash: string },
+  db: Pick<Prisma.TransactionClient, 'phoneOtp'> = prisma,
+) {
+  const { count } = await db.phoneOtp.deleteMany({ where: { id: record.id, codeHash: record.codeHash } });
+  if (count !== 1) throw ApiError.badRequest('The code has expired. Ask for a new one');
 }

@@ -1,8 +1,10 @@
 import "server-only";
 
+import { headers as requestHeaders } from "next/headers";
 import { getLocale } from "next-intl/server";
 
 import { getAccessToken } from "@/lib/auth/session";
+import { clientIpHeaders } from "@/lib/connection/client-ip";
 import { apiBaseUrl, DEFAULT_TIMEOUT_MS } from "@/lib/connection/config";
 import { logRequest, logResponse } from "@/lib/connection/api-logger";
 import { failure, fromApiError } from "@/lib/errors/failure";
@@ -57,6 +59,12 @@ async function request<T>(method: Method, endpoint: string, opts: RequestOptions
   headers.set("Accept", "application/json");
   // The API answers in the page's language (one `name`, not nameEn/nameAr)
   if (!headers.has("Accept-Language")) headers.set("Accept-Language", await getLocale().catch(() => "ar"));
+
+  // The shopper's IP for the API's rate limits. Not on cached public reads: those are shared by every shopper and
+  // reading the request there would make cached pages dynamic
+  if (!(method === "GET" && next)) {
+    for (const [name, value] of Object.entries(clientIpHeaders(await requestHeaders()))) headers.set(name, value);
+  }
 
   if (auth) {
     const token = opts.token ?? (await getAccessToken());

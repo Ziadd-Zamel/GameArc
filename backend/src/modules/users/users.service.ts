@@ -7,6 +7,7 @@ import { ApiError } from '../../utils/api-error';
 import { paginated, toSkipTake } from '../../utils/pagination';
 import { publicZoneSelect } from '../zones/zones.service';
 import { revokeAllSessionsOps } from '../auth/sessions.service';
+import { voidAllEmailCodesOp } from '../auth/email-codes.service';
 import type { CreateUserBody, ListUsersQuery, UpdateMeBody, UpdateUserBody } from './users.schema';
 
 /** The only user fields that may leave the API. Never select `password` for a response. */
@@ -162,10 +163,13 @@ export async function changePassword(id: string, currentPassword: string, newPas
     throw ApiError.badRequest('Current password is incorrect');
   }
 
-  // Change the password and end every session (access tokens included) in one transaction
+  // Change the password and end every session (access tokens included) in one transaction. Unused reset links and
+  // recovery codes stop working too: one sent before the change must not undo it
   await prisma.$transaction([
     prisma.user.update({ where: { id }, data: { password: await hashPassword(newPassword) } }),
     ...revokeAllSessionsOps(id),
+    prisma.token.deleteMany({ where: { userId: id, usedAt: null } }),
+    voidAllEmailCodesOp(id),
   ]);
 }
 

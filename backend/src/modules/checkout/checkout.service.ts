@@ -10,9 +10,10 @@ import {
   egyptZoneId,
   isUniqueViolation,
   rethrowAccountExists,
-  useSignUpCode,
+  checkSignUpSms,
 } from '../auth/auth.service';
 import { checkSignupCode, spendSignupCode } from '../auth/signup-codes.service';
+import { spendOtp } from '../auth/otp.service';
 import { issueTokens, startSession } from '../auth/sessions.service';
 import { logOrder } from '../orders/orders.activity';
 import { createPaidOrder, customerView, markPaid, orderDraft } from '../orders/orders.service';
@@ -108,15 +109,15 @@ export async function checkout(body: CheckoutBody, idempotencyKey: string) {
   if (!draft.isTest && !(cashlyConfigured() && draft.currency === 'EGP')) {
     throw new ApiError(503, 'Online payment is not available right now. Try again later');
   }
-  // Last checks. The email code is spent inside the transaction, after the inserts: a parallel copy of this request
-  // fails on the account's unique email first and is answered as a replay, never with a spent code
+  // Last checks. The email and SMS codes are spent inside the transaction, after the inserts: a parallel copy of this
+  // request fails on the account's unique email first and is answered as a replay, never with a spent code
   const signupCode = await checkSignupCode(email, emailCode);
-  const isPhoneVerified = await useSignUpCode(phone, otp);
+  const smsCode = await checkSignUpSms(phone, otp);
   const passwordHash = await hashPassword(password);
 
   let created: { user: { id: string; email: string; role: Role }; order: Order };
   try {
-    // No outside calls in here: the transaction holds only the two inserts and spending the email code
+    // No outside calls in here: the transaction holds only the two inserts and spending the codes
     created = await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         data: {
@@ -125,13 +126,14 @@ export async function checkout(body: CheckoutBody, idempotencyKey: string) {
           phone,
           password: passwordHash,
           zoneId,
-          isPhoneVerified,
+          isPhoneVerified: smsCode !== null,
           emailVerifiedAt: new Date(),
         },
         select: { id: true, email: true, role: true },
       });
       const order = await tx.order.create({ data: { ...draft, userId: user.id, idempotencyKey } });
       await spendSignupCode(signupCode, tx);
+      if (smsCode) await spendOtp(smsCode, tx);
       return { user, order };
     });
   } catch (err) {
@@ -178,7 +180,10 @@ async function replay(
 ) {
   const reused = ApiError.conflict('This Idempotency-Key was already used. Send a new one');
   const { user, ...order } = found;
-  if (user.email !== email || !(await verifyPassword(password, user.password))) throw reused;
+  // Customers only, like the store's login: a staff account is never signed in through the store
+  if (user.role !== 'USER' || user.email !== email || !(await verifyPassword(password, user.password))) {
+    throw reused;
+  }
   if (!user.isActive) throw ApiError.forbidden('Account is disabled');
   return answer(order, user, await issueTokens(user));
 }

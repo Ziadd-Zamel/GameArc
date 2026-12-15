@@ -278,6 +278,15 @@ describe('duplicate and concurrent checkouts', () => {
     expect(otherEmail.body).not.toHaveProperty('accessToken');
   });
 
+  it('a replayed key never signs in an account that became staff', async () => {
+    const key = randomUUID();
+    const first = await checkout(details(), key);
+    await prisma.user.update({ where: { id: first.body.user.id }, data: { role: 'ADMIN' } });
+    const again = await checkout(details(), key);
+    expect(again.status).toBe(409);
+    expect(again.body).not.toHaveProperty('accessToken');
+  });
+
   it('five parallel copies of one checkout: one account, one order, one invoice', async () => {
     const key = randomUUID();
     const results = await Promise.all(Array.from({ length: 5 }, () => checkout(details(), key)));

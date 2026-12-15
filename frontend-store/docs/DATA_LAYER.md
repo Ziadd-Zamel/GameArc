@@ -9,7 +9,7 @@ Endpoint list: [HANDOVER.md §3a](HANDOVER.md). Backend contracts: `backend/src/
 | Folder | What | Runs on |
 | --- | --- | --- |
 | `src/types/*.d.ts` | Global types: `ApiResult`, `ApiFailure`, `ServiceResult`, `Paginated`, and every API shape (`StoreHome`, `StoreProductPage`, `Customer`, `MyOrder`, `CheckoutAnswer`, …) | — |
-| `src/lib/connection/` | `api-client.ts` (the only `fetch` to the API), `store-action.ts` (server action wrapper), `config.ts`, `api-logger.ts` | server |
+| `src/lib/connection/` | `api-client.ts` (the only `fetch` to the API), `store-action.ts` (server action wrapper), `config.ts`, `client-ip.ts` (passes the shopper's IP on to the API: `STORE_SERVER_KEY` + `STORE_TRUST_PROXY`, so its rate limits count shoppers, not the store), `api-logger.ts` | server |
 | `src/lib/auth/` | `tokens.ts` (cookies, JWT expiry, single-flight refresh; used by the proxy), `session.ts` (read and write session cookies) | server |
 | `src/proxy.ts` | Renews the session before a page renders, then picks the language | server |
 | `src/lib/api/*.api.ts` | Reads for Server Components, one file per resource (§4): catalogue and settings reads are cached, `user.api.ts` and `order.api.ts` (signed in) never are | server |
