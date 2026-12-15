@@ -10,9 +10,9 @@ import {
   egyptZoneId,
   isUniqueViolation,
   rethrowAccountExists,
-  sendWelcomeVerification,
   useSignUpCode,
 } from '../auth/auth.service';
+import { checkSignupCode, spendSignupCode } from '../auth/signup-codes.service';
 import { issueTokens, startSession } from '../auth/sessions.service';
 import { logOrder } from '../orders/orders.activity';
 import { createPaidOrder, customerView, markPaid, orderDraft } from '../orders/orders.service';
@@ -92,7 +92,7 @@ async function answer(order: Order, user: { id: string; role: Role }, tokens: ob
 }
 
 export async function checkout(body: CheckoutBody, idempotencyKey: string) {
-  const { name, email, phone, password, otp, locale, ...orderRequest } = body;
+  const { name, email, phone, password, emailCode, otp, ...orderRequest } = body;
 
   // The same request again (double click, lost answer, a parallel copy): the order it already made
   const again = await findByKey(idempotencyKey);
@@ -108,19 +108,30 @@ export async function checkout(body: CheckoutBody, idempotencyKey: string) {
   if (!draft.isTest && !(cashlyConfigured() && draft.currency === 'EGP')) {
     throw new ApiError(503, 'Online payment is not available right now. Try again later');
   }
-  // Last check, so a refused checkout never uses up the SMS code
+  // Last checks. The email code is spent inside the transaction, after the inserts: a parallel copy of this request
+  // fails on the account's unique email first and is answered as a replay, never with a spent code
+  const signupCode = await checkSignupCode(email, emailCode);
   const isPhoneVerified = await useSignUpCode(phone, otp);
   const passwordHash = await hashPassword(password);
 
   let created: { user: { id: string; email: string; role: Role }; order: Order };
   try {
-    // No outside calls in here: the transaction holds only these two inserts
+    // No outside calls in here: the transaction holds only the two inserts and spending the email code
     created = await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
-        data: { name, email, phone, password: passwordHash, zoneId, isPhoneVerified },
+        data: {
+          name,
+          email,
+          phone,
+          password: passwordHash,
+          zoneId,
+          isPhoneVerified,
+          emailVerifiedAt: new Date(),
+        },
         select: { id: true, email: true, role: true },
       });
       const order = await tx.order.create({ data: { ...draft, userId: user.id, idempotencyKey } });
+      await spendSignupCode(signupCode, tx);
       return { user, order };
     });
   } catch (err) {
@@ -146,8 +157,7 @@ export async function checkout(body: CheckoutBody, idempotencyKey: string) {
     `Order #${order.number} placed at checkout: ${order.productNameEn} – ${order.packageNameEn} × ${order.quantity} (${order.totalPrice} ${order.currency})${order.isTest ? ' [test]' : ''}`,
   );
 
-  const { sessionId, accessToken, refreshToken } = await startSession(user);
-  await sendWelcomeVerification(user, sessionId, locale);
+  const { accessToken, refreshToken } = await startSession(user);
   return answer(order, user, { accessToken, refreshToken });
 }
 

@@ -9,22 +9,27 @@ export const registerFields = {
   password: passwordField,
 };
 
-/** The 6-digit code from the SMS */
+/** A 6-digit code (the SMS code, the sign-up email code) */
 export const otpField = z
   .string()
   .trim()
   .regex(/^\d{6}$/, 'The code is 6 digits');
 
 // .strict() rejects unknown fields (blocks mass assignment, e.g. sending "role": "ADMIN")
-/** Step 1: checks the details and, when the store asks for it, texts a code. Nothing is saved but the code */
-export const sendRegisterOtpBody = z.object(registerFields).strict();
+/**
+ * Step 1: checks the details, emails the sign-up code and, when the store asks for it, texts a code too. Nothing is
+ * saved but the codes. locale: the language of the email
+ */
+export const sendRegisterOtpBody = z
+  .object({ ...registerFields, locale: z.enum(['ar', 'en']).default('ar') })
+  .strict();
 
 /**
- * Step 2: the same details, plus the code when the store asks for it (requirePhoneOtp). Creates the account and
- * signs in (tokens in the answer). locale: the language of the verification email sent right after
+ * Step 2: the same details, the emailed code (emailCode, always) and the SMS code when the store asks for it
+ * (requirePhoneOtp). Creates the account with the email verified and signs in (tokens in the answer)
  */
 export const registerBody = z
-  .object({ ...registerFields, otp: otpField.optional(), locale: z.enum(['ar', 'en']).default('ar') })
+  .object({ ...registerFields, emailCode: otpField, otp: otpField.optional() })
   .strict();
 
 export const loginBody = z

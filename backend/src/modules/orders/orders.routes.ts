@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { doc } from '../../docs/openapi';
 import { authenticate, authorize, optionalAuth } from '../../middlewares/auth';
+import { localized } from '../../middlewares/locale';
 import {
   orderLimiter,
   providerLookupHourlyLimiter,
@@ -67,10 +68,10 @@ doc({
   body: placeOrderBody,
   status: 201,
 });
-router.post('/', orderLimiter, orders.place);
+router.post('/', localized, orderLimiter, orders.place);
 
 doc({ method: 'get', path: '/orders/me', tag, summary: 'My orders', auth: true, query: myOrdersQuery });
-router.get('/me', orders.listMine);
+router.get('/me', localized, orders.listMine);
 
 doc({
   method: 'get',
@@ -80,7 +81,7 @@ doc({
   auth: true,
   params: idParams,
 });
-router.get('/me/:id', orders.getMine);
+router.get('/me/:id', localized, orders.getMine);
 
 doc({
   method: 'post',
@@ -90,7 +91,7 @@ doc({
   auth: true,
   params: idParams,
 });
-router.post('/me/:id/cancel', orders.cancelMine);
+router.post('/me/:id/cancel', localized, orders.cancelMine);
 
 doc({
   method: 'post',
@@ -100,7 +101,7 @@ doc({
   auth: true,
   params: idParams,
 });
-router.post('/me/:id/pay', orderLimiter, orders.payLink);
+router.post('/me/:id/pay', localized, orderLimiter, orders.payLink);
 
 // ── Admin ───────────────────────────────────────────────────────────────
 
