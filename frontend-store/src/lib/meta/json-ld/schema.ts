@@ -71,6 +71,65 @@ export function buildBreadcrumbJsonLd(id: string, items: { name: string; url: st
   }
 }
 
+/**
+ * A catalogue listing (all categories, or one category's products): a CollectionPage holding an ItemList of what
+ * it shows, in order, and its breadcrumbs (home first, this page last).
+ */
+export function buildCollectionPageJsonLd(input: {
+  locale: string
+  url: string
+  name: string
+  description: string | null
+  image?: string | null
+  items: { name: string; url: string; image?: string | null }[]
+  breadcrumbs: { name: string; url: string }[]
+}): JsonLdNode {
+  const breadcrumbId = `${input.url}#breadcrumb`
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": `${input.url}#webpage`,
+        url: input.url,
+        name: input.name,
+        ...(input.description ? { description: input.description } : {}),
+        ...(input.image ? { primaryImageOfPage: { "@type": "ImageObject", url: input.image } } : {}),
+        inLanguage: input.locale === "ar" ? "ar-EG" : "en-EG",
+        isPartOf: { "@id": WEBSITE_ID },
+        publisher: { "@id": ORGANIZATION_ID },
+        breadcrumb: { "@id": breadcrumbId },
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: input.items.length,
+          itemListElement: input.items.map((item, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: item.name,
+            url: item.url,
+            ...(item.image ? { image: item.image } : {}),
+          })),
+        },
+      },
+      buildBreadcrumbJsonLd(breadcrumbId, input.breadcrumbs),
+    ],
+  }
+}
+
+/** Questions and answers shown on a page (the home FAQ). Only text that is visible on the page goes in. */
+export function buildFaqJsonLd(url: string, items: { question: string; answer: string }[]): JsonLdNode {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": `${url}#faq`,
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  }
+}
+
 const PAGE_TYPE: Record<StorePageKey, string> = {
   about: "AboutPage",
   contact: "ContactPage",

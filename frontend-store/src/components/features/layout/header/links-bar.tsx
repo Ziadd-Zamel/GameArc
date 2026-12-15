@@ -7,7 +7,8 @@ import { cn } from "cn"
 import { Link, usePathname } from "@/i18n/navigation"
 
 /*
- * The page links (Store, Home, Categories) on their own light row under the navy bar, on every screen size: a pill switch on the tinted
+ * The page links (Store, Home, Categories) on their own light row under the navy bar, from md (phones get the bottom
+ * tab bar instead, BottomNav): a pill switch on the tinted
  * panel, the current page as a lime pill.
  */
 const links = [
@@ -25,7 +26,7 @@ export default function LinksBar({ className }: { className?: string }) {
   const t = useTranslations("Store.nav")
   const pathname = usePathname()
   return (
-    <nav aria-label={t("label")} className={cn("w-full border-b border-line-subtle bg-surface dark:bg-raised", className)}>
+    <nav aria-label={t("label")} className={cn("hidden w-full border-b border-line-subtle bg-surface md:block dark:bg-raised", className)}>
       <div className="container-page flex justify-center py-2.5">
         <ul className="inline-flex items-center gap-1 rounded-full bg-field-panel p-1">
           {links.map(({ href, key, icon: Icon }) => {
