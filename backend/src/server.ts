@@ -4,6 +4,7 @@ import { env } from './config/env';
 import { logger } from './lib/logger';
 import { prisma } from './lib/prisma';
 import { startFulfillment } from './modules/orders/orders.fulfillment';
+import { startAuthCleanup } from './modules/auth/auth.cleanup';
 import { refreshRates } from './modules/exchange-rates/exchange-rates.service';
 import { startSyncScheduler } from './modules/providers/providers.scheduler';
 import { recoverInterruptedSyncs } from './modules/providers/providers.sync';
@@ -69,6 +70,8 @@ if (cluster.isPrimary) {
   startSyncScheduler(env.PROVIDER_SYNC_INTERVAL_MINUTES);
   // Buys paid orders from the providers: only here, so no order is ever worked on by two processes
   startFulfillment();
+  // Deletes expired tokens, codes and dead sessions
+  startAuthCleanup();
 }
 
 if (env.CLUSTER_WORKERS > 1 && cluster.isPrimary) startPrimary();

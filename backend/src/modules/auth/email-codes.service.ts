@@ -12,10 +12,17 @@ import { ApiError } from '../../utils/api-error';
  * Only an HMAC of the code is stored (keyed by a server secret, bound to the account, purpose and address).
  * Limits: a code lives EMAIL_CODE_EXPIRES_MINUTES, allows EMAIL_CODE_MAX_ATTEMPTS wrong tries, is used once;
  * a new one can be sent every EMAIL_CODE_RESEND_SECONDS and EMAIL_CODE_MAX_SENDS_PER_HOUR an hour per account.
+ * After EMAIL_CODE_MAX_FAILURES_PER_DAY wrong codes in 24 hours (across codes) the purpose is locked for the rest of
+ * that day: without it, new codes every hour would allow hundreds of guesses a day at an account.
  * The per-IP limits are in the routes. Codes are never logged (the mailer never logs a body).
  */
 
 const HOUR_MS = 60 * 60_000;
+const DAY_MS = 24 * HOUR_MS;
+
+/** Too many wrong codes today: no new code and no check until the 24-hour window ends */
+const lockedToday = (r: { failures: number; failuresSince: Date }) =>
+  r.failures >= env.EMAIL_CODE_MAX_FAILURES_PER_DAY && Date.now() - r.failuresSince.getTime() < DAY_MS;
 /** Not a hex HMAC: no typed code can ever match it */
 const VOID = 'void';
 const tooMany = (message: string) => new ApiError(429, message);
@@ -48,6 +55,7 @@ export async function sendEmailCode(input: SendInput) {
   const existing = await prisma.emailChallenge.findUnique({ where: key });
 
   if (existing) {
+    if (lockedToday(existing)) throw tooMany('Too many wrong codes for this account. Try again tomorrow');
     const wait = existing.lastSentAt.getTime() + env.EMAIL_CODE_RESEND_SECONDS * 1000 - now.getTime();
     if (wait > 0) throw tooMany(`Wait ${Math.ceil(wait / 1000)} seconds before asking for a new code`);
     const newWindow = now.getTime() - existing.windowStart.getTime() >= HOUR_MS;
@@ -111,7 +119,8 @@ export async function consumeEmailCode(input: {
   const record = await prisma.emailChallenge.findUnique({
     where: { userId_purpose: { userId: input.userId, purpose: input.purpose } },
   });
-  if (!record || record.expiresAt < new Date() || record.email !== input.email) throw invalid;
+  if (!record || record.expiresAt < new Date() || record.email !== input.email || lockedToday(record))
+    throw invalid;
   // A verification code works only in the session that asked for it
   if (record.purpose === 'VERIFY_EMAIL' && record.sessionId !== (input.sessionId ?? null)) throw invalid;
 
@@ -121,7 +130,12 @@ export async function consumeEmailCode(input: {
     // Counted only while under the limit: parallel guesses can't go past it
     const { count } = await prisma.emailChallenge.updateMany({
       where: { id: record.id, codeHash: record.codeHash, attempts: { lt: env.EMAIL_CODE_MAX_ATTEMPTS } },
-      data: { attempts: { increment: 1 } },
+      data: {
+        attempts: { increment: 1 },
+        ...(Date.now() - record.failuresSince.getTime() >= DAY_MS
+          ? { failures: 1, failuresSince: new Date() }
+          : { failures: { increment: 1 } }),
+      },
     });
     if (count !== 1 || record.attempts + 1 >= env.EMAIL_CODE_MAX_ATTEMPTS) await voidCode(record);
     throw invalid;

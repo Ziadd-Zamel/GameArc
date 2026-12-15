@@ -41,8 +41,12 @@ export const envSchema = z
         .optional(),
     ),
 
-    /** Frontend URL used to build links in emails (reset password). */
-    APP_URL: z.string().url().default('http://localhost:5173'),
+    /** The store's address: reset-password links and the payment return page are built on it */
+    APP_URL: z
+      .string()
+      .url()
+      .default('http://localhost:3002')
+      .transform((u) => u.replace(/\/+$/, '')),
 
     DATABASE_URL: z.string().url(),
 
@@ -71,6 +75,8 @@ export const envSchema = z
     EMAIL_CODE_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
     /** Codes one account may be sent per hour, whatever the IP */
     EMAIL_CODE_MAX_SENDS_PER_HOUR: z.coerce.number().int().min(1).max(50).default(5),
+    /** Wrong codes an account may type in 24 hours, across all its codes: then it waits a day (stops guessing) */
+    EMAIL_CODE_MAX_FAILURES_PER_DAY: z.coerce.number().int().min(1).max(100).default(10),
     RESET_PASSWORD_EXPIRES_MINUTES: z.coerce.number().int().positive().default(30),
 
     /** Comma-separated list of allowed origins. "*" is rejected in production. */
@@ -158,6 +164,22 @@ export const envSchema = z
     }
 
     if (e.NODE_ENV !== 'production') return;
+    if (!e.APP_URL.startsWith('https://')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['APP_URL'],
+        message: "required in production: the store's https address",
+      });
+    }
+    // Signs every token and keys the code hashes: 256 bits at least, never the example value
+    if (e.JWT_ACCESS_SECRET.length < 43 || e.JWT_ACCESS_SECRET.startsWith('change-me')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_ACCESS_SECRET'],
+        message:
+          'use 32+ random bytes in production (e.g. openssl rand -base64url 48), not the example value',
+      });
+    }
     if (r2Set.length === 0) {
       ctx.addIssue({
         code: 'custom',
