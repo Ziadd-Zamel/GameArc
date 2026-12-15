@@ -10,6 +10,7 @@ Last updated 2026-12-15.
 - **UI kit rebuilt on shadcn/ui (PR #16):** `src/components/ui/` holds the GameArc kit, restyled shadcn components styled with Tailwind only. The old `components/ds/`, `components/commerce/`, `components/store/` and the hand-written `src/styles/*.css` sheets are gone; the only stylesheet is `src/styles/globals.css`.
 - **Catalogue and product components ported (PR #17):** `src/components/features/` (see COMPONENTS.md §2).
 - **Home page cleared (2026-12-15):** `/[locale]` renders an empty `<main>`, ready to be built. No review pages remain.
+- **Header, bottom bar and footer (2026-12-15):** built from a study of 17 Egyptian EGP stores (claude.ai design canvas "GameArc header and footer concepts", board "Study: 17 Egyptian EGP stores") and mounted in the locale layout: a pinned search rail like Games2Egypt and Midzila, browsing in a phone bottom bar like Midzila and Shiko, and a footer without invented blocks.
 - **Not ported yet:** the parts listed in COMPONENTS.md §3 (hero carousel, rails, section headers, shortcuts, catalogue browser, search results, purchase summary and buy bar, order and account parts). Port each one when the page that needs it is built, using `a64dc65` as the reference.
 - **Storefront pages: not built.** The data layer is ready ([DATA_LAYER.md](DATA_LAYER.md)); no page uses it yet.
 
@@ -18,7 +19,7 @@ Last updated 2026-12-15.
 - **Look:** light theme (dark tokens exist); Noto Kufi Arabic for text, Changa for headings (`src/lib/fonts/index.ts`); the official logo lockup `public/brand/logo-lockup.png`.
 - **Colour roles:** lime for primary actions and promotions only; royal for selection, focus and links; navy for text and dark surfaces.
 - **Shapes:** pills for buttons, inputs, chips and tabs. Inputs are white and sit on the tinted field panel (`bg-field-panel`, `#eef2f8`).
-- **Header:** the user's own design (lime announcement bar; navy bar with logo, search, Track order and Log in; white row of pill links). Built as `StoreHeader`; not to be redesigned.
+- **Header:** the search rail (lime announcement bar; navy bar with logo, search, Track order and Log in; no section links). Built as `StoreHeader`, with `StoreFooter`.
 - **Gift and top-up cards:** one `ProductCard`, a single look: the artwork floats whole in a 4:5 tile tinted by a blurred copy of itself, with the name and «يبدأ من» price beneath. Listings show the name and starting price only.
 - **Category cards:** `CategoryCard`, `editorial` (default) and `framed`.
 - **Product page:** layout D (banner as the page backdrop). Its markup is in `a64dc65` (`src/app/[locale]/product-review/review.tsx`). Purchase steps: Player ID → package → quantity, then summary and buy.
@@ -32,7 +33,7 @@ Last updated 2026-12-15.
 - **Styling:** Tailwind classes in the components. Tokens, keyframes and base styles only in `src/styles/globals.css` (`@theme`). No other `.css` files.
 - **Components:** `src/components/ui/` = the basic kit only; store parts in `src/components/features/<feature>/`; shapes in `src/components/features/types.ts`.
 - **Data:** only `src/lib/connection/api-client.ts` calls the API. Server Components use `src/lib/api`, Client Components use `src/hooks`. Pages turn the API's bilingual data (`src/types/store.d.ts`) into the localised shapes in `features/types.ts`. See DATA_LAYER.md.
-- **Production gate:** `STORE_INDEXING=on` only on the public production build (`src/config/site.ts`, `allowIndexing`). Any internal preview page must call `notFound()` when it is on.
+- **Search engines:** the store is always open to them (`src/app/robots.ts` allows all and points at `sitemap.xml`; pages with no text are `noindex`). Any internal preview page must call `notFound()` in production builds (`process.env.NODE_ENV === "production"`).
 
 ## 3a. API endpoints the store uses
 
@@ -80,7 +81,7 @@ Cashly returns the customer to `{APP_URL}/orders/{orderId}`, so the store needs 
 
 ## 5. Recommended order for building the pages
 
-1. **App shell:** a shared store layout with `StoreHeader` (announcement from `/settings/public`, search, Track order, Log in, nav links), a footer, `Toaster`; not-found and error pages on the kit `Empty`.
+1. **App shell:** done for the header and footer (in `app/[locale]/layout.tsx`). Still to do: `Toaster`, not-found and error pages on the kit `Empty`, and the pages the header links to (`/track`, `/login`, `/account`, `/products`).
 2. **Home** (`GET /store/home`): hero carousel, shortcuts, rails of `ProductCard`, category cards, promo banners. Port the missing parts first (COMPONENTS.md §3).
 3. **Categories and the shop** (`/categories`, `/categories/:slug`, `/shop`): `CategoryCard`, section headers, the catalogue browser with `ProductCard`, `Pagination`.
 4. **Search** (`/products?q=`): the header search and a results page with an `Empty` state.

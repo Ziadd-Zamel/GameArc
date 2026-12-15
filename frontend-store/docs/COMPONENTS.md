@@ -78,8 +78,12 @@ A grid of cards:
 
 | File | Exports | Notes |
 | --- | --- | --- |
-| `layout/store-header.tsx` | `StoreHeader`, `NavItem` | The approved header; still needs real links, the settings announcement and the search page. |
-| `search/search-input.tsx` | `SearchInput` | Search pill: icon, clear, spinner, optional lime submit. |
+| `layout/store-header.tsx` | `StoreHeader` | Search-rail header, no section links. Phones: logo, AR/EN switch and account over a translucent search rail; sticky at `-top-14`, so the logo row scrolls off and the rail stays pinned (gaining the logo mark). Desktop: one sticky bar (76 → 64px): logo, translucent search with live results and a "/" shortcut, language, Track order, account. |
+| `layout/store-footer.tsx` | `StoreFooter`, `FooterSettings` | Logo, one line about the store, contacts; link groups (fold on phones, columns from lg); social; copyright and language. Shows only what `/settings/public` sets. |
+| `layout/store-bottom-bar.tsx` | `StoreBottomBar` | Phones only: floating navy bar with Home, Store, Orders, Support (WhatsApp, only when set) and Account. Hidden on product pages (buy bar) and from lg. |
+| `search/search-input.tsx` | `SearchInput` | Search pill: icon, clear, spinner, optional lime submit; `onValueChange` reports typing and clearing. |
+| `search/search-results.tsx` | `SearchResults` | Live results from `useProductSearch`: art whole, name, type, starting price; loading, empty and error states; "see all" link. |
+| `search/search-sheet.tsx` | `SearchSheet` | Phones: the full-screen search opened from the header rail (Back, field, type shortcuts or live results). |
 | `auth/phone-input.tsx` | `PhoneInput`, `EgyptFlag`, `normalizePhone` | +20, Egyptian flag, LTR. |
 | `auth/password-input.tsx` | `PasswordInput` | Show/hide toggle, LTR. |
 | `order/copy-input.tsx` | `CopyInput` | Read-only value with a copy button (order number, link, code). |

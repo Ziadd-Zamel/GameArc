@@ -13,10 +13,12 @@ import { Accordion as AccordionPrimitive } from "radix-ui"
  *  - signature: separate tiles, for FAQ and help (default).
  *  - compact: flat rows with dividers and a small indicator, for filters and settings.
  *  - grouped: one rounded container with separators, for related details.
+ *  - inverse: the compact rows for navy surfaces (the footer): white titles, faint white dividers, a translucent
+ *    indicator that still turns lime when open.
  * Rich content (lists, figures, actions) and summary values (a trailing total) work in every variant.
  * An accordion inside an accordion's content is drawn smaller and flatter automatically.
  */
-type Variant = "signature" | "compact" | "grouped"
+type Variant = "signature" | "compact" | "grouped" | "inverse"
 
 function Accordion({ className, variant = "signature", ...props }: React.ComponentProps<typeof AccordionPrimitive.Root> & { variant?: Variant }) {
   return (
@@ -25,7 +27,7 @@ function Accordion({ className, variant = "signature", ...props }: React.Compone
       data-variant={variant}
       className={cn(
         "group/acc flex w-full flex-col gap-2.5",
-        "data-[variant=compact]:gap-0 data-[variant=grouped]:gap-0 data-[variant=grouped]:overflow-hidden data-[variant=grouped]:rounded-[20px] data-[variant=grouped]:bg-raised data-[variant=grouped]:shadow-[0_0_0_1px_var(--card-edge)]",
+        "data-[variant=compact]:gap-0 data-[variant=inverse]:gap-0 data-[variant=grouped]:gap-0 data-[variant=grouped]:overflow-hidden data-[variant=grouped]:rounded-[20px] data-[variant=grouped]:bg-raised data-[variant=grouped]:shadow-[0_0_0_1px_var(--card-edge)]",
         "in-data-[slot=accordion-content]:gap-1.5",
         className
       )}
@@ -47,6 +49,8 @@ function AccordionItem({ className, force, ...props }: React.ComponentProps<type
         /* compact and grouped: flat rows with dividers */
         "group-data-[variant=compact]/acc:rounded-none group-data-[variant=compact]/acc:bg-transparent! group-data-[variant=compact]/acc:shadow-none! group-data-[variant=compact]/acc:not-first:border-t group-data-[variant=compact]/acc:border-line-subtle",
         "group-data-[variant=grouped]/acc:rounded-none group-data-[variant=grouped]/acc:bg-transparent group-data-[variant=grouped]/acc:shadow-none! group-data-[variant=grouped]/acc:not-first:border-t group-data-[variant=grouped]/acc:border-line-subtle group-data-[variant=grouped]/acc:data-[state=open]:bg-[#fbfcfe] group-data-[variant=grouped]/acc:not-data-[state=open]:has-[>h3>button:hover]:bg-[#f7f9fc] dark:group-data-[variant=grouped]/acc:data-[state=open]:bg-surface dark:group-data-[variant=grouped]/acc:not-data-[state=open]:has-[>h3>button:hover]:bg-hover",
+        /* inverse: the compact rows on navy */
+        "group-data-[variant=inverse]/acc:rounded-none group-data-[variant=inverse]/acc:bg-transparent! group-data-[variant=inverse]/acc:shadow-none! group-data-[variant=inverse]/acc:not-first:border-t group-data-[variant=inverse]/acc:border-white/10",
         /* nested: smaller and flatter */
         "in-data-[slot=accordion-content]:rounded-[14px] in-data-[slot=accordion-content]:bg-[#f4f6fa] dark:in-data-[slot=accordion-content]:bg-hover in-data-[slot=accordion-content]:data-[state=open]:shadow-[0_0_0_1px_rgb(11_31_61/0.1)]",
         className
@@ -68,10 +72,12 @@ function Indicator() {
         "group-data-[state=open]/trigger:bg-lime group-data-[state=open]/trigger:text-navy group-data-[state=open]/trigger:shadow-none dark:group-data-[state=open]/trigger:bg-lime dark:group-data-[state=open]/trigger:text-navy dark:group-data-[state=open]/trigger:shadow-none",
         "group-disabled/trigger:bg-transparent group-disabled/trigger:text-fg-disabled group-disabled/trigger:shadow-[0_0_0_1px_var(--card-edge)]",
         "group-data-[variant=compact]/acc:size-6 group-data-[variant=compact]/acc:bg-[#f2f5f9] group-data-[variant=compact]/acc:shadow-none dark:group-data-[variant=compact]/acc:bg-hover",
+        "group-data-[variant=inverse]/acc:size-6 group-data-[variant=inverse]/acc:bg-white/10 group-data-[variant=inverse]/acc:text-white group-data-[variant=inverse]/acc:shadow-none",
+        "group-data-[variant=inverse]/acc:group-data-[state=open]/trigger:bg-lime group-data-[variant=inverse]/acc:group-data-[state=open]/trigger:text-navy",
         "in-data-[slot=accordion-content]:size-[26px]"
       )}
     >
-      <svg viewBox="0 0 16 16" className="size-4 overflow-visible fill-none stroke-current stroke-[2.25] [stroke-linecap:round] group-data-[variant=compact]/acc:size-3 in-data-[slot=accordion-content]:size-[13px]">
+      <svg viewBox="0 0 16 16" className="size-4 overflow-visible fill-none stroke-current stroke-[2.25] [stroke-linecap:round] group-data-[variant=compact]/acc:size-3 group-data-[variant=inverse]/acc:size-3 in-data-[slot=accordion-content]:size-[13px]">
         <path d="M2 8h12" />
         <path
           d="M8 2v12"
@@ -114,6 +120,7 @@ function AccordionTrigger({
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring disabled:cursor-not-allowed",
           "group-data-[variant=compact]/acc:min-h-[52px] group-data-[variant=compact]/acc:gap-2.5 group-data-[variant=compact]/acc:rounded-[12px] group-data-[variant=compact]/acc:px-2.5 group-data-[variant=compact]/acc:py-2.5 group-data-[variant=compact]/acc:not-disabled:hover:bg-hover",
           "group-data-[variant=grouped]/acc:rounded-none",
+          "group-data-[variant=inverse]/acc:min-h-[52px] group-data-[variant=inverse]/acc:gap-2.5 group-data-[variant=inverse]/acc:rounded-[12px] group-data-[variant=inverse]/acc:px-1 group-data-[variant=inverse]/acc:py-2.5 group-data-[variant=inverse]/acc:text-white group-data-[variant=inverse]/acc:focus-visible:outline-lime",
           "in-data-[slot=accordion-content]:min-h-12 in-data-[slot=accordion-content]:gap-2.5 in-data-[slot=accordion-content]:rounded-[14px] in-data-[slot=accordion-content]:px-3.5 in-data-[slot=accordion-content]:py-2.5",
           className
         )}
@@ -129,7 +136,7 @@ function AccordionTrigger({
         ) : null}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="min-w-0 text-[16px] leading-normal font-bold [overflow-wrap:anywhere] group-disabled/trigger:text-fg-disabled group-data-[variant=compact]/acc:text-[15px] in-data-[slot=accordion-content]:text-[15px] in-data-[slot=accordion-content]:font-semibold">
+            <span className="min-w-0 text-[16px] leading-normal font-bold [overflow-wrap:anywhere] group-disabled/trigger:text-fg-disabled group-data-[variant=compact]/acc:text-[15px] group-data-[variant=inverse]/acc:text-[15px] in-data-[slot=accordion-content]:text-[15px] in-data-[slot=accordion-content]:font-semibold">
               {children}
             </span>
             {count !== undefined ? (
@@ -160,6 +167,7 @@ function AccordionContent({ className, children, ...props }: React.ComponentProp
           "flex flex-col gap-3.5 ps-5 pe-[66px] pb-5 text-[15px] leading-[1.75] text-fg-body",
           "group-has-[[data-slot=accordion-icon]]/item:ps-[74px]",
           "group-data-[variant=compact]/acc:px-2.5 group-data-[variant=compact]/acc:pb-3.5",
+          "group-data-[variant=inverse]/acc:px-1 group-data-[variant=inverse]/acc:pb-4 group-data-[variant=inverse]/acc:text-white/80",
           "in-data-[slot=accordion-content]:px-3.5 in-data-[slot=accordion-content]:pb-3.5",
           "[&_strong]:font-semibold [&_strong]:text-fg-strong [&_a:not([class])]:font-semibold [&_a:not([class])]:text-accent-text [&_a:not([class])]:underline [&_a:not([class])]:underline-offset-3",
           "[&_ul:not([class])]:flex [&_ul:not([class])]:flex-col [&_ul:not([class])]:gap-1.5 [&_ul:not([class])>li]:relative [&_ul:not([class])>li]:ps-[18px] [&_ul:not([class])>li]:before:absolute [&_ul:not([class])>li]:before:start-0.5 [&_ul:not([class])>li]:before:top-[0.72em] [&_ul:not([class])>li]:before:size-[7px] [&_ul:not([class])>li]:before:rounded-full [&_ul:not([class])>li]:before:bg-lime [&_ul:not([class])>li]:before:shadow-[0_0_0_1.5px_var(--navy)]",

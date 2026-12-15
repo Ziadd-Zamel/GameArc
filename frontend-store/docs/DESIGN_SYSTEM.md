@@ -54,7 +54,7 @@ Use the semantic tokens (`bg-page`, `bg-surface`, `bg-field`, `bg-field-panel`, 
 - **Feedback:** alerts, toasts (sonner), dialogs and sheets, empty states with original illustrations (`Illustration`).
 - **Floating:** navy tooltips; popovers that become a bottom sheet on phones (`ResponsivePopover`).
 - **Accordion:** rounded tiles with a circular plus that turns into a lime minus.
-- **Header (the user's own design, not to be redesigned):** lime announcement bar; navy bar with the logo, a white search pill with a lime Search button, an outline Track order pill and a white Log in pill; a white row of centred pill links, the current one in lime. Built as `StoreHeader`.
+- **Header (search rail, chosen 2026-12-15 from the header study):** lime announcement bar from the store settings; navy bar with the logo, a white search pill with a lime Search button, an outline Track order pill and a white Log in / My account pill. No section links in the header. Built as `StoreHeader`.
 
 ## 6. Arabic-first and bidirectional rules
 
@@ -70,7 +70,7 @@ Use the semantic tokens (`bg-page`, `bg-surface`, `bg-field`, `bg-field-panel`, 
 - Never invent business claims: delivery or response times, guarantees, refund policies, customer counts, ratings, certifications, loyalty points or discounts.
 - Show a discount only when a real `compareAtPrice` is higher than the price.
 - Never ask for a game password. Never write game instructions the catalogue didn't give.
-- Any preview page: clearly simulated data, fake order numbers and codes, behind the `allowIndexing` gate, and nothing that sends an order, payment, email, SMS or provider request.
+- Any preview page: clearly simulated data, fake order numbers and codes, unreachable in production builds (`notFound()`), and nothing that sends an order, payment, email, SMS or provider request.
 
 ## 8. Approved component looks
 
@@ -91,7 +91,9 @@ Phone first, checked at 390px and 1280px. Components lay themselves out by their
 - **Banners:** a separate mobile image below 640px; text never sits on the artwork.
 - **Product page:** two columns (purchase beside the summary) from 1024px; below that a pinned buy bar at the bottom with the safe-area inset.
 - **Package options:** 2 columns, then 3 and 4 as the container grows.
-- **Header:** under 900px the search moves to its own full-width line and Track order moves to the menu.
+- **Header:** phones show a 56px logo row over a 60px search rail; on scroll the logo row slides off and the rail stays pinned with the logo mark. From 1024px one bar, 76px, 64px once scrolled. Search opens full screen on phones and as a dropdown on desktop.
+- **Bottom bar:** phones only, floating 12px above the bottom edge (safe area included); hidden on product pages.
+- **Footer:** link groups fold into 48px rows on phones and open into columns from 1024px.
 - **Touch:** 44px hit areas; hover effects only on devices that can hover; motion stops under reduced motion.
 
 ## 10. Artwork requirements

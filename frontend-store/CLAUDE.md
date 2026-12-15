@@ -19,7 +19,7 @@ The code is the source of truth; keep these documents in step with it.
 - Arabic (RTL, default) first, English (LTR) equally complete: logical properties, `Ltr`/`<bdi>` for Latin text, IDs and prices, never mirror logos or artwork.
 - Artwork is shown whole and never recreated, cropped, stretched or overlaid; never show the `$00` / `FLAG` placeholders; no placeholder game art on real pages.
 - Never invent business claims, prices, discounts, availability, delivery times, guarantees or refund policies. Never ask for a game password.
-- Any preview page stays unreachable in production through the `allowIndexing` gate (`notFound()`), uses simulated data only, and never sends orders, payments, emails, SMS or provider requests.
+- Any preview page stays unreachable in production (`notFound()` when `process.env.NODE_ENV === "production"`), uses simulated data only, and never sends orders, payments, emails, SMS or provider requests.
 - Don't change the backend, database, API contracts or the admin app without approval.
 - Data: only `src/lib/connection/api-client.ts` calls the API. Pages use `src/lib/api` reads (Server Components) or `src/hooks` (Client Components); never `fetch` the API elsewhere. Show `errorMessage(error, locale)`, never the API's raw message.
 - While the user is iterating on UI details, just make the edits. Run `npm run check` (typecheck + lint) before a commit; `npm run build` for larger changes.
