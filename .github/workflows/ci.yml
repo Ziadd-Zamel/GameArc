@@ -207,7 +207,6 @@ jobs:
       # Build-time values (dummies, none secret). The build never calls the API.
       API_URL: http://localhost:3000/api/v1
       IMAGES_URL: https://images.example.invalid
-      STORE_INDEXING: 'off'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -289,7 +288,6 @@ jobs:
           docker build --pull --tag gamearc-store:ci \
             --build-arg API_URL=http://api:3000/api/v1 \
             --build-arg IMAGES_URL=https://images.example.invalid \
-            --build-arg STORE_INDEXING=off \
             ./frontend-store
 
   audit:

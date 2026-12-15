@@ -27,7 +27,7 @@ The repository has three apps:
 - `frontend/`: the **admin dashboard** (Next.js). It is marked `noindex` on every page, and it calls
   the API from its own server, never from the browser.
 - `frontend-store/`: the **customer store** (Next.js, Arabic and English). Only a placeholder home page
-  for now. It tells search engines not to index it until launch (`STORE_INDEXING`, section 5.3).
+  for now. It is open to search engines: `robots.txt` allows them and points at `sitemap.xml`.
 
 | Address                                     | What                                    | Container (service) | Port inside           |
 | ------------------------------------------- | --------------------------------------- | ------------------- | --------------------- |
@@ -196,7 +196,7 @@ Some values are read when an image is **built**, the rest when a container **run
 
 | When                           | Dashboard (`web`)                                           | Store (`store`)                                      | API                |
 | ------------------------------ | ----------------------------------------------------------- | ---------------------------------------------------- | ------------------ |
-| Build time (change = redeploy) | `API_URL` (fixed), `R2_PUBLIC_URL`, `NEXT_PUBLIC_STORE_URL` | `API_URL` (fixed), `R2_PUBLIC_URL`, `STORE_INDEXING` | none               |
+| Build time (change = redeploy) | `API_URL` (fixed), `R2_PUBLIC_URL`, `NEXT_PUBLIC_STORE_URL` | `API_URL` (fixed), `R2_PUBLIC_URL`                   | none               |
 | Run time                       | `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `R2_PUBLIC_URL`          | `API_URL` (fixed)                                    | every API variable |
 
 No build value is secret, and the Dockerfiles declare no other build value, so no secret ends up inside an
@@ -255,9 +255,6 @@ RESELLCODES_API_KEY=
 
 # --- Background catalog sync, minutes. 0 = off (only "Sync now" in the dashboard) ---
 PROVIDER_SYNC_INTERVAL_MINUTES=0
-
-# --- Store: search engines kept out until the public launch ("on" lets them in) ---
-STORE_INDEXING=off
 ```
 
 Every variable:
@@ -295,7 +292,6 @@ Every variable:
 | `PROVIDER_SYNC_INTERVAL_MINUTES`              | no          | default `0` (off)                               | e.g. `360` for every 6 h, once you want automatic syncs                                           |
 | `PROVIDER_LOOKUP_DAILY_LIMIT`                 | no          | default `3000`                                  | Player-ID checks per day, all customers                                                           |
 | `LOG_LEVEL`                                   | no          | default `info`                                  |                                                                                                   |
-| `STORE_INDEXING`                              | no          | default `off`                                   | Store only, build time. `on` at the public launch lets search engines index it                    |
 
 Fixed in `docker-compose.prod.yml`, not to be set in Coolify: `NODE_ENV=production`, `PORT`,
 `DATABASE_URL`, `TRUST_PROXY=1`, `CLUSTER_WORKERS=1`, `API_URL` (the dashboard and the store reach the API at
@@ -397,8 +393,8 @@ Run these from **[Windows]** (`curl.exe`, not PowerShell's `curl` alias).
 7. Upload an image in the dashboard (e.g. an avatar): its address must start with
    `https://images.gamearck.com/`.
 8. Store: `https://gamearck.com` opens the placeholder home page in Arabic (`/en` in English), and
-   search engines are kept out: `https://gamearck.com/robots.txt` shows `Disallow: /`, and this shows
-   `x-robots-tag: noindex, nofollow`:
+   search engines are let in: `https://gamearck.com/robots.txt` shows `Allow: /` and a `Sitemap:` line,
+   and the headers this prints have no `x-robots-tag`:
 
    ```powershell
    curl.exe -s -D - -o NUL https://gamearck.com/ar

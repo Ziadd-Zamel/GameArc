@@ -159,8 +159,6 @@ services:
         # Read at build time (security headers, robots rules); changing one needs a redeploy. None is secret.
         API_URL: http://api:3000/api/v1
         IMAGES_URL: ${R2_PUBLIC_URL:?}
-        # "on" only at the public launch: until then search engines are told not to index the store
-        STORE_INDEXING: ${STORE_INDEXING:-off}
     restart: unless-stopped
     environment:
       # The store calls the API from its own server, over this stack's network: never from the browser

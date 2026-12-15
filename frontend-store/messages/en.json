@@ -78,11 +78,98 @@
     "header": {
       "search": "Search for a game or card",
       "searchBtn": "Search",
-      "track": "Track order",
-      "login": "Log in",
-      "navLabel": "Store sections"
+      "track": "Track your order",
+      "login": "Log in / Sign up",
+      "loginShort": "Log in",
+      "account": "My account",
+      "home": "GameArc home",
+      "more": "Learn more",
+      "announcement": "Instant, automatic top-ups · E-wallets and InstaPay",
+      "darkMode": "Dark mode",
+      "lightMode": "Light mode",
+      "close": "Close",
+      "language": "Language",
+      "appearance": "Appearance",
+      "menu": "Menu"
+    },
+    "search": {
+      "title": "Search the store",
+      "back": "Back",
+      "clear": "Clear",
+      "loading": "Searching",
+      "seeAll": "See all results",
+      "emptyTitle": "No results",
+      "emptyText": "Try a shorter name, or type it in Arabic.",
+      "startTitle": "Find your game or card",
+      "startHint": "Type at least two letters to see results",
+      "resultsFor": "Results for",
+      "close": "Close"
+    },
+    "footer": {
+      "shop": "Store",
+      "categories": "Categories",
+      "whatsapp": "WhatsApp",
+      "email": "Email",
+      "language": "العربية",
+      "rights": "All rights reserved.",
+      "pages": {
+        "about": "About us",
+        "contact": "Contact us",
+        "delivery": "Delivery policy",
+        "terms": "Terms and conditions",
+        "privacy": "Privacy policy",
+        "refund": "Refund policy"
+      },
+      "tagline": "Game top-ups and digital gift cards in Egypt, priced in Egyptian pounds.",
+      "importantLinks": "Important links",
+      "contactUs": "Contact us",
+      "socialTitle": "Follow us",
+      "callUs": "Call us",
+      "shopTitle": "Shop",
+      "helpTitle": "Help",
+      "policiesTitle": "Policies",
+      "helpCardTitle": "Need help?",
+      "helpCardText": "Our support team is here to help with your orders, top-ups, codes and account.",
+      "whatsappCta": "Message us on WhatsApp",
+      "home": "Home",
+      "paymentMethods": "We accept"
     },
     "currency": "EGP",
-    "unavailableShort": "Unavailable"
+    "unavailableShort": "Unavailable",
+    "nav": {
+      "label": "Store sections",
+      "home": "Home",
+      "shop": "Store",
+      "categories": "Categories"
+    },
+    "page": {
+      "onThisPage": "On this page",
+      "related": "Other pages",
+      "errorTitle": "We could not load this page",
+      "retry": "Try again",
+      "contactWays": "Ways to reach us",
+      "whatsappHint": "Chat with our support team",
+      "callHint": "Call our support team",
+      "emailHint": "Write to us any time",
+      "follow": "Follow us",
+      "breadcrumb": "Breadcrumb",
+      "form": {
+        "title": "Send us a message",
+        "hint": "Write your message and send it to us on WhatsApp or by email.",
+        "name": "Name",
+        "order": "Order number",
+        "optional": "(optional)",
+        "message": "Your message",
+        "messagePlaceholder": "Tell us what you need help with…",
+        "sendWhatsapp": "Send on WhatsApp",
+        "sendEmail": "Send by email",
+        "required": "This field is required",
+        "subject": "Message from the GameArc website"
+      },
+      "allWays": "All ways to reach us",
+      "startChat": "Start a chat",
+      "sendMail": "Send an email",
+      "callNow": "Call now"
+    }
   }
 }
