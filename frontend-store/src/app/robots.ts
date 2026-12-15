@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
-import { allowIndexing } from "@/config/site";
+import { storeUrl } from "@/config/site";
 
-/** /robots.txt: everything closed to crawlers until launch (STORE_INDEXING=on opens it) */
+/** /robots.txt: the store is open to search engines and points them at the sitemap */
 export default function robots(): MetadataRoute.Robots {
-  return { rules: allowIndexing ? { userAgent: "*", allow: "/" } : { userAgent: "*", disallow: "/" } };
+  return { rules: { userAgent: "*", allow: "/", disallow: ["/api/"] }, sitemap: `${storeUrl}/sitemap.xml`, host: storeUrl };
 }

@@ -215,6 +215,10 @@
   --spacing-icon-lg: 24px;
   --spacing-header: 64px;
   --container-page: 1240px;
+  /* Side padding of the page container (container-page): phones, from sm, from lg */
+  --spacing-gutter: 1rem;
+  --spacing-gutter-sm: 1.25rem;
+  --spacing-gutter-lg: 1.5rem;
 
   --default-transition-duration: 180ms;
 
@@ -427,6 +431,24 @@
   --chart-3: #3ed6b6;
   --chart-4: #f5b944;
   --chart-5: #2e6fd6;
+}
+
+/*
+ * The page container: centred, full width up to --container-page, with the side padding (gutter) for each screen.
+ * Every page band uses it, so the width and padding change here for the whole store.
+ * Vertical padding and the inner layout stay on the element: <div className="container-page flex flex-col gap-3 py-7">.
+ */
+@utility container-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: var(--container-page);
+  padding-inline: var(--spacing-gutter);
+  @variant sm {
+    padding-inline: var(--spacing-gutter-sm);
+  }
+  @variant lg {
+    padding-inline: var(--spacing-gutter-lg);
+  }
 }
 
 @layer base {

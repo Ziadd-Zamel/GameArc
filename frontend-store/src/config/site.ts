@@ -4,5 +4,9 @@
  * NEXT_PUBLIC_* are put into browser code, and the store has none.
  */
 
-/** Search engines may index the store only when STORE_INDEXING=on. Anything else (the default): noindex. */
-export const allowIndexing = process.env.STORE_INDEXING === "on";
+
+/**
+ * The store's public address, for full links: canonical URLs, hreflang, Open Graph, JSON-LD and the sitemap.
+ * STORE_URL in the env; without it the production address.
+ */
+export const storeUrl = (process.env.STORE_URL || "https://gamearck.com").replace(/\/$/, "");

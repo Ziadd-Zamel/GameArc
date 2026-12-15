@@ -5,11 +5,9 @@ import createNextIntlPlugin from "next-intl/plugin";
  * Build-time settings (Dockerfile build args; a change needs a redeploy). None is a secret, and none is put in
  * browser code: the store has no NEXT_PUBLIC_* variable.
  *   IMAGES_URL      uploaded images: the backend's R2_PUBLIC_URL (empty = only this app's own images)
- *   STORE_INDEXING  "on" lets search engines index the store; anything else keeps it out (until launch)
  */
 const isProd = process.env.NODE_ENV === "production";
 const imagesUrl = process.env.IMAGES_URL ? new URL(process.env.IMAGES_URL) : null;
-const allowIndexing = process.env.STORE_INDEXING === "on";
 
 const csp = [
   "default-src 'self'",
@@ -31,7 +29,6 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "geolocation=(), microphone=(), camera=()" },
-  ...(allowIndexing ? [] : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]),
   ...(isProd ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" }] : []),
 ];
 

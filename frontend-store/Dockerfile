@@ -1,5 +1,5 @@
 # GameArc customer store (Next.js, standalone output). Built from the frontend-store folder:
-#   docker build --build-arg API_URL=... --build-arg IMAGES_URL=... --build-arg STORE_INDEXING=off .
+#   docker build --build-arg API_URL=... --build-arg IMAGES_URL=... .
 # All three are read at build time (security headers, robots rules), so changing one needs a rebuild.
 # None of them is a secret: never pass a key or password here.
 
@@ -14,10 +14,8 @@ FROM node:22-alpine AS build
 WORKDIR /app
 ARG API_URL
 ARG IMAGES_URL
-ARG STORE_INDEXING=off
 ENV API_URL=$API_URL \
     IMAGES_URL=$IMAGES_URL \
-    STORE_INDEXING=$STORE_INDEXING \
     NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
