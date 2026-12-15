@@ -13,7 +13,7 @@ doc({
   tag,
   summary:
     'Checkout for a new customer: account details + the order in one request, header Idempotency-Key (UUID). ' +
-    'Creates the account and signs it in at once (no email check needed to buy), creates the order priced on the ' +
+    'Needs the emailed sign-up code (emailCode, from POST /auth/register/send-otp). Creates the account with the email verified and signs it in, creates the order priced on the ' +
     'server and opens the payment page. 201 { user, accessToken, refreshToken, order, payment: { status: ' +
     'READY (go to paymentUrl) | PAID (test mode) | UNAVAILABLE (account and order kept: retry POST retryPath ' +
     'signed in) } }. Store the session before redirecting to paymentUrl. 409 details.code ACCOUNT_EXISTS: log in ' +

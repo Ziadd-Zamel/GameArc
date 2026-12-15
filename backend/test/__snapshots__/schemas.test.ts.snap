@@ -79,6 +79,7 @@ exports[`modules/auth/auth.schema.ts > empty input: same defaults and missing fi
     "asExported": {
       "missing": [
         "email",
+        "emailCode",
         "name",
         "password",
         "phone",
@@ -292,6 +293,7 @@ exports[`modules/checkout/checkout.schema.ts > empty input: same defaults and mi
       "missing": [
         "acceptTerms",
         "email",
+        "emailCode",
         "name",
         "packageId",
         "password",

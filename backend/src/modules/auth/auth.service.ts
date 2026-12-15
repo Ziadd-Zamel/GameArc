@@ -13,6 +13,7 @@ import { getSettings } from '../settings/settings.service';
 import { publicUserSelect } from '../users/users.service';
 import type { LoginBody, RegisterBody, SendRegisterOtpBody, Locale } from './auth.schema';
 import { consumeEmailCode, sendEmailCode, voidAllEmailCodes } from './email-codes.service';
+import { checkSignupCode, sendSignupCode, spendSignupCode } from './signup-codes.service';
 import { consumeOtp, sendOtp } from './otp.service';
 import {
   issueTokens,
@@ -107,52 +108,49 @@ export async function egyptZoneId() {
 }
 
 /**
- * Sign-up step 1: checks the details and texts a code. Saves nothing but the code.
- * With the code switched off (requirePhoneOtp) it only checks the details: { otpRequired: false }, no SMS.
+ * Sign-up step 1: checks the details and emails the sign-up code (always). Saves nothing but the codes.
+ * When the store asks for the SMS code too (requirePhoneOtp) it also texts one: { otpRequired: true }.
  */
 export async function sendRegisterOtp(input: SendRegisterOtpBody) {
-  await assertNewCustomer(input.email, input.phone);
-  await egyptZoneId();
-  if (!(await getSettings()).requirePhoneOtp) return { phone: input.phone, otpRequired: false };
-  return { ...(await sendOtp(input.phone, 'REGISTER')), otpRequired: true };
-}
-
-/**
- * Emails the verification code for a new account's session. Never fails the caller: a sign-up stands even when
- * the email can't be sent (the customer asks for a new code later).
- */
-export async function sendWelcomeVerification(
-  user: { id: string; email: string },
-  sessionId: string,
-  locale: Locale,
-) {
-  try {
-    await sendEmailCode({ userId: user.id, email: user.email, purpose: 'VERIFY_EMAIL', sessionId, locale });
-  } catch (err) {
-    logger.warn({ userId: user.id, err: (err as Error).message }, 'Verification code not sent after sign-up');
+  const [, , settings] = await Promise.all([
+    assertNewCustomer(input.email, input.phone),
+    egyptZoneId(),
+    getSettings(),
+  ]);
+  const emailCode = await sendSignupCode(input.email, input.locale);
+  if (!settings.requirePhoneOtp) {
+    return { email: input.email, emailCode, phone: input.phone, otpRequired: false };
   }
+  return { email: input.email, emailCode, ...(await sendOtp(input.phone, 'REGISTER')), otpRequired: true };
 }
 
 /**
- * Sign-up: creates the account and signs it in at once (access + refresh token), with no separate login and no
- * email check first. The verification code is emailed in the background.
+ * Sign-up step 2: the emailed code proves the inbox, so the account is created with the email verified and signed
+ * in at once (access + refresh token), with no separate login.
  */
 export async function register(input: RegisterBody) {
-  await assertNewCustomer(input.email, input.phone);
-  const zoneId = await egyptZoneId();
+  const [, zoneId] = await Promise.all([assertNewCustomer(input.email, input.phone), egyptZoneId()]);
+  // The email code is checked first and spent with the insert: a wrong SMS code or a refused insert never uses it up
+  const signupCode = await checkSignupCode(input.email, input.emailCode);
   const isPhoneVerified = await useSignUpCode(input.phone, input.otp);
+  const password = await hashPassword(input.password);
 
-  const user = await prisma.user
-    .create({
-      data: {
-        name: input.name,
-        email: input.email,
-        phone: input.phone,
-        password: await hashPassword(input.password),
-        zoneId,
-        isPhoneVerified,
-      },
-      select: publicUserSelect,
+  const user = await prisma
+    .$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          name: input.name,
+          email: input.email,
+          phone: input.phone,
+          password,
+          zoneId,
+          isPhoneVerified,
+          emailVerifiedAt: new Date(),
+        },
+        select: publicUserSelect,
+      });
+      await spendSignupCode(signupCode, tx);
+      return created;
     })
     .catch(rethrowAccountExists);
   recordActivity({
@@ -163,8 +161,7 @@ export async function register(input: RegisterBody) {
     target: { type: 'user', id: user.id, label: user.email },
   });
 
-  const { sessionId, accessToken, refreshToken } = await startSession(user);
-  await sendWelcomeVerification(user, sessionId, input.locale);
+  const { accessToken, refreshToken } = await startSession(user);
   return { user: authUser(user), accessToken, refreshToken };
 }
 

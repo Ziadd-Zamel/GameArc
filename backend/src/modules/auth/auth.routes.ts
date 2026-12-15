@@ -33,7 +33,10 @@ doc({
   method: 'post',
   path: '/auth/register/send-otp',
   tag,
-  summary: 'Sign-up step 1: check the details and text a 6-digit code to the phone (saves no account data)',
+  summary:
+    'Sign-up step 1: check the details and email a 6-digit code to the address, plus an SMS code when the store asks for one ' +
+    '(saves no account data). Answers { email, emailCode: { expiresInSeconds, resendInSeconds }, phone, otpRequired }. ' +
+    '409 { details: { code: ACCOUNT_EXISTS } } when the email or phone has an account',
   body: sendRegisterOtpBody,
 });
 router.post('/register/send-otp', otpLimiter, auth.sendRegisterOtp);
@@ -43,9 +46,9 @@ doc({
   path: '/auth/register',
   tag,
   summary:
-    'Sign up in one step and get signed in at once: answers { user (emailVerified: false), accessToken, refreshToken } like login, ' +
-    'no separate login needed. A verification code is emailed in the background; it is not needed to log in or buy. ' +
-    '409 { details: { code: ACCOUNT_EXISTS } } when the email or phone has an account. When the SMS code is switched on, call send-otp first and add the code',
+    'Sign-up step 2: the details again with the emailed code (emailCode, required) and the SMS code when the store asks for one. ' +
+    'Creates the account with the email verified and signs in at once: answers { user (emailVerified: true), accessToken, refreshToken } like login. ' +
+    '400 Invalid or expired code; 409 { details: { code: ACCOUNT_EXISTS } } when the email or phone has an account',
   body: registerBody,
   status: 201,
 });

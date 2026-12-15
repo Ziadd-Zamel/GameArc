@@ -28,32 +28,39 @@ Errors always have the shape `{ "error": { "message": string, "details"?: unknow
   this code. Still refresh **one at a time** (one shared in-flight promise per session) so this stays rare.
 - 401 `Session ended, sign in again` / `Invalid or expired token`: refresh once; if refresh fails, show the login.
 
-## Registration (signs in at once)
+## Registration (two steps: the emailed code first)
 
-`POST /auth/register`
+The account is created only after the customer types the 6-digit code emailed to the address, so every new
+account starts with its email verified.
+
+**Step 1** `POST /auth/register/send-otp`
 
 ```json
-{
-  "name": "Nour Ali",
-  "email": "nour@example.com",
-  "phone": "01001234567",
-  "password": "…",
-  "otp": "123456",
-  "locale": "ar"
-}
+{ "name": "Nour Ali", "email": "nour@example.com", "phone": "01001234567", "password": "…", "locale": "ar" }
 ```
 
-- `otp` only when the store asks for the SMS code (`requirePhoneOtp`; off while `SMS_PROVIDER=off`).
-- `201` — same shape as login:
+- Checks the details (nothing is saved but the codes) and emails the code in `locale`.
+- `200 { "email", "emailCode": { "expiresInSeconds": 600, "resendInSeconds": 60 }, "phone", "otpRequired" }`.
+  With the SMS code switched on (`requirePhoneOtp`) an SMS code is sent too (`otpRequired: true`).
+- `409` `details: { "code": "ACCOUNT_EXISTS" }`: the email **or** phone has an account (same answer for both).
+- `429`: a new code only every 60 seconds and 5 an hour per email (plus the per-IP limits).
+
+**Step 2** `POST /auth/register`
 
 ```json
-{ "user": { "id": "…", "email": "nour@example.com", "role": "USER", "emailVerified": false, "emailVerifiedAt": null, … },
+{ "name": "Nour Ali", "email": "nour@example.com", "phone": "01001234567", "password": "…", "emailCode": "123456", "otp": "654321" }
+```
+
+- `emailCode` always; `otp` only when the store asks for the SMS code (`requirePhoneOtp`; off while `SMS_PROVIDER=off`).
+- `201` — same shape as login, signed in at once:
+
+```json
+{ "user": { "id": "…", "email": "nour@example.com", "role": "USER", "emailVerified": true, … },
   "accessToken": "…", "refreshToken": "…" }
 ```
 
-- A 6-digit verification code is emailed in the background. Not needed to log in or buy. A failed email does not
-  fail the registration.
-- `409` `details: { "code": "ACCOUNT_EXISTS" }`: the email **or** phone has an account (same answer for both).
+- `400 Invalid or expired code`: wrong, expired, used, or locked after 5 wrong tries (ask for a new one).
+- `409` `details: { "code": "ACCOUNT_EXISTS" }` as in step 1.
 
 ## Login, refresh, logout
 
@@ -113,8 +120,8 @@ link a minute per account (always `204`). The link points at `APP_URL` (the stor
   "email": "…",
   "phone": "…",
   "password": "…",
+  "emailCode": "…",
   "otp": "…",
-  "locale": "ar",
   "acceptTerms": true,
   "packageId": "…",
   "quantity": 1,
@@ -123,12 +130,13 @@ link a minute per account (always `204`). The link points at `APP_URL` (the stor
 }
 ```
 
-No price, no user id, no zone: the server prices the order (Egypt).
+No price, no user id, no zone: the server prices the order (Egypt). `emailCode`: the sign-up code from
+`POST /auth/register/send-otp` (required; `400 Invalid or expired code` otherwise).
 
 `201`:
 
 ```json
-{ "user": { …, "emailVerified": false }, "accessToken": "…", "refreshToken": "…",
+{ "user": { …, "emailVerified": true }, "accessToken": "…", "refreshToken": "…",
   "order": { "id": "…", "number": 100023, "status": "PENDING_PAYMENT", "totalPrice": "500.00", … },
   "payment": { "status": "READY", "paymentUrl": "https://cashlyeg.me/pay/ps_…", "amount": "500", "retryPath": null } }
 ```
