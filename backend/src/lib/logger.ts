@@ -8,6 +8,7 @@ export const logger = pino({
     paths: [
       'req.headers.authorization',
       'req.headers.cookie',
+      'req.headers["x-store-key"]',
       'res.headers["set-cookie"]',
       '*.password',
       '*.currentPassword',
@@ -15,8 +16,9 @@ export const logger = pino({
       '*.token',
       '*.refreshToken',
       '*.accessToken',
-      // SMS sign-up codes (emailed codes are never logged: the mailer never logs a body)
+      // Sign-up codes (SMS and emailed), as typed in a request body
       '*.otp',
+      '*.emailCode',
       '*.apiKey',
       '*.api_key',
       '*.sign',

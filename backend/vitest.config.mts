@@ -46,6 +46,8 @@ const testEnv: Record<string, string> = {
   CORS_ORIGIN: 'http://localhost:5173',
   // One proxy hop: each test request sends its own X-Forwarded-For, so per-IP rate limits don't leak between tests
   TRUST_PROXY: '1',
+  // The store's server key (test-only): with it, X-Client-IP is trusted as the shopper's IP
+  STORE_SERVER_KEY: 'test-only-store-server-key-0000000000000',
   UPLOAD_DIR: 'test/.uploads',
   LOG_LEVEL: 'silent',
 };

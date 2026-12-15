@@ -1,4 +1,4 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import { getPublicSettings } from "@/lib/api/settings.api";
 import { storeContact } from "@/lib/store-contact";
@@ -22,7 +22,6 @@ import StickyBar from "./sticky-bar";
  * A sticky copy of the navy bar alone (logo, search icon, actions) slides in once the page scrolls.
  */
 export default async function Header() {
-  const locale = await getLocale();
   const t = await getTranslations("Store.header");
   const result = await getPublicSettings();
   const announcement = result.ok ? result.data.announcement : null;
@@ -30,7 +29,7 @@ export default async function Header() {
   const whatsapp = storeContact(result.ok ? result.data : null).whatsapp?.shown;
   // The store settings' announcement when set, otherwise the store's standing line
   const text =
-    (locale === "ar" ? announcement?.textAr : announcement?.textEn) ||
+    announcement?.text ||
     t("announcement");
   const href = announcement?.url || "/delivery";
 

@@ -15,7 +15,6 @@ import { errorMessage } from "@/lib/errors/messages"
 import { JsonLd } from "@/lib/meta/json-ld/json-ld"
 import { buildInfoPageJsonLd } from "@/lib/meta/json-ld/schema"
 import catchError from "@/lib/utils/catch-error"
-import { pick } from "@/lib/utils/localize"
 import { preparePageHtml } from "@/lib/utils/page-html"
 
 import PageSections from "./page-sections"
@@ -66,9 +65,9 @@ export default async function InfoPage({ pageKey, before }: { pageKey: StorePage
 
   // Page content
   const title = tf(`pages.${pageKey}`)
-  const raw = page ? pick(locale, page.contentEn, page.contentAr) : ""
+  const raw = page ? (page.content ?? "") : ""
   const { html, sections } = preparePageHtml(raw, locale)
-  const description = page ? pick(locale, page.metaDescriptionEn, page.metaDescriptionAr) : ""
+  const description = page ? (page.metaDescription ?? "") : ""
 
   // Structured data
   const schema = page

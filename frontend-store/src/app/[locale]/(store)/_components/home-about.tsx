@@ -4,19 +4,18 @@ import { getTranslations } from "next-intl/server"
 
 import { buttonVariants } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
-import { pick } from "@/lib/utils/localize"
 
 /*
  * Home: "About GameArc", the last block before the footer. The home page's own description from the dashboard
  * (StoreHome.seo, the text written for search engines) in a light band with the brand mark, and a link to the full
  * about page. Hidden when the dashboard has no description.
  */
-export default async function HomeAbout({ seo, locale }: { seo: SeoTexts; locale: string }) {
+export default async function HomeAbout({ seo }: { seo: SeoTexts }) {
   // Translation
   const t = await getTranslations("Store.home.about")
 
   // The dashboard's home description
-  const text = pick(locale, seo.metaDescriptionEn, seo.metaDescriptionAr)
+  const text = seo.metaDescription ?? ""
   if (!text) return null
 
   return (

@@ -1,0 +1,148 @@
+"use client"
+
+import * as React from "react"
+import { useTranslations } from "next-intl"
+
+import { GameIdField, type GameIdState, type LookupResult } from "@/components/features/product/game-id-input"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useServers, useVerifyPlayer } from "@/hooks"
+
+/*
+ * Step 1 of the product page: the account the order goes to, field by field as the product asks (checkoutFields).
+ *  - PLAYER_ID: the GameIdField, with a check against the game (POST /orders/verify-player) when a package exists.
+ *  - SERVER_ID: a list when the game gives one (GET /orders/servers, its listId goes with the order), else typed.
+ *  - USERNAME, EMAIL, PHONE: plain fields.
+ * Rules mirror the API's (lib/schemas/order.schema.ts). The page asks `check()` before buying.
+ */
+export type AccountValues = { fields: CheckoutFieldValues; serverListId?: string; idState: GameIdState }
+
+const PLAYER_ID = /^[\w.\-:#@ ]{1,64}$/
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const PHONE = /^\+[1-9]\d{7,14}$/
+
+type ErrorKey = "required" | "invalidEmail" | "invalidPhone" | "invalidText"
+
+/** What is wrong with each field, if anything (a Player ID the game says doesn't exist counts as wrong) */
+export function checkAccount(fields: StoreCheckoutField[], v: AccountValues): Partial<Record<CheckoutFieldKind, ErrorKey>> {
+  const out: Partial<Record<CheckoutFieldKind, ErrorKey>> = {}
+  for (const f of fields) {
+    const value = v.fields[f.kind]?.trim() ?? ""
+    if (!value) {
+      if (f.required) out[f.kind] = "required"
+      continue
+    }
+    if (f.kind === "PLAYER_ID" && (!PLAYER_ID.test(value) || v.idState === "invalid" || v.idState === "notfound")) out[f.kind] = "invalidText"
+    if (f.kind === "EMAIL" && !EMAIL.test(value)) out[f.kind] = "invalidEmail"
+    if (f.kind === "PHONE" && !PHONE.test(value)) out[f.kind] = "invalidPhone"
+  }
+  return out
+}
+
+export function AccountFields({
+  fields,
+  packageId,
+  value,
+  onChange,
+  errors,
+}: {
+  fields: StoreCheckoutField[]
+  /** The package to check the Player ID and load servers with (the chosen one, or the first that can be bought) */
+  packageId: string | null
+  value: AccountValues
+  onChange: (v: AccountValues) => void
+  errors: Partial<Record<CheckoutFieldKind, ErrorKey>>
+}) {
+  const t = useTranslations("Store.product")
+  const verify = useVerifyPlayer()
+  const servers = useServers(fields.some((f) => f.kind === "SERVER_ID") ? packageId : null)
+  const list = servers.data?.servers ?? []
+
+  const set = (kind: CheckoutFieldKind, v: string, extra?: Partial<AccountValues>) => onChange({ ...value, ...extra, fields: { ...value.fields, [kind]: v } })
+
+  // GameIdField reports from an effect keyed on its onChange: keep that callback stable, reading the latest values
+  const latest = React.useRef({ value, onChange })
+  React.useEffect(() => {
+    latest.current = { value, onChange }
+  })
+  const onIdChange = React.useCallback((info: { state: GameIdState; value: string }) => {
+    const { value: v, onChange: change } = latest.current
+    if (v.fields.PLAYER_ID === info.value && v.idState === info.state) return
+    change({ ...v, idState: info.state, fields: { ...v.fields, PLAYER_ID: info.value } })
+  }, [])
+  const labelOf = (f: StoreCheckoutField) => f.label || t(`fields.${f.kind}`)
+  const errorOf = (kind: CheckoutFieldKind) => (errors[kind] ? t(errors[kind]) : null)
+
+  // The game's answer, in the field's own states (its message is never shown as is)
+  const lookup = async (id: string): Promise<LookupResult> => {
+    if (!packageId) return { status: "unavailable" }
+    const server = value.fields.SERVER_ID?.trim()
+    try {
+      const res = await verify.mutateAsync({ packageId, fields: { PLAYER_ID: id, ...(server ? { SERVER_ID: server } : {}) } })
+      if (res.valid === true) return { status: "found", name: res.playerName ?? "" }
+      if (res.valid === false) return { status: "notfound" }
+      return { status: "unavailable" }
+    } catch {
+      return { status: "error" }
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {fields.map((f) => {
+        const id = `acc-${f.kind}`
+        const err = errorOf(f.kind)
+        if (f.kind === "PLAYER_ID")
+          return (
+            <div key={f.kind} className="flex flex-col gap-1.5">
+              <GameIdField
+                texts={{ ...t.raw("id"), label: labelOf(f), placeholder: f.placeholder || t("id.placeholder") }}
+                config={{ charset: "text", pattern: PLAYER_ID, maxLength: 64, lookup: Boolean(packageId) }}
+                lookup={lookup}
+                defaultValue={value.fields.PLAYER_ID ?? ""}
+                onChange={onIdChange}
+              />
+              {err && value.idState !== "notfound" && value.idState !== "invalid" ? <FieldError>{err}</FieldError> : null}
+            </div>
+          )
+        if (f.kind === "SERVER_ID" && list.length > 0)
+          return (
+            <Field key={f.kind} data-invalid={Boolean(err) || undefined}>
+              <FieldLabel htmlFor={id}>{labelOf(f)}</FieldLabel>
+              <Select value={value.fields.SERVER_ID ?? ""} onValueChange={(v) => set("SERVER_ID", v, { serverListId: servers.data?.listId ?? undefined })}>
+                <SelectTrigger id={id} aria-invalid={Boolean(err) || undefined} className="w-full">
+                  <SelectValue placeholder={t("server.choose")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {list.map((s) => (
+                    <SelectItem key={s.value} value={s.value}>
+                      {s.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {err ? <FieldError>{err}</FieldError> : null}
+            </Field>
+          )
+        return (
+          <Field key={f.kind} data-invalid={Boolean(err) || undefined}>
+            <FieldLabel htmlFor={id}>{labelOf(f)}</FieldLabel>
+            <Input
+              id={id}
+              dir={f.kind === "USERNAME" ? "auto" : "ltr"}
+              type={f.kind === "EMAIL" ? "email" : f.kind === "PHONE" ? "tel" : "text"}
+              inputMode={f.kind === "EMAIL" ? "email" : f.kind === "PHONE" ? "tel" : undefined}
+              placeholder={f.placeholder || (f.kind === "SERVER_ID" ? t("server.type") : undefined)}
+              maxLength={64}
+              value={value.fields[f.kind] ?? ""}
+              onChange={(e) => set(f.kind, e.target.value, f.kind === "SERVER_ID" ? { serverListId: undefined } : undefined)}
+              aria-invalid={Boolean(err) || undefined}
+            />
+            {err ? <FieldError>{err}</FieldError> : null}
+          </Field>
+        )
+      })}
+    </div>
+  )
+}

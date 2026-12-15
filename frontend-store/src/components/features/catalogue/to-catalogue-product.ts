@@ -28,7 +28,7 @@ const regionName = (code: string, ar: boolean) => {
 
 export function toCatalogueProduct(p: StoreProductCard, locale: string): CatalogueProduct {
   const ar = locale === "ar"
-  const name = ar ? p.nameAr : p.nameEn
+  const name = p.name
   const gift = p.kind === "GIFT_CARD"
   const from = p.fromPrice != null ? Number(p.fromPrice) : null
   const was = p.compareAtPrice != null ? Number(p.compareAtPrice) : null
@@ -39,9 +39,9 @@ export function toCatalogueProduct(p: StoreProductCard, locale: string): Catalog
     name,
     href: `/products/${p.slug}`,
     art: p.imageUrl
-      ? { src: p.imageUrl, alt: (ar ? p.imageAltAr : p.imageAltEn) ?? name, width: gift ? 500 : 600, height: gift ? 700 : 800 }
+      ? { src: p.imageUrl, alt: p.imageAlt ?? name, width: gift ? 500 : 600, height: gift ? 700 : 800 }
       : null,
-    category: { slug: p.category.slug, name: ar ? p.category.nameAr : p.category.nameEn },
+    category: { slug: p.category.slug, name: p.category.name },
     regions: p.regionCodes.map((code) => ({ code, name: regionName(code, ar) })),
     fromPrice: from,
     compareAtPrice: from != null && was != null && was > from ? was : null,

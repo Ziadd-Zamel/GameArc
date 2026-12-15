@@ -1,5 +1,6 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import type { CheckoutFieldKind, Prisma, ProductKind, Role } from '@prisma/client';
+import { env } from '../../src/config/env';
 import { prisma } from '../../src/lib/prisma';
 import { hashPassword } from '../../src/lib/password';
 import { issueTokens } from '../../src/modules/auth/auth.service';
@@ -7,6 +8,21 @@ import { update as updateSettings } from '../../src/modules/settings/settings.se
 import type { UpdateSettingsBody } from '../../src/modules/settings/settings.schema';
 
 export { prisma };
+
+/** The code every seeded sign-up code accepts */
+export const SIGNUP_CODE = '246810';
+
+/** A sign-up email code waiting for this email, as POST /auth/register/send-otp would leave it (hashed the same way) */
+export async function seedSignupCode(email: string, code = SIGNUP_CODE) {
+  const codeHash = createHmac('sha256', env.JWT_ACCESS_SECRET)
+    .update(`signup-code:${email}:${code}`)
+    .digest('hex');
+  await prisma.signupEmailCode.upsert({
+    where: { email },
+    create: { email, codeHash, expiresAt: new Date(Date.now() + 10 * 60_000) },
+    update: { codeHash, expiresAt: new Date(Date.now() + 10 * 60_000), attempts: 0 },
+  });
+}
 
 /** Empties every table (the migrations table stays). The guard in setup.ts already checked it's a test database */
 export async function resetDb() {

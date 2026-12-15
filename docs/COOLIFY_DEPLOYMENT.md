@@ -168,6 +168,12 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ```
 
+`STORE_SERVER_KEY` (the store passes each shopper's IP on to the API with it, so rate limits count shoppers):
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
 > **Keep `CODES_ENCRYPTION_KEY` and `POSTGRES_PASSWORD` in your password manager too.** Without that key,
 > the gift-card codes in a database backup can never be read again. Never change it once orders exist.
 
@@ -194,14 +200,15 @@ every `<…>`, and click **Save All Environment Variables**. Leave the "Availabl
 
 Some values are read when an image is **built**, the rest when a container **runs**:
 
-| When                           | Dashboard (`web`)                                           | Store (`store`)                                      | API                |
-| ------------------------------ | ----------------------------------------------------------- | ---------------------------------------------------- | ------------------ |
-| Build time (change = redeploy) | `API_URL` (fixed), `R2_PUBLIC_URL`, `NEXT_PUBLIC_STORE_URL` | `API_URL` (fixed), `R2_PUBLIC_URL`                   | none               |
-| Run time                       | `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `R2_PUBLIC_URL`          | `API_URL` (fixed)                                    | every API variable |
+| When                           | Dashboard (`web`)                                           | Store (`store`)                       | API                |
+| ------------------------------ | ----------------------------------------------------------- | ------------------------------------- | ------------------ |
+| Build time (change = redeploy) | `API_URL` (fixed), `R2_PUBLIC_URL`, `NEXT_PUBLIC_STORE_URL` | `API_URL` (fixed), `R2_PUBLIC_URL`    | none               |
+| Run time                       | `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `R2_PUBLIC_URL`          | `API_URL` (fixed), `STORE_SERVER_KEY` | every API variable |
 
 No build value is secret, and the Dockerfiles declare no other build value, so no secret ends up inside an
 image or in browser code. Only variables named `NEXT_PUBLIC_*` are put into browser code: the dashboard has
-one (the store's address), the store has none. Backend secrets are given only to the `api` container.
+one (the store's address), the store has none. Backend secrets are given only to the `api` container, except `STORE_SERVER_KEY`, which the store needs too
+(at run time, never in its image).
 
 Copy-ready template (placeholders only):
 
@@ -220,6 +227,7 @@ CORS_ORIGIN=https://gamearck.com,https://www.gamearck.com
 JWT_ACCESS_SECRET=<base64url from section 5.1>
 NEXTAUTH_SECRET=<a different base64url from section 5.1>
 CODES_ENCRYPTION_KEY=<32-byte base64url from section 5.1>
+STORE_SERVER_KEY=<another base64url from section 5.1>
 
 # --- Cloudflare R2 (images) ---
 R2_ACCOUNT_ID=<R2 account id>
@@ -264,12 +272,13 @@ Every variable:
 | `POSTGRES_PASSWORD`                           | yes         | generated (5.1), hex                            | Letters and digits only                                                                           |
 | `PUBLIC_URL`                                  | yes         | `https://api.gamearck.com`                      | Builds webhook and image links                                                                    |
 | `NEXTAUTH_URL`                                | yes         | `https://admin.gamearck.com`                    | The dashboard's own address                                                                       |
-| `APP_URL`                                     | yes         | `https://gamearck.com`                          | Customer store: links in emails, return page after paying                                         |
+| `APP_URL`                                     | yes         | `https://gamearck.com`                          | Customer store (https required): links in emails, return page after paying                        |
 | `NEXT_PUBLIC_STORE_URL`                       | yes         | `https://gamearck.com`                          | Store links in the dashboard. Build time: redeploy after a change                                 |
 | `CORS_ORIGIN`                                 | yes         | `https://gamearck.com,https://www.gamearck.com` | Browser origins allowed to call the API. `*` is refused. The dashboard does not need to be listed |
-| `JWT_ACCESS_SECRET`                           | yes         | generated (5.1)                                 | At least 32 characters. Changing it signs everyone out                                            |
+| `JWT_ACCESS_SECRET`                           | yes         | generated (5.1)                                 | 43+ characters (256 bits), never the example. Changing it signs everyone out                      |
 | `NEXTAUTH_SECRET`                             | yes         | generated (5.1), different from the above       | Changing it signs everyone out                                                                    |
 | `CODES_ENCRYPTION_KEY`                        | yes         | generated (5.1)                                 | Never change it once orders exist; keep a copy off the server                                     |
+| `STORE_SERVER_KEY`                            | yes         | generated (5.1)                                 | Given to the API and the store. Without it every shopper shares the store's IP in the rate limits |
 | `R2_ACCOUNT_ID`                               | yes         | R2 overview page                                |                                                                                                   |
 | `R2_ACCESS_KEY_ID`                            | yes         | R2 API token                                    |                                                                                                   |
 | `R2_SECRET_ACCESS_KEY`                        | yes         | R2 API token                                    |                                                                                                   |
@@ -294,7 +303,7 @@ Every variable:
 | `LOG_LEVEL`                                   | no          | default `info`                                  |                                                                                                   |
 
 Fixed in `docker-compose.prod.yml`, not to be set in Coolify: `NODE_ENV=production`, `PORT`,
-`DATABASE_URL`, `TRUST_PROXY=1`, `CLUSTER_WORKERS=1`, `API_URL` (the dashboard and the store reach the API at
+`DATABASE_URL`, `TRUST_PROXY=1`, `STORE_TRUST_PROXY=1`, `CLUSTER_WORKERS=1`, `API_URL` (the dashboard and the store reach the API at
 `http://api:3000/api/v1` inside the stack), `API_LOG=basic`.
 
 **Leave Cashly and the provider keys empty for the first deploy.** Turn them on one at a time once the

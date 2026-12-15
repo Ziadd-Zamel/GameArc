@@ -7,7 +7,7 @@ import { pinoHttp } from 'pino-http';
 import { corsOrigins, env, isProd, useR2 } from './config/env';
 import { logger } from './lib/logger';
 import { apiLimiter } from './middlewares/rate-limit';
-import { noStore } from './middlewares/security';
+import { noStore, storeClientIp } from './middlewares/security';
 import { errorHandler, notFound } from './middlewares/error-handler';
 import healthRoutes from './modules/health/health.routes';
 import docsRoutes from './docs/docs.routes';
@@ -24,6 +24,7 @@ export function createApp() {
   app.disable('x-powered-by');
   app.set('trust proxy', env.TRUST_PROXY);
   app.set('query parser', 'simple'); // no nested objects in query strings (blocks query injection)
+  app.use(storeClientIp);
 
   app.use(
     pinoHttp({

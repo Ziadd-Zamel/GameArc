@@ -50,7 +50,7 @@ export default async function CategoriesPage({ params }: Props) {
 
   // Page data: categories that have products
   const [data, error] = await catchError(() => getStoreCategories())
-  const categories = sampleCategories(data ?? []).filter((c) => c.productCount > 0).map((c) => toCatalogueCategory(c, locale))
+  const categories = sampleCategories(data ?? [], locale).filter((c) => c.productCount > 0).map(toCatalogueCategory)
 
   // Structured data
   const url = absoluteUrl(locale, "categories")

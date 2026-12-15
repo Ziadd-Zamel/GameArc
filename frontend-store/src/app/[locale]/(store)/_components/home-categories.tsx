@@ -6,7 +6,6 @@ import { Rail } from "@/components/features/catalogue/rail"
 import { toCatalogueCategory } from "@/components/features/catalogue/to-catalogue-category"
 import { buttonVariants } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
-import { pick } from "@/lib/utils/localize"
 
 /*
  * Home: the categories right under the hero. Each category is its artwork and name on the page (CategoryCard
@@ -19,7 +18,7 @@ import { pick } from "@/lib/utils/localize"
  */
 const MAX_GAMES = 2
 
-export default async function HomeCategories({ home, locale }: { home: StoreHome; locale: string }) {
+export default async function HomeCategories({ home }: { home: StoreHome }) {
   // Translation
   const t = await getTranslations("Store.home.categories")
   const ts = await getTranslations("Store")
@@ -35,11 +34,11 @@ export default async function HomeCategories({ home, locale }: { home: StoreHome
     if (seen.has(p.slug)) continue
     seen.add(p.slug)
     const list = games.get(p.category.slug) ?? []
-    if (list.length < MAX_GAMES) list.push(pick(locale, p.nameEn, p.nameAr))
+    if (list.length < MAX_GAMES) list.push(p.name)
     games.set(p.category.slug, list)
   }
 
-  const items = categories.map((c) => toCatalogueCategory(c, locale))
+  const items = categories.map(toCatalogueCategory)
 
   const viewAll = (
     <Link href="/categories" className={buttonVariants({ variant: "link" })}>
