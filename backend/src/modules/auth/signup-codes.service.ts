@@ -98,15 +98,10 @@ export async function checkSignupCode(email: string, code: string) {
 
 /**
  * Uses up a checked code. Voiding it is what uses it: two requests with the right code can't both pass. Takes the
- * transaction client when the account is created in one (checkout), so a refused insert never spends the code.
+ * transaction client the account is created in, so a refused insert never spends the code.
  */
 export async function spendSignupCode(record: { id: string; codeHash: string }, db: Db = prisma) {
   if ((await voidCode(record, db)) !== 1) throw invalidCode();
-}
-
-/** Register: check and use up in one go */
-export async function consumeSignupCode(email: string, code: string) {
-  await spendSignupCode(await checkSignupCode(email, code));
 }
 
 const invalidCode = () => ApiError.badRequest('Invalid or expired code');
