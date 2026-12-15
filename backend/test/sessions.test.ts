@@ -255,6 +255,8 @@ describe('password changes end old sessions', () => {
     const user = await createUser({ email: 'reset@test.invalid' });
     const s = (await login(user.email)).body;
     await http('post', '/api/v1/auth/forgot-password').send({ email: user.email });
+    // The link goes out in the background
+    await vi.waitFor(() => expect(mail.sent).toHaveLength(1));
     const token = new URL(/https?:\/\/\S+/.exec(mail.sent[0]!.text)![0]).searchParams.get('token')!;
     expect(
       (await http('post', '/api/v1/auth/reset-password').send({ token, password: 'New-Password-1' })).status,

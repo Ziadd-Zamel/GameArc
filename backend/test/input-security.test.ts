@@ -95,6 +95,7 @@ describe('environment validation', () => {
     NODE_ENV: 'production',
     DATABASE_URL: 'postgresql://u:p@db.internal:5432/app',
     JWT_ACCESS_SECRET: 'x'.repeat(48),
+    APP_URL: 'https://store.example.test',
     CORS_ORIGIN: 'https://admin.example.test',
     CODES_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64url'),
     R2_ACCOUNT_ID: 'acc',
@@ -128,6 +129,13 @@ describe('environment validation', () => {
     ['without SMTP_HOST', { SMTP_HOST: undefined }],
     ['with a Cashly sandbox key', { CASHLY_SECRET_KEY: 'sk_test_abc' }],
     ['with a short JWT secret', { JWT_ACCESS_SECRET: 'short' }],
+    ['with a 32-character JWT secret (under 256 bits)', { JWT_ACCESS_SECRET: 'y'.repeat(32) }],
+    [
+      'with the example JWT secret',
+      { JWT_ACCESS_SECRET: 'change-me-to-a-long-random-string-at-least-32-chars-xx' },
+    ],
+    ['without APP_URL (links would point at localhost)', { APP_URL: undefined }],
+    ['with an http APP_URL', { APP_URL: 'http://store.example.test' }],
     ['with an unknown NODE_ENV', { NODE_ENV: 'staging' }],
   ])('production is refused %s', (_name, change) => {
     expect(envSchema.safeParse({ ...prod, ...change }).success).toBe(false);

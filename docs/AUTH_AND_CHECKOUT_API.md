@@ -79,6 +79,9 @@ account starts with its email verified.
 | `POST /auth/logout`     | `{ refreshToken }`    | `204`; this device's access and refresh tokens stop working                                                                                               |
 | `POST /auth/logout-all` | — (Bearer)            | `204`; every device of the account is logged out                                                                                                          |
 
+`/auth/login` is for customers only: a staff account gets the same `401` as a wrong password and signs in on
+`/auth/admin/login`. Changing the password (`POST /users/me/password`) is limited like failed logins.
+
 ## Email verification (signed in)
 
 | Request                      | Body          | Answer                                                                                                |
@@ -87,7 +90,8 @@ account starts with its email verified.
 | `POST /auth/email/verify`    | `{ code }`    | `200 { user }` (`emailVerified: true`); `400 Invalid or expired code`                                 |
 
 Rules: 6 digits, 10 minutes, 5 wrong tries, one use, a new code replaces the old one, 60 s between sends and
-5 sends an hour per account, per-IP limits on top. A code works only in the session that asked for it.
+5 sends an hour per account, per-IP limits on top. After 10 wrong codes in 24 hours (across codes) the account
+waits a day: no new code is sent and none is accepted. A code works only in the session that asked for it.
 Verifying ends the account's **other** sessions.
 
 ## Account recovery by code (inline, e.g. on the checkout page)
@@ -97,7 +101,11 @@ Verifying ends the account's **other** sessions.
 | `POST /auth/recover/send-code` | `{ email, locale? }`        | always `204` (reveals nothing)                                                          |
 | `POST /auth/recover/verify`    | `{ email, code, password }` | `200 { user, accessToken, refreshToken }`; `400 Invalid or expired code`; `403` blocked |
 
-The emailed reset link (`/auth/forgot-password` → `/auth/reset-password`) proves the email the same way.
+Customer accounts only: a staff account gets no code (still `204`) and uses the reset link. The same email-code
+limits apply, including the 24-hour lock after 10 wrong codes.
+
+The emailed reset link (`/auth/forgot-password` → `/auth/reset-password`) proves the email the same way. One
+link a minute per account (always `204`). The link points at `APP_URL` (the store).
 
 ### Ownership rules (account pre-hijacking)
 

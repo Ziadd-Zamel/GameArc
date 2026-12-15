@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { doc } from '../../docs/openapi';
 import { authenticate, authorize } from '../../middlewares/auth';
+import { loginLimiter } from '../../middlewares/rate-limit';
 import { idParams } from '../../utils/validators';
 import * as users from './users.controller';
 import {
@@ -39,7 +40,8 @@ doc({
   body: changePasswordBody,
   status: 204,
 });
-router.post('/me/password', users.changePassword);
+// Wrong current passwords count like failed logins: no guessing with a stolen token, no scrypt flood
+router.post('/me/password', loginLimiter, users.changePassword);
 
 // Admin
 doc({ method: 'get', path: '/users', tag, summary: 'List users', auth: true, query: listUsersQuery });

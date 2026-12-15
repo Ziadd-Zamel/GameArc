@@ -52,6 +52,14 @@ const signUpStep1 = (email: string, phone: string) =>
     phone,
     password: 'x-Owner-Pass-1',
   });
+const mailsTo = (to: string) => mail.sent.filter((m) => m.to === to).length;
+/** Asks for a recovery code; it goes out in the background, so this waits for the email */
+async function askRecovery(email: string) {
+  const before = mailsTo(email);
+  const res = await http('post', '/api/v1/auth/recover/send-code').send({ email });
+  await vi.waitFor(() => expect(mailsTo(email)).toBeGreaterThan(before));
+  return res;
+}
 const verify = (token: string, code: string) =>
   http('post', '/api/v1/auth/email/verify', { token }).send({ code });
 const sendCode = (token: string, ip?: string) =>
@@ -201,7 +209,7 @@ describe('account pre-hijacking and recovery by the email owner', () => {
 
     // The real owner can't register (taken) and recovers through their inbox, without leaving checkout
     expect((await signUpStep1('victim@test.invalid', '+201555555555')).status).toBe(409);
-    const ask = await http('post', '/api/v1/auth/recover/send-code').send({ email: 'victim@test.invalid' });
+    const ask = await askRecovery('victim@test.invalid');
     expect(ask.status).toBe(204);
     const recovered = await http('post', '/api/v1/auth/recover/verify').send({
       email: 'victim@test.invalid',
@@ -244,7 +252,7 @@ describe('account pre-hijacking and recovery by the email owner', () => {
     const reg = await register('owner@test.invalid');
     await verify(reg.body.accessToken, lastCode('owner@test.invalid'));
     const order = await createOrder({ userId: reg.body.user.id, zoneId });
-    await http('post', '/api/v1/auth/recover/send-code').send({ email: 'owner@test.invalid' });
+    await askRecovery('owner@test.invalid');
     const recovered = await http('post', '/api/v1/auth/recover/verify').send({
       email: 'owner@test.invalid',
       code: lastCode('owner@test.invalid'),
@@ -258,7 +266,11 @@ describe('account pre-hijacking and recovery by the email owner', () => {
   it('a reset link proves the email the same way: the intruder is out', async () => {
     const attacker = await register('link@test.invalid', 'Attacker-Pass-1');
     await http('post', '/api/v1/auth/forgot-password').send({ email: 'link@test.invalid' });
-    const link = [...mail.sent].reverse().find((m) => /reset-password\?token=/.test(m.text))!;
+    const link = await vi.waitFor(() => {
+      const found = [...mail.sent].reverse().find((m) => /reset-password\?token=/.test(m.text));
+      if (!found) throw new Error('no reset email yet');
+      return found;
+    });
     const token = new URL(/https?:\/\/\S+/.exec(link.text)![0]).searchParams.get('token')!;
     expect(
       (await http('post', '/api/v1/auth/reset-password').send({ token, password: NEW_PASSWORD })).status,
@@ -274,6 +286,7 @@ describe('account pre-hijacking and recovery by the email owner', () => {
       email: 'nobody@test.invalid',
     });
     expect(unknown.status).toBe(204);
+    await new Promise((r) => setTimeout(r, 100));
     expect(mail.sent).toHaveLength(0);
     const noAccount = await http('post', '/api/v1/auth/recover/verify').send({
       email: 'nobody@test.invalid',
@@ -281,7 +294,7 @@ describe('account pre-hijacking and recovery by the email owner', () => {
       password: NEW_PASSWORD,
     });
     await register('real@test.invalid');
-    await http('post', '/api/v1/auth/recover/send-code').send({ email: 'real@test.invalid' });
+    await askRecovery('real@test.invalid');
     const code = lastCode('real@test.invalid');
     const wrongCode = await http('post', '/api/v1/auth/recover/verify').send({
       email: 'real@test.invalid',
@@ -306,13 +319,15 @@ describe('account pre-hijacking and recovery by the email owner', () => {
     expect(
       (await http('post', '/api/v1/auth/recover/send-code').send({ email: 'quiet@test.invalid' })).status,
     ).toBe(204);
+    await vi.waitFor(() => expect(mail.sent.length).toBe(before + 1));
+    await new Promise((r) => setTimeout(r, 100));
     expect(mail.sent.length).toBe(before + 1);
   });
 
   it('a blocked account cannot be recovered into a session', async () => {
     const reg = await register('blocked@test.invalid');
     await prisma.user.update({ where: { id: reg.body.user.id }, data: { isActive: false } });
-    await http('post', '/api/v1/auth/recover/send-code').send({ email: 'blocked@test.invalid' });
+    await askRecovery('blocked@test.invalid');
     const res = await http('post', '/api/v1/auth/recover/verify').send({
       email: 'blocked@test.invalid',
       code: lastCode('blocked@test.invalid'),

@@ -3,6 +3,7 @@ import { Prisma, TokenType } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { env } from '../../config/env';
 import { can } from '../../config/roles';
+import { logger } from '../../lib/logger';
 import { generateToken, hashToken } from '../../lib/tokens';
 import { getDummyHash, hashPassword, verifyPassword } from '../../lib/password';
 import { sendMailInBackground } from '../../lib/mailer';
@@ -173,7 +174,9 @@ export async function verifyCredentials({ email, password }: LoginBody, adminOnl
 
   // A customer trying the admin login gets the same error too, so it can't be used to find staff accounts.
   const valid = await verifyPassword(password, user?.password ?? (await getDummyHash()));
-  if (!user || !valid || (adminOnly && !can(user.role, 'admin:access'))) {
+  // Staff sign in on the dashboard login only, so its extra checks can't be skipped through the store's login
+  const wrongDoor = adminOnly ? !can(user?.role ?? 'USER', 'admin:access') : user?.role !== 'USER';
+  if (!user || !valid || wrongDoor) {
     throw ApiError.unauthorized('Invalid email or password');
   }
   // Only reached with the right password, so this reveals nothing to an attacker
@@ -339,6 +342,21 @@ export async function forgotPassword(email: string, locale: Locale) {
     select: { id: true, email: true, name: true },
   });
   if (!user) return;
+  // In the background: an existing account answers as fast as a missing one
+  void sendResetLink(user, locale).catch((err) => logger.error({ err }, 'Reset link failed'));
+}
+
+async function sendResetLink(user: { id: string; email: string; name: string | null }, locale: Locale) {
+  // One link a minute per account, whatever the IP: nobody can flood an inbox (answered the same, it reveals nothing)
+  const recent = await prisma.token.findFirst({
+    where: {
+      userId: user.id,
+      type: TokenType.RESET_PASSWORD,
+      createdAt: { gt: new Date(Date.now() - env.EMAIL_CODE_RESEND_SECONDS * 1000) },
+    },
+    select: { id: true },
+  });
+  if (recent) return;
 
   const token = await createOneTimeToken(
     user.id,
@@ -421,14 +439,19 @@ export async function verifyEmail(auth: { id: string; sessionId: string }, code:
 
 /** Emails a recovery code when the account exists. Always the same answer, so it reveals nothing */
 export async function sendRecoveryCode(email: string, locale: Locale) {
-  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true } });
-  if (!user) return;
-  try {
-    await sendEmailCode({ userId: user.id, email: user.email, purpose: 'RECOVER_ACCOUNT', locale });
-  } catch (err) {
-    // Too soon or too many: answered like a success, or the limit would reveal that the account exists
-    if (!(err instanceof ApiError && err.statusCode === 429)) throw err;
-  }
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, email: true, role: true },
+  });
+  // Staff accounts are recovered by the reset link only: a 6-digit code must never open the dashboard
+  if (!user || user.role !== 'USER') return;
+  // In the background: an existing account answers as fast as a missing one. Too soon or too many is answered
+  // like a success too, or the limit would reveal that the account exists
+  void sendEmailCode({ userId: user.id, email: user.email, purpose: 'RECOVER_ACCOUNT', locale }).catch(
+    (err) => {
+      if (!(err instanceof ApiError && err.statusCode === 429)) logger.error({ err }, 'Recovery code failed');
+    },
+  );
 }
 
 /**
@@ -439,9 +462,9 @@ export async function recoverAccount(input: { email: string; code: string; passw
   const invalid = ApiError.badRequest('Invalid or expired code');
   const found = await prisma.user.findUnique({
     where: { email: input.email },
-    select: { id: true, email: true, isActive: true },
+    select: { id: true, email: true, isActive: true, role: true },
   });
-  if (!found) throw invalid;
+  if (!found || found.role !== 'USER') throw invalid;
   await consumeEmailCode({
     userId: found.id,
     email: found.email,

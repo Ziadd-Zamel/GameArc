@@ -112,6 +112,7 @@ model UserSession {
   challenges    EmailChallenge[]
 
   @@index([userId])
+  @@index([updatedAt])
   @@map("user_sessions")
 }
 
@@ -144,25 +145,28 @@ enum EmailChallengePurpose {
 /// A 6-digit code emailed to prove the address. Only its keyed hash is kept. One per user and purpose: a new
 /// code replaces the old one.
 model EmailChallenge {
-  id          String                @id @default(uuid())
-  userId      String
-  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  purpose     EmailChallengePurpose
+  id            String                @id @default(uuid())
+  userId        String
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose       EmailChallengePurpose
   /// The address the code went to: it proves this address only (an email change voids it)
-  email       String                @db.VarChar(254)
+  email         String                @db.VarChar(254)
   /// VERIFY_EMAIL: the session that asked; only it can use the code
-  sessionId   String?
-  session     UserSession?          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sessionId     String?
+  session       UserSession?          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   /// HMAC of the challenge's user, purpose and code, keyed by a server secret
-  codeHash    String                @db.VarChar(64)
-  expiresAt   DateTime
-  attempts    Int                   @default(0)
+  codeHash      String                @db.VarChar(64)
+  expiresAt     DateTime
+  attempts      Int                   @default(0)
   /// Codes sent in the current hour window, for the per-account limit
-  sends       Int                   @default(1)
-  windowStart DateTime              @default(now())
-  lastSentAt  DateTime              @default(now())
-  createdAt   DateTime              @default(now())
-  updatedAt   DateTime              @updatedAt
+  sends         Int                   @default(1)
+  windowStart   DateTime              @default(now())
+  lastSentAt    DateTime              @default(now())
+  /// Wrong codes typed in the current 24-hour window, across codes: at the limit the purpose is locked for the day
+  failures      Int                   @default(0)
+  failuresSince DateTime              @default(now())
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
 
   @@unique([userId, purpose])
   @@index([sessionId])
