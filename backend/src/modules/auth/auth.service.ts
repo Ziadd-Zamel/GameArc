@@ -13,7 +13,8 @@ import { getSettings } from '../settings/settings.service';
 import { publicUserSelect } from '../users/users.service';
 import type { LoginBody, RegisterBody, SendRegisterOtpBody, Locale } from './auth.schema';
 import { consumeEmailCode, sendEmailCode, voidAllEmailCodes } from './email-codes.service';
-import { consumeOtp, sendOtp } from './otp.service';
+import { checkSignupCode, sendSignupCode, spendSignupCode } from './signup-codes.service';
+import { checkOtp, sendOtp, spendOtp } from './otp.service';
 import {
   issueTokens,
   revokeAllSessions,
@@ -32,15 +33,26 @@ export const authUser = (user: PublicUser) => ({ ...user, emailVerified: user.em
 
 // ---------- single-use tokens (reset password) ----------
 
-async function createOneTimeToken(userId: string, type: TokenType, ttlMs: number) {
+/**
+ * A new one-time link for this account, unless one was made in the last `waitMs` (then null). A lock per account
+ * and type makes the check and the insert one step: parallel requests can't each pass the check and each send a link.
+ */
+async function createOneTimeToken(userId: string, type: TokenType, ttlMs: number, waitMs: number) {
   const token = generateToken();
-  await prisma.$transaction([
-    prisma.token.deleteMany({ where: { userId, type, usedAt: null } }), // only the newest link works
-    prisma.token.create({
+  const created = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${type}:${userId}`}))`;
+    const recent = await tx.token.findFirst({
+      where: { userId, type, createdAt: { gt: new Date(Date.now() - waitMs) } },
+      select: { id: true },
+    });
+    if (recent) return false;
+    await tx.token.deleteMany({ where: { userId, type, usedAt: null } }); // only the newest link works
+    await tx.token.create({
       data: { tokenHash: hashToken(token), type, userId, expiresAt: new Date(Date.now() + ttlMs) },
-    }),
-  ]);
-  return token;
+    });
+    return true;
+  });
+  return created ? token : null;
 }
 
 /** Atomically marks the token as used and returns its user id. */
@@ -89,14 +101,13 @@ export const rethrowAccountExists = (err: unknown): never => {
 };
 
 /**
- * The sign-up SMS code, when the store asks for one (requirePhoneOtp): checked and used up.
- * Returns whether the phone is now verified (false with the code switched off).
+ * The sign-up SMS code, when the store asks for one (requirePhoneOtp): checked, not used. Returns what spendOtp
+ * needs (spent inside the account's insert, so a refused insert never uses it up), or null with the code off.
  */
-export async function useSignUpCode(phone: string, otp: string | undefined) {
-  if (!(await getSettings()).requirePhoneOtp) return false;
+export async function checkSignUpSms(phone: string, otp: string | undefined) {
+  if (!(await getSettings()).requirePhoneOtp) return null;
   if (!otp) throw ApiError.badRequest('Enter the code we sent to your phone');
-  await consumeOtp(phone, 'REGISTER', otp);
-  return true;
+  return checkOtp(phone, 'REGISTER', otp);
 }
 
 /** Customers sign up in Egypt: its zone must be on */
@@ -107,52 +118,50 @@ export async function egyptZoneId() {
 }
 
 /**
- * Sign-up step 1: checks the details and texts a code. Saves nothing but the code.
- * With the code switched off (requirePhoneOtp) it only checks the details: { otpRequired: false }, no SMS.
+ * Sign-up step 1: checks the details and emails the sign-up code (always). Saves nothing but the codes.
+ * When the store asks for the SMS code too (requirePhoneOtp) it also texts one: { otpRequired: true }.
  */
 export async function sendRegisterOtp(input: SendRegisterOtpBody) {
-  await assertNewCustomer(input.email, input.phone);
-  await egyptZoneId();
-  if (!(await getSettings()).requirePhoneOtp) return { phone: input.phone, otpRequired: false };
-  return { ...(await sendOtp(input.phone, 'REGISTER')), otpRequired: true };
-}
-
-/**
- * Emails the verification code for a new account's session. Never fails the caller: a sign-up stands even when
- * the email can't be sent (the customer asks for a new code later).
- */
-export async function sendWelcomeVerification(
-  user: { id: string; email: string },
-  sessionId: string,
-  locale: Locale,
-) {
-  try {
-    await sendEmailCode({ userId: user.id, email: user.email, purpose: 'VERIFY_EMAIL', sessionId, locale });
-  } catch (err) {
-    logger.warn({ userId: user.id, err: (err as Error).message }, 'Verification code not sent after sign-up');
+  const [, , settings] = await Promise.all([
+    assertNewCustomer(input.email, input.phone),
+    egyptZoneId(),
+    getSettings(),
+  ]);
+  const emailCode = await sendSignupCode(input.email, input.locale);
+  if (!settings.requirePhoneOtp) {
+    return { email: input.email, emailCode, phone: input.phone, otpRequired: false };
   }
+  return { email: input.email, emailCode, ...(await sendOtp(input.phone, 'REGISTER')), otpRequired: true };
 }
 
 /**
- * Sign-up: creates the account and signs it in at once (access + refresh token), with no separate login and no
- * email check first. The verification code is emailed in the background.
+ * Sign-up step 2: the emailed code proves the inbox, so the account is created with the email verified and signed
+ * in at once (access + refresh token), with no separate login.
  */
 export async function register(input: RegisterBody) {
-  await assertNewCustomer(input.email, input.phone);
-  const zoneId = await egyptZoneId();
-  const isPhoneVerified = await useSignUpCode(input.phone, input.otp);
+  const [, zoneId] = await Promise.all([assertNewCustomer(input.email, input.phone), egyptZoneId()]);
+  // Both codes are checked first and spent with the insert: a wrong code or a refused insert never uses the other up
+  const signupCode = await checkSignupCode(input.email, input.emailCode);
+  const smsCode = await checkSignUpSms(input.phone, input.otp);
+  const password = await hashPassword(input.password);
 
-  const user = await prisma.user
-    .create({
-      data: {
-        name: input.name,
-        email: input.email,
-        phone: input.phone,
-        password: await hashPassword(input.password),
-        zoneId,
-        isPhoneVerified,
-      },
-      select: publicUserSelect,
+  const user = await prisma
+    .$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          name: input.name,
+          email: input.email,
+          phone: input.phone,
+          password,
+          zoneId,
+          isPhoneVerified: smsCode !== null,
+          emailVerifiedAt: new Date(),
+        },
+        select: publicUserSelect,
+      });
+      await spendSignupCode(signupCode, tx);
+      if (smsCode) await spendOtp(smsCode, tx);
+      return created;
     })
     .catch(rethrowAccountExists);
   recordActivity({
@@ -163,8 +172,7 @@ export async function register(input: RegisterBody) {
     target: { type: 'user', id: user.id, label: user.email },
   });
 
-  const { sessionId, accessToken, refreshToken } = await startSession(user);
-  await sendWelcomeVerification(user, sessionId, input.locale);
+  const { accessToken, refreshToken } = await startSession(user);
   return { user: authUser(user), accessToken, refreshToken };
 }
 
@@ -177,7 +185,9 @@ export async function verifyCredentials({ email, password }: LoginBody, adminOnl
 
   // A customer trying the admin login gets the same error too, so it can't be used to find staff accounts.
   const valid = await verifyPassword(password, user?.password ?? (await getDummyHash()));
-  if (!user || !valid || (adminOnly && !can(user.role, 'admin:access'))) {
+  // Staff sign in on the dashboard login only, so its extra checks can't be skipped through the store's login
+  const wrongDoor = adminOnly ? !can(user?.role ?? 'USER', 'admin:access') : user?.role !== 'USER';
+  if (!user || !valid || wrongDoor) {
     throw ApiError.unauthorized('Invalid email or password');
   }
   // Only reached with the right password, so this reveals nothing to an attacker
@@ -343,12 +353,19 @@ export async function forgotPassword(email: string, locale: Locale) {
     select: { id: true, email: true, name: true },
   });
   if (!user) return;
+  // In the background: an existing account answers as fast as a missing one
+  void sendResetLink(user, locale).catch((err) => logger.error({ err }, 'Reset link failed'));
+}
 
+async function sendResetLink(user: { id: string; email: string; name: string | null }, locale: Locale) {
+  // One link a minute per account, whatever the IP: nobody can flood an inbox (answered the same, it reveals nothing)
   const token = await createOneTimeToken(
     user.id,
     TokenType.RESET_PASSWORD,
     env.RESET_PASSWORD_EXPIRES_MINUTES * 60 * 1000,
+    env.EMAIL_CODE_RESEND_SECONDS * 1000,
   );
+  if (!token) return;
   sendMailInBackground(
     resetPasswordEmail({
       to: user.email,
@@ -425,14 +442,19 @@ export async function verifyEmail(auth: { id: string; sessionId: string }, code:
 
 /** Emails a recovery code when the account exists. Always the same answer, so it reveals nothing */
 export async function sendRecoveryCode(email: string, locale: Locale) {
-  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true } });
-  if (!user) return;
-  try {
-    await sendEmailCode({ userId: user.id, email: user.email, purpose: 'RECOVER_ACCOUNT', locale });
-  } catch (err) {
-    // Too soon or too many: answered like a success, or the limit would reveal that the account exists
-    if (!(err instanceof ApiError && err.statusCode === 429)) throw err;
-  }
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, email: true, role: true },
+  });
+  // Staff accounts are recovered by the reset link only: a 6-digit code must never open the dashboard
+  if (!user || user.role !== 'USER') return;
+  // In the background: an existing account answers as fast as a missing one. Too soon or too many is answered
+  // like a success too, or the limit would reveal that the account exists
+  void sendEmailCode({ userId: user.id, email: user.email, purpose: 'RECOVER_ACCOUNT', locale }).catch(
+    (err) => {
+      if (!(err instanceof ApiError && err.statusCode === 429)) logger.error({ err }, 'Recovery code failed');
+    },
+  );
 }
 
 /**
@@ -443,9 +465,9 @@ export async function recoverAccount(input: { email: string; code: string; passw
   const invalid = ApiError.badRequest('Invalid or expired code');
   const found = await prisma.user.findUnique({
     where: { email: input.email },
-    select: { id: true, email: true, isActive: true },
+    select: { id: true, email: true, isActive: true, role: true },
   });
-  if (!found) throw invalid;
+  if (!found || found.role !== 'USER') throw invalid;
   await consumeEmailCode({
     userId: found.id,
     email: found.email,

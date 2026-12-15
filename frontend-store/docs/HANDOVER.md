@@ -85,9 +85,9 @@ Cashly returns the customer to `{APP_URL}/orders/{orderId}`, so the store needs 
 2. **Home** (`GET /store/home`): hero carousel, shortcuts, rails of `ProductCard`, category cards, promo banners. Port the missing parts first (COMPONENTS.md §3).
 3. **Categories and the shop** (`/categories`, `/categories/:slug`, `/shop`): `CategoryCard`, section headers, the catalogue browser with `ProductCard`, `Pagination`.
 4. **Search** (`/products?q=`): the header search and a results page with an `Empty` state.
-5. **Product page, top-up** (`/products/:slug`): layout D from `ProductHeader`, `GameIdField`, `PackageOptions`, `QuantityStepper`, a summary and buy bar, `ProductInfo`, related `ProductCard`s.
-6. **Product page, gift card:** the same page with `GiftCardOptions`.
-7. **Checkout:** sign-in and OTP (`PhoneInput`, `InputOTP`), order review, then the order is created and the customer goes to Cashly (`docs/AUTH_AND_CHECKOUT_API.md`).
-8. **Order status** (`/orders/:id`, Track order): progress, order info, payment status, gift codes.
-9. **Account:** order history and profile. Favourites and saved game accounts wait for backend support.
+5. **Product page, top-up** (`/products/:slug`), built: layout D from `ProductHeader`, `GameIdField`, `PackageOptions`, `QuantityStepper`, a summary and buy bar, `ProductInfo`, related `ProductCard`s.
+6. **Product page, gift card:** built, the same page with the "tile" package look (the API sends no face value, so `GiftCardOptions` is not used yet).
+7. **Checkout** (`/checkout?product=:slug`), built: the choice comes from the product page through sessionStorage (`lib/purchase/draft.ts`); signed out, the "New account" / "Log in" tabs reuse the sign-in forms (emailed code), then Pay places `POST /orders` and goes to Cashly. Was planned as: sign-in and OTP (`PhoneInput`, `InputOTP`), order review, then the order is created and the customer goes to Cashly (`docs/AUTH_AND_CHECKOUT_API.md`).
+8. **Order status** (`/orders/:id`), built for the signed-in owner (polls while the order moves; pay again or cancel while unpaid). Guest tracking (`/track`) is still to do. Planned: progress, order info, payment status, gift codes.
+9. **Account** (`/account`), built: orders, details (name, phone), password change, sign out and sign out everywhere. Favourites and saved game accounts wait for backend support.
 10. **Content pages** (`/pages/:key`), SEO (sitemap, metadata), then a final RTL/LTR, phone and accessibility pass.

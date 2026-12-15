@@ -24,7 +24,7 @@ export default async function proxy(request: NextRequest) {
   let cookies: ReturnType<typeof sessionCookies> | null = null;
 
   if (refreshToken && needsRenewal(request.cookies.get(ACCESS_COOKIE)?.value)) {
-    const res = await refreshTokens(refreshToken);
+    const res = await refreshTokens(refreshToken, request.headers);
     if (res.ok) cookies = sessionCookies(res.data);
     else if (shouldEndSession(res)) cookies = expiredCookies();
     for (const c of cookies ?? []) {
@@ -34,7 +34,11 @@ export default async function proxy(request: NextRequest) {
   }
 
   const response = intl(request);
-  for (const c of cookies ?? []) response.cookies.set(c);
+  if (cookies) {
+    for (const c of cookies) response.cookies.set(c);
+    // This answer carries the customer's tokens: no shared cache (CDN, proxy) may keep it
+    response.headers.set("Cache-Control", "private, no-store");
+  }
   return response;
 }
 

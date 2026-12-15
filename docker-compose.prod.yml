@@ -67,6 +67,8 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:?}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?}
       CODES_ENCRYPTION_KEY: ${CODES_ENCRYPTION_KEY:?}
+      # Shared with the store: the store passes on each shopper's IP with it, for the rate limits
+      STORE_SERVER_KEY: ${STORE_SERVER_KEY:?}
       R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:?}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?}
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?}
@@ -163,6 +165,9 @@ services:
     environment:
       # The store calls the API from its own server, over this stack's network: never from the browser
       API_URL: http://api:3000/api/v1
+      # Passes each shopper's IP on to the API (its rate limits). One proxy (Coolify's Traefik) in front of the store
+      STORE_SERVER_KEY: ${STORE_SERVER_KEY:?}
+      STORE_TRUST_PROXY: 1
     read_only: true
     tmpfs:
       - /tmp

@@ -6,7 +6,6 @@ import { getStoreHome } from "@/lib/api/home.api"
 import { absoluteUrl, hreflangLanguages } from "@/lib/meta/seo-host"
 import { sampleHome } from "@/lib/dev/sample-data"
 import catchError from "@/lib/utils/catch-error"
-import { pick } from "@/lib/utils/localize"
 
 import HomeAbout from "./_components/home-about"
 import HomeCategories from "./_components/home-categories"
@@ -29,8 +28,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params
   const result = await getStoreHome()
   const seo = result.ok ? result.data.seo : null
-  const title = seo ? pick(locale, seo.metaTitleEn, seo.metaTitleAr) : ""
-  const description = seo ? pick(locale, seo.metaDescriptionEn, seo.metaDescriptionAr) : ""
+  const title = seo ? (seo.metaTitle ?? "") : ""
+  const description = seo ? (seo.metaDescription ?? "") : ""
   return {
     ...(title ? { title: { absolute: title } } : {}),
     ...(description ? { description } : {}),
@@ -48,15 +47,15 @@ export default async function Home({ params }: Props) {
   // Home data; each section shows only what the dashboard has
   const [data] = await catchError(() => getStoreHome())
   // Local design work only: sample items fill short lists (never in production)
-  const home = data ? sampleHome(data) : null
+  const home = data ? sampleHome(data, locale) : null
 
   return (
     <div className="flex w-full flex-1 flex-col bg-page">
       {home ? (
         <>
-          <HomeHero home={home} locale={locale} />
+          <HomeHero home={home} />
           <HomeShortcuts home={home} locale={locale} />
-          <HomeCategories home={home} locale={locale} />
+          <HomeCategories home={home} />
           <HomeProducts
             id="home-topups"
             title={t("topups.title")}
@@ -88,7 +87,7 @@ export default async function Home({ params }: Props) {
           />
           <HomeHow />
           <HomeFaq faqs={home.faqs} locale={locale} />
-          <HomeAbout seo={home.seo} locale={locale} />
+          <HomeAbout seo={home.seo} />
         </>
       ) : null}
     </div>

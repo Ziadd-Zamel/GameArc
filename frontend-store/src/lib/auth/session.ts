@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import {
   ACCESS_COOKIE,
   expiredCookies,
@@ -47,7 +47,7 @@ export async function endSession() {
 export async function renewSession(): Promise<string | null> {
   const refreshToken = await getRefreshToken();
   if (!refreshToken) return null;
-  const res = await refreshTokens(refreshToken);
+  const res = await refreshTokens(refreshToken, await headers());
   if (res.ok) {
     await saveSession(res.data);
     return res.data.accessToken;

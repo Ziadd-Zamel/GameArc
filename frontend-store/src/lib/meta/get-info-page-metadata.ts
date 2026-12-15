@@ -4,7 +4,6 @@ import { getTranslations } from "next-intl/server"
 import { storeUrl } from "@/config/site"
 import { getStorePage } from "@/lib/api/store-page.api"
 import { absoluteUrl, hreflangLanguages, ogLocale } from "@/lib/meta/seo-host"
-import { pick } from "@/lib/utils/localize"
 
 /*
  * Metadata for the store text pages (about, terms, privacy, refund, delivery, contact):
@@ -27,8 +26,8 @@ export async function getInfoPageMetadata(key: StorePageKey, locale: string): Pr
 
   // Texts: the dashboard's SEO fields, else the page name and the store description
   const name = t(`pages.${key}`)
-  const title = (page && pick(locale, page.metaTitleEn, page.metaTitleAr)) || `${name} · GameArc`
-  const description = (page && pick(locale, page.metaDescriptionEn, page.metaDescriptionAr)) || tm("description")
+  const title = (page && (page.metaTitle ?? "")) || `${name} · GameArc`
+  const description = (page && (page.metaDescription ?? "")) || tm("description")
   const canonical = absoluteUrl(locale, key)
   const indexable = page !== null
 

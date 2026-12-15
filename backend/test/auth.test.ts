@@ -177,11 +177,13 @@ describe('refresh token rotation', () => {
 
 describe('password reset', () => {
   const forgot = (email: string) => http('post', '/api/v1/auth/forgot-password').send({ email });
-  const tokenFromMail = () => {
-    const match = /token=([\w-]+)/.exec(mail.sent.at(-1)?.text ?? '');
-    if (!match) throw new Error('no reset link in the email');
-    return match[1]!;
-  };
+  /** The link goes out in the background (an existing account answers as fast as a missing one): waits for it */
+  const tokenFromMail = (count = 1) =>
+    vi.waitFor(() => {
+      const match = mail.sent.length >= count ? /token=([\w-]+)/.exec(mail.sent.at(-1)?.text ?? '') : null;
+      if (!match) throw new Error('no reset link in the email');
+      return match[1]!;
+    });
 
   it('answers the same for known and unknown emails, and only emails real accounts', async () => {
     await createUser({ email: 'ali@test.invalid' });
@@ -189,13 +191,23 @@ describe('password reset', () => {
     const unknown = await forgot('nobody@test.invalid');
     expect(known.status).toBe(204);
     expect(unknown.status).toBe(204);
+    await tokenFromMail();
     expect(mail.sent.map((m) => m.to)).toEqual(['ali@test.invalid']);
+  });
+
+  it('one link a minute per account: a second ask sends nothing, with the same answer', async () => {
+    await createUser({ email: 'ali@test.invalid' });
+    await forgot('ali@test.invalid');
+    await tokenFromMail();
+    expect((await forgot('ali@test.invalid')).status).toBe(204);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(mail.sent).toHaveLength(1);
   });
 
   it('stores only a hash of the reset token', async () => {
     const user = await createUser({ email: 'ali@test.invalid' });
     await forgot('ali@test.invalid');
-    const token = tokenFromMail();
+    const token = await tokenFromMail();
     const stored = await prisma.token.findFirstOrThrow({ where: { userId: user.id } });
     expect(stored.tokenHash).not.toBe(token);
   });
@@ -203,7 +215,7 @@ describe('password reset', () => {
   it('sets the new password, ends every session, and the link works only once', async () => {
     const { user, refreshToken } = await signedIn({ email: 'ali@test.invalid' });
     await forgot('ali@test.invalid');
-    const token = tokenFromMail();
+    const token = await tokenFromMail();
 
     const reset = await http('post', '/api/v1/auth/reset-password').send({ token, password: 'New-Pass-123' });
     expect(reset.status).toBe(204);
@@ -224,9 +236,14 @@ describe('password reset', () => {
   it('only the newest link works, and an expired link is refused', async () => {
     const user = await createUser({ email: 'ali@test.invalid' });
     await forgot('ali@test.invalid');
-    const older = tokenFromMail();
+    const older = await tokenFromMail();
+    // Past the one-a-minute limit
+    await prisma.token.updateMany({
+      where: { userId: user.id },
+      data: { createdAt: new Date(Date.now() - 61_000) },
+    });
     await forgot('ali@test.invalid');
-    const newer = tokenFromMail();
+    const newer = await tokenFromMail(2);
     expect(
       (await http('post', '/api/v1/auth/reset-password').send({ token: older, password: 'New-Pass-123' }))
         .status,
@@ -245,7 +262,7 @@ describe('password reset', () => {
   it('two parallel resets with the same link: exactly one wins', async () => {
     await createUser({ email: 'ali@test.invalid' });
     await forgot('ali@test.invalid');
-    const token = tokenFromMail();
+    const token = await tokenFromMail();
     const results = await Promise.all([
       http('post', '/api/v1/auth/reset-password').send({ token, password: 'First-Pass-123' }),
       http('post', '/api/v1/auth/reset-password').send({ token, password: 'Second-Pass-123' }),

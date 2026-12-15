@@ -58,3 +58,16 @@ export const codeCheckLimiter = rateLimit({
   limit: 20,
   skipSuccessfulRequests: true,
 });
+
+/**
+ * Login, per email: only failed attempts count. Stops guessing one account's password from many IPs, which the
+ * per-IP loginLimiter can't see. Higher than the IP limit so a stranger can't easily lock someone out.
+ */
+export const loginEmailLimiter = rateLimit({
+  ...base,
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  skipSuccessfulRequests: true,
+  skip: (req) => typeof req.body?.email !== 'string',
+  keyGenerator: (req) => `email:${String(req.body.email).trim().toLowerCase().slice(0, 254)}`,
+});

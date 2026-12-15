@@ -1,6 +1,6 @@
 /**
- * The store API's public reads (backend/src/modules/store/store.service.ts, settings.getPublic). Bilingual: every
- * text comes as En/Ar; pick one with `pick(locale, en, ar)` (lib/utils/localize.ts).
+ * The store API's public reads (backend/src/modules/store/store.service.ts, settings.getPublic). Every text comes
+ * in the page's language (the API client sends Accept-Language): one `name`, not nameEn/nameAr.
  */
 
 declare type ProductKind = "TOPUP" | "GIFT_CARD";
@@ -14,19 +14,15 @@ declare type StorePageKey = "about" | "terms" | "privacy" | "refund" | "delivery
 declare type StoreZone = {
   id: string;
   code: string;
-  nameEn: string;
-  nameAr: string;
+  name: string;
   dialCode: string;
   currencyCode: string;
-  currencyEn: string;
-  currencyAr: string;
+  currency: string;
 };
 
 declare type SeoTexts = {
-  metaTitleEn: string | null;
-  metaTitleAr: string | null;
-  metaDescriptionEn: string | null;
-  metaDescriptionAr: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
 };
 
 /** A product in any list (home rows, category, search, related) */
@@ -34,13 +30,11 @@ declare type StoreProductCard = {
   id: string;
   slug: string;
   kind: ProductKind;
-  nameEn: string;
-  nameAr: string;
+  name: string;
   imageUrl: string | null;
-  imageAltEn: string | null;
-  imageAltAr: string | null;
-  category: { slug: string; nameEn: string; nameAr: string };
-  tags: { labelEn: string; labelAr: string }[];
+  imageAlt: string | null;
+  category: { slug: string; name: string };
+  tags: { label: string }[];
   regionCodes: string[];
   /** null = nothing can be bought in this country right now */
   fromPrice: DecimalString | null;
@@ -53,13 +47,10 @@ declare type StoreProductCard = {
 declare type StoreCategory = {
   id: string;
   slug: string;
-  nameEn: string;
-  nameAr: string;
-  descriptionEn: string | null;
-  descriptionAr: string | null;
+  name: string;
+  description: string | null;
   imageUrl: string | null;
-  imageAltEn: string | null;
-  imageAltAr: string | null;
+  imageAlt: string | null;
   productCount: number;
 };
 
@@ -67,16 +58,13 @@ declare type StoreSlide = {
   id: string;
   imageUrl: string | null;
   mobileImageUrl: string | null;
-  titleEn: string | null;
-  titleAr: string | null;
-  subtitleEn: string | null;
-  subtitleAr: string | null;
-  buttonEn: string | null;
-  buttonAr: string | null;
+  title: string | null;
+  subtitle: string | null;
+  button: string | null;
   linkUrl: string | null;
 };
 
-declare type StoreFaq = { id: string; questionEn: string; questionAr: string; answerEn: string; answerAr: string };
+declare type StoreFaq = { id: string; question: string; answer: string };
 
 declare type StoreHome = {
   zone: StoreZone;
@@ -109,15 +97,13 @@ declare type StoreProductsPage = Paginated<StoreProductCard> & { zone: StoreZone
 
 declare type StorePackage = {
   id: string;
-  nameEn: string;
-  nameAr: string;
+  name: string;
   groupId: string | null;
   imageUrl: string | null;
   /** Total units received; null for memberships and passes */
   units: DecimalString | null;
   bonusUnits: DecimalString | null;
-  bonusEn: string | null;
-  bonusAr: string | null;
+  bonus: string | null;
   badge: PackageBadge | null;
   bestValue: boolean;
   price: DecimalString;
@@ -127,14 +113,13 @@ declare type StorePackage = {
 
 declare type StoreProductRegion = {
   id: string;
-  region: { code: string; nameEn: string; nameAr: string };
+  region: { code: string; name: string };
   packages: StorePackage[];
 };
 
 declare type StoreCheckoutField = {
   kind: CheckoutFieldKind;
-  labelEn: string | null;
-  labelAr: string | null;
+  label: string | null;
   placeholder: string | null;
   required: boolean;
 };
@@ -143,31 +128,24 @@ declare type StoreProduct = SeoTexts & {
   id: string;
   slug: string;
   kind: ProductKind;
-  nameEn: string;
-  nameAr: string;
-  descriptionEn: string | null;
-  descriptionAr: string | null;
-  contentEn: string | null;
-  contentAr: string | null;
-  imageAltEn: string | null;
-  imageAltAr: string | null;
-  regionNoteEn: string | null;
-  regionNoteAr: string | null;
+  name: string;
+  description: string | null;
+  content: string | null;
+  imageAlt: string | null;
+  regionNote: string | null;
   /** Hidden by the API once noteEndsAt has passed */
-  noteEn: string | null;
-  noteAr: string | null;
-  termsEn: string | null;
-  termsAr: string | null;
+  note: string | null;
+  terms: string | null;
   updatedAt: IsoDate;
-  category: { slug: string; nameEn: string; nameAr: string };
-  tags: { labelEn: string; labelAr: string }[];
-  faqs: { questionEn: string; questionAr: string; answerEn: string; answerAr: string }[];
-  steps: { textEn: string; textAr: string }[];
+  category: { slug: string; name: string };
+  tags: { label: string }[];
+  faqs: { question: string; answer: string }[];
+  steps: { text: string }[];
   checkoutFields: StoreCheckoutField[];
   imageUrl: string | null;
   cardImageUrl: string | null;
   bannerUrl: string | null;
-  groups: { id: string; nameEn: string; nameAr: string }[];
+  groups: { id: string; name: string }[];
   regions: StoreProductRegion[];
 };
 
@@ -176,8 +154,7 @@ declare type StoreProductPage = { zone: StoreZone; product: StoreProduct; relate
 declare type StoreTextPage = SeoTexts & {
   key: StorePageKey;
   /** Sanitised HTML from the dashboard */
-  contentEn: string | null;
-  contentAr: string | null;
+  content: string | null;
   updatedAt: IsoDate | null;
 };
 
@@ -190,8 +167,7 @@ declare type StoreSitemap = {
 declare type StoreAvatar = { id: string; imageUrl: string };
 
 declare type PublicSettings = {
-  storeNameEn: string | null;
-  storeNameAr: string | null;
+  storeName: string | null;
   supportEmail: string | null;
   supportPhone: string | null;
   whatsapp: string | null;
@@ -201,8 +177,8 @@ declare type PublicSettings = {
   maxOrderQuantity: number;
   /** Sign-up and new-customer checkout need the SMS code first (sendRegisterOtp) */
   requirePhoneOtp: boolean;
-  maintenance: { enabled: boolean; messageEn: string | null; messageAr: string | null };
-  announcement: { textEn: string | null; textAr: string | null; url: string | null } | null;
+  maintenance: { enabled: boolean; message: string | null };
+  announcement: { text: string | null; url: string | null } | null;
   /** Text pages that have content, for the footer */
   pages: StorePageKey[];
 };

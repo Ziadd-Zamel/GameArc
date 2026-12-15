@@ -5,6 +5,14 @@ reference is the OpenAPI document (`/docs` in development); this page explains h
 
 Errors always have the shape `{ "error": { "message": string, "details"?: unknown } }`.
 
+## Language
+
+Send `Accept-Language: ar` or `en` on every request (Arabic when missing). Store-facing answers come in that
+language: every `xEn` / `xAr` pair is one field `x` (`name`, `description`, `title`, `productName`…), falling
+back to the other language when one is empty. This applies to `/store/*`, `GET /settings/public`,
+`POST /checkout` and the customer's own orders (`POST /orders`, `/orders/me*`). Answers vary by language
+(`Vary: Accept-Language`). The admin app's routes keep both languages.
+
 ## Session policy
 
 | Account           | Access token                                | Refresh token                                                             |
@@ -28,32 +36,39 @@ Errors always have the shape `{ "error": { "message": string, "details"?: unknow
   this code. Still refresh **one at a time** (one shared in-flight promise per session) so this stays rare.
 - 401 `Session ended, sign in again` / `Invalid or expired token`: refresh once; if refresh fails, show the login.
 
-## Registration (signs in at once)
+## Registration (two steps: the emailed code first)
 
-`POST /auth/register`
+The account is created only after the customer types the 6-digit code emailed to the address, so every new
+account starts with its email verified.
+
+**Step 1** `POST /auth/register/send-otp`
 
 ```json
-{
-  "name": "Nour Ali",
-  "email": "nour@example.com",
-  "phone": "01001234567",
-  "password": "…",
-  "otp": "123456",
-  "locale": "ar"
-}
+{ "name": "Nour Ali", "email": "nour@example.com", "phone": "01001234567", "password": "…", "locale": "ar" }
 ```
 
-- `otp` only when the store asks for the SMS code (`requirePhoneOtp`; off while `SMS_PROVIDER=off`).
-- `201` — same shape as login:
+- Checks the details (nothing is saved but the codes) and emails the code in `locale`.
+- `200 { "email", "emailCode": { "expiresInSeconds": 600, "resendInSeconds": 60 }, "phone", "otpRequired" }`.
+  With the SMS code switched on (`requirePhoneOtp`) an SMS code is sent too (`otpRequired: true`).
+- `409` `details: { "code": "ACCOUNT_EXISTS" }`: the email **or** phone has an account (same answer for both).
+- `429`: a new code only every 60 seconds and 5 an hour per email (plus the per-IP limits).
+
+**Step 2** `POST /auth/register`
 
 ```json
-{ "user": { "id": "…", "email": "nour@example.com", "role": "USER", "emailVerified": false, "emailVerifiedAt": null, … },
+{ "name": "Nour Ali", "email": "nour@example.com", "phone": "01001234567", "password": "…", "emailCode": "123456", "otp": "654321" }
+```
+
+- `emailCode` always; `otp` only when the store asks for the SMS code (`requirePhoneOtp`; off while `SMS_PROVIDER=off`).
+- `201` — same shape as login, signed in at once:
+
+```json
+{ "user": { "id": "…", "email": "nour@example.com", "role": "USER", "emailVerified": true, … },
   "accessToken": "…", "refreshToken": "…" }
 ```
 
-- A 6-digit verification code is emailed in the background. Not needed to log in or buy. A failed email does not
-  fail the registration.
-- `409` `details: { "code": "ACCOUNT_EXISTS" }`: the email **or** phone has an account (same answer for both).
+- `400 Invalid or expired code`: wrong, expired, used, or locked after 5 wrong tries (ask for a new one).
+- `409` `details: { "code": "ACCOUNT_EXISTS" }` as in step 1.
 
 ## Login, refresh, logout
 
@@ -64,6 +79,9 @@ Errors always have the shape `{ "error": { "message": string, "details"?: unknow
 | `POST /auth/logout`     | `{ refreshToken }`    | `204`; this device's access and refresh tokens stop working                                                                                               |
 | `POST /auth/logout-all` | — (Bearer)            | `204`; every device of the account is logged out                                                                                                          |
 
+`/auth/login` is for customers only: a staff account gets the same `401` as a wrong password and signs in on
+`/auth/admin/login`. Changing the password (`POST /users/me/password`) is limited like failed logins.
+
 ## Email verification (signed in)
 
 | Request                      | Body          | Answer                                                                                                |
@@ -72,7 +90,8 @@ Errors always have the shape `{ "error": { "message": string, "details"?: unknow
 | `POST /auth/email/verify`    | `{ code }`    | `200 { user }` (`emailVerified: true`); `400 Invalid or expired code`                                 |
 
 Rules: 6 digits, 10 minutes, 5 wrong tries, one use, a new code replaces the old one, 60 s between sends and
-5 sends an hour per account, per-IP limits on top. A code works only in the session that asked for it.
+5 sends an hour per account, per-IP limits on top. After 10 wrong codes in 24 hours (across codes) the account
+waits a day: no new code is sent and none is accepted. A code works only in the session that asked for it.
 Verifying ends the account's **other** sessions.
 
 ## Account recovery by code (inline, e.g. on the checkout page)
@@ -82,7 +101,11 @@ Verifying ends the account's **other** sessions.
 | `POST /auth/recover/send-code` | `{ email, locale? }`        | always `204` (reveals nothing)                                                          |
 | `POST /auth/recover/verify`    | `{ email, code, password }` | `200 { user, accessToken, refreshToken }`; `400 Invalid or expired code`; `403` blocked |
 
-The emailed reset link (`/auth/forgot-password` → `/auth/reset-password`) proves the email the same way.
+Customer accounts only: a staff account gets no code (still `204`) and uses the reset link. The same email-code
+limits apply, including the 24-hour lock after 10 wrong codes.
+
+The emailed reset link (`/auth/forgot-password` → `/auth/reset-password`) proves the email the same way. One
+link a minute per account (always `204`). The link points at `APP_URL` (the store).
 
 ### Ownership rules (account pre-hijacking)
 
@@ -105,8 +128,8 @@ The emailed reset link (`/auth/forgot-password` → `/auth/reset-password`) prov
   "email": "…",
   "phone": "…",
   "password": "…",
+  "emailCode": "…",
   "otp": "…",
-  "locale": "ar",
   "acceptTerms": true,
   "packageId": "…",
   "quantity": 1,
@@ -115,12 +138,13 @@ The emailed reset link (`/auth/forgot-password` → `/auth/reset-password`) prov
 }
 ```
 
-No price, no user id, no zone: the server prices the order (Egypt).
+No price, no user id, no zone: the server prices the order (Egypt). `emailCode`: the sign-up code from
+`POST /auth/register/send-otp` (required; `400 Invalid or expired code` otherwise).
 
 `201`:
 
 ```json
-{ "user": { …, "emailVerified": false }, "accessToken": "…", "refreshToken": "…",
+{ "user": { …, "emailVerified": true }, "accessToken": "…", "refreshToken": "…",
   "order": { "id": "…", "number": 100023, "status": "PENDING_PAYMENT", "totalPrice": "500.00", … },
   "payment": { "status": "READY", "paymentUrl": "https://cashlyeg.me/pay/ps_…", "amount": "500", "retryPath": null } }
 ```

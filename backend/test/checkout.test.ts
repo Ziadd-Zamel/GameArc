@@ -12,6 +12,8 @@ import {
   resetDb,
   setSettings,
   signedIn,
+  seedSignupCode,
+  SIGNUP_CODE,
 } from './helpers/db';
 import { fakeAdapter } from './helpers/fake-provider';
 import { http } from './helpers/http';
@@ -69,6 +71,7 @@ const details = (over: Record<string, unknown> = {}) => ({
   email: 'nour@test.invalid',
   phone: '+201001234567',
   password: 'Strong-Password-1',
+  emailCode: SIGNUP_CODE,
   acceptTerms: true,
   packageId,
   quantity: 2,
@@ -100,6 +103,7 @@ beforeEach(async () => {
     offers: [{ providerId, priceUsd: '4.00' }],
   });
   packageId = pack.id;
+  await seedSignupCode('nour@test.invalid');
 });
 
 afterEach(() => {
@@ -110,11 +114,11 @@ describe('new customer: account created and signed in at checkout', () => {
   it('one request creates the account, signs it in, creates the order and opens the payment page', async () => {
     const res = await checkout(details());
     expect(res.status).toBe(201);
-    expect(res.body.user).toMatchObject({ email: 'nour@test.invalid', role: 'USER', emailVerified: false });
+    expect(res.body.user).toMatchObject({ email: 'nour@test.invalid', role: 'USER', emailVerified: true });
     expect(res.body.user).not.toHaveProperty('password');
     expect(typeof res.body.accessToken).toBe('string');
     expect(typeof res.body.refreshToken).toBe('string');
-    // The tokens work at once: no login, no email check
+    // The tokens work at once: no login needed (the emailed code already proved the email)
     expect((await me(res.body.accessToken)).status).toBe(200);
     expect(res.body.payment).toMatchObject({ status: 'READY', amount: '500' });
     expect(res.body.payment.paymentUrl).toMatch(/^https:\/\/pay\.test\.invalid\//);
@@ -127,8 +131,18 @@ describe('new customer: account created and signed in at checkout', () => {
     expect(order.status).toBe('PENDING_PAYMENT');
     expect(order.totalPrice.toFixed(2)).toBe('500.00'); // 250.00 × 2, priced by the server
     expect(order.paymentCurrency).toBe('EGP');
-    // The verification code went out in the background
-    expect(mail.sent.map((m) => m.to)).toContain('nour@test.invalid');
+    // The sign-up code was used up: it can't create a second account
+    const code = await prisma.signupEmailCode.findUniqueOrThrow({ where: { email: 'nour@test.invalid' } });
+    expect(code.codeHash).toBe('void');
+  });
+
+  it("needs the emailed sign-up code: none, a wrong one or another email's code creates nothing", async () => {
+    expect((await checkout(details({ emailCode: undefined }))).status).toBe(400);
+    expect((await checkout(details({ emailCode: '000000' }))).status).toBe(400);
+    await seedSignupCode('other@test.invalid', '135790');
+    expect((await checkout(details({ emailCode: '135790' }))).status).toBe(400);
+    expect(await prisma.user.count()).toBe(0);
+    expect(await prisma.order.count()).toBe(0);
   });
 
   it('the price can never come from the client: extra fields (price, user id, role) are refused', async () => {
@@ -262,6 +276,15 @@ describe('duplicate and concurrent checkouts', () => {
     const otherEmail = await checkout(details({ email: 'other@test.invalid', phone: '+201009999999' }), key);
     expect(otherEmail.status).toBe(409);
     expect(otherEmail.body).not.toHaveProperty('accessToken');
+  });
+
+  it('a replayed key never signs in an account that became staff', async () => {
+    const key = randomUUID();
+    const first = await checkout(details(), key);
+    await prisma.user.update({ where: { id: first.body.user.id }, data: { role: 'ADMIN' } });
+    const again = await checkout(details(), key);
+    expect(again.status).toBe(409);
+    expect(again.body).not.toHaveProperty('accessToken');
   });
 
   it('five parallel copies of one checkout: one account, one order, one invoice', async () => {

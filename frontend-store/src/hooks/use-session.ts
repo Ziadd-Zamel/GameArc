@@ -27,6 +27,7 @@ import {
   sendRegisterOtpService,
   verifyEmailService,
 } from "@/lib/services/auth.service";
+import { clearDraft } from "@/lib/purchase/draft";
 import { callAction } from "@/lib/utils/call-action";
 
 /**
@@ -35,9 +36,15 @@ import { callAction } from "@/lib/utils/call-action";
  */
 
 export function useSession() {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: queryKeys.session,
-    queryFn: () => callAction(getSessionService, undefined),
+    queryFn: async () => {
+      const user = await callAction(getSessionService, undefined);
+      // The session ended on the server (logout elsewhere, expiry): drop the last customer's orders and gift codes
+      if (!user) qc.removeQueries({ queryKey: queryKeys.orders.all });
+      return user;
+    },
     staleTime: 5 * 60_000,
   });
 }
@@ -47,7 +54,8 @@ function useSignedIn() {
   const qc = useQueryClient();
   return (user: Customer) => {
     qc.setQueryData(queryKeys.session, user);
-    void qc.invalidateQueries({ queryKey: queryKeys.orders.all });
+    // Another customer may have used this tab: never show their orders, even for a moment
+    qc.removeQueries({ queryKey: queryKeys.orders.all });
   };
 }
 
@@ -56,6 +64,8 @@ function useSignedOut() {
   return () => {
     qc.setQueryData(queryKeys.session, null);
     qc.removeQueries({ queryKey: queryKeys.orders.all });
+    // A shared device: the next person must not see this customer's Player ID at checkout
+    clearDraft();
   };
 }
 

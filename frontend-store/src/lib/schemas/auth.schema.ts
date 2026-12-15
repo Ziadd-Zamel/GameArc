@@ -10,10 +10,10 @@ export const registerFields = {
   password: passwordField,
 };
 
-export const sendRegisterOtpSchema = z.object(registerFields).strict();
+export const sendRegisterOtpSchema = z.object({ ...registerFields, locale: localeField }).strict();
 
 export const registerSchema = z
-  .object({ ...registerFields, otp: sixDigitCode.optional(), locale: localeField })
+  .object({ ...registerFields, emailCode: sixDigitCode, otp: sixDigitCode.optional() })
   .strict();
 
 export const loginSchema = z.object({ email: emailField, password: z.string().min(1).max(128) }).strict();

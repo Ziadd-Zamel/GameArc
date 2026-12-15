@@ -29,7 +29,7 @@ const GIFT_NAMES = [
 ]
 
 /** Gift cards: the real ones first, then named stand-ins (no image) up to `size` */
-function giftCards(real: StoreProductCard[], from: StoreProductCard[], size: number): StoreProductCard[] {
+function giftCards(real: StoreProductCard[], from: StoreProductCard[], size: number, locale: string): StoreProductCard[] {
   const base = real[0] ?? from.find((p) => p.kind === "GIFT_CARD") ?? from[0]
   if (!base) return real
   const extra = GIFT_NAMES.slice(0, Math.max(0, size - real.length - (real.length ? 0 : 1))).map((g, i) => ({
@@ -37,8 +37,7 @@ function giftCards(real: StoreProductCard[], from: StoreProductCard[], size: num
     id: `sample-gift-${i}`,
     slug: `sample-gift-${i}`,
     kind: "GIFT_CARD" as const,
-    nameEn: g.en,
-    nameAr: g.ar,
+    name: locale === "ar" ? g.ar : g.en,
     imageUrl: null,
   }))
   return [...(real.length ? real : [{ ...base, kind: "GIFT_CARD" as const }]), ...extra]
@@ -53,29 +52,29 @@ const CATEGORY_NAMES = [
 ]
 
 /** More categories: the real ones, then named copies (reusing the real artwork) up to `size` */
-function categories(real: StoreCategory[], size: number): StoreCategory[] {
+function categories(real: StoreCategory[], size: number, locale: string): StoreCategory[] {
   if (!real.length || real.length >= size) return real
   const extra = CATEGORY_NAMES.slice(0, size - real.length).map((c, i) => {
     const base = real[i % real.length]
-    return { ...base, id: `sample-cat-${i}`, slug: `sample-cat-${i}`, nameEn: c.en, nameAr: c.ar }
+    return { ...base, id: `sample-cat-${i}`, slug: `sample-cat-${i}`, name: locale === "ar" ? c.ar : c.en }
   })
   return [...real, ...extra]
 }
 
-export function sampleHome(home: StoreHome): StoreHome {
+export function sampleHome(home: StoreHome, locale: string): StoreHome {
   if (!SAMPLE_DATA) return home
   const all = [...home.popular, ...home.topups, ...home.giftCards]
   return {
     ...home,
-    categories: categories(home.categories, 8),
+    categories: categories(home.categories, 8, locale),
     topups: fill(home.topups, 10),
     popular: fill(home.popular, 10),
-    giftCards: giftCards(home.giftCards, all, 6),
+    giftCards: giftCards(home.giftCards, all, 6, locale),
   }
 }
 
-export function sampleCategories(list: StoreCategory[]): StoreCategory[] {
-  return SAMPLE_DATA ? categories(list, 8) : list
+export function sampleCategories(list: StoreCategory[], locale: string): StoreCategory[] {
+  return SAMPLE_DATA ? categories(list, 8, locale) : list
 }
 
 export function sampleCategoryPage(page: StoreCategoryPage): StoreCategoryPage {

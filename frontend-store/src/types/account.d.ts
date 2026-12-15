@@ -28,9 +28,11 @@ declare type AuthTokens = { accessToken: string; refreshToken: string };
 declare type AuthAnswer = AuthTokens & { user: Customer };
 
 /** Sign-up step 1. otpRequired false: no SMS was sent, register straight away */
-declare type RegisterOtpSent =
+/** Step 1 of sign-up: a code went to the email (always) and, when the SMS code is on, to the phone */
+declare type RegisterOtpSent = { email: string; emailCode: EmailCodeSent } & (
   | { phone: string; otpRequired: false }
-  | { phone: string; otpRequired: true; expiresInSeconds: number; resendInSeconds: number };
+  | { phone: string; otpRequired: true; expiresInSeconds: number; resendInSeconds: number }
+);
 
 /** An emailed 6-digit code was sent */
 declare type EmailCodeSent = { expiresInSeconds: number; resendInSeconds: number };
@@ -44,10 +46,8 @@ declare type CustomerOrder = {
   status: OrderStatus;
   kind: ProductKind;
   productId: string | null;
-  productNameEn: string;
-  productNameAr: string;
-  packageNameEn: string;
-  packageNameAr: string;
+  productName: string;
+  packageName: string;
   regionCode: string | null;
   quantity: number;
   unitPrice: DecimalString;
