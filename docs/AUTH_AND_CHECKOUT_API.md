@@ -5,6 +5,14 @@ reference is the OpenAPI document (`/docs` in development); this page explains h
 
 Errors always have the shape `{ "error": { "message": string, "details"?: unknown } }`.
 
+## Language
+
+Send `Accept-Language: ar` or `en` on every request (Arabic when missing). Store-facing answers come in that
+language: every `xEn` / `xAr` pair is one field `x` (`name`, `description`, `title`, `productName`…), falling
+back to the other language when one is empty. This applies to `/store/*`, `GET /settings/public`,
+`POST /checkout` and the customer's own orders (`POST /orders`, `/orders/me*`). Answers vary by language
+(`Vary: Accept-Language`). The admin app's routes keep both languages.
+
 ## Session policy
 
 | Account           | Access token                                | Refresh token                                                             |

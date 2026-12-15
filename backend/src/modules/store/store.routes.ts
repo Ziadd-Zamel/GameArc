@@ -2,6 +2,7 @@ import { type Request, type Response, Router } from 'express';
 import { z } from 'zod';
 import { paginationQuery } from '../../utils/pagination';
 import { doc } from '../../docs/openapi';
+import { localized } from '../../middlewares/locale';
 import { publicCache } from '../../middlewares/security';
 import { pageKeyParams } from '../store-pages/store-pages.schema';
 import { publicPage } from '../store-pages/store-pages.service';
@@ -12,7 +13,7 @@ import { listActive as activeAvatars } from '../avatars/avatars.service';
 const router = Router();
 const tag = 'Store';
 
-router.use(publicCache);
+router.use(publicCache, localized);
 
 const zoneQuery = z.object({ zone: z.string().trim().length(2).optional() });
 const productsQuery = paginationQuery.extend({
