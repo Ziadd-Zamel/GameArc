@@ -318,6 +318,92 @@
       "playerId": "To your player ID",
       "code": "Digital code"
     },
-    "rank": "Number {n}"
+    "rank": "Number {n}",
+    "auth": {
+      "fields": {
+        "email": "Email",
+        "password": "Password",
+        "newPassword": "New password",
+        "confirmPassword": "Type the password again",
+        "name": "Name",
+        "phone": "Mobile number",
+        "dial": "Egypt code",
+        "code": "Verification code",
+        "show": "Show password",
+        "hide": "Hide password"
+      },
+      "errors": {
+        "wrongLogin": "Wrong email or password",
+        "blocked": "This account has been suspended, contact support for help",
+        "emailRequired": "Enter your email",
+        "email": "That email doesn't look right, write it like name@example.com",
+        "passwordRequired": "Enter your password",
+        "passwordShort": "The password is too short, use 8 characters or more",
+        "passwordLong": "The password is too long, use 128 characters or fewer",
+        "nameRequired": "Enter your name",
+        "name": "The name needs 2 to 100 characters",
+        "phoneRequired": "Enter your mobile number",
+        "phone": "That mobile number doesn't look right, use 11 digits starting with 010, 011, 012 or 015",
+        "code": "Enter the 6-digit code",
+        "confirmRequired": "Type the new password again",
+        "mismatch": "The passwords don't match"
+      },
+      "login": {
+        "title": "Log in",
+        "subtitle": "Log in to follow your orders and codes.",
+        "forgot": "Forgot your password?",
+        "submit": "Log in",
+        "noAccount": "No account yet?",
+        "toRegister": "Create one",
+        "heading": "Welcome back"
+      },
+      "register": {
+        "title": "Create an account",
+        "subtitle": "One account for all your orders and codes.",
+        "submit": "Create account",
+        "create": "Confirm and create account",
+        "agree": "By signing up you accept the <terms>terms</terms> and <privacy>privacy policy</privacy>.",
+        "haveAccount": "Already have an account?",
+        "toLogin": "Log in",
+        "codeSent": "We texted a verification code to",
+        "changeDetails": "Edit details",
+        "resend": "Send the code again",
+        "resendIn": "You can send again in {s}s",
+        "existsTitle": "An account already uses these details",
+        "existsText": "This email or mobile number is already registered. Log in, or reset your password if you forgot it.",
+        "existsLogin": "Log in",
+        "existsForgot": "Forgot password",
+        "heading": "Create your account"
+      },
+      "forgot": {
+        "title": "Forgot your password",
+        "subtitle": "Enter your email and we’ll send you a link to set a new password.",
+        "submit": "Send the link",
+        "sentTitle": "Check your email",
+        "sentText": "If an account uses this email, we sent a reset link to",
+        "sentHint": "No email? Check your spam folder.",
+        "otherEmail": "Use another email",
+        "resend": "Send the link again",
+        "backToLogin": "Back to log in",
+        "remembered": "Remembered your password?"
+      },
+      "reset": {
+        "title": "Set a new password",
+        "subtitle": "Choose a new password for your account.",
+        "submit": "Save password",
+        "newLink": "Ask for a new link",
+        "badLinkTitle": "This link isn’t valid",
+        "badLinkText": "Open the link from the email as it is, or ask for a new one.",
+        "expiredText": "This link was already used or has expired. Ask for a new one.",
+        "doneTitle": "Your password was changed",
+        "doneText": "Log in with your new password. You were logged out on every device to keep your account safe.",
+        "toLogin": "Log in"
+      },
+      "switchLabel": "Log in or create an account",
+      "switch": {
+        "login": "Log in",
+        "register": "New account"
+      }
+    }
   }
 }

@@ -481,6 +481,16 @@
   ::selection {
     background: color-mix(in srgb, #2e6fd6 28%, transparent);
   }
+  /* Browser autofill paints its own pale blue box behind a filled field (inside the field's pill, it shows as a box
+     within the box). Paint the field's own colour over it instead, and keep the field's text colour. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px var(--color-field) inset;
+    -webkit-text-fill-color: var(--color-fg-strong);
+    caret-color: var(--color-fg-strong);
+    transition: background-color 99999s ease-out 0s;
+  }
   /* Every animation is off for people who ask for reduced motion */
   @media (prefers-reduced-motion: reduce) {
     *,
