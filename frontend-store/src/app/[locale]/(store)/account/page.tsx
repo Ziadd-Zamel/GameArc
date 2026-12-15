@@ -1,0 +1,24 @@
+import type { Metadata } from "next"
+import { getTranslations, setRequestLocale } from "next-intl/server"
+
+import { redirect } from "@/i18n/navigation"
+import { getAccessToken } from "@/lib/auth/session"
+
+import AccountView from "./_components/account-view"
+
+/* /account: my orders, my details and security. Signed out → log in and come back. Never indexed. */
+type Props = { params: Promise<{ locale: string }> }
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params
+  const t = await getTranslations({ locale, namespace: "Store.account" })
+  return { title: { absolute: t("metaTitle") }, robots: { index: false, follow: false } }
+}
+
+export default async function AccountPage({ params }: Props) {
+  const { locale } = await params
+  setRequestLocale(locale)
+  // No session cookie at all: straight to log in (an ended session is handled in the page itself)
+  if (!(await getAccessToken())) redirect({ href: `/login?next=${encodeURIComponent("/account")}`, locale })
+  return <AccountView />
+}

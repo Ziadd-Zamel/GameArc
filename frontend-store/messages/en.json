@@ -409,6 +409,189 @@
         "login": "Log in",
         "register": "New account"
       }
+    },
+    "product": {
+      "metaTitle": "{name} · GameArc",
+      "metaFallback": "Buy {name} at GameArc in Egyptian pounds.",
+      "crumbs": "Breadcrumb",
+      "crumbsMore": "Show the full path",
+      "step": "Step {n}",
+      "accountTitle": "Account details",
+      "pkgTitle": "Choose a package",
+      "qtyTitle": "Quantity",
+      "qtyLabel": "Number of packages",
+      "decrease": "Decrease",
+      "increase": "Increase",
+      "regionTitle": "Region",
+      "summary": "Order summary",
+      "product": "Product",
+      "pkg": "Package",
+      "unit": "Package price",
+      "count": "Quantity",
+      "total": "Total",
+      "none": "Choose a package to see the total",
+      "buy": "Buy now",
+      "pick": "Choose a package first",
+      "fixFields": "Fill in the account details first",
+      "outOfStock": "This package isn't available right now, choose another",
+      "closed": "Orders are paused right now, try again shortly",
+      "noPackages": "No packages are available in your country right now",
+      "related": "Similar products",
+      "errorTitle": "Couldn't load this product",
+      "required": "This field is required",
+      "invalidEmail": "The email isn't valid, write it like name@example.com",
+      "invalidPhone": "Write the number in international format, like +201012345678",
+      "invalidText": "It has characters that aren't allowed",
+      "fields": {
+        "PLAYER_ID": "Player ID",
+        "SERVER_ID": "Server",
+        "USERNAME": "Username",
+        "EMAIL": "Account email",
+        "PHONE": "Account mobile number"
+      },
+      "server": {
+        "choose": "Choose the server",
+        "type": "Type the server",
+        "loading": "Loading servers"
+      },
+      "id": {
+        "placeholder": "e.g. 5123456789",
+        "helper": "You'll find it on your profile in the game",
+        "invalid": "The Player ID isn't valid",
+        "required": "Type your Player ID",
+        "verify": "Check",
+        "checking": "Checking",
+        "found": "Account found",
+        "notFound": "No account with this ID, check it",
+        "unavailable": "Can't check right now, make sure the ID is right",
+        "error": "Couldn't check, try again",
+        "retry": "Try again",
+        "help": {
+          "label": "Where is it?",
+          "title": "How to find your Player ID",
+          "steps": [
+            "Open the game and sign in",
+            "Tap your profile picture",
+            "Copy the number next to ID"
+          ]
+        }
+      }
+    },
+    "checkout": {
+      "metaTitle": "Checkout · GameArc",
+      "title": "Checkout",
+      "yourOrder": "Your order",
+      "change": "Change",
+      "account": "Your account",
+      "signedInAs": "Buying as",
+      "notYou": "Not your account? Sign out",
+      "signOut": "Sign out",
+      "guestTitle": "Your order is ready",
+      "guestText": "Create an account or log in to pay, and follow your order by email",
+      "tabs": {
+        "register": "New account",
+        "login": "Log in"
+      },
+      "tabsLabel": "How to continue",
+      "summary": "Payment summary",
+      "subtotal": "Packages ({n})",
+      "total": "Total",
+      "pay": "Pay now",
+      "payFirst": "Log in first to pay",
+      "payNote": "You pay on Cashly's secure payment page",
+      "paying": "Getting the payment ready",
+      "unavailable": "This package is no longer available, go back and choose another",
+      "emptyTitle": "Nothing to check out",
+      "emptyText": "Choose a product and a package first, then tap Buy now",
+      "browse": "Browse the store",
+      "closed": "Orders are paused right now, try again shortly"
+    },
+    "order": {
+      "metaTitle": "Order {n} · GameArc",
+      "title": "Order {n}",
+      "loading": "Loading the order",
+      "notFound": "We couldn't find this order",
+      "notFoundText": "Make sure you're logged in with the account that bought it",
+      "errorTitle": "Couldn't load the order",
+      "status": {
+        "PENDING_PAYMENT": "Waiting for payment",
+        "PAID": "Paid",
+        "PROCESSING": "In progress",
+        "COMPLETED": "Completed",
+        "FAILED": "Couldn't be completed",
+        "REFUNDED": "Refunded",
+        "CANCELED": "Cancelled"
+      },
+      "statusText": {
+        "PENDING_PAYMENT": "We haven't received the payment yet. If you just paid, wait a moment, or finish paying",
+        "PAID": "Payment received, your order starts now",
+        "PROCESSING": "We're working on your order, this page updates on its own",
+        "COMPLETED": "Your order is complete",
+        "FAILED": "Your order couldn't be completed, contact support with the order number",
+        "REFUNDED": "This order was refunded",
+        "CANCELED": "This order was cancelled"
+      },
+      "product": "Product",
+      "pkg": "Package",
+      "quantity": "Quantity",
+      "total": "Total",
+      "date": "Date",
+      "player": "Player name",
+      "codes": "Card codes",
+      "copy": "Copy",
+      "copied": "Copied",
+      "codesNote": "Keep these codes to yourself and never share them",
+      "pay": "Finish paying",
+      "cancel": "Cancel order",
+      "cancelled": "Order cancelled",
+      "myOrders": "All my orders",
+      "support": "Contact support",
+      "login": "Log in to see your order"
+    },
+    "account": {
+      "metaTitle": "My account · GameArc",
+      "title": "My account",
+      "sections": "Account sections",
+      "tabs": {
+        "orders": "My orders",
+        "profile": "My details",
+        "security": "Security"
+      },
+      "orders": {
+        "empty": "No orders yet",
+        "emptyText": "Pick a game or a card and place your first order",
+        "browse": "Browse the store",
+        "errorTitle": "Couldn't load your orders",
+        "retry": "Try again",
+        "number": "Order {n}",
+        "view": "View order",
+        "previous": "Newer",
+        "next": "Older",
+        "page": "Page {n} of {total}",
+        "list": "My orders list",
+        "all": "All"
+      },
+      "profile": {
+        "name": "Name",
+        "email": "Email",
+        "phone": "Mobile number",
+        "emailFixed": "The email can't be changed here",
+        "save": "Save changes",
+        "saved": "Your details were saved",
+        "phoneNote": "A new number needs confirming later"
+      },
+      "security": {
+        "title": "Change password",
+        "current": "Current password",
+        "next": "New password",
+        "submit": "Change password",
+        "note": "After changing it you're signed out on every device, then log in with the new password",
+        "wrong": "The current password isn't right",
+        "sessions": "Sessions",
+        "logout": "Sign out",
+        "logoutAll": "Sign out of all devices",
+        "logoutAllNote": "Ends sign-in on every device, this one included"
+      }
     }
   }
 }
