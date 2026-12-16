@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { env } from '../config/env';
 
 /** API responses carry personal data and tokens: browsers and proxies must not cache them. */
@@ -22,6 +22,16 @@ export const publicCache: RequestHandler = (req, res, next) => {
 
 const storeKeyHash = env.STORE_SERVER_KEY ? createHash('sha256').update(env.STORE_SERVER_KEY).digest() : null;
 
+/** Requests the store's own server sent for itself (the key, no shopper IP): its cached catalog reads */
+const storeServerRequests = new WeakSet<Request>();
+
+/**
+ * The store's cached catalog reads are shared by every shopper, so they carry no shopper IP. Counted per IP they
+ * would all fall on the store's one IP, and a cold cache (a deploy, a crawler) could pass the general limit and fail
+ * pages for everyone. Only reads (GET) skip it: anything a shopper sends carries their IP and is counted as theirs.
+ */
+export const isStoreServerRead = (req: Request) => req.method === 'GET' && storeServerRequests.has(req);
+
 /**
  * The store calls the API from its own server, so req.ip is the store's for every shopper and all of them would
  * share one count in the rate limits (anyone could lock out login for everyone). The store sends the shopper's IP
@@ -31,9 +41,15 @@ const storeKeyHash = env.STORE_SERVER_KEY ? createHash('sha256').update(env.STOR
 export const storeClientIp: RequestHandler = (req, _res, next) => {
   const key = req.headers['x-store-key'];
   const ip = req.headers['x-client-ip'];
-  if (storeKeyHash && typeof key === 'string' && typeof ip === 'string' && isIP(ip)) {
-    if (timingSafeEqual(createHash('sha256').update(key).digest(), storeKeyHash)) {
+  if (
+    storeKeyHash &&
+    typeof key === 'string' &&
+    timingSafeEqual(createHash('sha256').update(key).digest(), storeKeyHash)
+  ) {
+    if (typeof ip === 'string' && isIP(ip)) {
       Object.defineProperty(req, 'ip', { value: ip, configurable: true, enumerable: true });
+    } else if (ip === undefined) {
+      storeServerRequests.add(req);
     }
   }
   next();

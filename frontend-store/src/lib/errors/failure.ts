@@ -44,12 +44,18 @@ const asFieldErrors = (value: unknown): Record<string, string[]> | undefined => 
   return Object.keys(out).length ? out : undefined;
 };
 
-/** Seconds until retry, from `Retry-After` or the draft-7 `RateLimit` header ("limit=5, remaining=0, reset=42") */
+/**
+ * Seconds until retry, from `Retry-After` or the draft-7 `RateLimit` header ("limit=5, remaining=0, reset=42").
+ * The RateLimit header's reset counts only when that limit is used up (remaining=0): a 429 from another rule (for
+ * example one code per email a minute) still carries the route's header, whose reset is the end of an unrelated window.
+ */
 export function retryAfterOf(headers: Headers): number | undefined {
   const retry = headers.get("retry-after");
   if (retry && /^\d+$/.test(retry)) return Number(retry);
-  const reset = /reset=(\d+)/.exec(headers.get("ratelimit") ?? "")?.[1];
-  return reset ? Number(reset) : undefined;
+  const rateLimit = headers.get("ratelimit") ?? "";
+  const reset = /reset=(\d+)/.exec(rateLimit)?.[1];
+  const remaining = /remaining=(\d+)/.exec(rateLimit)?.[1];
+  return reset && remaining === "0" ? Number(reset) : undefined;
 }
 
 /**

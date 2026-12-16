@@ -25,7 +25,7 @@ const lockedToday = (r: { failures: number; failuresSince: Date }) =>
   r.failures >= env.EMAIL_CODE_MAX_FAILURES_PER_DAY && Date.now() - r.failuresSince.getTime() < DAY_MS;
 /** Not a hex HMAC: no typed code can ever match it */
 const VOID = 'void';
-const tooMany = (message: string) => new ApiError(429, message);
+const tooMany = (message: string, retryAfterMs: number) => ApiError.tooMany(message, retryAfterMs);
 
 const hashCode = (userId: string, purpose: EmailChallengePurpose, email: string, code: string) =>
   createHmac('sha256', env.JWT_ACCESS_SECRET)
@@ -55,12 +55,20 @@ export async function sendEmailCode(input: SendInput) {
   const existing = await prisma.emailChallenge.findUnique({ where: key });
 
   if (existing) {
-    if (lockedToday(existing)) throw tooMany('Too many wrong codes for this account. Try again tomorrow');
+    if (lockedToday(existing)) {
+      throw tooMany(
+        'Too many wrong codes for this account. Try again tomorrow',
+        existing.failuresSince.getTime() + DAY_MS - now.getTime(),
+      );
+    }
     const wait = existing.lastSentAt.getTime() + env.EMAIL_CODE_RESEND_SECONDS * 1000 - now.getTime();
-    if (wait > 0) throw tooMany(`Wait ${Math.ceil(wait / 1000)} seconds before asking for a new code`);
+    if (wait > 0) throw tooMany(`Wait ${Math.ceil(wait / 1000)} seconds before asking for a new code`, wait);
     const newWindow = now.getTime() - existing.windowStart.getTime() >= HOUR_MS;
     if (!newWindow && existing.sends >= env.EMAIL_CODE_MAX_SENDS_PER_HOUR) {
-      throw tooMany('Too many codes for this account. Try again in an hour');
+      throw tooMany(
+        'Too many codes for this account. Try again in an hour',
+        existing.windowStart.getTime() + HOUR_MS - now.getTime(),
+      );
     }
     // Only if nobody sent one in between: two requests at once send one code
     const { count } = await prisma.emailChallenge.updateMany({
@@ -75,7 +83,8 @@ export async function sendEmailCode(input: SendInput) {
         ...(newWindow ? { sends: 1, windowStart: now } : { sends: { increment: 1 } }),
       },
     });
-    if (count !== 1) throw tooMany('A code was just sent, wait a minute');
+    if (count !== 1)
+      throw tooMany('A code was just sent, wait a minute', env.EMAIL_CODE_RESEND_SECONDS * 1000);
   } else {
     try {
       await prisma.emailChallenge.create({
@@ -83,7 +92,7 @@ export async function sendEmailCode(input: SendInput) {
       });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw tooMany('A code was just sent, wait a minute');
+        throw tooMany('A code was just sent, wait a minute', env.EMAIL_CODE_RESEND_SECONDS * 1000);
       }
       throw err;
     }
