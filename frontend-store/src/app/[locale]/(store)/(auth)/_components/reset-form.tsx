@@ -1,23 +1,23 @@
 "use client"
 
 import * as React from "react"
-import { CircleCheckBigIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 
 import { PasswordInput } from "@/components/features/auth/password-input"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { useErrorMessage, useResetPassword } from "@/hooks"
-import { Link } from "@/i18n/navigation"
+import { toast } from "@/components/ui/sonner"
+import { useErrorMessage, useErrorToast, useResetPassword } from "@/hooks"
+import { Link, useRouter } from "@/i18n/navigation"
 
 import { checkConfirm, checkPassword, type CheckKey } from "./checks"
-import FormMessage from "./form-message"
 
 /*
  * Reset password, from the emailed link (?token=; POST /auth/reset-password, through useResetPassword): the new password
- * twice (8+, the same). Every session of the account ends (the API's rule), so the done screen sends the customer to
- * log in. A missing, used or expired link gets a way to ask for a new one.
+ * twice (8+, letters and numbers, the same). Every session of the account ends (the API's rule), so success is a
+ * toast and the customer goes to log in. Every answer of the API is a toast, never a box in the page: a used or
+ * expired link offers a new one from the toast. A link with no token at all (nothing was asked yet) explains itself.
  */
 export default function ResetForm({ token }: { token: string | null }) {
   // Translation
@@ -25,7 +25,15 @@ export default function ResetForm({ token }: { token: string | null }) {
 
   // Request
   const reset = useResetPassword()
+  const router = useRouter()
   const { message, retry, kind } = useErrorMessage(reset.error)
+  // A used or expired link answers 400 (validation); anything else is the store's message
+  const badLink = kind === "validation"
+  useErrorToast(
+    reset.error,
+    badLink ? t("reset.badLinkTitle") : kind === "rate_limited" ? (retry ?? message) : message,
+    badLink ? { description: t("reset.expiredText"), action: { label: t("reset.newLink"), onClick: () => router.push("/forgot-password") } } : undefined
+  )
 
   // Form state
   const [password, setPassword] = React.useState("")
@@ -52,52 +60,32 @@ export default function ResetForm({ token }: { token: string | null }) {
     )
   }
 
-  if (reset.isSuccess) {
-    return (
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col items-center gap-3 rounded-[22px] bg-surface p-6 text-center ring-1 ring-line-subtle dark:bg-raised">
-          <span className="inline-grid size-14 place-items-center rounded-full bg-success-subtle text-teal">
-            <CircleCheckBigIcon aria-hidden className="size-7" />
-          </span>
-          <p className="text-[17px] font-bold text-fg-strong">{t("reset.doneTitle")}</p>
-          <p className="text-[14px] leading-6 text-fg-muted">{t("reset.doneText")}</p>
-        </div>
-        <Button asChild size="lg" className="w-full">
-          <Link href="/login">{t("reset.toLogin")}</Link>
-        </Button>
-      </div>
-    )
-  }
-
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const found = { password: checkPassword(password), confirm: checkConfirm(confirm, password) }
     setErrors(found)
     if (found.password || found.confirm) return
-    reset.mutate({ token, password })
+    reset.mutate(
+      { token, password },
+      {
+        onSuccess: () => {
+          toast.success(t("reset.doneTitle"), { description: t("reset.doneText") })
+          router.replace("/login")
+        },
+      }
+    )
   }
-
-  // A used or expired link answers 400 (validation); anything else is the store's message
-  const badLink = kind === "validation"
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-5">
-      <FormMessage show={Boolean(reset.error)}>
-        {badLink ? (
-          <Alert tone="warning" title={t("reset.badLinkTitle")} actions={newLink}>
-            {t("reset.expiredText")}
-          </Alert>
-        ) : (
-          <Alert tone="error" title={kind === "rate_limited" ? (retry ?? message) : message} />
-        )}
-      </FormMessage>
-
       <FieldGroup className="gap-4">
         <Field data-invalid={Boolean(errors.password) || undefined}>
           <FieldLabel htmlFor="reset-password">{t("fields.newPassword")}</FieldLabel>
           <PasswordInput
             id="reset-password"
             autoComplete="new-password"
+            enterKeyHint="next"
+            placeholder={t("placeholders.newPassword")}
             value={password}
             onChange={(e) => {
               setPassword(e.target.value)
@@ -113,6 +101,8 @@ export default function ResetForm({ token }: { token: string | null }) {
           <PasswordInput
             id="reset-confirm"
             autoComplete="new-password"
+            enterKeyHint="done"
+            placeholder={t("placeholders.confirm")}
             value={confirm}
             onChange={(e) => {
               setConfirm(e.target.value)

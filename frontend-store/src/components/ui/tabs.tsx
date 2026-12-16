@@ -3,7 +3,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
-import { Direction, Tabs as TabsPrimitive } from "radix-ui"
+import { Direction, Slot, Tabs as TabsPrimitive } from "radix-ui"
 
 /*
  * GameArc tabs: the shadcn/ui Tabs restyled to the old kit. Tabs switch between views of the same
@@ -15,6 +15,7 @@ import { Direction, Tabs as TabsPrimitive } from "radix-ui"
  * Every state has the same weight, so tabs never change size. When the strip overflows, round scroll
  * buttons appear beside it (never over the labels) only where tabs are hidden (give `moreLabels`), and
  * the selected tab is kept in view. Arrow keys move between tabs (direction aware); Home/End jump.
+ * A tab can be a link to another page (TabsTrigger asChild around the router's Link, Tabs value = the current page).
  */
 type Variant = "track" | "pills" | "underline"
 
@@ -137,7 +138,7 @@ function TabsTrigger({
       )}
       {...props}
     >
-      {children}
+      <Slot.Slottable>{children}</Slot.Slottable>
       {count !== undefined ? (
         <span className="min-w-[22px] rounded-full bg-[rgb(11_31_61/0.08)] px-[7px] text-center text-[12px] leading-5 font-bold text-fg-body tabular-nums group-data-[state=active]/tab:bg-lime group-data-[state=active]/tab:text-navy group-disabled/tab:bg-[rgb(11_31_61/0.05)] group-disabled/tab:text-fg-disabled dark:bg-hover dark:group-data-[state=active]/tab:bg-lime group-data-[variant=underline]/tabs:group-data-[state=active]/tab:bg-navy group-data-[variant=underline]/tabs:group-data-[state=active]/tab:text-white dark:group-data-[variant=underline]/tabs:group-data-[state=active]/tab:bg-fg-strong dark:group-data-[variant=underline]/tabs:group-data-[state=active]/tab:text-page">
           {count}
