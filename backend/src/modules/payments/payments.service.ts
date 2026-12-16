@@ -8,6 +8,7 @@ import { wakeFulfillment } from '../orders/orders.fulfillment';
 import { getSettings } from '../settings/settings.service';
 import {
   cashlyConfigured,
+  cashlyMode,
   cashlySandbox,
   createPaymentPage,
   getPayment,
@@ -191,6 +192,12 @@ export async function verifyPayment(
   const ours = merchantOrderId(target.for);
   const currentInvoice = token === target.invoiceId;
 
+  if (paid.mode && paid.mode !== cashlyMode()) {
+    return {
+      ok: false,
+      reason: `A Cashly ${paid.mode} payment, this server takes ${cashlyMode()} payments only`,
+    };
+  }
   if (paid.status !== 'paid') {
     return {
       ok: false,
@@ -434,6 +441,7 @@ export async function checkUnpaidInvoices() {
             amountPiasters: null,
             currency: null,
             status: 'paid',
+            mode: page.mode,
           },
           'check',
           page,
@@ -473,6 +481,7 @@ export async function checkUnpaidInvoices() {
             amountPiasters: null,
             currency: null,
             status: 'paid',
+            mode: page.mode,
           },
           'check',
           page,

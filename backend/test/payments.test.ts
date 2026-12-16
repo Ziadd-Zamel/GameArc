@@ -576,3 +576,63 @@ describe('duplicate and concurrent webhooks (bug #4)', () => {
     expect(notes).toBeLessThanOrEqual(1);
   });
 });
+
+describe('test and live payments never cross (one signing secret for both)', () => {
+  const status = async (id: string) => (await prisma.order.findUniqueOrThrow({ where: { id } })).status;
+  const withMode = (order: { id: string; paymentInvoiceId: string | null }, mode: string) =>
+    JSON.stringify({
+      event: 'payment.confirmed',
+      data: {
+        sessionToken: order.paymentInvoiceId,
+        merchantOrderId: `o_${order.id}`,
+        mode,
+        receivedAmountPiasters: 15000,
+      },
+    });
+
+  it('a live server ignores a signed TEST webhook: acknowledged (no resend), unpaid, nothing woken', async () => {
+    const order = await unpaidOrder();
+    const raw = withMode(order, 'TEST');
+    const res = await send(raw, sign(raw));
+    expect(res.status).toBe(200);
+    expect(await status(order.id)).toBe('PENDING_PAYMENT');
+    expect(fulfil.wakes).toBe(0);
+    expect(cashly.calls).toBe(0);
+  });
+
+  it('a live server pays a LIVE webhook', async () => {
+    const order = await unpaidOrder();
+    const raw = withMode(order, 'live');
+    expect((await send(raw, sign(raw))).status).toBe(200);
+    expect(await status(order.id)).toBe('PAID');
+  });
+
+  it('a sandbox server ignores a signed LIVE webhook', async () => {
+    const saved = env.CASHLY_SECRET_KEY;
+    env.CASHLY_SECRET_KEY = 'sk_test_dummy_for_test';
+    try {
+      const order = await unpaidOrder();
+      const raw = withMode(order, 'LIVE');
+      expect((await send(raw, sign(raw))).status).toBe(200);
+      expect(await status(order.id)).toBe('PENDING_PAYMENT');
+    } finally {
+      env.CASHLY_SECRET_KEY = saved;
+    }
+  });
+
+  it('a page Cashly reports in the other mode is not paid, by webhook or by the status check', async () => {
+    const saved = env.CASHLY_SECRET_KEY;
+    env.CASHLY_SECRET_KEY = 'sk_live_test_only_dummy';
+    try {
+      const order = await unpaidOrder();
+      cashlySays(order.paymentInvoiceId!, { merchantOrderId: `o_${order.id}`, mode: 'TEST' });
+      const raw = event({ token: order.paymentInvoiceId!, orderId: order.id });
+      await send(raw, sign(raw));
+      await checkUnpaidInvoices();
+      expect(await status(order.id)).toBe('PENDING_PAYMENT');
+      expect(fulfil.wakes).toBe(0);
+    } finally {
+      env.CASHLY_SECRET_KEY = saved;
+    }
+  });
+});

@@ -301,6 +301,45 @@ describe('test mode isolation', () => {
   });
 });
 
+describe('a supplier in mock-only mode (FOXRELOAD_TEST_MODE)', () => {
+  it('a real order never goes to it: the next supplier delivers', async () => {
+    const mockOnly = fakeAdapter({ testOnly: true });
+    adapters.set('fake-cheap', mockOnly.adapter);
+    const order = await paidOrder({ isTest: false });
+    await runFulfillmentRound();
+    expect(mockOnly.placeOrder).not.toHaveBeenCalled();
+    expect(dear.placeOrder.mock.calls[0]![1].testMode).toBe(false);
+    expect((await reload(order.id)).status).toBe('COMPLETED');
+  });
+
+  it('a real order fails rather than be filled with mock codes when it is the only supplier', async () => {
+    adapters.set('fake-cheap', fakeAdapter({ testOnly: true }).adapter);
+    adapters.set('fake-dear', fakeAdapter({ testOnly: true }).adapter);
+    const order = await paidOrder({ isTest: false });
+    await runFulfillmentRound();
+    expect(adapters.get('fake-cheap')!.placeOrder).not.toHaveBeenCalled();
+    expect(adapters.get('fake-dear')!.placeOrder).not.toHaveBeenCalled();
+    expect((await reload(order.id)).status).toBe('FAILED');
+  });
+
+  it('a test order goes to it, in test mode, and is not charged to the known balance', async () => {
+    const mockOnly = fakeAdapter({ testOnly: true });
+    mockOnly.answerPlace(() => result('COMPLETED', { codes: ['MOCK'], price: '4.00', currency: 'USD' }));
+    adapters.set('fake-cheap', mockOnly.adapter);
+    await prisma.provider.update({
+      where: { id: ids.cheapId },
+      data: { balance: '100.00', balanceCurrency: 'USD', balanceCheckedAt: new Date() },
+    });
+    const order = await paidOrder({ isTest: true });
+    await runFulfillmentRound();
+    expect(mockOnly.placeOrder.mock.calls[0]![1].testMode).toBe(true);
+    expect(
+      (await prisma.provider.findUniqueOrThrow({ where: { id: ids.cheapId } })).balance?.toString(),
+    ).toBe('100');
+    expect((await reload(order.id)).status).toBe('COMPLETED');
+  });
+});
+
 describe('automatic fulfilment switched off', () => {
   it('paid orders wait for an admin; test orders still go', async () => {
     await setSettings({ autoFulfill: false });

@@ -104,9 +104,22 @@ export const envSchema = z
     FOXRELOAD_API_KEY: optionalString,
     FOXRELOAD_DEFAULT_LANGUAGE: z.enum(['en', 'ru']).default('en'),
     FOXRELOAD_DEFAULT_CURRENCY: z.enum(['usd', 'rub']).default('usd'),
+    /**
+     * FoxReload has no sandbox: a test order is a real API call with isMock: true (buys nothing, fake codes).
+     * "true": every FoxReload order is a mock, and real customer orders never go to FoxReload (local, development).
+     * "false": real purchases (production only). Empty counts as true, but NODE_ENV=production with a FoxReload
+     * key must say which, so a forgotten value never buys for real on a development server.
+     */
+    FOXRELOAD_TEST_MODE: optionalString.pipe(z.enum(['true', 'false']).optional()),
     GALAXYLINK_CLIENT_ID: optionalString,
     GALAXYLINK_API_KEY: optionalString,
     GAMESDROP_SHOP_TOKEN: optionalString,
+    /**
+     * GamesDrop has no sandbox: its test offer group 999 completes with a TEST_KEY_… key. "true": catalog sync and
+     * read-only calls stay real, but every order buys offer 999 only, and real customer orders never go to
+     * GamesDrop (local, development). "false": real purchases (production only). Same rules as FOXRELOAD_TEST_MODE.
+     */
+    GAMESDROP_TEST_MODE: optionalString.pipe(z.enum(['true', 'false']).optional()),
     FAZERCARDS_API_KEY: optionalString,
     /** From the FazerCards panel (Settings → Webhook): signs the order updates it sends us */
     FAZERCARDS_WEBHOOK_SECRET: optionalString,
@@ -121,6 +134,11 @@ export const envSchema = z
     CASHLY_SECRET_KEY: optionalString,
     CASHLY_WEBHOOK_SECRET: optionalString,
     CASHLY_BASE_URL: z.string().url().default('https://api.cashlyeg.me'),
+    /**
+     * "true" on the development deployment (it also runs with NODE_ENV=production): it takes a sandbox key
+     * (sk_test_…) and refuses a live one, so development never takes real money. Production leaves it empty.
+     */
+    CASHLY_SANDBOX: optionalString.pipe(z.enum(['true', 'false']).optional()).transform((v) => v === 'true'),
     /**
      * SMS for sign-up codes. "off": no SMS (the sign-up code setting stays off; fine for production until a provider
      * is chosen). "log" writes each code to this server's log instead of sending it: development only, refused in
@@ -167,6 +185,24 @@ export const envSchema = z
       for (const k of r2.filter((k) => !e[k])) {
         ctx.addIssue({ code: 'custom', path: [k], message: 'set all R2_* values, or none' });
       }
+    }
+
+    // Suppliers whose test mode is a switch in our requests: real purchases only from a production build, only
+    // when it says so explicitly, and never on a server paid with Cashly's sandbox money
+    const testModes = [
+      { mode: 'FOXRELOAD_TEST_MODE', key: 'FOXRELOAD_API_KEY', name: 'FoxReload' },
+      { mode: 'GAMESDROP_TEST_MODE', key: 'GAMESDROP_SHOP_TOKEN', name: 'GamesDrop' },
+    ] as const;
+    for (const { mode, key, name } of testModes) {
+      const issue = (message: string) => ctx.addIssue({ code: 'custom', path: [mode], message });
+      if (e[mode] === 'false' && e.NODE_ENV !== 'production') {
+        issue(`real ${name} purchases (false) are for production only: use true`);
+      }
+      if (e.NODE_ENV !== 'production') continue;
+      if (e[key] && !e[mode])
+        issue(`required with ${key}: true (test orders: development) or false (real purchases)`);
+      if (e.CASHLY_SANDBOX && e[mode] === 'false')
+        issue(`CASHLY_SANDBOX=true (development) takes ${mode}=true only`);
     }
 
     if (e.NODE_ENV !== 'production') return;
@@ -220,12 +256,25 @@ export const envSchema = z
     if (!e.SMTP_HOST) {
       ctx.addIssue({ code: 'custom', path: ['SMTP_HOST'], message: 'required in production' });
     }
-    if (e.CASHLY_SECRET_KEY?.startsWith('sk_test_')) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['CASHLY_SECRET_KEY'],
-        message: 'a sandbox key (sk_test_) is not allowed in production',
-      });
+    if (e.CASHLY_SECRET_KEY) {
+      if (e.CASHLY_SECRET_KEY.startsWith('sk_test_') !== e.CASHLY_SANDBOX) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['CASHLY_SECRET_KEY'],
+          message: e.CASHLY_SANDBOX
+            ? 'CASHLY_SANDBOX=true takes a sandbox key (sk_test_) only: development never takes real money'
+            : 'a sandbox key (sk_test_) is not allowed in production (development sets CASHLY_SANDBOX=true)',
+        });
+      }
+      // Every payment page names this server as its webhook address. Without a public https one the field is
+      // left out and Cashly sends the webhook to the account-wide address: production's
+      if (!e.PUBLIC_URL?.startsWith('https://') || /localhost|127\.0\.0\.1/.test(e.PUBLIC_URL)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['PUBLIC_URL'],
+          message: "required with Cashly: this API's public https address, where its webhooks are sent",
+        });
+      }
     }
   });
 

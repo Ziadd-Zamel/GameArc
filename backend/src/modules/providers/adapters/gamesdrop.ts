@@ -41,6 +41,11 @@ const NAME = 'GamesDrop';
 const PAGE_SIZE = 1000;
 const MAX_PAGES = 500;
 const TEST_OFFER_GROUP = '999';
+/** The key GamesDrop's test offer returns ("TEST_KEY_…"): never a real customer's code */
+const TEST_KEY = /^TEST_KEY/i;
+
+/** GAMESDROP_TEST_MODE: only "false" buys for real; empty or anything else orders the test offer only */
+export const gamesdropTestMode = () => env.GAMESDROP_TEST_MODE !== 'false';
 /** Single-game keys ("… Steam CD Key", "… PS5 CD Key"): tens of thousands of one-item "brands" we don't sell */
 const GAME_KEY = /\bCD[ -]?Key\b/i;
 
@@ -170,6 +175,7 @@ export const gamesdrop: ProviderAdapter = {
   /** It has a daily request limit, shared with orders and player checks: four syncs a day leave room for those */
   minSyncIntervalMinutes: 6 * 60,
   isConfigured: () => Boolean(env.GAMESDROP_SHOP_TOKEN),
+  testOnly: () => gamesdropTestMode(),
 
   /** GET /api/v1/offers/balance: {balance, draftBalance, isPostpaid, currency: {code}} */
   async fetchBalance({ apiBaseUrl }: ProviderConfig): Promise<ProviderBalances> {
@@ -336,6 +342,29 @@ function fromOrder(body: Record<string, unknown>): OrderResult {
   return result('PROCESSING', extra);
 }
 
+/**
+ * The answer must be the kind of order we placed. A real order answered as the test offer (group 999 or a
+ * TEST_KEY_ key) is failed, so a test key never reaches a customer (nothing real was bought, the next supplier
+ * may try). A test order answered as another offer is failed too: support checks what was bought.
+ */
+function asPlaced(body: Record<string, unknown>, res: OrderResult, testOrder: boolean): OrderResult {
+  const group = str(body.offerGroupId, body.offerId);
+  const testAnswer = group === TEST_OFFER_GROUP || res.codes.some((c) => TEST_KEY.test(c));
+  if (!testOrder && testAnswer) {
+    return result('FAILED', {
+      providerOrderId: res.providerOrderId,
+      error: 'GamesDrop answered with its test offer (999 / TEST_KEY) for a real order: not delivered',
+    });
+  }
+  if (testOrder && group !== null && group !== TEST_OFFER_GROUP) {
+    return result('FAILED', {
+      providerOrderId: res.providerOrderId,
+      error: `GamesDrop answered offer ${group} for a test order (999 asked): check the GamesDrop dashboard`,
+    });
+  }
+  return res;
+}
+
 async function checkGamesDrop(base: string, input: CheckOrderInput): Promise<OrderResult> {
   const body = await post(
     base,
@@ -350,13 +379,23 @@ async function checkGamesDrop(base: string, input: CheckOrderInput): Promise<Ord
   if (code === 'ORDER_NOT_FOUND' || code === 'NOT_FOUND')
     return result('REJECTED', { error: 'GamesDrop has no such order' });
   if (code || !isObject(body)) throw new ProviderError(NAME, errorMessage(body) ?? 'order-status failed');
-  return fromOrder(body);
+  return asPlaced(body, fromOrder(body), input.testMode);
 }
 
 Object.assign(gamesdrop, {
   async placeOrder({ apiBaseUrl }: ProviderConfig, input: PlaceOrderInput): Promise<OrderResult> {
+    // GAMESDROP_TEST_MODE: a real customer order never reaches GamesDrop (fulfilment skips it; this is the backstop)
+    if (gamesdropTestMode() && !input.testMode) {
+      return result('REJECTED', {
+        error: 'GamesDrop is in test mode (GAMESDROP_TEST_MODE): test orders only',
+      });
+    }
     const offerId = Number(input.testMode ? TEST_OFFER_GROUP : input.sku);
     if (!Number.isInteger(offerId)) return result('REJECTED', { error: 'GamesDrop: bad offer id' });
+    // Whatever led here, test mode orders nothing but the test offer
+    if (gamesdropTestMode() && String(offerId) !== TEST_OFFER_GROUP) {
+      return result('REJECTED', { error: 'GamesDrop test mode orders offer 999 only' });
+    }
 
     // 1. The live price (create-order must send exactly this)
     let quote: Record<string, unknown>;
@@ -367,6 +406,11 @@ Object.assign(gamesdrop, {
       quote = body;
     } catch (err) {
       return result('REJECTED', { error: err instanceof Error ? err.message : 'find-one failed' });
+    }
+    // The quote must be for the offer asked (a test order: the test offer, its price read here, never hardcoded)
+    const quoted = str(quote.offerGroupId, quote.offerId);
+    if (quoted !== null && quoted !== String(offerId)) {
+      return result('REJECTED', { error: `GamesDrop quoted offer ${quoted} for ${offerId}: not bought` });
     }
     const price = decimal(quote.price, quote.unitPrice);
     const currency = str(quote.currency)?.toUpperCase().slice(0, 10) ?? null;
@@ -418,7 +462,7 @@ Object.assign(gamesdrop, {
       });
     }
     if (!isObject(body)) return result('UNKNOWN', { error: 'GamesDrop: unreadable answer' });
-    return fromOrder(body);
+    return asPlaced(body, fromOrder(body), input.testMode);
   },
 
   async checkOrder({ apiBaseUrl }: ProviderConfig, input: CheckOrderInput): Promise<OrderResult> {

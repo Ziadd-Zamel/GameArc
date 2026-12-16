@@ -20,7 +20,7 @@ export const result = (state: OrderResult['state'], extra: Partial<OrderResult> 
  * A stand-in supplier: answers what the test tells it to and records every call. Used in place of the real
  * adapters (which would call the suppliers' APIs) through vi.mock of providers/adapters.
  */
-export function fakeAdapter(opts: { noTestMode?: boolean } = {}) {
+export function fakeAdapter(opts: { noTestMode?: boolean; testOnly?: boolean } = {}) {
   let onPlace: (input: PlaceOrderInput) => Promise<OrderResult> | OrderResult = () =>
     result('COMPLETED', { codes: ['FAKE-CODE-1'] });
   let onCheck: (input: CheckOrderInput) => Promise<OrderResult> | OrderResult = () => result('PROCESSING');
@@ -30,6 +30,7 @@ export function fakeAdapter(opts: { noTestMode?: boolean } = {}) {
 
   const adapter: ProviderAdapter = {
     noTestMode: opts.noTestMode,
+    ...(opts.testOnly && { testOnly: () => true }),
     isConfigured: () => true,
     // eslint-disable-next-line require-yield
     fetchCatalog: async function* () {

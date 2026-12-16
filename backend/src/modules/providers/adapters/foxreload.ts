@@ -56,6 +56,9 @@ type Node = { id: string; name: string; imageUrl: string | null; tags: string[] 
 type Place = { brand: Node | null; region: string | null };
 
 /** The currency prices come in (and orders are paid in) */
+/** FOXRELOAD_TEST_MODE: only "false" buys for real; empty or anything else sends mock orders */
+export const foxreloadTestMode = () => env.FOXRELOAD_TEST_MODE !== 'false';
+
 const priceCurrency = (settings: Record<string, unknown>) =>
   settings.currency === 'rub' ? 'rub' : env.FOXRELOAD_DEFAULT_CURRENCY;
 
@@ -128,6 +131,7 @@ export const foxreload: ProviderAdapter = {
   minSyncIntervalMinutes: 12 * 60,
   hasTags: true,
   isConfigured: () => Boolean(env.FOXRELOAD_API_KEY),
+  testOnly: () => foxreloadTestMode(),
 
   /** GET /api/access/me/balances/ → [{currency, available, reserved, pending}], one row per currency */
   async fetchBalance({ apiBaseUrl, settings }: ProviderConfig) {
@@ -327,6 +331,20 @@ Object.assign(foxreload, {
     const base = apiBaseUrl.replace(/\/+$/, '');
     const init = { headers: { ...headers(settings), 'Content-Type': 'application/json' } };
 
+    // FOXRELOAD_TEST_MODE: a real customer order never reaches FoxReload (fulfilment skips it; this is the backstop)
+    if (foxreloadTestMode() && !input.testMode) {
+      return result('REJECTED', {
+        error: 'FoxReload is in test mode (FOXRELOAD_TEST_MODE): test orders only',
+      });
+    }
+    const mock = input.testMode || foxreloadTestMode();
+    const cancel = (id: string) =>
+      call(`${base}/api/orders/${encodeURIComponent(id)}/cancel`, {
+        ...init,
+        method: 'POST',
+        body: '{}',
+      }).catch(() => undefined);
+
     // 1. Live price, stock and note fields
     let p: Record<string, unknown>;
     try {
@@ -372,7 +390,7 @@ Object.assign(foxreload, {
             },
           ],
           idempotencyKey: input.transactionId,
-          isMock: input.testMode,
+          isMock: mock,
         }),
       });
     } catch (err) {
@@ -380,6 +398,16 @@ Object.assign(foxreload, {
     }
     const orderId = isObject(order) ? str(order.id) : null;
     if (!orderId) return result('UNKNOWN', { error: 'FoxReload: the order answer had no id' });
+    // Paid only when FoxReload confirms the kind we asked for: a mock must be a mock before paying (else it would
+    // debit our balance), and a real order is never a mock (its fake codes would reach a customer)
+    const answeredMock = isObject(order) ? order.isMock : undefined;
+    if (mock ? answeredMock !== true : answeredMock === true) {
+      await cancel(orderId);
+      return result('REJECTED', {
+        providerOrderId: orderId,
+        error: `FoxReload: asked for a ${mock ? 'mock' : 'real'} order, it did not confirm one: cancelled, not paid`,
+      });
+    }
 
     // 3. Pay from our balance. Refused (no balance…): cancel so nothing is left hanging
     try {
@@ -390,13 +418,7 @@ Object.assign(foxreload, {
       });
     } catch (err) {
       const failure = writeFailure(err, orderId);
-      if (failure.state === 'REJECTED') {
-        await call(`${base}/api/orders/${encodeURIComponent(orderId)}/cancel`, {
-          ...init,
-          method: 'POST',
-          body: '{}',
-        }).catch(() => undefined);
-      }
+      if (failure.state === 'REJECTED') await cancel(orderId);
       return failure;
     }
 
