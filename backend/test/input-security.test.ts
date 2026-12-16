@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { envSchema } from '../src/config/env';
-import { bucketKey, isUploadPath } from '../src/modules/uploads/uploads.service';
+import { isOwnUpload, isUploadPath, objectKey, uploadPath } from '../src/modules/uploads/uploads.service';
 import { cleanHtml } from '../src/modules/store-pages/store-pages.service';
 import { signedIn } from './helpers/db';
 import { http } from './helpers/http';
@@ -32,10 +32,32 @@ describe('upload path validation', () => {
     expect(isUploadPath(value, 'products')).toBe(false);
   });
 
-  it('bucket keys stay inside the environment folder (R2_KEY_PREFIX), so dev never reaches production images', () => {
-    const stored = `/uploads/products/${UUID}.webp`;
-    expect(bucketKey(stored, undefined)).toBe(`products/${UUID}.webp`);
-    expect(bucketKey(stored, 'dev')).toBe(`dev/products/${UUID}.webp`);
+  it('new uploads go into the environment folder (R2_KEY_PREFIX) and their stored path names it', () => {
+    expect(uploadPath('products', `${UUID}.webp`, undefined)).toBe(`/uploads/products/${UUID}.webp`);
+    expect(uploadPath('products', `${UUID}.webp`, 'dev')).toBe(`/uploads/dev/products/${UUID}.webp`);
+    expect(objectKey(`/uploads/dev/products/${UUID}.webp`)).toBe(`dev/products/${UUID}.webp`);
+  });
+
+  it('a path at the bucket root keeps its key in every environment, so dev shows production images', () => {
+    expect(objectKey(`/uploads/products/${UUID}.webp`)).toBe(`products/${UUID}.webp`);
+    expect(isUploadPath(`/uploads/products/${UUID}.webp`, 'products', 'dev')).toBe(true);
+  });
+
+  it('paths may name this environment folder, never another one', () => {
+    expect(isUploadPath(`/uploads/dev/products/${UUID}.webp`, 'products', 'dev')).toBe(true);
+    expect(isUploadPath(`/uploads/dev/products/${UUID}.webp`, 'products', undefined)).toBe(false);
+    expect(isUploadPath(`/uploads/staging/products/${UUID}.webp`, 'products', 'dev')).toBe(false);
+    expect(isUploadPath(`/uploads/dev/products/${UUID}.webp`, 'avatars', 'dev')).toBe(false);
+    expect(isUploadPath(`/uploads/dev/x/products/${UUID}.webp`, 'products', 'dev')).toBe(false);
+  });
+
+  it('only an environment own uploads may be deleted: dev never deletes a production image, and the reverse', () => {
+    const root = `/uploads/products/${UUID}.webp`;
+    const dev = `/uploads/dev/products/${UUID}.webp`;
+    expect(isOwnUpload(root, undefined)).toBe(true);
+    expect(isOwnUpload(dev, undefined)).toBe(false);
+    expect(isOwnUpload(root, 'dev')).toBe(false);
+    expect(isOwnUpload(dev, 'dev')).toBe(true);
   });
 });
 
@@ -153,9 +175,12 @@ describe('environment validation', () => {
     expect(envSchema.safeParse({ ...prod, R2_KEY_PREFIX: prefix }).success).toBe(true);
   });
 
-  it.each(['../prod', 'dev/', '/dev', 'Dev', 'a b'])('R2_KEY_PREFIX %j is refused', (prefix) => {
-    expect(envSchema.safeParse({ ...prod, R2_KEY_PREFIX: prefix }).success).toBe(false);
-  });
+  it.each(['../prod', 'dev/', '/dev', 'Dev', 'a b', 'products', 'avatars'])(
+    'R2_KEY_PREFIX %j is refused',
+    (prefix) => {
+      expect(envSchema.safeParse({ ...prod, R2_KEY_PREFIX: prefix }).success).toBe(false);
+    },
+  );
 
   it('development takes a Cashly sandbox key with CASHLY_SANDBOX=true and an https PUBLIC_URL', () => {
     const dev = {

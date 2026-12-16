@@ -7,9 +7,11 @@ import { deleteObject, putObject } from '../../lib/r2';
 import { ApiError } from '../../utils/api-error';
 
 /**
- * Every stored path looks like /uploads/<folder>/<uuid>.<ext>, wherever the file lives. With Cloudflare R2 set up
- * the file is the bucket object <folder>/<uuid>.<ext>; without it (development) it is on disk under UPLOAD_ROOT,
- * served by app.ts under UPLOAD_URL_PREFIX.
+ * A stored path names where its file lives: /uploads/<key>, where <key> is [<prefix>/]<folder>/<uuid>.<ext>.
+ * With Cloudflare R2 set up the file is the bucket object <key>; without it (development) it is on disk under
+ * UPLOAD_ROOT, served by app.ts under UPLOAD_URL_PREFIX. <prefix> is the R2_KEY_PREFIX of the environment that
+ * uploaded it (none for production), so an environment holding another one's paths (development started from a
+ * copy of production's data) still shows those images, while its own uploads stay in its own folder.
  */
 export const UPLOAD_ROOT = path.resolve(env.UPLOAD_DIR);
 export const UPLOAD_URL_PREFIX = '/uploads';
@@ -55,56 +57,66 @@ export async function saveImage(folder: UploadFolder, bytes: Buffer): Promise<st
   const type = detectImage(bytes);
   if (!type) throw ApiError.badRequest('Only JPEG, PNG or WebP images can be uploaded');
 
-  const name = `${randomUUID()}.${type.ext}`;
+  const storedPath = uploadPath(folder, `${randomUUID()}.${type.ext}`);
   if (useR2) {
     try {
-      await putObject(bucketKey(`${UPLOAD_URL_PREFIX}/${folder}/${name}`), bytes, CONTENT_TYPES[type.ext]);
+      await putObject(objectKey(storedPath), bytes, CONTENT_TYPES[type.ext]);
     } catch (err) {
       logger.error({ err, folder }, 'Image upload to R2 failed');
       throw new ApiError(502, "The image couldn't be stored. Try again.");
     }
   } else {
-    const dir = path.join(UPLOAD_ROOT, folder);
-    await mkdir(dir, { recursive: true });
-    await writeFile(path.join(dir, name), bytes, { flag: 'wx' });
+    const file = path.join(UPLOAD_ROOT, objectKey(storedPath));
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, bytes, { flag: 'wx' });
   }
-  return `${UPLOAD_URL_PREFIX}/${folder}/${name}`;
+  return storedPath;
 }
 
-const UPLOAD_PATH =
-  /^\/uploads\/([a-z-]+)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
+/** The stored path for a new upload in this environment: /uploads/[<R2_KEY_PREFIX>/]<folder>/<name> */
+export const uploadPath = (folder: UploadFolder, name: string, prefix = env.R2_KEY_PREFIX) =>
+  `${UPLOAD_URL_PREFIX}/${prefix ? `${prefix}/` : ''}${folder}/${name}`;
 
-/** True for a path saveImage made in this folder. Bodies may only point at our own uploads, never any URL. */
-export function isUploadPath(value: string, folder: UploadFolder): boolean {
+const UPLOAD_PATH = new RegExp(
+  `^/uploads/(?:([a-z0-9][a-z0-9-]{0,30})/)?(${UPLOAD_FOLDERS.join('|')})/` +
+    '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp)$',
+);
+
+/**
+ * True for a path saveImage made in this folder, at the bucket root or in this environment's folder. Bodies may
+ * only point at our own uploads, never any URL, and never into another environment's folder.
+ */
+export function isUploadPath(value: string, folder: UploadFolder, prefix = env.R2_KEY_PREFIX): boolean {
   const match = UPLOAD_PATH.exec(value);
-  return match?.[1] === folder;
+  return match?.[2] === folder && (match[1] === undefined || match[1] === prefix);
 }
 
-/** A stored path's key in the bucket: /uploads/categories/x.webp → categories/x.webp */
+/** A stored path's key in the bucket: /uploads/categories/x.webp → categories/x.webp, /uploads/dev/… → dev/… */
 export const objectKey = (storedPath: string) => storedPath.slice(UPLOAD_URL_PREFIX.length + 1);
 
 /**
- * Where a stored path lives in the R2 bucket: its key inside this environment's folder (R2_KEY_PREFIX), if any.
- * /uploads/categories/x.webp → categories/x.webp, or dev/categories/x.webp with R2_KEY_PREFIX=dev.
- * Stored paths never carry the folder, so an environment can only reach the objects in its own folder.
+ * True when the file is this environment's own upload: in its folder (R2_KEY_PREFIX), or at the root when it has
+ * none. Only those may be deleted, so development never deletes a production image and production never touches
+ * development's folder.
  */
-export const bucketKey = (storedPath: string, prefix = env.R2_KEY_PREFIX) =>
-  prefix ? `${prefix}/${objectKey(storedPath)}` : objectKey(storedPath);
+export function isOwnUpload(storedPath: string, prefix = env.R2_KEY_PREFIX): boolean {
+  return (UPLOAD_PATH.exec(storedPath)?.[1] ?? '') === (prefix ?? '');
+}
 
 const r2Base = env.R2_PUBLIC_URL?.replace(/\/+$/, '');
 
 /** The public URL for a stored path (null stays null): the R2 public domain, else this API (development) */
 export function uploadUrl(storedPath: string | null): string | null {
   if (!storedPath) return null;
-  return r2Base ? `${r2Base}/${bucketKey(storedPath)}` : `${publicUrl}${storedPath}`;
+  return r2Base ? `${r2Base}/${objectKey(storedPath)}` : `${publicUrl}${storedPath}`;
 }
 
 /** Deletes an upload that is no longer used. Best effort: a missing file is fine, other errors are only logged. */
 export async function removeUpload(storedPath: string | null | undefined, folder: UploadFolder) {
-  if (!storedPath || !isUploadPath(storedPath, folder)) return;
+  if (!storedPath || !isUploadPath(storedPath, folder) || !isOwnUpload(storedPath)) return;
   if (useR2) {
     try {
-      await deleteObject(bucketKey(storedPath));
+      await deleteObject(objectKey(storedPath));
     } catch (err) {
       logger.warn({ err, storedPath }, 'Could not delete upload from R2');
     }
