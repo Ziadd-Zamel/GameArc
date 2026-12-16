@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import { ShieldCheckIcon } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 
 import { authMetadata } from "../_components/auth-page"
@@ -27,7 +26,7 @@ export default async function ResetPasswordPage({ params, searchParams }: Props)
   const t = await getTranslations("Store.auth")
 
   return (
-    <AuthShell icon={<ShieldCheckIcon aria-hidden />} title={t("reset.title")} subtitle={t("reset.subtitle")}>
+    <AuthShell title={t("reset.title")} subtitle={t("reset.subtitle")}>
       <ResetForm token={token} />
     </AuthShell>
   )

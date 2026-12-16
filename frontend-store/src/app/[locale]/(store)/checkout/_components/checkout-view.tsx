@@ -11,7 +11,7 @@ import { Alert } from "@/components/ui/alert"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { useErrorMessage, useLogout, usePlaceOrder, useSession } from "@/hooks"
+import { useErrorMessage, useErrorToast, useLogout, usePlaceOrder, useSession } from "@/hooks"
 import { Link, useRouter } from "@/i18n/navigation"
 import { parseDraft, readDraftText, type PurchaseDraft } from "@/lib/purchase/draft"
 
@@ -51,6 +51,8 @@ export default function CheckoutView({ view, ordersEnabled }: { view: ProductVie
   const placeOrder = usePlaceOrder()
   const logout = useLogout()
   const { message } = useErrorMessage(placeOrder.error)
+  // The API's answer is a toast, never a box in the summary
+  useErrorToast(placeOrder.error, message)
 
   const line = findLine(view, draft)
 
@@ -228,7 +230,6 @@ export default function CheckoutView({ view, ordersEnabled }: { view: ProductVie
             <Amount value={total} size="xl" />
           </div>
           {blocked ? <Alert tone="warning" title={blocked} /> : null}
-          {message ? <Alert tone="error" title={message} /> : null}
           <Button size="lg" className="w-full" onClick={pay} disabled={!user || Boolean(blocked)} loading={placeOrder.isPending || placeOrder.isSuccess}>
             {placeOrder.isPending || placeOrder.isSuccess ? t("paying") : t("pay")}
           </Button>

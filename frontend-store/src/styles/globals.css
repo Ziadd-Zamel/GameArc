@@ -481,15 +481,22 @@
   ::selection {
     background: color-mix(in srgb, #2e6fd6 28%, transparent);
   }
-  /* Browser autofill paints its own pale blue box behind a filled field (inside the field's pill, it shows as a box
-     within the box). Paint the field's own colour over it instead, and keep the field's text colour. */
+  /* Browser autofill paints its own pale blue (light) or grey-blue (dark) box behind a filled field. Keep the field's
+     own look instead: the browser's colours wait a week before they would start (transition delay), so the field keeps
+     its fill, rounded edge, focus ring and red edge. No painted box-shadow: inside a field group (phone, password) the
+     input's shadow is switched off, and on a round field its colour bled out at the edge as a thin light ring.
+     !important: the field's own transition utility would otherwise replace this one. */
   input:-webkit-autofill,
   input:-webkit-autofill:hover,
   input:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 1000px var(--color-field) inset;
     -webkit-text-fill-color: var(--color-fg-strong);
     caret-color: var(--color-fg-strong);
-    transition: background-color 99999s ease-out 0s;
+    filter: none;
+    transition:
+      background-color 0s 604800s,
+      color 0s 604800s,
+      box-shadow var(--duration-fast) cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity var(--duration-fast) cubic-bezier(0.2, 0.8, 0.2, 1) !important;
   }
   /* Every animation is off for people who ask for reduced motion */
   @media (prefers-reduced-motion: reduce) {

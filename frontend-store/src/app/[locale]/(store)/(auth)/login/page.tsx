@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import { LockKeyholeIcon } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 
 import { authMetadata, leaveIfSignedIn, safeNext } from "../_components/auth-page"
@@ -24,7 +23,7 @@ export default async function LoginPage({ params, searchParams }: Props) {
   const t = await getTranslations("Store.auth")
 
   return (
-    <AuthShell icon={<LockKeyholeIcon aria-hidden />} title={t("login.heading")} subtitle={t("login.subtitle")} tabs="login" next={next}>
+    <AuthShell title={t("login.heading")} subtitle={t("login.subtitle")} tabs="login" next={next}>
       <LoginForm next={next} />
     </AuthShell>
   )

@@ -1,32 +1,34 @@
 "use client"
 
 import * as React from "react"
-import { ArrowRightIcon, MailCheckIcon } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 
 import { PasswordInput } from "@/components/features/auth/password-input"
 import { PhoneInput } from "@/components/features/auth/phone-input"
-import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp"
-import { useErrorMessage, useRegister, useSendRegisterOtp } from "@/hooks"
+import { toast } from "@/components/ui/sonner"
+import { useErrorMessage, useErrorToast, useRegister, useSendRegisterOtp } from "@/hooks"
 import { Link, useRouter } from "@/i18n/navigation"
+import { isServiceError } from "@/lib/errors/service-error"
 
-import { checkCode, checkEmail, checkName, checkPassword, checkPhone, type CheckKey } from "./checks"
-import FormMessage from "./form-message"
+import { checkEmail, checkName, checkPassword, checkPhone, type CheckKey } from "./checks"
+import CodeDialog from "./code-dialog"
 
 /*
  * Sign-up (the API's two steps, through useSendRegisterOtp and useRegister):
- *  1. Details: name, email, Egyptian mobile, password (8+). POST /auth/register/send-otp checks them and emails a 6-digit
- *     code (and texts one too when the store asks for it: otpRequired). Nothing is created yet.
- *  2. Codes: the emailed 6 digits (plus the SMS ones when asked), a resend once resendInSeconds has passed, and a way back
- *     to fix the details. POST /auth/register creates the account (email verified) and signs in, then back to ?next= or home.
- * An email or phone that already has an account (409 ACCOUNT_EXISTS) gets links to log in or reset the password.
+ *  1. Details: name, email, Egyptian mobile, password (8+, letters and numbers). POST /auth/register/send-otp checks
+ *     them and emails a 6-digit code (and texts one too when the store asks for it: otpRequired). Nothing is created yet.
+ *  2. The code(s), in CodeDialog over the form (everything typed stays behind it). POST /auth/register creates the
+ *     account (email verified) and signs in, then a toast and back to ?next= or home. A wrong code keeps the dialog
+ *     open; "Edit email" closes it and puts the cursor in the email field; any other refusal closes it.
+ * Every answer of the API is a toast, never a box in the page: a wrong code, an email or phone that already has an
+ * account (409 ACCOUNT_EXISTS, with a "Log in" action), a limit with its wait, anything else. Fields the API
+ * refused are marked red. The browser's own checks stay under their fields.
  */
 type Details = { name: string; email: string; phone: string; password: string }
-type Errors = Partial<Record<keyof Details | "emailCode" | "otp", CheckKey | null>>
+type Errors = Partial<Record<keyof Details, CheckKey | null>>
 
 /** Seconds left until `until` (a timestamp), counting down each second */
 function useSecondsLeft(until: number) {
@@ -52,20 +54,20 @@ export default function RegisterForm({ next }: { next: string | null }) {
   const { message, field, retry, kind, code: errorCode } = useErrorMessage(error)
 
   // Form state
-  const [step, setStep] = React.useState<"details" | "code">("details")
   const [details, setDetails] = React.useState<Details>({ name: "", email: "", phone: "", password: "" })
-  const [emailCode, setEmailCode] = React.useState("")
-  const [otp, setOtp] = React.useState("")
+  const [codeOpen, setCodeOpen] = React.useState(false)
   const [smsToo, setSmsToo] = React.useState(false)
   const [errors, setErrors] = React.useState<Errors>({})
   const [resendAt, setResendAt] = React.useState(0)
   const secondsLeft = useSecondsLeft(resendAt)
+  const emailRef = React.useRef<HTMLInputElement>(null)
+  // The details the last code was sent for: the same details again while that code is fresh just reopen the dialog
+  const [sentFor, setSentFor] = React.useState<string | null>(null)
 
   const set = (key: keyof Details) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setDetails((d) => ({ ...d, [key]: e.target.value }))
     setErrors((x) => ({ ...x, [key]: null }))
   }
-  const done = () => router.replace(next ?? "/")
   const payload = () => ({ name: details.name.trim(), email: details.email.trim(), phone: details.phone, password: details.password })
 
   const codesSent = (sent: RegisterOtpSent) => {
@@ -85,207 +87,140 @@ export default function RegisterForm({ next }: { next: string | null }) {
     setErrors(found)
     if (Object.values(found).some(Boolean)) return
     register.reset()
+    // Closed the dialog and pressed Continue again with nothing changed: the code already sent still works, and asking
+    // for another before the resend time would only be refused (one code per email a minute)
+    const key = JSON.stringify(payload())
+    if (key === sentFor && secondsLeft > 0) {
+      setCodeOpen(true)
+      return
+    }
     sendOtp.mutate(
       { ...payload(), locale },
       {
         onSuccess: (sent) => {
-          setEmailCode("")
-          setOtp("")
-          setErrors({})
           codesSent(sent)
-          setStep("code")
+          setSentFor(key)
+          setCodeOpen(true)
         },
       }
     )
   }
 
-  // Step 2: the emailed code (and the SMS one when asked)
-  const submitCode = (e: React.FormEvent) => {
-    e.preventDefault()
-    const found: Errors = { emailCode: checkCode(emailCode), otp: smsToo ? checkCode(otp) : null }
-    setErrors(found)
-    if (found.emailCode || found.otp) return
-    register.mutate({ ...payload(), emailCode, ...(smsToo ? { otp } : {}) }, { onSuccess: done })
-  }
+  // Step 2: the code(s) from the dialog. A refused code (validation) stays in the dialog; anything else closes it.
+  const verify = (emailCode: string, otp: string | undefined) =>
+    register.mutate(
+      { ...payload(), emailCode, ...(otp ? { otp } : {}) },
+      {
+        onSuccess: () => {
+          setCodeOpen(false)
+          toast.success(t("toast.created"), { description: t("toast.createdText") })
+          router.replace(next ?? "/")
+        },
+        onError: (err) => {
+          if (!isServiceError(err) || err.kind !== "validation") setCodeOpen(false)
+        },
+      }
+    )
 
   const resend = () => {
     register.reset()
-    sendOtp.mutate({ ...payload(), locale }, { onSuccess: codesSent })
-  }
-
-  // The API's answer, as one line (or the "account exists" box)
-  const exists = errorCode === "ACCOUNT_EXISTS"
-  const formError = !error || exists ? null : kind === "rate_limited" ? (retry ?? message) : kind === "validation" && step === "details" ? null : message
-  const fieldError = (key: keyof Details) => (errors[key] ? t(`errors.${errors[key]}`) : field(key))
-  // On the code step a refused register means a wrong, expired or used code
-  const codeError = step === "code" && kind === "validation" ? t("errors.wrongCode") : null
-
-  const existsBox = exists ? (
-    <Alert
-      tone="warning"
-      title={t("register.existsTitle")}
-      actions={
-        <div className="flex flex-wrap gap-2">
-          <Button asChild size="sm">
-            <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}>{t("register.existsLogin")}</Link>
-          </Button>
-          <Button asChild size="sm" variant="outline">
-            <Link href="/forgot-password">{t("register.existsForgot")}</Link>
-          </Button>
-        </div>
+    sendOtp.mutate(
+      { ...payload(), locale },
+      {
+        onSuccess: (sent) => {
+          codesSent(sent)
+          setSentFor(JSON.stringify(payload()))
+          toast.success(t("toast.codeResent"))
+        },
+        onError: () => setCodeOpen(false),
       }
-    >
-      {t("register.existsText")}
-    </Alert>
-  ) : null
-
-  const codeField = (id: "emailCode" | "otp", value: string, onChange: (v: string) => void, autoFocus: boolean) => {
-    const err = errors[id] ? t(`errors.${errors[id]}`) : null
-    return (
-      <Field data-invalid={Boolean(err) || undefined}>
-        <FieldLabel htmlFor={`register-${id}`}>{t(id === "emailCode" ? "fields.emailCode" : "fields.smsCode")}</FieldLabel>
-        <InputOTP
-          id={`register-${id}`}
-          maxLength={6}
-          value={value}
-          onChange={(v: string) => {
-            onChange(v)
-            setErrors((x) => ({ ...x, [id]: null }))
-            register.reset()
-          }}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          autoFocus={autoFocus}
-          containerClassName="justify-center sm:justify-start"
-        >
-          <InputOTPGroup>
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <InputOTPSlot key={i} index={i} aria-invalid={Boolean(err) || undefined} />
-            ))}
-          </InputOTPGroup>
-        </InputOTP>
-        {err ? <FieldError>{err}</FieldError> : null}
-      </Field>
     )
   }
 
-  if (step === "code") {
-    return (
-      <form noValidate onSubmit={submitCode} className="flex flex-col gap-5">
-        <div className="flex items-start gap-3 rounded-[18px] bg-accent-subtle p-4 text-[14px] leading-6 text-fg-body">
-          <MailCheckIcon aria-hidden className="mt-0.5 size-5 flex-none text-accent-text" />
-          <div>
-            <p>
-              {t("register.emailSent")}{" "}
-              <bdi dir="ltr" className="font-bold break-all text-fg-strong">
-                {details.email.trim()}
-              </bdi>
-              {smsToo ? (
-                <>
-                  {" "}
-                  {t("register.smsToo")}{" "}
-                  <bdi dir="ltr" className="font-bold text-fg-strong">
-                    {details.phone}
-                  </bdi>
-                </>
-              ) : null}
-            </p>
-            <p className="mt-1 text-[13px] text-fg-muted">{t("register.checkSpam")}</p>
-          </div>
-        </div>
-
-        <FormMessage show={exists}>{existsBox}</FormMessage>
-        <FormMessage show={Boolean(codeError || (formError && kind !== "validation"))}>
-          <Alert tone="error" title={codeError ?? formError} />
-        </FormMessage>
-
-        {codeField("emailCode", emailCode, setEmailCode, true)}
-        {smsToo ? codeField("otp", otp, setOtp, false) : null}
-
-        <Button type="submit" size="lg" className="w-full" loading={register.isPending}>
-          {t("register.create")}
-        </Button>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 text-[14px]">
-          <button
-            type="button"
-            onClick={() => {
-              setStep("details")
-              register.reset()
-            }}
-            className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-fg-body hover:text-fg-strong"
-          >
-            <ArrowRightIcon aria-hidden className="size-4 ltr:rotate-180" />
-            {t("register.changeDetails")}
-          </button>
-          {secondsLeft > 0 ? (
-            <span className="text-fg-muted">{t("register.resendIn", { s: secondsLeft })}</span>
-          ) : (
-            <button
-              type="button"
-              onClick={resend}
-              disabled={sendOtp.isPending}
-              className="cursor-pointer font-bold text-accent-text hover:underline disabled:opacity-60"
-            >
-              {t("register.resend")}
-            </button>
-          )}
-        </div>
-      </form>
-    )
+  // "Edit email": back to the form with the cursor in the email field (an email field can't take a caret position)
+  const changeEmail = () => {
+    setCodeOpen(false)
+    register.reset()
+    requestAnimationFrame(() => emailRef.current?.focus())
   }
+
+  // The API's answer, as a toast. A refused code while the dialog is open is a wrong (or expired) code
+  const wrongCode = codeOpen && Boolean(register.error) && kind === "validation"
+  const exists = errorCode === "ACCOUNT_EXISTS"
+  const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login"
+  const toastText = !error ? null : wrongCode ? t("code.wrong") : exists ? t("register.existsTitle") : kind === "rate_limited" ? (retry ?? message) : message
+  useErrorToast(
+    error,
+    toastText,
+    exists ? { description: t("register.existsText"), action: { label: t("register.existsLogin"), onClick: () => router.push(loginHref) } } : undefined
+  )
+  // The browser's checks are lines under their fields; a field the API refused is only marked red (its words are the toast)
+  const fieldError = (key: keyof Details) => (errors[key] ? t(`errors.${errors[key]}`) : null)
+  const invalid = (key: keyof Details) => Boolean(errors[key] || field(key)) || undefined
 
   return (
     <form noValidate onSubmit={submitDetails} className="flex flex-col gap-5">
-      <FormMessage show={exists}>{existsBox}</FormMessage>
-      <FormMessage show={Boolean(formError)}>
-        <Alert tone="error" title={formError} />
-      </FormMessage>
-
       <FieldGroup className="gap-4">
-        <Field data-invalid={Boolean(fieldError("name")) || undefined}>
+        <Field data-invalid={invalid("name")}>
           <FieldLabel htmlFor="register-name">{t("fields.name")}</FieldLabel>
-          <Input id="register-name" autoComplete="name" value={details.name} onChange={set("name")} aria-invalid={Boolean(fieldError("name")) || undefined} />
+          <Input
+            id="register-name"
+            autoComplete="name"
+            autoCapitalize="words"
+            enterKeyHint="next"
+            placeholder={t("placeholders.name")}
+            value={details.name}
+            onChange={set("name")}
+            aria-invalid={invalid("name")}
+          />
           {fieldError("name") ? <FieldError>{fieldError("name")}</FieldError> : null}
         </Field>
 
-        <Field data-invalid={Boolean(fieldError("email")) || undefined}>
+        <Field data-invalid={invalid("email")}>
           <FieldLabel htmlFor="register-email">{t("fields.email")}</FieldLabel>
           <Input
             id="register-email"
+            ref={emailRef}
             type="email"
             inputMode="email"
             autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="next"
             dir="ltr"
-            placeholder="name@example.com"
+            placeholder={t("placeholders.email")}
             value={details.email}
             onChange={set("email")}
-            aria-invalid={Boolean(fieldError("email")) || undefined}
+            aria-invalid={invalid("email")}
           />
           {fieldError("email") ? <FieldError>{fieldError("email")}</FieldError> : null}
         </Field>
 
-        <Field data-invalid={Boolean(fieldError("phone")) || undefined}>
+        <Field data-invalid={invalid("phone")}>
           <FieldLabel htmlFor="register-phone">{t("fields.phone")}</FieldLabel>
           <PhoneInput
             id="register-phone"
             dialLabel={t("fields.dial")}
-            placeholder="01012345678"
+            autoComplete="tel-national"
+            enterKeyHint="next"
+            placeholder={t("placeholders.phone")}
             value={details.phone}
             onChange={set("phone")}
-            aria-invalid={Boolean(fieldError("phone")) || undefined}
+            aria-invalid={invalid("phone")}
           />
           {fieldError("phone") ? <FieldError>{fieldError("phone")}</FieldError> : null}
         </Field>
 
-        <Field data-invalid={Boolean(fieldError("password")) || undefined}>
+        <Field data-invalid={invalid("password")}>
           <FieldLabel htmlFor="register-password">{t("fields.password")}</FieldLabel>
           <PasswordInput
             id="register-password"
             autoComplete="new-password"
+            enterKeyHint="done"
+            placeholder={t("placeholders.newPassword")}
             value={details.password}
             onChange={set("password")}
-            aria-invalid={Boolean(fieldError("password")) || undefined}
+            aria-invalid={invalid("password")}
             labels={{ show: t("fields.show"), hide: t("fields.hide") }}
           />
           {fieldError("password") ? <FieldError>{fieldError("password")}</FieldError> : null}
@@ -310,6 +245,25 @@ export default function RegisterForm({ next }: { next: string | null }) {
       <Button type="submit" size="lg" className="w-full" loading={sendOtp.isPending}>
         {t("register.submit")}
       </Button>
+
+      <CodeDialog
+        open={codeOpen}
+        onOpenChange={(o) => {
+          setCodeOpen(o)
+          if (!o) register.reset()
+        }}
+        email={details.email.trim()}
+        phone={details.phone}
+        smsToo={smsToo}
+        secondsLeft={secondsLeft}
+        verifying={register.isPending}
+        wrong={wrongCode}
+        resending={sendOtp.isPending && codeOpen}
+        onSubmit={verify}
+        onResend={resend}
+        onChangeEmail={changeEmail}
+        onTyping={() => register.reset()}
+      />
     </form>
   )
 }

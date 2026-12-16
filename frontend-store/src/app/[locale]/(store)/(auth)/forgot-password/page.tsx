@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import { KeyRoundIcon } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 
 import { Link } from "@/i18n/navigation"
@@ -26,7 +25,6 @@ export default async function ForgotPasswordPage({ params }: Props) {
 
   return (
     <AuthShell
-      icon={<KeyRoundIcon aria-hidden />}
       title={t("forgot.title")}
       subtitle={t("forgot.subtitle")}
       footer={

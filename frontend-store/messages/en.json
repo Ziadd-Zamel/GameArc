@@ -213,9 +213,6 @@
         "title": "About GameArc",
         "more": "Learn more"
       },
-      "shortcuts": {
-        "label": "Games and cards"
-      },
       "how": {
         "kicker": "Simple and clear",
         "title": "Top up in three steps",
@@ -342,6 +339,7 @@
         "passwordRequired": "Enter your password",
         "passwordShort": "The password is too short, use 8 characters or more",
         "passwordLong": "The password is too long, use 128 characters or fewer",
+        "passwordMix": "The password needs both letters and numbers",
         "nameRequired": "Enter your name",
         "name": "The name needs 2 to 100 characters",
         "phoneRequired": "Enter your mobile number",
@@ -390,7 +388,9 @@
         "otherEmail": "Use another email",
         "resend": "Send the link again",
         "backToLogin": "Back to log in",
-        "remembered": "Remembered your password?"
+        "remembered": "Remembered your password?",
+        "note": "We'll send the link to this email if it has an account.",
+        "sentNote": "If this email has an account, the link is on its way."
       },
       "reset": {
         "title": "Set a new password",
@@ -408,6 +408,41 @@
       "switch": {
         "login": "Log in",
         "register": "New account"
+      },
+      "code": {
+        "title": "Confirm your email",
+        "sentTo": "Enter the 6-digit code we sent to",
+        "changeEmail": "Change email",
+        "close": "Close",
+        "resendIn": "New code in {s}s",
+        "confirm": "Confirm and create account",
+        "wrong": "Wrong or expired code"
+      },
+      "toast": {
+        "created": "Your account is ready",
+        "createdText": "Your email is confirmed and you're logged in.",
+        "codeResent": "We sent a new code",
+        "signedIn": "You're logged in"
+      },
+      "brand": {
+        "eyebrow": "Your GameArc account",
+        "title": "Your top-ups and codes, in one place.",
+        "text": "Game top-ups and digital gift cards in Egypt, priced in Egyptian pounds.",
+        "point1": "Every order and code saved in your account",
+        "point2": "Follow each order from My orders",
+        "point3": "Pay and follow from your phone",
+        "back": "Back to the store",
+        "terms": "Terms",
+        "privacy": "Privacy",
+        "home": "GameArc home"
+      },
+      "placeholders": {
+        "name": "e.g. Ahmed Mohamed",
+        "email": "name@example.com",
+        "phone": "01012345678",
+        "loginPassword": "••••••••",
+        "newPassword": "8+ characters, letters and numbers",
+        "confirm": "Type it again"
       }
     },
     "product": {
@@ -569,7 +604,22 @@
         "next": "Older",
         "page": "Page {n} of {total}",
         "list": "My orders list",
-        "all": "All"
+        "all": "All",
+        "title": "My orders",
+        "subtitle": "Follow your orders and open one to see its details and codes.",
+        "filter": "Filter orders by status",
+        "payNow": "Complete payment",
+        "codesReady": "Codes ready",
+        "emptyFiltered": "No orders with this status",
+        "emptyFilteredText": "Try another status or show all orders.",
+        "showAll": "Show all orders",
+        "filters": {
+          "all": "All",
+          "PENDING_PAYMENT": "Awaiting payment",
+          "PROCESSING": "Processing",
+          "COMPLETED": "Completed",
+          "CANCELED": "Cancelled"
+        }
       },
       "profile": {
         "name": "Name",
@@ -578,7 +628,10 @@
         "emailFixed": "The email can't be changed here",
         "save": "Save changes",
         "saved": "Your details were saved",
-        "phoneNote": "A new number needs confirming later"
+        "phoneNote": "A new number needs confirming later",
+        "title": "My details",
+        "subtitle": "Your name and mobile number on your account.",
+        "verified": "Verified"
       },
       "security": {
         "title": "Change password",
@@ -587,11 +640,29 @@
         "submit": "Change password",
         "note": "After changing it you're signed out on every device, then log in with the new password",
         "wrong": "The current password isn't right",
-        "sessions": "Sessions",
         "logout": "Sign out",
-        "logoutAll": "Sign out of all devices",
-        "logoutAllNote": "Ends sign-in on every device, this one included"
+        "subtitle": "Use a password with letters and numbers that you don't use anywhere else."
+      },
+      "memberSince": "Member since {date}",
+      "verified": "Email verified",
+      "unverified": "Email not verified",
+      "stats": {
+        "label": "Your orders at a glance",
+        "total": "All orders",
+        "awaiting": "Awaiting payment",
+        "completed": "Completed"
+      },
+      "helpGroup": "Help",
+      "help": {
+        "title": "Need help with an order?",
+        "text": "Contact us and mention the order number.",
+        "whatsapp": "Chat on WhatsApp",
+        "contact": "All ways to reach us"
       }
+    },
+    "toaster": {
+      "label": "Notifications",
+      "close": "Close notification"
     }
   }
 }

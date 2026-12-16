@@ -4,21 +4,19 @@ import * as React from "react"
 import { useTranslations } from "next-intl"
 
 import { PasswordInput } from "@/components/features/auth/password-input"
-import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { useErrorMessage, useLogin } from "@/hooks"
+import { useErrorMessage, useErrorToast, useLogin } from "@/hooks"
 import { Link, useRouter } from "@/i18n/navigation"
 
 import { checkEmail, checkPasswordFilled, type CheckKey } from "./checks"
-import FormMessage from "./form-message"
 
 /*
  * Login with email and password (POST /auth/login, through useLogin: the session is stored as cookies on the server).
  *  - Checked in the browser first (email shape, password filled); each field shows its own message.
- *  - A wrong email or password (401) and a blocked account (403) get their own clear lines; a rate limit says when
- *    to try again; anything else shows the store's error message.
+ *  - The API's answer is a toast, never a box in the form: a wrong email or password (401), a blocked account (403),
+ *    a limit with its wait, or the store's error message. A field the API refused is marked red.
  *  - "Forgot your password?" sits beside the password label. Signed in: back to ?next= or home.
  */
 export default function LoginForm({ next }: { next: string | null }) {
@@ -43,8 +41,8 @@ export default function LoginForm({ next }: { next: string | null }) {
     login.mutate({ email: email.trim(), password }, { onSuccess: () => router.replace(next ?? "/") })
   }
 
-  // The form's own line for the API's answer
-  const formError = !login.error
+  // The API's answer, as a toast
+  const toastText = !login.error
     ? null
     : kind === "unauthorized"
       ? t("errors.wrongLogin")
@@ -54,12 +52,10 @@ export default function LoginForm({ next }: { next: string | null }) {
           ? (retry ?? message)
           : message
 
+  useErrorToast(login.error, toastText)
+
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-5">
-      <FormMessage show={Boolean(formError)}>
-        <Alert tone="error" title={formError} />
-      </FormMessage>
-
       <FieldGroup className="gap-4">
         <Field data-invalid={Boolean(errors.email || field("email")) || undefined}>
           <FieldLabel htmlFor="login-email">{t("fields.email")}</FieldLabel>
@@ -67,7 +63,10 @@ export default function LoginForm({ next }: { next: string | null }) {
             id="login-email"
             type="email"
             inputMode="email"
-            autoComplete="email"
+            autoComplete="username email"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="next"
             dir="ltr"
             value={email}
             onChange={(e) => {
@@ -76,25 +75,23 @@ export default function LoginForm({ next }: { next: string | null }) {
             }}
             aria-invalid={Boolean(errors.email || field("email")) || undefined}
             aria-describedby={errors.email ? "login-email-error" : undefined}
-            placeholder="name@example.com"
+            placeholder={t("placeholders.email")}
           />
-          {errors.email ? (
-            <FieldError id="login-email-error">{t(`errors.${errors.email}`)}</FieldError>
-          ) : field("email") ? (
-            <FieldError>{field("email")}</FieldError>
-          ) : null}
+          {errors.email ? <FieldError id="login-email-error">{t(`errors.${errors.email}`)}</FieldError> : null}
         </Field>
 
         <Field data-invalid={Boolean(errors.password) || undefined}>
           <div className="flex items-center justify-between gap-3">
             <FieldLabel htmlFor="login-password">{t("fields.password")}</FieldLabel>
-            <Link href="/forgot-password" className="text-[13px] font-bold text-accent-text no-underline hover:underline">
-              {t("login.forgot")}
-            </Link>
+            <Button asChild variant="link" size="sm" className="-my-1.5">
+              <Link href="/forgot-password">{t("login.forgot")}</Link>
+            </Button>
           </div>
           <PasswordInput
             id="login-password"
             autoComplete="current-password"
+            enterKeyHint="go"
+            placeholder={t("placeholders.loginPassword")}
             value={password}
             onChange={(e) => {
               setPassword(e.target.value)
