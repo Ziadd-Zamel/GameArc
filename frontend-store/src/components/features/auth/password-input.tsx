@@ -5,7 +5,8 @@ import { Eye, EyeOff } from "lucide-react"
 
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
 
-/* Password: one field with a show/hide toggle inside it. The value is always typed left to right. */
+/* Password: one field with a show/hide toggle inside it. The value is always typed left to right; while empty, an
+   Arabic placeholder reads in the page direction. */
 function PasswordInput({
   labels,
   defaultVisible = false,
@@ -18,7 +19,14 @@ function PasswordInput({
   const [visible, setVisible] = React.useState(defaultVisible)
   return (
     <InputGroup className={className}>
-      <InputGroupInput type={visible ? "text" : "password"} dir="ltr" autoCapitalize="off" spellCheck={false} {...props} />
+      <InputGroupInput
+        type={visible ? "text" : "password"}
+        dir="ltr"
+        autoCapitalize="off"
+        spellCheck={false}
+        {...props}
+        className="rtl:placeholder-shown:[direction:rtl]"
+      />
       <InputGroupAddon align="inline-end">
         <InputGroupButton
           aria-label={visible ? labels.hide : labels.show}

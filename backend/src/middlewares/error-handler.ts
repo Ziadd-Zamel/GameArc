@@ -15,6 +15,7 @@ export const errorHandler: ErrorRequestHandler = (err: HttpError, req, res, _nex
   // An error must never be cached, even on a public catalog route
   if (!res.headersSent) res.setHeader('Cache-Control', 'no-store');
   if (err instanceof ApiError) {
+    if (err.retryAfter) res.setHeader('Retry-After', String(err.retryAfter));
     res.status(err.statusCode).json({ error: { message: err.message, details: err.details } });
     return;
   }

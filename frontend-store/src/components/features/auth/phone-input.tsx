@@ -20,7 +20,7 @@ function EgyptFlag() {
 }
 
 /**
- * Phone: flag · +20 · number in one field, always left to right (also on Arabic pages).
+ * Phone: flag · +2 · number (Egypt is written "+2 010…": the local number keeps its 0) in one field, always left to right (also on Arabic pages).
  * A pasted "+20 …" or "0020 …" is reduced to the local number.
  */
 function PhoneInput({
@@ -34,7 +34,7 @@ function PhoneInput({
       <InputGroupAddon className="gap-0">
         <EgyptFlag />
         <span className="ms-2.5 me-2" aria-label={dialLabel}>
-          +20
+          +2
         </span>
       </InputGroupAddon>
       <InputGroupInput

@@ -6,6 +6,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import QueryProvider from "@/components/providers/query-provider";
+import { Toaster } from "@/components/ui/sonner";
 import { storeUrl } from "@/config/site";
 import { isRtl, routing } from "@/i18n/routing";
 import { Direction } from "radix-ui";
@@ -45,6 +46,7 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
   // The light/dark choice (ThemeSwitch) lives in a cookie, so the server renders the right theme on every load
   const dark = (await cookies()).get("theme")?.value === "dark";
+  const t = await getTranslations("Store.toaster");
 
   return (
     <html lang={locale} dir={isRtl(locale) ? "rtl" : "ltr"} className={cn(fontVariables, dark && "dark")}>
@@ -52,6 +54,8 @@ export default async function LocaleLayout({
         <Direction.DirectionProvider dir={isRtl(locale) ? "rtl" : "ltr"}>
           <NextIntlClientProvider>
             <QueryProvider>{children}</QueryProvider>
+            {/* One toast area for the whole store, kept across page changes (a toast can follow a redirect) */}
+            <Toaster dir={isRtl(locale) ? "rtl" : "ltr"} closeLabel={t("close")} label={t("label")} />
           </NextIntlClientProvider>
         </Direction.DirectionProvider>
       </body>

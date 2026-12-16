@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import { UserRoundPlusIcon } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 
 import { authMetadata, leaveIfSignedIn, safeNext } from "../_components/auth-page"
@@ -24,7 +23,7 @@ export default async function RegisterPage({ params, searchParams }: Props) {
   const t = await getTranslations("Store.auth")
 
   return (
-    <AuthShell icon={<UserRoundPlusIcon aria-hidden />} title={t("register.heading")} subtitle={t("register.subtitle")} tabs="register" next={next}>
+    <AuthShell title={t("register.heading")} subtitle={t("register.subtitle")} tabs="register" next={next}>
       <RegisterForm next={next} />
     </AuthShell>
   )

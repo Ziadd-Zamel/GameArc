@@ -2,7 +2,8 @@
  * The browser-side checks of the sign-in forms, before anything is sent (the API checks again and its field errors
  * are shown the same way). Each returns a message key under Store.auth.errors, or null when the value is fine. Every
  * field has its own "empty" message, so the customer always knows what to type.
- * The rules match the API's (lib/schemas/shared.schema.ts): a normal email, a password of 8 to 128 characters, an
+ * The rules match the API's (lib/schemas/shared.schema.ts): a normal email, a password of 8 to 128 characters (a new one also needs a letter and a number; the store adds this rule, the API
+ * does not check it yet), an
  * Egyptian mobile (01 and ten digits), a name of 2 to 100 characters, a 6-digit code.
  */
 export type CheckKey =
@@ -11,6 +12,7 @@ export type CheckKey =
   | "passwordRequired"
   | "passwordShort"
   | "passwordLong"
+  | "passwordMix"
   | "nameRequired"
   | "name"
   | "phoneRequired"
@@ -21,7 +23,9 @@ export type CheckKey =
 
 export const checkEmail = (v: string): CheckKey | null => (!v.trim() ? "emailRequired" : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? null : "email")
 
-export const checkPassword = (v: string): CheckKey | null => (!v ? "passwordRequired" : v.length < 8 ? "passwordShort" : v.length > 128 ? "passwordLong" : null)
+/** A new password: 8 to 128 characters with at least one letter (any language) and one number */
+export const checkPassword = (v: string): CheckKey | null =>
+  !v ? "passwordRequired" : v.length < 8 ? "passwordShort" : v.length > 128 ? "passwordLong" : !/\p{L}/u.test(v) || !/\p{N}/u.test(v) ? "passwordMix" : null
 
 /** Login: only that a password was typed (the API answers whether it is right) */
 export const checkPasswordFilled = (v: string): CheckKey | null => (v ? null : "passwordRequired")

@@ -20,8 +20,26 @@ export function useIsDark() {
   return React.useSyncExternalStore(subscribe, isDark, () => false)
 }
 
+/**
+ * Fields the browser autofilled keep the colour they had when filled (globals.css holds the browser's own autofill
+ * colours back that way), so after a theme switch they would stay light in dark mode or dark in light mode. Writing
+ * the value again ends the browser's autofilled state: the value stays and the field takes the new theme's look.
+ */
+function refreshAutofilled() {
+  document.querySelectorAll<HTMLInputElement>("input:-webkit-autofill").forEach((input) => {
+    const value = input.value
+    input.value = ""
+    input.value = value
+  })
+}
+
 /** Turns dark mode on or off and remembers the choice. */
 export function applyTheme(dark: boolean) {
+  try {
+    refreshAutofilled()
+  } catch {
+    // A browser without the autofill selector: nothing to refresh
+  }
   document.documentElement.classList.toggle("dark", dark)
   document.cookie = `theme=${dark ? "dark" : "light"}; path=/; max-age=31536000; samesite=lax`
 }

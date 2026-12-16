@@ -1,4 +1,5 @@
 import rateLimit, { type Options } from 'express-rate-limit';
+import { isStoreServerRead } from './security';
 
 /**
  * In-memory store: counts are per process. With CLUSTER_WORKERS > 1 or several
@@ -10,8 +11,8 @@ const base: Partial<Options> = {
   message: { error: { message: 'Too many requests, try again later' } },
 };
 
-/** Whole API: generous, stops floods. */
-export const apiLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 300 });
+/** Whole API: generous, stops floods. The store's own cached catalog reads are not a shopper (security.ts) */
+export const apiLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 300, skip: isStoreServerRead });
 
 /** All /auth routes. */
 export const authLimiter = rateLimit({ ...base, windowMs: 15 * 60 * 1000, limit: 50 });

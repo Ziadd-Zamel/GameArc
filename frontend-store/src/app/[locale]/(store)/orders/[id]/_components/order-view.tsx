@@ -7,10 +7,9 @@ import CatalogueState from "@/components/features/catalogue/catalogue-state"
 import { Amount } from "@/components/features/catalogue/price"
 import { CopyInput } from "@/components/features/order/copy-input"
 import { OrderStatusBadge } from "@/components/features/order/order-status-badge"
-import { Alert } from "@/components/ui/alert"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useCancelOrder, useErrorMessage, useMyOrder, usePayOrder, useSession } from "@/hooks"
+import { useCancelOrder, useErrorMessage, useErrorToast, useMyOrder, usePayOrder, useSession } from "@/hooks"
 import { isServiceError } from "@/lib/errors/service-error"
 import { Link } from "@/i18n/navigation"
 import { clearDraft } from "@/lib/purchase/draft"
@@ -40,6 +39,8 @@ export default function OrderView({ id }: { id: string }) {
   const cancel = useCancelOrder()
   const { message } = useErrorMessage(order.error)
   const action = useErrorMessage(pay.error ?? cancel.error)
+  // Paying or cancelling: the API's answer is a toast, never a box in the page
+  useErrorToast(pay.error ?? cancel.error, action.message)
 
   // Arrived from checkout: the saved choice has done its job
   React.useEffect(() => clearDraft(), [])
@@ -125,7 +126,6 @@ export default function OrderView({ id }: { id: string }) {
             </Button>
           </div>
         ) : null}
-        {action.message ? <Alert tone="error" title={action.message} className="mt-4" /> : null}
         {o.status === "FAILED" ? (
           <Link href="/contact" className={buttonVariants({ variant: "outline", className: "mt-4" })}>
             {t("support")}

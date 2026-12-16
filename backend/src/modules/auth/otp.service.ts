@@ -17,7 +17,7 @@ const HOUR_MS = 60 * 60_000;
 const MAX_SENDS_PER_HOUR = 5;
 const MAX_WRONG = 5;
 
-const tooMany = (message: string) => new ApiError(429, message);
+const tooMany = (message: string, retryAfterMs: number) => ApiError.tooMany(message, retryAfterMs);
 
 /** HMAC keyed by a server secret: the stored hash can't be turned back into the 6 digits */
 const hashCode = (phone: string, code: string) =>
@@ -58,10 +58,13 @@ export async function sendOtp(phone: string, purpose: OtpPurpose) {
 
   if (existing) {
     const wait = existing.lastSentAt.getTime() + RESEND_MS - now.getTime();
-    if (wait > 0) throw tooMany(`Wait ${Math.ceil(wait / 1000)} seconds before asking for a new code`);
+    if (wait > 0) throw tooMany(`Wait ${Math.ceil(wait / 1000)} seconds before asking for a new code`, wait);
     const newWindow = now.getTime() - existing.windowStart.getTime() >= HOUR_MS;
     if (!newWindow && existing.sends >= MAX_SENDS_PER_HOUR) {
-      throw tooMany('Too many codes for this number. Try again in an hour');
+      throw tooMany(
+        'Too many codes for this number. Try again in an hour',
+        existing.windowStart.getTime() + HOUR_MS - now.getTime(),
+      );
     }
     await countTodaysSms();
     // Only if nobody sent one in between: two requests at once send one SMS
@@ -75,14 +78,14 @@ export async function sendOtp(phone: string, purpose: OtpPurpose) {
         ...(newWindow ? { sends: 1, windowStart: now } : { sends: { increment: 1 } }),
       },
     });
-    if (count !== 1) throw tooMany('A code was just sent, wait a minute');
+    if (count !== 1) throw tooMany('A code was just sent, wait a minute', RESEND_MS);
   } else {
     await countTodaysSms();
     try {
       await prisma.phoneOtp.create({ data: { phone, purpose, codeHash, expiresAt } });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw tooMany('A code was just sent, wait a minute');
+        throw tooMany('A code was just sent, wait a minute', RESEND_MS);
       }
       throw err;
     }

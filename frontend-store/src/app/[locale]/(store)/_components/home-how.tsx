@@ -2,10 +2,12 @@ import { CreditCardIcon, Gamepad2Icon, HeadsetIcon, KeyRoundIcon, LockKeyholeIco
 import { getTranslations } from "next-intl/server"
 import { cn } from "cn"
 
+import PaymentLogos from "@/components/features/payment/payment-logos"
+
 /*
  * Home: how buying works, in three numbered steps, then four short points about buying here and the ways to pay.
  * Every line restates what the store already says (its FAQ answers, the gift card delivery text, the home description
- * from the dashboard): nothing new is promised. Payment methods are written out until the official logos arrive.
+ * from the dashboard): nothing new is promised. The ways to pay are the official logos.
  *  - Phones: the steps one under another, joined by a line; from md three columns joined across.
  *  - The points: two columns on phones, four from lg.
  */
@@ -21,8 +23,6 @@ const POINTS = [
   { key: "codes", icon: <KeyRoundIcon aria-hidden /> },
   { key: "support", icon: <HeadsetIcon aria-hidden /> },
 ] as const
-
-const PAYMENTS = ["vodafone", "instapay", "orange"] as const
 
 export default async function HomeHow() {
   // Translation
@@ -93,22 +93,13 @@ export default async function HomeHow() {
           ))}
         </ul>
 
-        {/* Ways to pay (written out until the official logos arrive) */}
+        {/* Ways to pay */}
         <div className="flex flex-wrap items-center justify-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-[14px] font-bold text-fg-strong">
             <ReceiptIcon aria-hidden className="size-4 text-accent-text" />
             {t("payWith")}
           </span>
-          <ul className="flex flex-wrap items-center justify-center gap-2">
-            {PAYMENTS.map((p) => (
-              <li
-                key={p}
-                className="inline-flex h-9 items-center rounded-full bg-page px-4 text-[13px] font-bold text-fg-body ring-1 ring-line-subtle dark:bg-surface"
-              >
-                {t(`payments.${p}`)}
-              </li>
-            ))}
-          </ul>
+          <PaymentLogos names={{ vodafone: t("payments.vodafone"), instapay: t("payments.instapay"), orange: t("payments.orange") }} />
         </div>
       </div>
     </section>

@@ -61,9 +61,12 @@ async function request<T>(method: Method, endpoint: string, opts: RequestOptions
   if (!headers.has("Accept-Language")) headers.set("Accept-Language", await getLocale().catch(() => "ar"));
 
   // The shopper's IP for the API's rate limits. Not on cached public reads: those are shared by every shopper and
-  // reading the request there would make cached pages dynamic
+  // reading the request there would make cached pages dynamic. They carry only the store's key (a server setting, so
+  // pages stay cached): the API then knows they are the store's own reads and keeps them out of the per-IP limit
   if (!(method === "GET" && next)) {
     for (const [name, value] of Object.entries(clientIpHeaders(await requestHeaders()))) headers.set(name, value);
+  } else if (!auth && process.env.STORE_SERVER_KEY) {
+    headers.set("X-Store-Key", process.env.STORE_SERVER_KEY);
   }
 
   if (auth) {
