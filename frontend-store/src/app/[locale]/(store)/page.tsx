@@ -13,7 +13,6 @@ import HomeFaq from "./_components/home-faq"
 import HomeHero from "./_components/home-hero"
 import HomeHow from "./_components/home-how"
 import HomeProducts from "./_components/home-products"
-import HomeShortcuts from "./_components/home-shortcuts"
 
 /*
  * Home (GET /store/home), top to bottom:
@@ -54,7 +53,6 @@ export default async function Home({ params }: Props) {
       {home ? (
         <>
           <HomeHero home={home} />
-          <HomeShortcuts home={home} locale={locale} />
           <HomeCategories home={home} />
           <HomeProducts
             id="home-topups"

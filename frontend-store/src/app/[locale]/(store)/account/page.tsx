@@ -2,11 +2,13 @@ import type { Metadata } from "next"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 
 import { redirect } from "@/i18n/navigation"
+import { getPublicSettings } from "@/lib/api/settings.api"
 import { getAccessToken } from "@/lib/auth/session"
+import { storeContact } from "@/lib/store-contact"
 
 import AccountView from "./_components/account-view"
 
-/* /account: my orders, my details and security. Signed out → log in and come back. Never indexed. */
+/* /account: my orders, my details and security (?tab=, ?status=). Signed out → log in and come back. Never indexed. */
 type Props = { params: Promise<{ locale: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -20,5 +22,7 @@ export default async function AccountPage({ params }: Props) {
   setRequestLocale(locale)
   // No session cookie at all: straight to log in (an ended session is handled in the page itself)
   if (!(await getAccessToken())) redirect({ href: `/login?next=${encodeURIComponent("/account")}`, locale })
-  return <AccountView />
+  const settings = await getPublicSettings()
+  const whatsapp = storeContact(settings.ok ? settings.data : null).whatsapp
+  return <AccountView whatsapp={whatsapp?.href ?? null} />
 }
