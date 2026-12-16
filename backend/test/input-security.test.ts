@@ -157,6 +157,96 @@ describe('environment validation', () => {
     expect(envSchema.safeParse({ ...prod, R2_KEY_PREFIX: prefix }).success).toBe(false);
   });
 
+  it('development takes a Cashly sandbox key with CASHLY_SANDBOX=true and an https PUBLIC_URL', () => {
+    const dev = {
+      ...prod,
+      CASHLY_SANDBOX: 'true',
+      CASHLY_SECRET_KEY: 'sk_test_abc',
+      PUBLIC_URL: 'https://dev.api.example.test',
+    };
+    expect(envSchema.safeParse(dev).error?.issues ?? []).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a live key with CASHLY_SANDBOX=true (development never takes real money)',
+      { CASHLY_SANDBOX: 'true', CASHLY_SECRET_KEY: 'sk_live_abc' },
+    ],
+    [
+      'a Cashly key without PUBLIC_URL (its webhooks would go to production)',
+      { CASHLY_SECRET_KEY: 'sk_live_abc', PUBLIC_URL: undefined },
+    ],
+    [
+      'a Cashly key with an http PUBLIC_URL',
+      { CASHLY_SECRET_KEY: 'sk_live_abc', PUBLIC_URL: 'http://api.example.test' },
+    ],
+    [
+      'a Cashly key with a localhost PUBLIC_URL',
+      { CASHLY_SECRET_KEY: 'sk_live_abc', PUBLIC_URL: 'https://localhost:3000' },
+    ],
+  ])('production is refused with %s', (_name, change) => {
+    expect(envSchema.safeParse({ ...prod, PUBLIC_URL: 'https://api.example.test', ...change }).success).toBe(
+      false,
+    );
+  });
+
+  it('production takes a live Cashly key with an https PUBLIC_URL', () => {
+    const live = { ...prod, CASHLY_SECRET_KEY: 'sk_live_abc', PUBLIC_URL: 'https://api.example.test' };
+    expect(envSchema.safeParse(live).error?.issues ?? []).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a FoxReload key without FOXRELOAD_TEST_MODE (a forgotten value must not buy for real)',
+      { FOXRELOAD_API_KEY: 'k' },
+    ],
+    [
+      'FOXRELOAD_TEST_MODE=false with CASHLY_SANDBOX=true (sandbox money never buys for real)',
+      { FOXRELOAD_API_KEY: 'k', FOXRELOAD_TEST_MODE: 'false', CASHLY_SANDBOX: 'true' },
+    ],
+    ['FOXRELOAD_TEST_MODE=yes (only true or false)', { FOXRELOAD_TEST_MODE: 'yes' }],
+  ])('production is refused with %s', (_name, change) => {
+    expect(envSchema.safeParse({ ...prod, ...change }).success).toBe(false);
+  });
+
+  it.each(['true', 'false'])('production with a FoxReload key takes FOXRELOAD_TEST_MODE=%s', (mode) => {
+    expect(
+      envSchema.safeParse({ ...prod, FOXRELOAD_API_KEY: 'k', FOXRELOAD_TEST_MODE: mode }).error?.issues ?? [],
+    ).toEqual([]);
+  });
+
+  it.each([
+    ['a GamesDrop token without GAMESDROP_TEST_MODE', { GAMESDROP_SHOP_TOKEN: 't' }],
+    [
+      'GAMESDROP_TEST_MODE=false with CASHLY_SANDBOX=true',
+      { GAMESDROP_SHOP_TOKEN: 't', GAMESDROP_TEST_MODE: 'false', CASHLY_SANDBOX: 'true' },
+    ],
+    ['GAMESDROP_TEST_MODE=1 (only true or false)', { GAMESDROP_TEST_MODE: '1' }],
+  ])('production is refused with %s', (_name, change) => {
+    expect(envSchema.safeParse({ ...prod, ...change }).success).toBe(false);
+  });
+
+  it.each(['true', 'false'])('production with a GamesDrop token takes GAMESDROP_TEST_MODE=%s', (mode) => {
+    expect(
+      envSchema.safeParse({ ...prod, GAMESDROP_SHOP_TOKEN: 't', GAMESDROP_TEST_MODE: mode }).error?.issues ??
+        [],
+    ).toEqual([]);
+  });
+
+  it('real GamesDrop purchases are refused outside production', () => {
+    for (const NODE_ENV of ['development', 'test']) {
+      expect(envSchema.safeParse({ ...prod, NODE_ENV, GAMESDROP_TEST_MODE: 'false' }).success).toBe(false);
+      expect(envSchema.safeParse({ ...prod, NODE_ENV, GAMESDROP_SHOP_TOKEN: 't' }).success).toBe(true);
+    }
+  });
+
+  it('real FoxReload purchases are refused outside production', () => {
+    for (const NODE_ENV of ['development', 'test']) {
+      expect(envSchema.safeParse({ ...prod, NODE_ENV, FOXRELOAD_TEST_MODE: 'false' }).success).toBe(false);
+      expect(envSchema.safeParse({ ...prod, NODE_ENV, FOXRELOAD_API_KEY: 'k' }).success).toBe(true);
+    }
+  });
+
   it('NODE_ENV=test is accepted', () => {
     expect(envSchema.safeParse({ ...prod, NODE_ENV: 'test' }).success).toBe(true);
   });
