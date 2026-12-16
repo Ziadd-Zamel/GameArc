@@ -288,7 +288,7 @@ Every variable:
 | `R2_SECRET_ACCESS_KEY`                        | yes            | R2 API token                                    |                                                                                                                      |
 | `R2_BUCKET`                                   | yes            | bucket name                                     |                                                                                                                      |
 | `R2_PUBLIC_URL`                               | yes            | bucket custom domain                            | Also the dashboard's and the store's image address (build time)                                                      |
-| `R2_KEY_PREFIX`                               | no             | empty in production; `dev` for development      | A folder in the bucket: uploads, image links and deletes stay inside it (section 11)                                 |
+| `R2_KEY_PREFIX`                               | no             | empty in production; `dev` for development      | A folder in the bucket: new uploads and deletes stay inside it; existing images keep showing (section 11)            |
 | `SMTP_HOST`                                   | yes            | your SMTP provider                              | The API refuses to start without it                                                                                  |
 | `SMTP_PORT`                                   | no             | default `587`                                   |                                                                                                                      |
 | `SMTP_USER` / `SMTP_PASSWORD`                 | usually        | your SMTP provider                              |                                                                                                                      |
@@ -628,6 +628,8 @@ not delivered. The same startup rules as FoxReload apply. GamesDrop keeps test o
 can be gone after their restart: it then shows as failed.
 
 **Why development can't harm production images:** with `R2_KEY_PREFIX=dev`, every image it uploads goes
-into the bucket's `dev/` folder, its image links point there, and its deletes can only name keys inside
-`dev/`. Uploads never overwrite an existing object in any environment. Use a separate R2 API token for
-development (same bucket), so you can revoke it on its own.
+into the bucket's `dev/` folder and is saved as `/uploads/dev/<folder>/<file>`, so the stored path says where the
+image is. Images it holds from a copy of production's data (`/uploads/<folder>/<file>`, the bucket root) still show,
+but development never deletes them: its deletes only name keys inside `dev/`, and production's only keys outside
+it. Uploads never overwrite an existing object in any environment. Use a separate R2 API token for development
+(same bucket), so you can revoke it on its own.
