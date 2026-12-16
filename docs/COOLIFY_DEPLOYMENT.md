@@ -254,9 +254,13 @@ CASHLY_WEBHOOK_SECRET=
 
 # --- Providers. Empty = that provider is off ---
 FOXRELOAD_API_KEY=
+# Required with a FoxReload key. Production: false (real purchases). Development: true (mock orders only)
+FOXRELOAD_TEST_MODE=false
 GALAXYLINK_CLIENT_ID=
 GALAXYLINK_API_KEY=
 GAMESDROP_SHOP_TOKEN=
+# Required with a GamesDrop token. Production: false (real purchases). Development: true (test offer 999 only)
+GAMESDROP_TEST_MODE=false
 FAZERCARDS_API_KEY=
 FAZERCARDS_WEBHOOK_SECRET=
 RESELLCODES_API_KEY=
@@ -267,40 +271,43 @@ PROVIDER_SYNC_INTERVAL_MINUTES=0
 
 Every variable:
 
-| Variable                                      | Required    | Value / where it comes from                     | Notes                                                                                             |
-| --------------------------------------------- | ----------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`                           | yes         | generated (5.1), hex                            | Letters and digits only                                                                           |
-| `PUBLIC_URL`                                  | yes         | `https://api.gamearck.com`                      | Builds webhook and image links                                                                    |
-| `NEXTAUTH_URL`                                | yes         | `https://admin.gamearck.com`                    | The dashboard's own address                                                                       |
-| `APP_URL`                                     | yes         | `https://gamearck.com`                          | Customer store (https required): links in emails, return page after paying                        |
-| `NEXT_PUBLIC_STORE_URL`                       | yes         | `https://gamearck.com`                          | Store links in the dashboard. Build time: redeploy after a change                                 |
-| `CORS_ORIGIN`                                 | yes         | `https://gamearck.com,https://www.gamearck.com` | Browser origins allowed to call the API. `*` is refused. The dashboard does not need to be listed |
-| `JWT_ACCESS_SECRET`                           | yes         | generated (5.1)                                 | 43+ characters (256 bits), never the example. Changing it signs everyone out                      |
-| `NEXTAUTH_SECRET`                             | yes         | generated (5.1), different from the above       | Changing it signs everyone out                                                                    |
-| `CODES_ENCRYPTION_KEY`                        | yes         | generated (5.1)                                 | Never change it once orders exist; keep a copy off the server                                     |
-| `STORE_SERVER_KEY`                            | yes         | generated (5.1)                                 | Given to the API and the store. Without it every shopper shares the store's IP in the rate limits |
-| `R2_ACCOUNT_ID`                               | yes         | R2 overview page                                |                                                                                                   |
-| `R2_ACCESS_KEY_ID`                            | yes         | R2 API token                                    |                                                                                                   |
-| `R2_SECRET_ACCESS_KEY`                        | yes         | R2 API token                                    |                                                                                                   |
-| `R2_BUCKET`                                   | yes         | bucket name                                     |                                                                                                   |
-| `R2_PUBLIC_URL`                               | yes         | bucket custom domain                            | Also the dashboard's and the store's image address (build time)                                   |
-| `R2_KEY_PREFIX`                               | no          | empty in production; `dev` for development      | A folder in the bucket: uploads, image links and deletes stay inside it (section 11)              |
-| `SMTP_HOST`                                   | yes         | your SMTP provider                              | The API refuses to start without it                                                               |
-| `SMTP_PORT`                                   | no          | default `587`                                   |                                                                                                   |
-| `SMTP_USER` / `SMTP_PASSWORD`                 | usually     | your SMTP provider                              |                                                                                                   |
-| `EMAIL_FROM`                                  | yes         | e.g. `GameArc <no-reply@gamearck.com>`          | The domain must be allowed by your SMTP provider                                                  |
-| `SMS_PROVIDER`                                | no          | `off`                                           | `log` is refused in production                                                                    |
-| `CASHLY_SECRET_KEY`                           | no          | Cashly dashboard, `sk_live_…`                   | A sandbox key `sk_test_…` is refused in production                                                |
-| `CASHLY_WEBHOOK_SECRET`                       | with Cashly | Cashly dashboard                                | Webhook URL to give Cashly: `https://api.gamearck.com/api/v1/payments/cashly/webhook`             |
-| `FOXRELOAD_API_KEY`                           | no          | provider panel                                  |                                                                                                   |
-| `GALAXYLINK_CLIENT_ID` / `GALAXYLINK_API_KEY` | no          | provider panel                                  | No test mode: every order is real                                                                 |
-| `GAMESDROP_SHOP_TOKEN`                        | no          | provider panel                                  | Test orders: use offer 999 only                                                                   |
-| `FAZERCARDS_API_KEY`                          | no          | provider panel                                  | No test mode: every order is real                                                                 |
-| `FAZERCARDS_WEBHOOK_SECRET`                   | no          | FazerCards → Settings → Webhook                 | Webhook URL: `https://api.gamearck.com/api/v1/webhooks/fazercards`                                |
-| `RESELLCODES_API_KEY`                         | no          | ReSellCodes → API                               |                                                                                                   |
-| `PROVIDER_SYNC_INTERVAL_MINUTES`              | no          | default `0` (off)                               | e.g. `360` for every 6 h, once you want automatic syncs                                           |
-| `PROVIDER_LOOKUP_DAILY_LIMIT`                 | no          | default `3000`                                  | Player-ID checks per day, all customers                                                           |
-| `LOG_LEVEL`                                   | no          | default `info`                                  |                                                                                                   |
+| Variable                                      | Required       | Value / where it comes from                     | Notes                                                                                                                |
+| --------------------------------------------- | -------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`                           | yes            | generated (5.1), hex                            | Letters and digits only                                                                                              |
+| `PUBLIC_URL`                                  | yes            | `https://api.gamearck.com`                      | Builds webhook and image links                                                                                       |
+| `NEXTAUTH_URL`                                | yes            | `https://admin.gamearck.com`                    | The dashboard's own address                                                                                          |
+| `APP_URL`                                     | yes            | `https://gamearck.com`                          | Customer store (https required): links in emails, return page after paying                                           |
+| `NEXT_PUBLIC_STORE_URL`                       | yes            | `https://gamearck.com`                          | Store links in the dashboard. Build time: redeploy after a change                                                    |
+| `CORS_ORIGIN`                                 | yes            | `https://gamearck.com,https://www.gamearck.com` | Browser origins allowed to call the API. `*` is refused. The dashboard does not need to be listed                    |
+| `JWT_ACCESS_SECRET`                           | yes            | generated (5.1)                                 | 43+ characters (256 bits), never the example. Changing it signs everyone out                                         |
+| `NEXTAUTH_SECRET`                             | yes            | generated (5.1), different from the above       | Changing it signs everyone out                                                                                       |
+| `CODES_ENCRYPTION_KEY`                        | yes            | generated (5.1)                                 | Never change it once orders exist; keep a copy off the server                                                        |
+| `STORE_SERVER_KEY`                            | yes            | generated (5.1)                                 | Given to the API and the store. Without it every shopper shares the store's IP in the rate limits                    |
+| `R2_ACCOUNT_ID`                               | yes            | R2 overview page                                |                                                                                                                      |
+| `R2_ACCESS_KEY_ID`                            | yes            | R2 API token                                    |                                                                                                                      |
+| `R2_SECRET_ACCESS_KEY`                        | yes            | R2 API token                                    |                                                                                                                      |
+| `R2_BUCKET`                                   | yes            | bucket name                                     |                                                                                                                      |
+| `R2_PUBLIC_URL`                               | yes            | bucket custom domain                            | Also the dashboard's and the store's image address (build time)                                                      |
+| `R2_KEY_PREFIX`                               | no             | empty in production; `dev` for development      | A folder in the bucket: uploads, image links and deletes stay inside it (section 11)                                 |
+| `SMTP_HOST`                                   | yes            | your SMTP provider                              | The API refuses to start without it                                                                                  |
+| `SMTP_PORT`                                   | no             | default `587`                                   |                                                                                                                      |
+| `SMTP_USER` / `SMTP_PASSWORD`                 | usually        | your SMTP provider                              |                                                                                                                      |
+| `EMAIL_FROM`                                  | yes            | e.g. `GameArc <no-reply@gamearck.com>`          | The domain must be allowed by your SMTP provider                                                                     |
+| `SMS_PROVIDER`                                | no             | `off`                                           | `log` is refused in production                                                                                       |
+| `CASHLY_SECRET_KEY`                           | no             | Cashly dashboard, `sk_live_…`                   | A sandbox key `sk_test_…` is refused in production                                                                   |
+| `CASHLY_WEBHOOK_SECRET`                       | with Cashly    | Cashly dashboard                                | Webhook URL to give Cashly: `https://api.gamearck.com/api/v1/payments/cashly/webhook`                                |
+| `CASHLY_SANDBOX`                              | no             | empty in production; `true` for development     | `true` = sandbox key only (live refused). Each payment page sends its webhook to its own `PUBLIC_URL`                |
+| `FOXRELOAD_API_KEY`                           | no             | provider panel                                  |                                                                                                                      |
+| `FOXRELOAD_TEST_MODE`                         | with FoxReload | `false` in production; `true` for development   | `true` = mock orders only (`isMock`), real orders skip FoxReload. The API won't start without it when the key is set |
+| `GALAXYLINK_CLIENT_ID` / `GALAXYLINK_API_KEY` | no             | provider panel                                  | No test mode: every order is real                                                                                    |
+| `GAMESDROP_SHOP_TOKEN`                        | no             | provider panel                                  | Test orders: use offer 999 only                                                                                      |
+| `GAMESDROP_TEST_MODE`                         | with GamesDrop | `false` in production; `true` for development   | `true` = orders buy test offer 999 only, real orders skip GamesDrop; sync stays real. Required when the token is set |
+| `FAZERCARDS_API_KEY`                          | no             | provider panel                                  | No test mode: every order is real                                                                                    |
+| `FAZERCARDS_WEBHOOK_SECRET`                   | no             | FazerCards → Settings → Webhook                 | Webhook URL: `https://api.gamearck.com/api/v1/webhooks/fazercards`                                                   |
+| `RESELLCODES_API_KEY`                         | no             | ReSellCodes → API                               |                                                                                                                      |
+| `PROVIDER_SYNC_INTERVAL_MINUTES`              | no             | default `0` (off)                               | e.g. `360` for every 6 h, once you want automatic syncs                                                              |
+| `PROVIDER_LOOKUP_DAILY_LIMIT`                 | no             | default `3000`                                  | Player-ID checks per day, all customers                                                                              |
+| `LOG_LEVEL`                                   | no             | default `info`                                  |                                                                                                                      |
 
 Fixed in `docker-compose.prod.yml`, not to be set in Coolify: `NODE_ENV=production`, `PORT`,
 `DATABASE_URL`, `TRUST_PROXY=1`, `STORE_TRUST_PROXY=1`, `CLUSTER_WORKERS=1`, `API_URL` (the dashboard and the store reach the API at
@@ -582,22 +589,43 @@ Everything above is ready for a second, separate environment. Nothing in the cod
 `docker-compose.prod.yml` names a domain: each environment gets its addresses from its own Coolify settings.
 Do **not** create it until you decide to.
 
-|                                                                                     | Production                        | Development (future)                                                 |
-| ----------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------- |
-| Git branch                                                                          | `main`                            | `dev` (CI already checks pushes and pull requests to `dev`)          |
-| Coolify environment                                                                 | `production`                      | `dev` (Project GameArc → **+ Add environment**)                      |
-| Store                                                                               | `https://gamearck.com:3002`       | `https://dev.gamearck.com:3002`                                      |
-| Dashboard                                                                           | `https://admin.gamearck.com:3001` | `https://dev-admin.gamearck.com:3001`                                |
-| API                                                                                 | `https://api.gamearck.com:3000`   | `https://dev.api.gamearck.com:3000`                                  |
-| Database and volume                                                                 | its own                           | its own (a new app has its own volume; never point it at production) |
-| `JWT_ACCESS_SECRET`, `NEXTAUTH_SECRET`, `CODES_ENCRYPTION_KEY`, `POSTGRES_PASSWORD` | its own                           | **new** values (5.1)                                                 |
-| Cashly and provider keys                                                            | live                              | empty, or the providers' test keys only                              |
-| R2 images                                                                           | bucket root                       | **same** bucket, `R2_KEY_PREFIX=dev`                                 |
+|                                                                                     | Production                        | Development (future)                                                                                                      |
+| ----------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Git branch                                                                          | `main`                            | `dev` (CI already checks pushes and pull requests to `dev`)                                                               |
+| Coolify environment                                                                 | `production`                      | `dev` (Project GameArc → **+ Add environment**)                                                                           |
+| Store                                                                               | `https://gamearck.com:3002`       | `https://dev.gamearck.com:3002`                                                                                           |
+| Dashboard                                                                           | `https://admin.gamearck.com:3001` | `https://dev-admin.gamearck.com:3001`                                                                                     |
+| API                                                                                 | `https://api.gamearck.com:3000`   | `https://dev.api.gamearck.com:3000`                                                                                       |
+| Database and volume                                                                 | its own                           | its own (a new app has its own volume; never point it at production)                                                      |
+| `JWT_ACCESS_SECRET`, `NEXTAUTH_SECRET`, `CODES_ENCRYPTION_KEY`, `POSTGRES_PASSWORD` | its own                           | **new** values (5.1)                                                                                                      |
+| Cashly and provider keys                                                            | live                              | Cashly sandbox (`CASHLY_SANDBOX=true`), `FOXRELOAD_TEST_MODE=true`, `GAMESDROP_TEST_MODE=true`, providers' test keys only |
+| R2 images                                                                           | bucket root                       | **same** bucket, `R2_KEY_PREFIX=dev`                                                                                      |
 
 Development's addresses go in its own variables: `PUBLIC_URL=https://dev.api.gamearck.com`,
 `NEXTAUTH_URL=https://dev-admin.gamearck.com`, `APP_URL` and `NEXT_PUBLIC_STORE_URL=https://dev.gamearck.com`,
 `CORS_ORIGIN=https://dev.gamearck.com`. It needs three more DNS-only `A` records: `dev`, `dev-admin` and
 `dev.api`.
+
+**Cashly on development:** set `CASHLY_SANDBOX=true`, `CASHLY_SECRET_KEY=sk_test_…` and the same
+`CASHLY_WEBHOOK_SECRET` as production (Cashly has one signing secret for test and live). Don't change the
+webhook URL in Cashly's settings: each payment page names its own server (`PUBLIC_URL`), and that takes priority,
+so development's sandbox webhooks reach `dev.api` and production's live ones reach `api`. Each server also
+ignores a webhook or payment of the other mode (`data.mode` TEST / LIVE). Test a payment with Cashly's simulator
+(Test Mode → Developers); the order is delivered as a test order.
+
+**FoxReload on development:** FoxReload has no sandbox; the same API key places mock orders (`isMock: true`:
+nothing is bought, the codes are fake). Set `FOXRELOAD_TEST_MODE=true`. Then every FoxReload order is a mock,
+a real (non-test) order never goes to FoxReload, and an order FoxReload doesn't confirm as a mock is cancelled
+before it is paid. With `CASHLY_SANDBOX=true` the API refuses `FOXRELOAD_TEST_MODE=false`, and with a FoxReload
+key it won't start without the setting. FoxReload caps mock orders (`MOCK_ORDER_LIMIT_REACHED`) until the
+account has a balance.
+
+**GamesDrop on development:** GamesDrop has no sandbox; its test offer group `999` completes at once with a
+`TEST_KEY_…` key. Set `GAMESDROP_TEST_MODE=true`. Catalog sync, balance and player checks stay real (read-only),
+but every order buys offer 999 only, at the price `find-one` gives for it, and a real (non-test) order never goes
+to GamesDrop. An answer that doesn't match (a quote or order for another offer, or a test key on a real order) is
+not delivered. The same startup rules as FoxReload apply. GamesDrop keeps test orders in memory, so a test order
+can be gone after their restart: it then shows as failed.
 
 **Why development can't harm production images:** with `R2_KEY_PREFIX=dev`, every image it uploads goes
 into the bucket's `dev/` folder, its image links point there, and its deletes can only name keys inside

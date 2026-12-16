@@ -85,11 +85,16 @@ services:
       # Empty = Cashly off (orders wait to be marked paid by hand)
       CASHLY_SECRET_KEY: ${CASHLY_SECRET_KEY:-}
       CASHLY_WEBHOOK_SECRET: ${CASHLY_WEBHOOK_SECRET:-}
+      CASHLY_SANDBOX: ${CASHLY_SANDBOX:-}
       # Empty = that provider is off
       FOXRELOAD_API_KEY: ${FOXRELOAD_API_KEY:-}
+      # Required with a FoxReload key: false = real purchases (production), true = mock orders (development)
+      FOXRELOAD_TEST_MODE: ${FOXRELOAD_TEST_MODE:-}
       GALAXYLINK_CLIENT_ID: ${GALAXYLINK_CLIENT_ID:-}
       GALAXYLINK_API_KEY: ${GALAXYLINK_API_KEY:-}
       GAMESDROP_SHOP_TOKEN: ${GAMESDROP_SHOP_TOKEN:-}
+      # Required with a GamesDrop token: false = real purchases (production), true = test offer 999 only (development)
+      GAMESDROP_TEST_MODE: ${GAMESDROP_TEST_MODE:-}
       FAZERCARDS_API_KEY: ${FAZERCARDS_API_KEY:-}
       FAZERCARDS_WEBHOOK_SECRET: ${FAZERCARDS_WEBHOOK_SECRET:-}
       RESELLCODES_API_KEY: ${RESELLCODES_API_KEY:-}

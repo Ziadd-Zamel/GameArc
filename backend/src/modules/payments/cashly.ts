@@ -31,6 +31,13 @@ export const cashlyConfigured = () => Boolean(env.CASHLY_SECRET_KEY && env.CASHL
  */
 export const cashlySandbox = () => Boolean(env.CASHLY_SECRET_KEY?.startsWith('sk_test_'));
 
+/**
+ * The mode this server's key works in. Cashly signs test and live webhooks with the same secret, so a signature
+ * alone doesn't say which: a webhook or a page of the other mode is never acted on (development's sandbox payments
+ * can't touch production, and the other way round)
+ */
+export const cashlyMode = () => (cashlySandbox() ? 'TEST' : 'LIVE');
+
 const base = () => env.CASHLY_BASE_URL.replace(/\/+$/, '');
 const auth = () => ({ Authorization: `Token ${env.CASHLY_SECRET_KEY ?? ''}` });
 
@@ -101,6 +108,15 @@ export function currencyOf(...objects: Record<string, unknown>[]): string | null
   return null;
 }
 
+/** The mode Cashly states (TEST / LIVE), or null when it says none */
+export function modeOf(...objects: Record<string, unknown>[]): string | null {
+  for (const o of objects) {
+    const m = str(o.mode);
+    if (m) return m.toUpperCase();
+  }
+  return null;
+}
+
 export async function createPaymentPage(input: {
   amount: number;
   for: PaymentFor;
@@ -142,6 +158,8 @@ export type ProviderPayment = {
   currency: string | null;
   /** Our merchant_order_id as Cashly kept it: proves which order or checkout the page was made for */
   merchantOrderId: string | null;
+  /** TEST or LIVE, as Cashly states it (null when it doesn't) */
+  mode: string | null;
 };
 
 /** The authoritative state of a payment page, from Cashly's authenticated API */
@@ -156,6 +174,7 @@ export async function getPayment(token: string): Promise<ProviderPayment> {
     amountPiasters: amountPiastersOf(session),
     currency: currencyOf(session, detail),
     merchantOrderId: str(session.merchantOrderId, session.merchant_order_id, detail.merchant_order_id),
+    mode: modeOf(session, detail),
   };
 }
 
@@ -188,6 +207,8 @@ export type WebhookEvent = {
   amountPiasters: number | null;
   currency: string | null;
   status: PaymentStatus;
+  /** TEST or LIVE, as the webhook states it (null when it doesn't) */
+  mode: string | null;
 };
 
 const EVENT_STATUS: Record<string, PaymentStatus> = {
@@ -208,5 +229,6 @@ export function parseWebhook(body: unknown, eventHeader?: string): WebhookEvent 
     amountPiasters: amountPiastersOf(data),
     currency: currencyOf(data),
     status,
+    mode: modeOf(data),
   };
 }

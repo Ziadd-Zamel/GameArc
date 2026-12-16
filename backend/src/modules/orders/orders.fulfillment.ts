@@ -266,7 +266,9 @@ async function work(orderId: string) {
           (o) =>
             (!serverProviderId || o.provider.id === serverProviderId) &&
             // Providers without a test mode (GalaxyLink, FazerCards) would make real purchases
-            !(order.isTest && o.adapter.noTestMode),
+            !(order.isTest && o.adapter.noTestMode) &&
+            // A provider taking mock orders only (FOXRELOAD_TEST_MODE) would deliver fake codes to a customer
+            !(!order.isTest && o.adapter.testOnly?.()),
         )
       : [];
 

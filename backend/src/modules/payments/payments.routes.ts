@@ -1,7 +1,7 @@
 import { recordActivity } from '../../lib/activity';
 import express, { type Request, type Response, Router } from 'express';
 import { logger } from '../../lib/logger';
-import { parseWebhook, signatureValid } from './cashly';
+import { cashlyMode, parseWebhook, signatureValid } from './cashly';
 import { confirmPayment } from './payments.service';
 
 /**
@@ -35,8 +35,22 @@ paymentWebhookRoutes.post(
       res.status(400).json({ ok: false });
       return;
     }
+    const event = parseWebhook(body, req.get('x-cashly-event'));
+    // Test and live webhooks share one signing secret: the other mode's is acknowledged (so Cashly stops sending
+    // it) and changes nothing
+    if (event.mode && event.mode !== cashlyMode()) {
+      logger.warn({ mode: event.mode }, 'Cashly webhook for the other mode ignored');
+      recordActivity({
+        area: 'PAYMENT',
+        action: 'payment.wrong_mode',
+        level: 'WARNING',
+        message: `Ignored a Cashly ${event.mode} webhook: this server takes ${cashlyMode()} payments only`,
+      });
+      res.json({ received: true });
+      return;
+    }
     try {
-      await confirmPayment(parseWebhook(body, req.get('x-cashly-event')), 'webhook');
+      await confirmPayment(event, 'webhook');
       res.json({ received: true });
     } catch (err) {
       // Not 2xx: Cashly sends it again (1m, 5m, 15m, 1h, 6h), and the status check backs that up
