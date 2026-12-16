@@ -1,5 +1,6 @@
 import request from 'supertest';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createZone, resetDb, setSettings } from './helpers/db';
 import { app, http } from './helpers/http';
 
 vi.mock('../src/lib/mailer', () => ({ sendMail: vi.fn(), sendMailInBackground: vi.fn() }));
@@ -42,6 +43,13 @@ describe('the general per-IP limit (300 a minute)', () => {
 });
 
 describe('per-email code limits say how long to wait', () => {
+  // Sign-up needs an active zone (503 otherwise); only the email code, no SMS
+  beforeEach(async () => {
+    await resetDb();
+    await createZone('EG', 'EGP');
+    await setSettings({ requirePhoneOtp: false });
+  });
+
   it('a second sign-up code within the minute is refused with Retry-After', async () => {
     const body = {
       name: 'Nour Ali',
