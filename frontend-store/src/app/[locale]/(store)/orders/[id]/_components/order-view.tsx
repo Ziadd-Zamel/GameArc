@@ -38,6 +38,7 @@ export default function OrderView({ id }: { id: string }) {
   const pay = usePayOrder()
   const cancel = useCancelOrder()
   const { message } = useErrorMessage(order.error)
+  useErrorToast(order.error, message)
   const action = useErrorMessage(pay.error ?? cancel.error)
   // Paying or cancelling: the API's answer is a toast, never a box in the page
   useErrorToast(pay.error ?? cancel.error, action.message)
@@ -80,16 +81,9 @@ export default function OrderView({ id }: { id: string }) {
   const missing = isServiceError(order.error) && ["not_found", "validation", "unauthorized"].includes(order.error.kind)
   if (!order.data || missing) {
     return shell(
-      <CatalogueState
-        illustration={missing ? "search" : "connection"}
-        title={missing ? t("notFound") : t("errorTitle")}
-        description={missing ? t("notFoundText") : (message ?? "")}
-        action={
-          <Link href="/account" className={buttonVariants({ variant: "outline" })}>
-            {t("myOrders")}
-          </Link>
-        }
-      />
+      <Link href="/account" className={buttonVariants({ variant: "outline" })}>
+        {t("myOrders")}
+      </Link>
     )
   }
 

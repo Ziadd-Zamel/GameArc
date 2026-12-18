@@ -7,6 +7,8 @@ import { absoluteUrl, hreflangLanguages } from "@/lib/meta/seo-host"
 import { sampleHome } from "@/lib/dev/sample-data"
 import catchError from "@/lib/utils/catch-error"
 
+import { errorMessage } from "@/lib/errors"
+import HomeReadToast from "./_components/home-read-toast"
 import HomeAbout from "./_components/home-about"
 import HomeCategories from "./_components/home-categories"
 import HomeFaq from "./_components/home-faq"
@@ -44,12 +46,13 @@ export default async function Home({ params }: Props) {
   const t = await getTranslations("Store.home")
 
   // Home data; each section shows only what the dashboard has
-  const [data] = await catchError(() => getStoreHome())
+  const [data, error] = await catchError(() => getStoreHome())
   // Local design work only: sample items fill short lists (never in production)
   const home = data ? sampleHome(data, locale) : null
 
   return (
     <div className="flex w-full flex-1 flex-col bg-page">
+      {error && <HomeReadToast message={errorMessage(error, locale === "ar" ? "ar" : "en")} />}
       {home ? (
         <>
           <HomeHero home={home} />

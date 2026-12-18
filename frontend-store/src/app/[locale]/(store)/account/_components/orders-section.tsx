@@ -11,7 +11,7 @@ import { OrderStatusBadge } from "@/components/features/order/order-status-badge
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Chip, ChipGroup } from "@/components/ui/chip"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useErrorMessage, useMyOrders } from "@/hooks"
+import { useErrorMessage, useErrorToast, useMyOrders } from "@/hooks"
 import { Link, useRouter } from "@/i18n/navigation"
 import { toMoney } from "@/lib/utils/localize"
 
@@ -58,6 +58,7 @@ function OrderList({ status }: { status: Filter }) {
   const [page, setPage] = React.useState(1)
   const orders = useMyOrders({ page, limit: LIMIT, ...(status === "all" ? {} : { status }) })
   const { message } = useErrorMessage(orders.error)
+  useErrorToast(orders.error, message)
 
   if (orders.isPending)
     return (
@@ -70,16 +71,9 @@ function OrderList({ status }: { status: Filter }) {
 
   if (!orders.data)
     return (
-      <CatalogueState
-        illustration="connection"
-        title={t("errorTitle")}
-        description={message ?? ""}
-        action={
-          <Button variant="outline" onClick={() => orders.refetch()}>
-            {t("retry")}
-          </Button>
-        }
-      />
+      <Button variant="outline" onClick={() => orders.refetch()}>
+        {t("retry")}
+      </Button>
     )
 
   const { data, meta } = orders.data
