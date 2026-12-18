@@ -10,18 +10,11 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slugs?: string[] }>;
 }): Promise<Metadata> {
-  const [t, { slugs }] = await Promise.all([
-    getTranslations("Categories"),
-    params,
-  ]);
+  const [t, { slugs }] = await Promise.all([getTranslations("Categories"), params]);
   return { title: slugs?.[0] ? t("edit_title") : t("add_category") };
 }
 
-export default async function Page({
-  params,
-}: {
-  params: Promise<{ slugs?: string[] }>;
-}) {
+export default async function Page({ params }: { params: Promise<{ slugs?: string[] }> }) {
   // Resolve params: no id = add, an id = view / edit
   const resolvedParams = await params;
   const categoryId = resolvedParams.slugs?.[0];
@@ -32,13 +25,7 @@ export default async function Page({
   const [category, error] = await catchError(() => getCategoryById(categoryId));
   if (error !== null) {
     const t = await getTranslations("Categories");
-    return (
-      <PageErrorState
-        error={error}
-        backHref="/categories"
-        backLabel={t("back_to_list")}
-      />
-    );
+    return <PageErrorState error={error} backHref="/categories" backLabel={t("back_to_list")} />;
   }
 
   return <CategoryForm category={category} />;

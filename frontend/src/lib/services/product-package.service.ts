@@ -20,12 +20,10 @@ const base = (productId: string) => `/products/${productId}`;
 
 // --- Regions ---
 
-export const addProductRegionService = adminAction(
-  addProductRegionSchema,
-  async ({ productId, regionId }) =>
-    api.post<{ id: string }>(`${base(productId)}/regions`, {
-      json: { regionId },
-    }),
+export const addProductRegionService = adminAction(addProductRegionSchema, async ({ productId, regionId }) =>
+  api.post<{ id: string }>(`${base(productId)}/regions`, {
+    json: { regionId },
+  }),
 );
 
 export const toggleProductRegionService = adminAction(
@@ -41,28 +39,22 @@ export const setProductRegionImageService = adminAction(
 );
 
 // Removes the region with its packages
-export const removeProductRegionService = adminAction(
-  productRegionIdSchema,
-  async ({ productId, linkId }) =>
-    api.delete(`${base(productId)}/regions/${linkId}`),
+export const removeProductRegionService = adminAction(productRegionIdSchema, async ({ productId, linkId }) =>
+  api.delete(`${base(productId)}/regions/${linkId}`),
 );
 
 // --- Package groups: the whole list, top first ---
 
-export const saveGroupsService = adminAction(
-  saveGroupsSchema,
-  async ({ productId, groups }) =>
-    api.put(`${base(productId)}/groups`, { json: { groups } }),
+export const saveGroupsService = adminAction(saveGroupsSchema, async ({ productId, groups }) =>
+  api.put(`${base(productId)}/groups`, { json: { groups } }),
 );
 
 // --- Packages ---
 
-export const createPackageService = adminAction(
-  createPackageSchema,
-  async ({ productId, linkId, ...data }) =>
-    api.post<{ id: string }>(`${base(productId)}/regions/${linkId}/packages`, {
-      json: data,
-    }),
+export const createPackageService = adminAction(createPackageSchema, async ({ productId, linkId, ...data }) =>
+  api.post<{ id: string }>(`${base(productId)}/regions/${linkId}/packages`, {
+    json: data,
+  }),
 );
 
 export const updatePackageService = adminAction(
@@ -79,33 +71,26 @@ export const togglePackageService = adminAction(
     }),
 );
 
-export const deletePackageService = adminAction(
-  packageIdSchema,
-  async ({ productId, packageId }) =>
-    api.delete(`${base(productId)}/packages/${packageId}`),
+export const deletePackageService = adminAction(packageIdSchema, async ({ productId, packageId }) =>
+  api.delete(`${base(productId)}/packages/${packageId}`),
 );
 
-export const sortPackagesService = adminAction(
-  sortPackagesSchema,
-  async ({ productId, linkId, ids }) =>
-    api.put(`${base(productId)}/regions/${linkId}/packages/sort`, {
-      json: { ids },
-    }),
+export const sortPackagesService = adminAction(sortPackagesSchema, async ({ productId, linkId, ids }) =>
+  api.put(`${base(productId)}/regions/${linkId}/packages/sort`, {
+    json: { ids },
+  }),
 );
 
 /** Provider items to link to a package; a read, so the page isn't refreshed */
 export const searchOffersService = adminAction(
   searchOffersSchema,
   async ({ productId, search, regionCode, inStock }) =>
-    api.get<{ items: PackageOfferResult[]; total: number }>(
-      `${base(productId)}/offers`,
-      {
-        query: {
-          search,
-          regionCode,
-          inStock: inStock ? "true" : "false",
-        },
+    api.get<{ items: PackageOfferResult[]; total: number }>(`${base(productId)}/offers`, {
+      query: {
+        search,
+        regionCode,
+        inStock: inStock ? "true" : "false",
       },
-    ),
+    }),
   { readOnly: true },
 );

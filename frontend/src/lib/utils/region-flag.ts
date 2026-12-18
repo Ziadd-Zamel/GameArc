@@ -15,13 +15,9 @@ export function regionFlag(code: string): string | null {
   // Only 2-letter codes are countries (EU is the one area with its own flag)
   if (!/^[A-Z]{2}$/.test(code) || AREA_CODES.has(code)) return null;
   const svg = flags[code];
-  return svg
-    ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-    : null;
+  return svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : null;
 }
 
-export function withFlag<T extends { code: string }>(
-  region: T,
-): T & { flag: string | null } {
+export function withFlag<T extends { code: string }>(region: T): T & { flag: string | null } {
   return { ...region, flag: regionFlag(region.code) };
 }

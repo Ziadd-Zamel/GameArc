@@ -1,6 +1,6 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
 
 /*
  * GameArc icon box: a rounded-square (or round) tile holding one icon. Decorative unless given a `label`.
@@ -26,7 +26,7 @@ const iconBoxVariants = cva("grid flex-none place-items-center [&_svg]:stroke-[1
     round: { true: "rounded-full" },
   },
   defaultVariants: { tone: "royal", size: "md" },
-})
+});
 
 function IconBox({
   tone,
@@ -46,7 +46,7 @@ function IconBox({
     >
       {children}
     </span>
-  )
+  );
 }
 
-export { IconBox, iconBoxVariants }
+export { IconBox, iconBoxVariants };

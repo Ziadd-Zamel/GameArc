@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import { useErrorToast } from "@/hooks"
+import { useErrorToast } from "@/hooks";
 
 export default function HomeReadToast({ message }: { message: string }) {
-  useErrorToast(message, message)
-  return null
+  useErrorToast(message, message);
+  return null;
 }

@@ -51,9 +51,7 @@ export async function getRegionLabeler() {
     // Some area codes are also country codes (NA = Namibia, AS = American Samoa): only the EU has its own flag
     if (!code || (AREAS.has(code) && code !== "EU")) return null;
     const svg = flags[code];
-    return svg
-      ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-      : null;
+    return svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : null;
   };
 
   return (code: string | null, providerName: string | null) => ({

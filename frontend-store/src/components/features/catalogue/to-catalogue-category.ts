@@ -1,11 +1,11 @@
-import type { CatalogueCategory } from "@/components/features/types"
+import type { CatalogueCategory } from "@/components/features/types";
 
 /*
  * Turns the API's category (StoreCategory, already in the page's language) into the shape CategoryCard takes. Category artwork
  * is delivered as 4:5 (1080×1350), so that is its size; it is always shown whole.
  */
 export function toCatalogueCategory(c: StoreCategory): CatalogueCategory {
-  const name = c.name
+  const name = c.name;
   return {
     slug: c.slug,
     name,
@@ -20,5 +20,5 @@ export function toCatalogueCategory(c: StoreCategory): CatalogueCategory {
       : null,
     description: c.description ?? undefined,
     productCount: c.productCount,
-  }
+  };
 }

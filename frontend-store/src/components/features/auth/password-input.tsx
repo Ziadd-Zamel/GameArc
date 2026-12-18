@@ -1,9 +1,9 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Eye, EyeOff } from "lucide-react"
+import * as React from "react";
+import { Eye, EyeOff } from "lucide-react";
 
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 
 /* Password: one field with a show/hide toggle inside it. The value is always typed left to right; while empty, an
    Arabic placeholder reads in the page direction. */
@@ -13,10 +13,10 @@ function PasswordInput({
   className,
   ...props
 }: Omit<React.ComponentProps<"input">, "type"> & {
-  labels: { show: string; hide: string }
-  defaultVisible?: boolean
+  labels: { show: string; hide: string };
+  defaultVisible?: boolean;
 }) {
-  const [visible, setVisible] = React.useState(defaultVisible)
+  const [visible, setVisible] = React.useState(defaultVisible);
   return (
     <InputGroup className={className}>
       <InputGroupInput
@@ -38,7 +38,7 @@ function PasswordInput({
         </InputGroupButton>
       </InputGroupAddon>
     </InputGroup>
-  )
+  );
 }
 
-export { PasswordInput }
+export { PasswordInput };

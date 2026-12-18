@@ -1,22 +1,15 @@
 /** Can fulfil an order now: in stock, at an active provider, with a price we can compare */
-export const usable = (o: PackageOffer) =>
-  o.inStock && o.provider.isActive && o.priceUsd !== null;
+export const usable = (o: PackageOffer) => o.inStock && o.provider.isActive && o.priceUsd !== null;
 
 /** The item an order goes to: the cheapest usable one */
 export function bestOffer(offers: PackageOffer[]) {
-  return (
-    offers.filter(usable).sort((a, b) => a.priceUsd! - b.priceUsd!)[0] ?? null
-  );
+  return offers.filter(usable).sort((a, b) => a.priceUsd! - b.priceUsd!)[0] ?? null;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Cost, profit and margin in a zone's currency, for a typed price */
-export function profitOf(
-  price: number | null,
-  costUsd: number | null,
-  rate: number | null,
-) {
+export function profitOf(price: number | null, costUsd: number | null, rate: number | null) {
   if (price === null || costUsd === null || rate === null) return null;
   const cost = round2(costUsd * rate);
   const profit = round2(price - cost);
@@ -38,9 +31,6 @@ export function packageImage(
   productImageUrl: string | null,
 ) {
   return (
-    pack.imageUrl ??
-    groups.find((g) => g.id === pack.groupId)?.imageUrl ??
-    link.imageUrl ??
-    productImageUrl
+    pack.imageUrl ?? groups.find((g) => g.id === pack.groupId)?.imageUrl ?? link.imageUrl ?? productImageUrl
   );
 }

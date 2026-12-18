@@ -25,7 +25,12 @@ interface CompareRegionSectionProps {
  * One region: every pack sold there, one row each, with a column per provider so the
  * same pack's prices sit side by side. A row opens to show each provider's own name and SKU.
  */
-export default function CompareRegionSection({ region, providers, zone, expanded }: CompareRegionSectionProps) {
+export default function CompareRegionSection({
+  region,
+  providers,
+  zone,
+  expanded,
+}: CompareRegionSectionProps) {
   const t = useTranslations("Compare");
   const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -126,7 +131,12 @@ function PackRow({
     <Fragment>
       <tr className={cn("group", open && "bg-surface-neutral/50")}>
         <th scope="row" className={cn(cell, "text-start font-normal")}>
-          <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 text-start">
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={open}
+            className="flex w-full items-center gap-3 text-start"
+          >
             <ChevronDown
               className={cn("size-4 shrink-0 text-weaker transition-transform", open && "rotate-180")}
               aria-hidden
@@ -162,7 +172,9 @@ function PackRow({
           }
           const isBest = compared && offer === best && offer.inStock && offer.priceUsd !== null;
           const diff =
-            compared && offer.priceUsd !== null && pack.bestPriceUsd ? offer.priceUsd / pack.bestPriceUsd - 1 : null;
+            compared && offer.priceUsd !== null && pack.bestPriceUsd
+              ? offer.priceUsd / pack.bestPriceUsd - 1
+              : null;
           return (
             <td key={provider.id} className={cell}>
               <div
@@ -199,7 +211,10 @@ function PackRow({
 
         <td className={cn(cell, "text-center")}>
           {gap !== null && gap >= 0.0005 ? (
-            <span dir="ltr" className="rounded-md bg-surface-neutral px-1.5 py-0.5 text-xs font-bold text-strong">
+            <span
+              dir="ltr"
+              className="rounded-md bg-surface-neutral px-1.5 py-0.5 text-xs font-bold text-strong"
+            >
               {format.number(gap, { style: "percent", maximumFractionDigits: 1 })}
             </span>
           ) : (
@@ -216,12 +231,19 @@ function PackRow({
               {pack.offers.map((offer) => {
                 const provider = columns.find((p) => p.id === offer.providerId);
                 return (
-                  <li key={offer.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-xs">
+                  <li
+                    key={offer.id}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-xs"
+                  >
                     <span className="flex w-32 items-center gap-1.5 font-semibold text-strong">
                       <ProviderAvatar name={provider?.name ?? "?"} className="size-5 text-[10px]" />
                       {provider?.name}
                     </span>
-                    <span dir="auto" className="min-w-0 flex-1 truncate text-start text-sm text-strong" title={offer.name}>
+                    <span
+                      dir="auto"
+                      className="min-w-0 flex-1 truncate text-start text-sm text-strong"
+                      title={offer.name}
+                    >
                       {offer.name}
                     </span>
                     <span className="flex items-center gap-1 text-weaker">
@@ -229,7 +251,12 @@ function PackRow({
                       <span dir="ltr" className="max-w-56 truncate font-mono">
                         {offer.providerSku}
                       </span>
-                      <CopyButton value={offer.providerSku} ariaLabel={t("copy_sku")} title={t("copy_sku")} className="size-6" />
+                      <CopyButton
+                        value={offer.providerSku}
+                        ariaLabel={t("copy_sku")}
+                        title={t("copy_sku")}
+                        className="size-6"
+                      />
                     </span>
                     {offer.needsPlayerId ? <span className="text-weaker">{t("needs_player_id")}</span> : null}
                     {offer.needsServerId ? <span className="text-weaker">{t("needs_server_id")}</span> : null}

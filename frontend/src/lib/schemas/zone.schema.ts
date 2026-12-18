@@ -86,6 +86,4 @@ export const updateZoneSchema = zoneFields.extend({ id: idField }).strict();
 
 export const zoneIdSchema = z.object({ id: idField }).strict();
 
-export const zoneStatusSchema = z
-  .object({ id: idField, isActive: z.boolean() })
-  .strict();
+export const zoneStatusSchema = z.object({ id: idField, isActive: z.boolean() }).strict();

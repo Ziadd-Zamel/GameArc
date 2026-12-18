@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { cn } from "cn"
-import { Progress as ProgressPrimitive } from "radix-ui"
+import * as React from "react";
+import { cn } from "cn";
+import { Progress as ProgressPrimitive } from "radix-ui";
 
 /*
  * GameArc progress bar: the shadcn/ui Progress restyled to the old kit. An 8px rounded track; the bar
@@ -18,12 +18,12 @@ function Progress({
   tone = "royal",
   ...props
 }: Omit<React.ComponentProps<typeof ProgressPrimitive.Root>, "value"> & {
-  value?: number
-  label?: React.ReactNode
-  valueText?: string
-  tone?: "royal" | "lime"
+  value?: number;
+  label?: React.ReactNode;
+  valueText?: string;
+  tone?: "royal" | "lime";
 }) {
-  const indeterminate = value === undefined
+  const indeterminate = value === undefined;
   const bar = (
     <ProgressPrimitive.Root
       data-slot="progress"
@@ -31,7 +31,10 @@ function Progress({
       aria-label={typeof label === "string" ? label : undefined}
       aria-valuetext={valueText}
       aria-busy={indeterminate || undefined}
-      className={cn("relative h-2 w-full overflow-hidden rounded-full bg-[#e3e9f1] dark:bg-pressed", !label && className)}
+      className={cn(
+        "relative h-2 w-full overflow-hidden rounded-full bg-[#e3e9f1] dark:bg-pressed",
+        !label && className,
+      )}
       {...props}
     >
       <ProgressPrimitive.Indicator
@@ -39,13 +42,14 @@ function Progress({
         className={cn(
           "absolute inset-y-0 start-0 rounded-full transition-[width] duration-(--duration-slow) ease-out",
           tone === "lime" ? "bg-[linear-gradient(90deg,#a9da2c,var(--color-lime))]" : "bg-accent-solid",
-          indeterminate && "w-2/5 animate-indeterminate rtl:[--flip:-1] motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-35"
+          indeterminate &&
+            "w-2/5 animate-indeterminate rtl:[--flip:-1] motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-35",
         )}
         style={indeterminate ? undefined : { width: `${Math.max(0, Math.min(100, value))}%` }}
       />
     </ProgressPrimitive.Root>
-  )
-  if (!label) return bar
+  );
+  if (!label) return bar;
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       <div className="flex justify-between gap-3 text-[14px] font-semibold text-fg-strong">
@@ -54,7 +58,7 @@ function Progress({
       </div>
       {bar}
     </div>
-  )
+  );
 }
 
-export { Progress }
+export { Progress };

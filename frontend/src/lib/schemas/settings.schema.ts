@@ -17,10 +17,7 @@ const optional = (check: (v: string) => boolean, message: string) =>
 
 export const useSettingsSchema = () => {
   const t = useTranslations("Settings.validation");
-  const https = optional(
-    (v) => /^https:\/\/\S+\.\S+/i.test(v),
-    t("url_invalid"),
-  );
+  const https = optional((v) => /^https:\/\/\S+\.\S+/i.test(v), t("url_invalid"));
   const phone = optional((v) => PHONE.test(v), t("phone_invalid"));
 
   return z.object({
@@ -34,10 +31,7 @@ export const useSettingsSchema = () => {
       .trim()
       .min(1, { message: t("required") })
       .max(100),
-    supportEmail: optional(
-      (v) => z.email().safeParse(v).success,
-      t("email_invalid"),
-    ),
+    supportEmail: optional((v) => z.email().safeParse(v).success, t("email_invalid")),
     supportPhone: phone,
     whatsapp: phone,
     facebookUrl: https,

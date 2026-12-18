@@ -1,7 +1,7 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
-import { Slot } from "radix-ui"
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
+import { Slot } from "radix-ui";
 
 /*
  * GameArc button: the shadcn/ui Button restyled to the approved GameArc kit.
@@ -90,8 +90,8 @@ const buttonVariants = cva(
       variant: "default",
       size: "default",
     },
-  }
-)
+  },
+);
 
 function Button({
   className,
@@ -105,13 +105,13 @@ function Button({
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
-    asChild?: boolean
+    asChild?: boolean;
     /** Keeps the width, hides the label and shows a spinner. */
-    loading?: boolean
+    loading?: boolean;
     /** Review only: shows a state without interacting. */
-    force?: "hover" | "pressed" | "focus"
+    force?: "hover" | "pressed" | "focus";
   }) {
-  const Comp = asChild ? Slot.Root : "button"
+  const Comp = asChild ? Slot.Root : "button";
 
   return (
     <Comp
@@ -128,7 +128,9 @@ function Button({
         children
       ) : (
         <>
-          <span className="inline-flex items-center gap-[inherit] group-aria-busy/button:opacity-0">{children}</span>
+          <span className="inline-flex items-center gap-[inherit] group-aria-busy/button:opacity-0">
+            {children}
+          </span>
           {loading ? (
             <span
               aria-hidden="true"
@@ -138,7 +140,7 @@ function Button({
         </>
       )}
     </Comp>
-  )
+  );
 }
 
 /** Icon button with an unread count or a "new" dot, e.g. notifications or cart. */
@@ -165,7 +167,7 @@ function NotifyButton({
         />
       ) : null}
     </span>
-  )
+  );
 }
 
-export { Button, NotifyButton, buttonVariants }
+export { Button, NotifyButton, buttonVariants };

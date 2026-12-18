@@ -1,23 +1,30 @@
-import type * as React from "react"
-import { notFound } from "next/navigation"
-import { getLocale, getTranslations } from "next-intl/server"
-import { cn } from "cn"
+import type * as React from "react";
+import { notFound } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { cn } from "cn";
 
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Illustration } from "@/components/ui/illustration"
-import { Link } from "@/i18n/navigation"
-import type { Locale } from "@/i18n/routing"
-import { getPublicSettings } from "@/lib/api/settings.api"
-import { getStorePage } from "@/lib/api/store-page.api"
-import { errorMessage } from "@/lib/errors/messages"
-import { JsonLd } from "@/lib/meta/json-ld/json-ld"
-import { buildInfoPageJsonLd } from "@/lib/meta/json-ld/schema"
-import catchError from "@/lib/utils/catch-error"
-import { preparePageHtml } from "@/lib/utils/page-html"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Illustration } from "@/components/ui/illustration";
+import { Link } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
+import { getPublicSettings } from "@/lib/api/settings.api";
+import { getStorePage } from "@/lib/api/store-page.api";
+import { errorMessage } from "@/lib/errors/messages";
+import { JsonLd } from "@/lib/meta/json-ld/json-ld";
+import { buildInfoPageJsonLd } from "@/lib/meta/json-ld/schema";
+import catchError from "@/lib/utils/catch-error";
+import { preparePageHtml } from "@/lib/utils/page-html";
 
-import PageSections from "./page-sections"
+import PageSections from "./page-sections";
 
 /*
  * A store text page (about, terms, privacy, refund, delivery, contact), all from the dashboard
@@ -30,7 +37,7 @@ import PageSections from "./page-sections"
  *  - `before` puts extra content above the text (the contact page's ways to reach us and form).
  * A page with no text is a 404; any other failure shows the connection problem state.
  */
-const PAGE_ORDER: StorePageKey[] = ["about", "contact", "delivery", "terms", "privacy", "refund"]
+const PAGE_ORDER: StorePageKey[] = ["about", "contact", "delivery", "terms", "privacy", "refund"];
 
 const ARTICLE = cn(
   "min-w-0 text-[15px] leading-[1.9] text-fg-body sm:text-[16px]",
@@ -43,36 +50,52 @@ const ARTICLE = cn(
   "[&_[data-table]]:overflow-x-auto [&_[data-table]]:rounded-[16px] [&_[data-table]]:ring-1 [&_[data-table]]:ring-line-subtle",
   "[&_table]:w-full [&_table]:border-collapse [&_table]:text-[14px] [&_table]:leading-6",
   "[&_th]:bg-field-panel [&_th]:px-4 [&_th]:py-3 [&_th]:text-start [&_th]:font-bold [&_th]:text-fg-strong",
-  "[&_td]:border-t [&_td]:border-line-subtle [&_td]:px-4 [&_td]:py-3 [&_td]:align-top"
-)
+  "[&_td]:border-t [&_td]:border-line-subtle [&_td]:px-4 [&_td]:py-3 [&_td]:align-top",
+);
 
-export default async function InfoPage({ pageKey, before }: { pageKey: StorePageKey; before?: React.ReactNode }) {
+export default async function InfoPage({
+  pageKey,
+  before,
+}: {
+  pageKey: StorePageKey;
+  before?: React.ReactNode;
+}) {
   // Translation
-  const t = await getTranslations("Store.page")
-  const tf = await getTranslations("Store.footer")
-  const locale = await getLocale()
+  const t = await getTranslations("Store.page");
+  const tf = await getTranslations("Store.footer");
+  const locale = await getLocale();
 
   // Page data and the store settings (which pages have text)
-  const [[page, error], settings] = await Promise.all([catchError(() => getStorePage(pageKey)), getPublicSettings()])
+  const [[page, error], settings] = await Promise.all([
+    catchError(() => getStorePage(pageKey)),
+    getPublicSettings(),
+  ]);
 
   // No text for this page
-  if (error?.status === 404) notFound()
+  if (error?.status === 404) notFound();
 
   // Linked pages: the ones with text (the settings list them); the current one always shows
-  const published = settings.ok ? settings.data.pages : PAGE_ORDER
-  const listed = PAGE_ORDER.filter((k) => k === pageKey || published.includes(k))
-  const others = listed.filter((k) => k !== pageKey)
+  const published = settings.ok ? settings.data.pages : PAGE_ORDER;
+  const listed = PAGE_ORDER.filter((k) => k === pageKey || published.includes(k));
+  const others = listed.filter((k) => k !== pageKey);
 
   // Page content
-  const title = tf(`pages.${pageKey}`)
-  const raw = page ? (page.content ?? "") : ""
-  const { html, sections } = preparePageHtml(raw, locale)
-  const description = page ? (page.metaDescription ?? "") : ""
+  const title = tf(`pages.${pageKey}`);
+  const raw = page ? (page.content ?? "") : "";
+  const { html, sections } = preparePageHtml(raw, locale);
+  const description = page ? (page.metaDescription ?? "") : "";
 
   // Structured data
   const schema = page
-    ? buildInfoPageJsonLd({ key: pageKey, locale, name: title, description: description || null, updatedAt: page.updatedAt, homeName: tf("home") })
-    : null
+    ? buildInfoPageJsonLd({
+        key: pageKey,
+        locale,
+        name: title,
+        description: description || null,
+        updatedAt: page.updatedAt,
+        homeName: tf("home"),
+      })
+    : null;
 
   return (
     <div className="flex w-full flex-1 flex-col bg-page">
@@ -95,7 +118,9 @@ export default async function InfoPage({ pageKey, before }: { pageKey: StorePage
             </BreadcrumbList>
           </Breadcrumb>
           <h1 className="text-[26px] leading-tight font-bold text-fg-strong sm:text-[32px]">{title}</h1>
-          {description ? <p className="max-w-[42rem] text-[15px] leading-7 text-fg-muted">{description}</p> : null}
+          {description ? (
+            <p className="max-w-[42rem] text-[15px] leading-7 text-fg-muted">{description}</p>
+          ) : null}
         </div>
       </div>
 
@@ -118,7 +143,12 @@ export default async function InfoPage({ pageKey, before }: { pageKey: StorePage
             <>
               {/* On this page (phones) */}
               {sections.length > 1 ? (
-                <Accordion type="single" collapsible variant="compact" className="rounded-[16px] bg-surface px-2 ring-1 ring-line-subtle lg:hidden dark:bg-raised">
+                <Accordion
+                  type="single"
+                  collapsible
+                  variant="compact"
+                  className="rounded-[16px] bg-surface px-2 ring-1 ring-line-subtle lg:hidden dark:bg-raised"
+                >
                   <AccordionItem value="toc">
                     <AccordionTrigger>{t("onThisPage")}</AccordionTrigger>
                     <AccordionContent>
@@ -134,7 +164,10 @@ export default async function InfoPage({ pageKey, before }: { pageKey: StorePage
           )}
 
           {/* Other pages (phones) */}
-          <nav aria-label={t("related")} className="flex flex-col gap-3 border-t border-line-subtle pt-6 lg:hidden">
+          <nav
+            aria-label={t("related")}
+            className="flex flex-col gap-3 border-t border-line-subtle pt-6 lg:hidden"
+          >
             <p className="text-[13px] font-bold text-fg-muted">{t("related")}</p>
             <ul className="flex flex-wrap gap-2">
               {others.map((k) => (
@@ -160,7 +193,10 @@ export default async function InfoPage({ pageKey, before }: { pageKey: StorePage
                 <PageSections sections={sections} />
               </div>
             ) : null}
-            <nav aria-label={t("related")} className="flex flex-col gap-2 rounded-[18px] bg-surface p-2 ring-1 ring-line-subtle dark:bg-raised">
+            <nav
+              aria-label={t("related")}
+              className="flex flex-col gap-2 rounded-[18px] bg-surface p-2 ring-1 ring-line-subtle dark:bg-raised"
+            >
               {listed.map((k) => (
                 <Link
                   key={k}
@@ -168,7 +204,7 @@ export default async function InfoPage({ pageKey, before }: { pageKey: StorePage
                   aria-current={k === pageKey ? "page" : undefined}
                   className={cn(
                     "flex h-10 items-center rounded-[12px] px-3 text-[14px] no-underline outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus-ring",
-                    k === pageKey ? "bg-lime font-bold text-navy" : "font-medium text-fg-body hover:bg-hover"
+                    k === pageKey ? "bg-lime font-bold text-navy" : "font-medium text-fg-body hover:bg-hover",
                   )}
                 >
                   {tf(`pages.${k}`)}
@@ -179,5 +215,5 @@ export default async function InfoPage({ pageKey, before }: { pageKey: StorePage
         </aside>
       </div>
     </div>
-  )
+  );
 }

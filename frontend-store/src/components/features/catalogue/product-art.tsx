@@ -1,12 +1,12 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import Image, { getImageProps } from "next/image"
-import { HeartIcon, ImageOffIcon } from "lucide-react"
-import { useTranslations } from "next-intl"
-import { cn } from "cn"
+import * as React from "react";
+import Image, { getImageProps } from "next/image";
+import { HeartIcon, ImageOffIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { cn } from "cn";
 
-import type { Artwork } from "@/components/features/types"
+import type { Artwork } from "@/components/features/types";
 
 /*
  * Artwork parts of the catalogue (from the old commerce kit, as approved).
@@ -22,7 +22,7 @@ import type { Artwork } from "@/components/features/types"
  *  - FavoriteToggle: its own button (aria-pressed), never inside the card's link. "plain" | "on-art" | "on-dark";
  *    sizes xs (the floating card), sm, md.
  */
-type ArtRatio = "5/7" | "3/4" | "4/5" | "1/1" | "16/9" | "8/3"
+type ArtRatio = "5/7" | "3/4" | "4/5" | "1/1" | "16/9" | "8/3";
 
 const RATIO: Record<ArtRatio, string> = {
   "5/7": "aspect-[5/7]",
@@ -31,19 +31,20 @@ const RATIO: Record<ArtRatio, string> = {
   "1/1": "aspect-square",
   "16/9": "aspect-video",
   "8/3": "aspect-[8/3]",
-}
+};
 
 const ratioValue = (r: ArtRatio) => {
-  const [w, h] = r.split("/").map(Number)
-  return w / h
-}
+  const [w, h] = r.split("/").map(Number);
+  return w / h;
+};
 
 const LOOK = {
   area: {
     root: "aspect-[5/4] rounded-[16px] bg-[#eef2f8]",
     bg: "opacity-20 blur-[8px] rotate-20",
     fg: "items-center",
-    frame: "h-[78%] max-w-[86%] drop-shadow-[0_25px_25px_rgb(0_0_0/0.15)] group-hover/pa:scale-110 group-hover/art:scale-110 group-data-[force=hover]/pa:scale-110",
+    frame:
+      "h-[78%] max-w-[86%] drop-shadow-[0_25px_25px_rgb(0_0_0/0.15)] group-hover/pa:scale-110 group-hover/art:scale-110 group-data-[force=hover]/pa:scale-110",
     img: "",
   },
   gift: {
@@ -66,7 +67,7 @@ const LOOK = {
     box: "1 / 1",
     fit: "mx-auto h-full w-auto max-w-full object-contain",
   },
-} as const
+} as const;
 
 function ProductArt({
   art,
@@ -77,21 +78,31 @@ function ProductArt({
   overlay,
   className,
 }: {
-  art: Artwork
-  look?: keyof typeof LOOK
-  sizes?: string
-  priority?: boolean
+  art: Artwork;
+  look?: keyof typeof LOOK;
+  sizes?: string;
+  priority?: boolean;
   /** Review pages only: shows the hover state without a pointer. */
-  force?: "hover"
+  force?: "hover";
   /** Decorative layers placed over the image (percentages of the image). */
-  overlay?: React.ReactNode
-  className?: string
+  overlay?: React.ReactNode;
+  className?: string;
 }) {
   // The backdrop is blurred, so a small file is enough.
-  const { props: bg } = getImageProps({ src: art.src, alt: "", width: 128, height: Math.round((128 * art.height) / art.width), quality: 75 })
-  const l: { root: string; bg: string; fg: string; frame: string; img: string; box?: string; fit?: string } = LOOK[look]
+  const { props: bg } = getImageProps({
+    src: art.src,
+    alt: "",
+    width: 128,
+    height: Math.round((128 * art.height) / art.width),
+    quality: 75,
+  });
+  const l: { root: string; bg: string; fg: string; frame: string; img: string; box?: string; fit?: string } =
+    LOOK[look];
   return (
-    <div data-force={force} className={cn("group/pa relative isolate w-full overflow-hidden", l.root, className)}>
+    <div
+      data-force={force}
+      className={cn("group/pa relative isolate w-full overflow-hidden", l.root, className)}
+    >
       <div
         aria-hidden
         style={{ backgroundImage: `url("${bg.src}")` }}
@@ -99,11 +110,18 @@ function ProductArt({
           "absolute -top-1/2 -left-1/2 z-0 size-[200%] origin-center scale-100 bg-cover bg-center transition-[scale,rotate] duration-500 ease-out will-change-[scale,rotate]",
           "group-hover/pa:scale-125 group-hover/pa:rotate-45 group-hover/art:scale-125 group-hover/art:rotate-45 group-data-[force=hover]/pa:scale-125 group-data-[force=hover]/pa:rotate-45",
           "motion-reduce:transition-none motion-reduce:group-hover/pa:scale-100 motion-reduce:group-hover/pa:rotate-20 motion-reduce:group-hover/art:scale-100 motion-reduce:group-hover/art:rotate-20",
-          l.bg
+          l.bg,
         )}
       />
       <div className={cn("absolute inset-0 z-[1] flex justify-center", l.fg)}>
-        <span style={{ aspectRatio: l.box ?? `${art.width} / ${art.height}` }} className={cn(l.box ? "relative flex justify-center" : "relative block", "transition-[scale] duration-300 ease-out motion-reduce:transition-none motion-reduce:scale-100!", l.frame)}>
+        <span
+          style={{ aspectRatio: l.box ?? `${art.width} / ${art.height}` }}
+          className={cn(
+            l.box ? "relative flex justify-center" : "relative block",
+            "transition-[scale] duration-300 ease-out motion-reduce:transition-none motion-reduce:scale-100!",
+            l.frame,
+          )}
+        >
           <Image
             src={art.src}
             alt={art.alt}
@@ -118,7 +136,7 @@ function ProductArt({
         </span>
       </div>
     </div>
-  )
+  );
 }
 
 function ArtFrame({
@@ -130,22 +148,22 @@ function ArtFrame({
   showTemporary,
   fit,
 }: {
-  art: Artwork | null
-  ratio: ArtRatio
+  art: Artwork | null;
+  ratio: ArtRatio;
   /** Real display width hints for responsive image loading. */
-  sizes: string
-  priority?: boolean
-  className?: string
+  sizes: string;
+  priority?: boolean;
+  className?: string;
   /** Review pages: label stand-in artwork as temporary. */
-  showTemporary?: boolean
+  showTemporary?: boolean;
   /** Override the automatic cover/contain choice. */
-  fit?: "cover" | "contain"
+  fit?: "cover" | "contain";
 }) {
-  const t = useTranslations("Store")
-  const [failed, setFailed] = React.useState(false)
-  const want = ratioValue(ratio)
-  const mode = fit ?? (art && Math.abs(art.width / art.height - want) / want < 0.03 ? "cover" : "contain")
-  const shown = art && !failed
+  const t = useTranslations("Store");
+  const [failed, setFailed] = React.useState(false);
+  const want = ratioValue(ratio);
+  const mode = fit ?? (art && Math.abs(art.width / art.height - want) / want < 0.03 ? "cover" : "contain");
+  const shown = art && !failed;
   return (
     <span
       data-slot="art"
@@ -153,27 +171,43 @@ function ArtFrame({
       className={cn(
         "relative isolate block w-full overflow-hidden bg-[#e9edf3] dark:bg-raised",
         RATIO[ratio],
-        shown && mode === "contain" && "bg-[radial-gradient(120%_90%_at_50%_40%,#f4f6f9_0%,#e9edf3_100%)] dark:bg-[radial-gradient(120%_90%_at_50%_40%,var(--bg-hover)_0%,var(--bg-raised)_100%)]",
-        className
+        shown &&
+          mode === "contain" &&
+          "bg-[radial-gradient(120%_90%_at_50%_40%,#f4f6f9_0%,#e9edf3_100%)] dark:bg-[radial-gradient(120%_90%_at_50%_40%,var(--bg-hover)_0%,var(--bg-raised)_100%)]",
+        className,
       )}
     >
       {shown ? (
-        <Image src={art.src} alt={art.alt} fill sizes={sizes} priority={priority} className={mode === "contain" ? "object-contain" : "object-cover"} onError={() => setFailed(true)} />
+        <Image
+          src={art.src}
+          alt={art.alt}
+          fill
+          sizes={sizes}
+          priority={priority}
+          className={mode === "contain" ? "object-contain" : "object-cover"}
+          onError={() => setFailed(true)}
+        />
       ) : (
-        <span role="img" aria-label={art?.alt || t("missingArt")} className="absolute inset-0 grid place-items-center text-[#9aa5b5] [&>svg]:size-7">
+        <span
+          role="img"
+          aria-label={art?.alt || t("missingArt")}
+          className="absolute inset-0 grid place-items-center text-[#9aa5b5] [&>svg]:size-7"
+        >
           <ImageOffIcon aria-hidden />
         </span>
       )}
       {showTemporary && art?.temporary ? (
-        <span className="absolute end-1.5 top-1.5 z-[1] rounded-full bg-white/92 px-[7px] py-0.5 text-[11px] leading-[1.5] font-bold text-warning-text">{t("tempArt")}</span>
+        <span className="absolute end-1.5 top-1.5 z-[1] rounded-full bg-white/92 px-[7px] py-0.5 text-[11px] leading-[1.5] font-bold text-warning-text">
+          {t("tempArt")}
+        </span>
       ) : null}
     </span>
-  )
+  );
 }
 
 function ArtPending({ ratio, name, className }: { ratio: ArtRatio; name: string; className?: string }) {
-  const t = useTranslations("Store")
-  const r = ratio.replace("/", ":")
+  const t = useTranslations("Store");
+  const r = ratio.replace("/", ":");
   return (
     <span
       data-slot="art"
@@ -182,32 +216,37 @@ function ArtPending({ ratio, name, className }: { ratio: ArtRatio; name: string;
       className={cn(
         "@container/pending relative isolate block w-full overflow-hidden bg-[repeating-linear-gradient(135deg,#eef1f5_0_10px,#e8ecf1_10px_20px)] dark:bg-[repeating-linear-gradient(135deg,var(--bg-hover)_0_10px,var(--bg-raised)_10px_20px)]",
         RATIO[ratio],
-        className
+        className,
       )}
     >
       <span
         aria-hidden
         className="absolute inset-[8%] flex flex-col items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed border-[#b8c1ce] p-2 text-center @max-[112.5px]/pending:inset-[10%] @max-[112.5px]/pending:rounded-[6px] dark:border-line-subtle"
       >
-        <span dir="auto" className="text-[14px] leading-[1.35] font-bold text-fg-body @max-[112.5px]/pending:hidden">
+        <span
+          dir="auto"
+          className="text-[14px] leading-[1.35] font-bold text-fg-body @max-[112.5px]/pending:hidden"
+        >
           {name}
         </span>
         <span className="text-[11px] font-semibold tracking-[0.04em] text-fg-muted">{r}</span>
       </span>
     </span>
-  )
+  );
 }
 
 const FAV_SIZE = {
   xs: "-mt-px size-[26px] before:-inset-[9px] [&>svg]:size-3.5",
   sm: "size-8 before:-inset-1.5 [&>svg]:size-[17px]",
   md: "size-[34px] before:-inset-1.5 [&>svg]:size-[17px]",
-}
+};
 const FAV_VARIANT = {
-  plain: "bg-hover text-fg-body hover:bg-(--bg-pressed) hover:text-fg-strong aria-pressed:bg-accent-subtle aria-pressed:text-royal dark:aria-pressed:text-accent-text",
-  "on-art": "bg-white/94 text-fg-body shadow-[0_1px_2px_rgb(11_31_61/0.05),0_2px_8px_-2px_rgb(11_31_61/0.06)] aria-pressed:bg-accent-subtle aria-pressed:text-royal",
+  plain:
+    "bg-hover text-fg-body hover:bg-(--bg-pressed) hover:text-fg-strong aria-pressed:bg-accent-subtle aria-pressed:text-royal dark:aria-pressed:text-accent-text",
+  "on-art":
+    "bg-white/94 text-fg-body shadow-[0_1px_2px_rgb(11_31_61/0.05),0_2px_8px_-2px_rgb(11_31_61/0.06)] aria-pressed:bg-accent-subtle aria-pressed:text-royal",
   "on-dark": "bg-white/10 text-white hover:bg-white/20 aria-pressed:bg-white aria-pressed:text-royal",
-}
+};
 
 function FavoriteToggle({
   name,
@@ -218,18 +257,18 @@ function FavoriteToggle({
   size = "md",
   className,
 }: {
-  name: string
-  pressed?: boolean
-  defaultPressed?: boolean
-  onPressedChange?: (pressed: boolean) => void
+  name: string;
+  pressed?: boolean;
+  defaultPressed?: boolean;
+  onPressedChange?: (pressed: boolean) => void;
   /** on-art: a light disc over artwork; on-dark: on the navy panel. */
-  variant?: keyof typeof FAV_VARIANT
-  size?: keyof typeof FAV_SIZE
-  className?: string
+  variant?: keyof typeof FAV_VARIANT;
+  size?: keyof typeof FAV_SIZE;
+  className?: string;
 }) {
-  const t = useTranslations("Store")
-  const [inner, setInner] = React.useState(defaultPressed)
-  const on = pressed ?? inner
+  const t = useTranslations("Store");
+  const [inner, setInner] = React.useState(defaultPressed);
+  const on = pressed ?? inner;
   return (
     <button
       type="button"
@@ -237,21 +276,21 @@ function FavoriteToggle({
       aria-pressed={on}
       aria-label={on ? t("removeFav", { name }) : t("addFav", { name })}
       onClick={() => {
-        setInner(!on)
-        onPressedChange?.(!on)
+        setInner(!on);
+        onPressedChange?.(!on);
       }}
       className={cn(
         "relative z-[2] inline-grid flex-none cursor-pointer place-items-center rounded-full border-0 transition-[background-color,color,scale] duration-(--duration-fast) outline-none before:absolute before:content-[''] active:scale-[0.94] focus-visible:shadow-[0_0_0_2px_var(--bg-surface),0_0_0_4px_var(--focus-ring)] [&>svg]:stroke-[2.1] aria-pressed:[&>svg]:fill-current",
         FAV_VARIANT[variant],
         size === "xs" && variant === "plain" && "bg-[#eef2f8] text-fg-muted dark:bg-hover",
         FAV_SIZE[size],
-        className
+        className,
       )}
     >
       <HeartIcon aria-hidden />
     </button>
-  )
+  );
 }
 
-export { ArtFrame, ArtPending, FavoriteToggle, ProductArt }
-export type { ArtRatio }
+export { ArtFrame, ArtPending, FavoriteToggle, ProductArt };
+export type { ArtRatio };

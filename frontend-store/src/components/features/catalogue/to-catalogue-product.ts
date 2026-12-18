@@ -1,4 +1,4 @@
-import type { CatalogueProduct } from "@/components/features/types"
+import type { CatalogueProduct } from "@/components/features/types";
 
 /*
  * Turns the API's bilingual product card (StoreProductCard) into the localised shape the catalogue components take.
@@ -19,19 +19,19 @@ const REGION_NAMES: Record<string, { en: string; ar: string }> = {
   GB: { en: "UK", ar: "بريطانيا" },
   UK: { en: "UK", ar: "بريطانيا" },
   TR: { en: "Turkey", ar: "تركيا" },
-}
+};
 
 const regionName = (code: string, ar: boolean) => {
-  const n = REGION_NAMES[code.toUpperCase()]
-  return n ? (ar ? n.ar : n.en) : code
-}
+  const n = REGION_NAMES[code.toUpperCase()];
+  return n ? (ar ? n.ar : n.en) : code;
+};
 
 export function toCatalogueProduct(p: StoreProductCard, locale: string): CatalogueProduct {
-  const ar = locale === "ar"
-  const name = p.name
-  const gift = p.kind === "GIFT_CARD"
-  const from = p.fromPrice != null ? Number(p.fromPrice) : null
-  const was = p.compareAtPrice != null ? Number(p.compareAtPrice) : null
+  const ar = locale === "ar";
+  const name = p.name;
+  const gift = p.kind === "GIFT_CARD";
+  const from = p.fromPrice != null ? Number(p.fromPrice) : null;
+  const was = p.compareAtPrice != null ? Number(p.compareAtPrice) : null;
   return {
     id: p.id,
     slug: p.slug,
@@ -45,5 +45,5 @@ export function toCatalogueProduct(p: StoreProductCard, locale: string): Catalog
     regions: p.regionCodes.map((code) => ({ code, name: regionName(code, ar) })),
     fromPrice: from,
     compareAtPrice: from != null && was != null && was > from ? was : null,
-  }
+  };
 }

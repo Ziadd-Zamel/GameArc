@@ -100,8 +100,7 @@ declare type ProductFaq = {
 
 declare type ProductStep = { textEn: string; textAr: string };
 
-declare type CheckoutFieldKind =
-  "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE";
+declare type CheckoutFieldKind = "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE";
 
 declare type ProductCheckoutField = {
   kind: CheckoutFieldKind;

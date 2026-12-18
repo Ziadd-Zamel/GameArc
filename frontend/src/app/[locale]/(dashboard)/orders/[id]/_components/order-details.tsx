@@ -92,7 +92,14 @@ function MarkPaidDialog({ order }: { order: OrderDetails }) {
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label>{t("payment_method")}</Label>
-            <Input value={method} onChange={(e) => setMethod(e.target.value)} dir="ltr" inputSize="dashboard" radius="sm" maxLength={50} />
+            <Input
+              value={method}
+              onChange={(e) => setMethod(e.target.value)}
+              dir="ltr"
+              inputSize="dashboard"
+              radius="sm"
+              maxLength={50}
+            />
           </div>
           <div className="space-y-1.5">
             <Label>{t("payment_ref")}</Label>
@@ -150,28 +157,54 @@ function Actions({ order }: { order: OrderDetails }) {
     <div className="flex flex-wrap gap-2">
       {order.status === "PENDING_PAYMENT" ? <MarkPaidDialog order={order} /> : null}
       {order.status === "PAID" ? (
-        <Button size="lg" className="rounded-lg" disabled={actions.fulfill.isPending} onClick={() => actions.fulfill.run(id)}>
+        <Button
+          size="lg"
+          className="rounded-lg"
+          disabled={actions.fulfill.isPending}
+          onClick={() => actions.fulfill.run(id)}
+        >
           <Send className="size-4" />
           {t("send_now")}
         </Button>
       ) : null}
       {order.status === "PROCESSING" ? (
-        <Button variant="outline" size="lg" className="rounded-lg" disabled={actions.refresh.isPending} onClick={() => actions.refresh.run(id)}>
+        <Button
+          variant="outline"
+          size="lg"
+          className="rounded-lg"
+          disabled={actions.refresh.isPending}
+          onClick={() => actions.refresh.run(id)}
+        >
           <RefreshCw className="size-4" />
           {t("check_now")}
         </Button>
       ) : null}
       {order.status === "FAILED" ? (
-        <Button size="lg" className="rounded-lg" disabled={actions.retry.isPending} onClick={() => actions.retry.run(id)}>
+        <Button
+          size="lg"
+          className="rounded-lg"
+          disabled={actions.retry.isPending}
+          onClick={() => actions.retry.run(id)}
+        >
           <RotateCcw className="size-4" />
           {t("retry")}
         </Button>
       ) : null}
       {["PENDING_PAYMENT", "PAID", "FAILED"].includes(order.status)
-        ? confirm("cancel", <Ban className="size-4" />, () => actions.cancel.run(id), actions.cancel.isPending)
+        ? confirm(
+            "cancel",
+            <Ban className="size-4" />,
+            () => actions.cancel.run(id),
+            actions.cancel.isPending,
+          )
         : null}
       {order.paidAt && ["FAILED", "CANCELED", "COMPLETED"].includes(order.status)
-        ? confirm("refund", <Undo2 className="size-4" />, () => actions.refund.run(id), actions.refund.isPending)
+        ? confirm(
+            "refund",
+            <Undo2 className="size-4" />,
+            () => actions.refund.run(id),
+            actions.refund.isPending,
+          )
         : null}
     </div>
   );
@@ -228,7 +261,9 @@ function Progress({ order }: { order: OrderDetails }) {
             >
               <Icon className="size-4" />
             </span>
-            <span className={cn("text-xs font-semibold", done ? "text-strong" : "text-weaker")}>{step.label}</span>
+            <span className={cn("text-xs font-semibold", done ? "text-strong" : "text-weaker")}>
+              {step.label}
+            </span>
             <span className="text-[11px] text-weaker">{done ? (date(step.at) ?? "") : ""}</span>
           </li>
         );
@@ -256,7 +291,14 @@ function Hero({ order }: { order: OrderDetails }) {
       <div className="flex flex-wrap items-start gap-4">
         <div className="relative size-18 shrink-0 overflow-hidden rounded-xl bg-surface-neutral">
           {order.productImageUrl ? (
-            <Image src={order.productImageUrl} alt="" fill sizes="72px" className="object-cover" unoptimized />
+            <Image
+              src={order.productImageUrl}
+              alt=""
+              fill
+              sizes="72px"
+              className="object-cover"
+              unoptimized
+            />
           ) : (
             <KindIcon className="absolute inset-0 m-auto size-7 text-weaker" />
           )}
@@ -332,7 +374,11 @@ function Tile({
       <span
         className={cn(
           "flex size-10 shrink-0 items-center justify-center rounded-xl",
-          tone === "good" ? "bg-success-weakest text-success" : tone === "bad" ? "bg-red-weakest text-red" : "bg-brand-primary-weakest text-brand-primary",
+          tone === "good"
+            ? "bg-success-weakest text-success"
+            : tone === "bad"
+              ? "bg-red-weakest text-red"
+              : "bg-brand-primary-weakest text-brand-primary",
         )}
       >
         <Icon className="size-5" />
@@ -358,11 +404,17 @@ function MoneyTiles({ order }: { order: OrderDetails }) {
   const t = useTranslations("Orders");
   const money = moneyOf(useFormatter());
   const deliveredBy = order.attempts.find((a) => a.status === "COMPLETED")?.provider.name;
-  const working = order.attempts.find((a) => a.status === "PROCESSING" || a.status === "UNKNOWN")?.provider.name;
+  const working = order.attempts.find((a) => a.status === "PROCESSING" || a.status === "UNKNOWN")?.provider
+    .name;
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <Tile icon={Wallet} label={t("paid_by_customer")} value={money(order.totalPrice, order.currency)} sub={order.paidAt ? t("paid") : t("not_paid")} />
+      <Tile
+        icon={Wallet}
+        label={t("paid_by_customer")}
+        value={money(order.totalPrice, order.currency)}
+        sub={order.paidAt ? t("paid") : t("not_paid")}
+      />
       <Tile
         icon={CircleDollarSign}
         label={t("cost")}
@@ -402,7 +454,10 @@ function Codes({ codes }: { codes: string[] }) {
         </Button>
       </div>
       {codes.map((code, i) => (
-        <div key={`${i}-${code.length}`} className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-border-default bg-surface-neutral px-4 py-3">
+        <div
+          key={`${i}-${code.length}`}
+          className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-border-default bg-surface-neutral px-4 py-3"
+        >
           <code dir="ltr" className="font-mono text-base font-semibold tracking-wider break-all text-strong">
             {shown ? code : "•".repeat(Math.min(code.length, 20))}
           </code>
@@ -492,7 +547,9 @@ function Attempt({ order, attempt: a }: { order: OrderDetails; attempt: OrderAtt
         </div>
         <div className="text-end">
           <p dir="ltr" className="text-sm font-semibold tabular-nums text-strong">
-            {a.price ? `${Number(a.price).toLocaleString("en", { maximumFractionDigits: 4 })} ${a.currency ?? ""}` : "—"}
+            {a.price
+              ? `${Number(a.price).toLocaleString("en", { maximumFractionDigits: 4 })} ${a.currency ?? ""}`
+              : "—"}
           </p>
           <p className="text-[11px] text-weaker">
             {format.dateTime(new Date(a.createdAt), { timeStyle: "medium" })}
@@ -514,13 +571,27 @@ function Attempt({ order, attempt: a }: { order: OrderDetails; attempt: OrderAtt
       {a.status === "UNKNOWN" && <p className="mt-3 text-xs text-warning">{t("unknown_hint")}</p>}
 
       {open && (
-        <dl dir="ltr" className="mt-3 grid gap-x-6 gap-y-1 rounded-lg bg-surface-neutral p-3 font-mono text-xs text-weak sm:grid-cols-2">
-          <div><dt className="inline text-weaker">SKU </dt><dd className="inline">{a.providerSku}</dd></div>
-          <div><dt className="inline text-weaker">TX </dt><dd className="inline">{a.transactionId}</dd></div>
-          <div><dt className="inline text-weaker">ID </dt><dd className="inline">{a.providerOrderId ?? "—"}</dd></div>
+        <dl
+          dir="ltr"
+          className="mt-3 grid gap-x-6 gap-y-1 rounded-lg bg-surface-neutral p-3 font-mono text-xs text-weak sm:grid-cols-2"
+        >
+          <div>
+            <dt className="inline text-weaker">SKU </dt>
+            <dd className="inline">{a.providerSku}</dd>
+          </div>
+          <div>
+            <dt className="inline text-weaker">TX </dt>
+            <dd className="inline">{a.transactionId}</dd>
+          </div>
+          <div>
+            <dt className="inline text-weaker">ID </dt>
+            <dd className="inline">{a.providerOrderId ?? "—"}</dd>
+          </div>
           <div>
             <dt className="inline text-weaker">Checked </dt>
-            <dd className="inline">{a.checkedAt ? format.dateTime(new Date(a.checkedAt), { timeStyle: "medium" }) : "—"}</dd>
+            <dd className="inline">
+              {a.checkedAt ? format.dateTime(new Date(a.checkedAt), { timeStyle: "medium" }) : "—"}
+            </dd>
           </div>
         </dl>
       )}
@@ -624,14 +695,17 @@ function Payment({ order }: { order: OrderDetails }) {
           )}
           {order.status === "PENDING_PAYMENT" && order.paymentUrl && (
             <Row label={t("payment_link")}>
-              <a href={order.paymentUrl} target="_blank" rel="noopener noreferrer" className="text-brand-primary underline">
+              <a
+                href={order.paymentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-brand-primary underline"
+              >
                 {t("open_payment_link")}
               </a>
             </Row>
           )}
-          {!order.paidAt && (
-            <Row label={t("payment_checked_at")}>{date(order.paymentCheckedAt) ?? "—"}</Row>
-          )}
+          {!order.paidAt && <Row label={t("payment_checked_at")}>{date(order.paymentCheckedAt) ?? "—"}</Row>}
         </>
       )}
     </SectionCard>

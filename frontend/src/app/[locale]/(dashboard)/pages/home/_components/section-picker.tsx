@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  ArrowDown,
-  ArrowUp,
-  Check,
-  EyeOff,
-  Loader2,
-  Plus,
-  X,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, Check, EyeOff, Loader2, Plus, X } from "lucide-react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -22,11 +14,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils/cn";
 import { useSaveHomeSection } from "../_hooks/use-home-page";
@@ -35,13 +23,7 @@ import { useSaveHomeSection } from "../_hooks/use-home-page";
  * One hand-picked home section: pick categories or products from the system, put them in order, turn the
  * section on or off, then save. `options` are what may be picked (already filtered by kind).
  */
-export default function SectionPicker({
-  section,
-  options,
-}: {
-  section: HomeSection;
-  options: HomePick[];
-}) {
+export default function SectionPicker({ section, options }: { section: HomeSection; options: HomePick[] }) {
   // Translation
   const t = useTranslations("HomePage");
   const locale = useLocale();
@@ -56,8 +38,7 @@ export default function SectionPicker({
   const [open, setOpen] = useState(false);
 
   const dirty =
-    isActive !== section.isActive ||
-    picks.map((p) => p.id).join() !== section.items.map((p) => p.id).join();
+    isActive !== section.isActive || picks.map((p) => p.id).join() !== section.items.map((p) => p.id).join();
   const full = picks.length >= section.limit;
   const available = options.filter((o) => !picks.some((p) => p.id === o.id));
 
@@ -71,9 +52,7 @@ export default function SectionPicker({
   return (
     <SectionCard title={t(`section.${section.key}`)}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-weaker">
-          {t(`section_hint.${section.key}`, { limit: section.limit })}
-        </p>
+        <p className="text-sm text-weaker">{t(`section_hint.${section.key}`, { limit: section.limit })}</p>
         <label className="flex items-center gap-2 text-sm font-medium text-strong">
           <Switch checked={isActive} onCheckedChange={setIsActive} />
           {t("shown")}
@@ -94,25 +73,14 @@ export default function SectionPicker({
                 !pick.isActive && "opacity-60",
               )}
             >
-              <span className="w-5 text-center text-xs font-semibold text-weaker">
-                {i + 1}
-              </span>
+              <span className="w-5 text-center text-xs font-semibold text-weaker">{i + 1}</span>
               <div className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-surface-neutral">
                 {pick.imageUrl ? (
-                  <Image
-                    src={pick.imageUrl}
-                    alt=""
-                    fill
-                    sizes="40px"
-                    className="object-cover"
-                    unoptimized
-                  />
+                  <Image src={pick.imageUrl} alt="" fill sizes="40px" className="object-cover" unoptimized />
                 ) : null}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-strong">
-                  {nameOf(pick)}
-                </p>
+                <p className="truncate text-sm font-semibold text-strong">{nameOf(pick)}</p>
                 {!pick.isActive ? (
                   <p className="flex items-center gap-1 text-xs text-weaker">
                     <EyeOff className="size-3" />
@@ -160,16 +128,9 @@ export default function SectionPicker({
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-lg"
-              disabled={full}
-            >
+            <Button type="button" variant="outline" className="rounded-lg" disabled={full}>
               <Plus className="size-4" />
-              {full
-                ? t("full", { limit: section.limit })
-                : t(`add.${section.key}`)}
+              {full ? t("full", { limit: section.limit }) : t(`add.${section.key}`)}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-80 p-0" align="start">
@@ -187,12 +148,8 @@ export default function SectionPicker({
                         if (picks.length + 1 >= section.limit) setOpen(false);
                       }}
                     >
-                      <span className="min-w-0 flex-1 truncate">
-                        {nameOf(option)}
-                      </span>
-                      {!option.isActive ? (
-                        <EyeOff className="size-3.5 text-weaker" />
-                      ) : null}
+                      <span className="min-w-0 flex-1 truncate">{nameOf(option)}</span>
+                      {!option.isActive ? <EyeOff className="size-3.5 text-weaker" /> : null}
                     </CommandItem>
                   ))}
                 </CommandGroup>
@@ -217,11 +174,7 @@ export default function SectionPicker({
               })
             }
           >
-            {isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Check className="size-4" />
-            )}
+            {isPending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
             {t("save")}
           </Button>
         </div>

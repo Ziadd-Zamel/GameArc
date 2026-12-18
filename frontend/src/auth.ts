@@ -2,11 +2,7 @@ import type { AuthOptions } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { REFRESH_MARGIN_MS } from "@/lib/auth/constants";
-import {
-  adminLoginService,
-  logoutService,
-  refreshTokensService,
-} from "@/lib/services/auth.service";
+import { adminLoginService, logoutService, refreshTokensService } from "@/lib/services/auth.service";
 import { accessTokenExpiry } from "@/lib/utils/access-token-expiry";
 
 /**

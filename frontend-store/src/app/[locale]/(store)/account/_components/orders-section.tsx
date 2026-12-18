@@ -1,35 +1,37 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { ChevronLeftIcon, CreditCardIcon, KeyRoundIcon } from "lucide-react"
-import { useLocale, useTranslations } from "next-intl"
-import { cn } from "cn"
+import * as React from "react";
+import { ChevronLeftIcon, CreditCardIcon, KeyRoundIcon } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { cn } from "cn";
 
-import CatalogueState from "@/components/features/catalogue/catalogue-state"
-import { Amount } from "@/components/features/catalogue/price"
-import { OrderStatusBadge } from "@/components/features/order/order-status-badge"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Chip, ChipGroup } from "@/components/ui/chip"
-import { Skeleton } from "@/components/ui/skeleton"
-import { useErrorMessage, useErrorToast, useMyOrders } from "@/hooks"
-import { Link, useRouter } from "@/i18n/navigation"
-import { toMoney } from "@/lib/utils/localize"
+import CatalogueState from "@/components/features/catalogue/catalogue-state";
+import { Amount } from "@/components/features/catalogue/price";
+import { OrderStatusBadge } from "@/components/features/order/order-status-badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Chip, ChipGroup } from "@/components/ui/chip";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useErrorMessage, useErrorToast, useMyOrders } from "@/hooks";
+import { Link, useRouter } from "@/i18n/navigation";
+import { toMoney } from "@/lib/utils/localize";
 
 /*
  * My orders (GET /orders/me, 10 to a page, ?status= from the address): a heading, status chips, then one card per
  * order: artwork, number and status, product and package, date and total. An order awaiting payment ends in a
  * "Complete payment" strip, a delivered gift card in "Codes ready"; the whole card opens /orders/:id (pay, codes).
  */
-export const FILTERS = ["all", "PENDING_PAYMENT", "PROCESSING", "COMPLETED", "CANCELED"] as const
-export type Filter = (typeof FILTERS)[number]
-const LIMIT = 10
+export const FILTERS = ["all", "PENDING_PAYMENT", "PROCESSING", "COMPLETED", "CANCELED"] as const;
+export type Filter = (typeof FILTERS)[number];
+const LIMIT = 10;
 
 const dateText = (iso: string, locale: string) =>
-  new Intl.DateTimeFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { dateStyle: "medium" }).format(new Date(iso))
+  new Intl.DateTimeFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { dateStyle: "medium" }).format(
+    new Date(iso),
+  );
 
 export default function OrdersSection({ status }: { status: Filter }) {
-  const t = useTranslations("Store.account.orders")
-  const router = useRouter()
+  const t = useTranslations("Store.account.orders");
+  const router = useRouter();
 
   return (
     <section aria-labelledby="orders-title" className="flex flex-col gap-4">
@@ -42,7 +44,13 @@ export default function OrdersSection({ status }: { status: Filter }) {
 
       <ChipGroup label={t("filter")} scroll>
         {FILTERS.map((f) => (
-          <Chip key={f} pressed={status === f} onPressedChange={() => router.replace(f === "all" ? "/account" : `/account?status=${f}`, { scroll: false })}>
+          <Chip
+            key={f}
+            pressed={status === f}
+            onPressedChange={() =>
+              router.replace(f === "all" ? "/account" : `/account?status=${f}`, { scroll: false })
+            }
+          >
             {t(`filters.${f}`)}
           </Chip>
         ))}
@@ -50,15 +58,15 @@ export default function OrdersSection({ status }: { status: Filter }) {
 
       <OrderList status={status} />
     </section>
-  )
+  );
 }
 
 function OrderList({ status }: { status: Filter }) {
-  const t = useTranslations("Store.account.orders")
-  const [page, setPage] = React.useState(1)
-  const orders = useMyOrders({ page, limit: LIMIT, ...(status === "all" ? {} : { status }) })
-  const { message } = useErrorMessage(orders.error)
-  useErrorToast(orders.error, message)
+  const t = useTranslations("Store.account.orders");
+  const [page, setPage] = React.useState(1);
+  const orders = useMyOrders({ page, limit: LIMIT, ...(status === "all" ? {} : { status }) });
+  const { message } = useErrorMessage(orders.error);
+  useErrorToast(orders.error, message);
 
   if (orders.isPending)
     return (
@@ -67,16 +75,16 @@ function OrderList({ status }: { status: Filter }) {
           <Skeleton key={i} className="h-[104px] rounded-[18px]" />
         ))}
       </div>
-    )
+    );
 
   if (!orders.data)
     return (
       <Button variant="outline" onClick={() => orders.refetch()}>
         {t("retry")}
       </Button>
-    )
+    );
 
-  const { data, meta } = orders.data
+  const { data, meta } = orders.data;
   if (!data.length)
     return status === "all" ? (
       <CatalogueState
@@ -100,7 +108,7 @@ function OrderList({ status }: { status: Filter }) {
           </Link>
         }
       />
-    )
+    );
 
   return (
     <div className="flex flex-col gap-4">
@@ -117,25 +125,34 @@ function OrderList({ status }: { status: Filter }) {
             {t("previous")}
           </Button>
           <span className="text-fg-muted tabular-nums">{t("page", { n: page, total: meta.totalPages })}</span>
-          <Button variant="outline" size="sm" disabled={page >= meta.totalPages} onClick={() => setPage((p) => p + 1)}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page >= meta.totalPages}
+            onClick={() => setPage((p) => p + 1)}
+          >
             {t("next")}
           </Button>
         </nav>
       ) : null}
     </div>
-  )
+  );
 }
 
 function OrderCard({ order: o }: { order: MyOrder }) {
-  const t = useTranslations("Store.account.orders")
-  const locale = useLocale()
-  const awaiting = o.status === "PENDING_PAYMENT"
-  const codesReady = o.status === "COMPLETED" && o.codes.length > 0
+  const t = useTranslations("Store.account.orders");
+  const locale = useLocale();
+  const awaiting = o.status === "PENDING_PAYMENT";
+  const codesReady = o.status === "COMPLETED" && o.codes.length > 0;
   const strip = awaiting
     ? { text: t("payNow"), icon: <CreditCardIcon aria-hidden />, look: "bg-warning-subtle text-warning-text" }
     : codesReady
-      ? { text: t("codesReady"), icon: <KeyRoundIcon aria-hidden />, look: "bg-success-subtle text-success-text" }
-      : null
+      ? {
+          text: t("codesReady"),
+          icon: <KeyRoundIcon aria-hidden />,
+          look: "bg-success-subtle text-success-text",
+        }
+      : null;
 
   return (
     <Link
@@ -175,7 +192,12 @@ function OrderCard({ order: o }: { order: MyOrder }) {
         </div>
       </div>
       {strip ? (
-        <span className={cn("flex items-center gap-2 px-4 py-2.5 text-[14px] font-bold [&_svg]:size-4 [&_svg]:flex-none", strip.look)}>
+        <span
+          className={cn(
+            "flex items-center gap-2 px-4 py-2.5 text-[14px] font-bold [&_svg]:size-4 [&_svg]:flex-none",
+            strip.look,
+          )}
+        >
           {strip.icon}
           <span className="flex-1">{strip.text}</span>
           <ChevronLeftIcon
@@ -185,5 +207,5 @@ function OrderCard({ order: o }: { order: MyOrder }) {
         </span>
       ) : null}
     </Link>
-  )
+  );
 }

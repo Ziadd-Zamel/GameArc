@@ -28,9 +28,7 @@ export default async function Header() {
   // The dashboard number, or the store fallback (lib/store-contact)
   const whatsapp = storeContact(result.ok ? result.data : null).whatsapp?.shown;
   // The store settings' announcement when set, otherwise the store's standing line
-  const text =
-    announcement?.text ||
-    t("announcement");
+  const text = announcement?.text || t("announcement");
   const href = announcement?.url || "/delivery";
 
   return (

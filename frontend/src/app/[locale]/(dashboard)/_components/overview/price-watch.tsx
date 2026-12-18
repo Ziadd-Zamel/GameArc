@@ -17,7 +17,12 @@ export default function PriceWatch({ watch }: { watch: Watch }) {
   const locale = useLocale();
   const tabs = [
     { key: "loss", label: t("watch.loss"), total: watch.atLoss.total, tone: "text-error" },
-    { key: "thin", label: t("watch.thin", { pct: watch.thinMarginPct }), total: watch.thin.total, tone: "text-warning" },
+    {
+      key: "thin",
+      label: t("watch.thin", { pct: watch.thinMarginPct }),
+      total: watch.thin.total,
+      tone: "text-warning",
+    },
     { key: "stock", label: t("watch.stock"), total: watch.noStock.total, tone: "text-warning" },
   ] as const;
   const first = tabs.find((x) => x.total > 0)?.key ?? "loss";
@@ -34,9 +39,16 @@ export default function PriceWatch({ watch }: { watch: Watch }) {
         <Tabs defaultValue={first} dir={locale === "ar" ? "rtl" : "ltr"}>
           <TabsList className={pageTabs.list}>
             {tabs.map((x) => (
-              <TabsTrigger key={x.key} value={x.key} className={pageTabs.trigger} indicatorClassName={pageTabs.indicator}>
+              <TabsTrigger
+                key={x.key}
+                value={x.key}
+                className={pageTabs.trigger}
+                indicatorClassName={pageTabs.indicator}
+              >
                 {x.label}
-                <span className={cn("ms-1.5 font-bold", x.total > 0 ? x.tone : "text-weaker")}>{x.total}</span>
+                <span className={cn("ms-1.5 font-bold", x.total > 0 ? x.tone : "text-weaker")}>
+                  {x.total}
+                </span>
               </TabsTrigger>
             ))}
           </TabsList>
@@ -66,20 +78,31 @@ function Empty({ text }: { text: string }) {
 
 function More({ shown, total }: { shown: number; total: number }) {
   const t = useTranslations("Overview");
-  return total > shown ? <p className="px-1 pt-2 text-xs text-weaker">{t("watch.more", { count: total - shown })}</p> : null;
+  return total > shown ? (
+    <p className="px-1 pt-2 text-xs text-weaker">{t("watch.more", { count: total - shown })}</p>
+  ) : null;
 }
 
 const th = "px-3 py-2 text-start text-xs font-semibold text-weak";
 const td = "px-3 py-2.5 text-start";
 
-function PackageCell({ row }: { row: Pick<OverviewPriceRow, "productId" | "productNameEn" | "productNameAr" | "packageNameEn" | "packageNameAr" | "region"> }) {
+function PackageCell({
+  row,
+}: {
+  row: Pick<
+    OverviewPriceRow,
+    "productId" | "productNameEn" | "productNameAr" | "packageNameEn" | "packageNameAr" | "region"
+  >;
+}) {
   const locale = useLocale();
   return (
     <Link
       href={`/products/add-edit-products/${row.productId}`}
       className="flex flex-col gap-0.5 hover:underline"
     >
-      <span className="font-semibold text-strong">{locale === "ar" ? row.productNameAr : row.productNameEn}</span>
+      <span className="font-semibold text-strong">
+        {locale === "ar" ? row.productNameAr : row.productNameEn}
+      </span>
       <span className="text-xs text-weaker">
         {locale === "ar" ? row.packageNameAr : row.packageNameEn} · {row.region}
       </span>
@@ -119,8 +142,12 @@ function PriceTable({ rows, total, empty }: { rows: OverviewPriceRow[]; total: n
               <td className={cn(td, "tabular-nums")} dir="ltr">
                 {money(r.cost, r.currency)}
               </td>
-              <td className={cn(td, "font-semibold tabular-nums", r.profit < 0 ? "text-error" : "text-warning")} dir="ltr">
-                {money(r.profit, r.currency)} ({format.number(r.marginPct / 100, { style: "percent", maximumFractionDigits: 1 })})
+              <td
+                className={cn(td, "font-semibold tabular-nums", r.profit < 0 ? "text-error" : "text-warning")}
+                dir="ltr"
+              >
+                {money(r.profit, r.currency)} (
+                {format.number(r.marginPct / 100, { style: "percent", maximumFractionDigits: 1 })})
               </td>
               <td className={cn(td, "text-weak")}>{r.provider}</td>
             </tr>

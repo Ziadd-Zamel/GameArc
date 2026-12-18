@@ -19,21 +19,21 @@ Last updated 2026-12-15.
 
 Restyled shadcn/ui (`components.json`, style `radix-nova`, RTL on). Basic, general pieces only; nothing store-specific.
 
-| Family | Files | Main exports |
-| --- | --- | --- |
-| Buttons | `button.tsx`, `button-group.tsx` | `Button` (`buttonVariants`), `NotifyButton`, `ButtonGroup` |
-| Inputs | `input.tsx`, `input-group.tsx`, `textarea.tsx`, `input-otp.tsx`, `label.tsx`, `field.tsx` | `Input` (and the shared `fieldShape` / `fieldStates` classes), `InputGroup*`, `Textarea`, `InputOTP*`, `Label`, `Field*` (label, description, error, groups) |
-| Selects and pickers | `select.tsx`, `combobox.tsx`, `command.tsx` | `Select*`, `Combobox`, `SearchableSelect`, `Highlight`, `Command*` |
-| Selection | `checkbox.tsx`, `radio-group.tsx`, `switch.tsx`, `toggle-group.tsx`, `slider.tsx` | `Checkbox`, `RadioGroup*`, `Switch`, `ToggleGroup*`, `Slider` |
-| Tabs | `tabs.tsx` | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` |
-| Badges and chips | `badge.tsx`, `chip.tsx` | `Badge`, `Count`, `Chip`, `ChipGroup`, `RemovableChip` |
-| Feedback | `alert.tsx`, `sonner.tsx`, `empty.tsx`, `illustration.tsx` | `Alert`, `Toaster` / `toast`, `Empty*`, `Illustration` |
-| Overlays | `dialog.tsx`, `sheet.tsx`, `popover.tsx`, `responsive-popover.tsx`, `tooltip.tsx` | `Dialog*` (with `DialogIcon`, `DialogMedia`), `Sheet*`, `Popover*`, `ResponsivePopover` (a bottom sheet on phones), `useIsPhone`, `Tooltip*`, `TruncatedText` |
-| Menus | `dropdown-menu.tsx`, `context-menu.tsx` | `DropdownMenu*`, `ContextMenu*` |
-| Accordion | `accordion.tsx` | `Accordion*` |
-| Navigation | `breadcrumb.tsx`, `pagination.tsx`, `nav.tsx`, `steps.tsx` | `Breadcrumb*`, `Pagination*` (`PaginationSummary`, `pageList`), `Nav`, `NavLink`, `PrevNext`, `StepIndicator`, `Stepper`, `Timeline` |
-| Loading | `spinner.tsx`, `skeleton.tsx`, `progress.tsx` | `Spinner`, `InlineLoading`, `Skeleton`, `SkeletonText`, `SkeletonCard`, `SkeletonList`, `Loading`, `Progress` |
-| Display | `card.tsx`, `item.tsx`, `avatar.tsx`, `icon-box.tsx`, `key-value.tsx`, `table.tsx`, `separator.tsx`, `section-heading.tsx`, `price.tsx`, `countdown.tsx`, `ltr.tsx` | `Card*`, `Item*`, `Avatar*`, `IconBox`, `KeyValue`, `Table*`, `Separator`, `SectionHeading`, `Price` / `formatEgp` (generic), `Countdown`, `Ltr` |
+| Family              | Files                                                                                                                                                               | Main exports                                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Buttons             | `button.tsx`, `button-group.tsx`                                                                                                                                    | `Button` (`buttonVariants`), `NotifyButton`, `ButtonGroup`                                                                                                    |
+| Inputs              | `input.tsx`, `input-group.tsx`, `textarea.tsx`, `input-otp.tsx`, `label.tsx`, `field.tsx`                                                                           | `Input` (and the shared `fieldShape` / `fieldStates` classes), `InputGroup*`, `Textarea`, `InputOTP*`, `Label`, `Field*` (label, description, error, groups)  |
+| Selects and pickers | `select.tsx`, `combobox.tsx`, `command.tsx`                                                                                                                         | `Select*`, `Combobox`, `SearchableSelect`, `Highlight`, `Command*`                                                                                            |
+| Selection           | `checkbox.tsx`, `radio-group.tsx`, `switch.tsx`, `toggle-group.tsx`, `slider.tsx`                                                                                   | `Checkbox`, `RadioGroup*`, `Switch`, `ToggleGroup*`, `Slider`                                                                                                 |
+| Tabs                | `tabs.tsx`                                                                                                                                                          | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`                                                                                                              |
+| Badges and chips    | `badge.tsx`, `chip.tsx`                                                                                                                                             | `Badge`, `Count`, `Chip`, `ChipGroup`, `RemovableChip`                                                                                                        |
+| Feedback            | `alert.tsx`, `sonner.tsx`, `empty.tsx`, `illustration.tsx`                                                                                                          | `Alert`, `Toaster` / `toast`, `Empty*`, `Illustration`                                                                                                        |
+| Overlays            | `dialog.tsx`, `sheet.tsx`, `popover.tsx`, `responsive-popover.tsx`, `tooltip.tsx`                                                                                   | `Dialog*` (with `DialogIcon`, `DialogMedia`), `Sheet*`, `Popover*`, `ResponsivePopover` (a bottom sheet on phones), `useIsPhone`, `Tooltip*`, `TruncatedText` |
+| Menus               | `dropdown-menu.tsx`, `context-menu.tsx`                                                                                                                             | `DropdownMenu*`, `ContextMenu*`                                                                                                                               |
+| Accordion           | `accordion.tsx`                                                                                                                                                     | `Accordion*`                                                                                                                                                  |
+| Navigation          | `breadcrumb.tsx`, `pagination.tsx`, `nav.tsx`, `steps.tsx`                                                                                                          | `Breadcrumb*`, `Pagination*` (`PaginationSummary`, `pageList`), `Nav`, `NavLink`, `PrevNext`, `StepIndicator`, `Stepper`, `Timeline`                          |
+| Loading             | `spinner.tsx`, `skeleton.tsx`, `progress.tsx`                                                                                                                       | `Spinner`, `InlineLoading`, `Skeleton`, `SkeletonText`, `SkeletonCard`, `SkeletonList`, `Loading`, `Progress`                                                 |
+| Display             | `card.tsx`, `item.tsx`, `avatar.tsx`, `icon-box.tsx`, `key-value.tsx`, `table.tsx`, `separator.tsx`, `section-heading.tsx`, `price.tsx`, `countdown.tsx`, `ltr.tsx` | `Card*`, `Item*`, `Avatar*`, `IconBox`, `KeyValue`, `Table*`, `Separator`, `SectionHeading`, `Price` / `formatEgp` (generic), `Countdown`, `Ltr`              |
 
 Store pages use the catalogue `Price` (`features/catalogue/price.tsx`) for money; the kit `Price` stays generic.
 
@@ -43,51 +43,53 @@ Store pages use the catalogue `Price` (`features/catalogue/price.tsx`) for money
 
 ### 2.1 Catalogue (`catalogue/`)
 
-| File | Exports | Notes |
-| --- | --- | --- |
-| `product-card.tsx` | `ProductCard`, `ProductCardSkeleton`, `productRatio` | The one card for gift cards and top-ups (one look, DESIGN_SYSTEM §8). Props: `product: CatalogueProduct`, `sizes` (required), `favorite`, `availability` (`"out"` · `"unavailable"`), `priority`, `force`. |
-| `category-card.tsx` | `CategoryCard`, `CATEGORY_CARD_VARIANTS` | `variant` `editorial` (default) · `framed`. Props: `category: CatalogueCategory`, `sizes`, `showCount` / `countLabel`, `priority`, `force`. |
-| `product-art.tsx` | `ProductArt`, `ArtFrame`, `ArtPending`, `FavoriteToggle` | The blurred-backdrop image area (`look` `area` · `gift` · `topup`); finished art in a fixed-ratio frame; the stand-in for undelivered art; the favourite button (`plain` · `on-art` · `on-dark`). |
-| `price.tsx` | `Price`, `Amount`, `DiscountTag`, `FaceValue`, `PriceRange`, `PriceLoading`, `PriceUnavailable`, `discountPct`, `formatNumber` | EGP with Latin digits; `from`; the previous price only when really higher; sizes `xs`–`xl`. |
-| `region.tsx` | `RegionMark`, `RegionTag`, `RegionList`, `KindTag`, `PlatformTag` | Real flags (a globe for Global, never a made-up flag); `RegionList` `tags` · `summary`. |
+| File                | Exports                                                                                                                        | Notes                                                                                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `product-card.tsx`  | `ProductCard`, `ProductCardSkeleton`, `productRatio`                                                                           | The one card for gift cards and top-ups (one look, DESIGN_SYSTEM §8). Props: `product: CatalogueProduct`, `sizes` (required), `favorite`, `availability` (`"out"` · `"unavailable"`), `priority`, `force`. |
+| `category-card.tsx` | `CategoryCard`, `CATEGORY_CARD_VARIANTS`                                                                                       | `variant` `editorial` (default) · `framed`. Props: `category: CatalogueCategory`, `sizes`, `showCount` / `countLabel`, `priority`, `force`.                                                                |
+| `product-art.tsx`   | `ProductArt`, `ArtFrame`, `ArtPending`, `FavoriteToggle`                                                                       | The blurred-backdrop image area (`look` `area` · `gift` · `topup`); finished art in a fixed-ratio frame; the stand-in for undelivered art; the favourite button (`plain` · `on-art` · `on-dark`).          |
+| `price.tsx`         | `Price`, `Amount`, `DiscountTag`, `FaceValue`, `PriceRange`, `PriceLoading`, `PriceUnavailable`, `discountPct`, `formatNumber` | EGP with Latin digits; `from`; the previous price only when really higher; sizes `xs`–`xl`.                                                                                                                |
+| `region.tsx`        | `RegionMark`, `RegionTag`, `RegionList`, `KindTag`, `PlatformTag`                                                              | Real flags (a globe for Global, never a made-up flag); `RegionList` `tags` · `summary`.                                                                                                                    |
 
 A grid of cards:
 
 ```tsx
 <ul className="grid grid-cols-2 gap-x-3.5 gap-y-6 sm:grid-cols-3 lg:grid-cols-5">
   {products.map((p) => (
-    <li key={p.id}><ProductCard product={p} sizes="(min-width: 1024px) 220px, 45vw" /></li>
+    <li key={p.id}>
+      <ProductCard product={p} sizes="(min-width: 1024px) 220px, 45vw" />
+    </li>
   ))}
 </ul>
 ```
 
 ### 2.2 Product page (`product/`)
 
-| File | Exports | Notes |
-| --- | --- | --- |
-| `product-header.tsx` | `ProductHeader`, `HeroBackdrop`, `ProductChips`, `Banner` | Layout D's top: banner backdrop (or plain), art, breadcrumbs, name, chips, lead, region note. |
-| `package-options.tsx` | `PackageOptions` and its parts (`OptionCard`, `OptionGrid`, `PriceBand`, `OptionBadge`, `AmountPackages`, `ListPackages`, skeletons) | `variant` `card` (default) · `amount` · `amount-row` · `tile` · `row` · `chip`. `packages` or `groups`, `value` / `onValueChange`, `currencyArt`, `loading`. |
-| `gift-card-options.tsx` | `GiftCardOptions`, `GiftDenominationCards`, `RegionSelect` | Region first, then its amounts; a single region is a read-only line. |
-| `game-id-input.tsx` | `GameIdField`, `toAsciiDigits` | Player ID with a separate Verify pill; config per game; states `empty` · `entered` · `invalid` · `ready` · `checking` · `found` · `notfound` · `unavailable` · `error`. Never a password. |
-| `player-id-steps.tsx` | `PlayerIdSteps` | Numbered "where to find your ID" steps, from the product's data only. |
-| `quantity-stepper.tsx` | `QuantityStepper` | 1–10 (the backend's limit). |
-| `content.tsx` | `ProductInfo`, `About`, `HowTo`, `Faq`, `ProductInfoSummary`, `GameInfo` | Plain text only, never injected HTML. `About` `plain` · `rich` · `intro`; `HowTo` `numbered` · `list` · `timeline`; `Faq` `panel` · `compact`; `ProductInfo` tabs or stacked. |
-| `notes.tsx` | `DeliveryLine`, `BonusLine`, `CompatibilityNote`, `RequirementLine`, `BenefitItem`, `BenefitCollection`, `InfoBlock`, `PurchaseNotice` | Every statement must be true of GameArc today. |
+| File                    | Exports                                                                                                                                | Notes                                                                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `product-header.tsx`    | `ProductHeader`, `HeroBackdrop`, `ProductChips`, `Banner`                                                                              | Layout D's top: banner backdrop (or plain), art, breadcrumbs, name, chips, lead, region note.                                                                                             |
+| `package-options.tsx`   | `PackageOptions` and its parts (`OptionCard`, `OptionGrid`, `PriceBand`, `OptionBadge`, `AmountPackages`, `ListPackages`, skeletons)   | `variant` `card` (default) · `amount` · `amount-row` · `tile` · `row` · `chip`. `packages` or `groups`, `value` / `onValueChange`, `currencyArt`, `loading`.                              |
+| `gift-card-options.tsx` | `GiftCardOptions`, `GiftDenominationCards`, `RegionSelect`                                                                             | Region first, then its amounts; a single region is a read-only line.                                                                                                                      |
+| `game-id-input.tsx`     | `GameIdField`, `toAsciiDigits`                                                                                                         | Player ID with a separate Verify pill; config per game; states `empty` · `entered` · `invalid` · `ready` · `checking` · `found` · `notfound` · `unavailable` · `error`. Never a password. |
+| `player-id-steps.tsx`   | `PlayerIdSteps`                                                                                                                        | Numbered "where to find your ID" steps, from the product's data only.                                                                                                                     |
+| `quantity-stepper.tsx`  | `QuantityStepper`                                                                                                                      | 1–10 (the backend's limit).                                                                                                                                                               |
+| `content.tsx`           | `ProductInfo`, `About`, `HowTo`, `Faq`, `ProductInfoSummary`, `GameInfo`                                                               | Plain text only, never injected HTML. `About` `plain` · `rich` · `intro`; `HowTo` `numbered` · `list` · `timeline`; `Faq` `panel` · `compact`; `ProductInfo` tabs or stacked.             |
+| `notes.tsx`             | `DeliveryLine`, `BonusLine`, `CompatibilityNote`, `RequirementLine`, `BenefitItem`, `BenefitCollection`, `InfoBlock`, `PurchaseNotice` | Every statement must be true of GameArc today.                                                                                                                                            |
 
 ### 2.3 Layout, search, auth, order
 
-| File | Exports | Notes |
-| --- | --- | --- |
-| `layout/store-header.tsx` | `StoreHeader` | Search-rail header, no section links. Phones: logo, AR/EN switch and account over a translucent search rail; sticky at `-top-14`, so the logo row scrolls off and the rail stays pinned (gaining the logo mark). Desktop: one sticky bar (76 → 64px): logo, translucent search with live results and a "/" shortcut, language, Track order, account. |
-| `layout/store-footer.tsx` | `StoreFooter`, `FooterSettings` | Logo, one line about the store, contacts; link groups (fold on phones, columns from lg); social; copyright and language. Shows only what `/settings/public` sets. |
-| `layout/store-bottom-bar.tsx` | `StoreBottomBar` | Phones only: floating navy bar with Home, Store, Orders, Support (WhatsApp, only when set) and Account. Hidden on product pages (buy bar) and from lg. |
-| `payment/payment-logos.tsx` | `PaymentLogos` | The official Vodafone Cash, InstaPay and Orange Cash logos (`public/payments/`, each on its own white tile, shown whole): the footer bar and the home page. |
-| `search/search-input.tsx` | `SearchInput` | Search pill: icon, clear, spinner, optional lime submit; `onValueChange` reports typing and clearing. |
-| `search/search-results.tsx` | `SearchResults` | Live results from `useProductSearch`: art whole, name, type, starting price; loading, empty and error states; "see all" link. |
-| `search/search-sheet.tsx` | `SearchSheet` | Phones: the full-screen search opened from the header rail (Back, field, type shortcuts or live results). |
-| `auth/phone-input.tsx` | `PhoneInput`, `EgyptFlag`, `normalizePhone` | +20, Egyptian flag, LTR. |
-| `auth/password-input.tsx` | `PasswordInput` | Show/hide toggle, LTR. |
-| `order/copy-input.tsx` | `CopyInput` | Read-only value with a copy button (order number, link, code). |
+| File                          | Exports                                     | Notes                                                                                                                                                                                                                                                                                                                                                |
+| ----------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layout/store-header.tsx`     | `StoreHeader`                               | Search-rail header, no section links. Phones: logo, AR/EN switch and account over a translucent search rail; sticky at `-top-14`, so the logo row scrolls off and the rail stays pinned (gaining the logo mark). Desktop: one sticky bar (76 → 64px): logo, translucent search with live results and a "/" shortcut, language, Track order, account. |
+| `layout/store-footer.tsx`     | `StoreFooter`, `FooterSettings`             | Logo, one line about the store, contacts; link groups (fold on phones, columns from lg); social; copyright and language. Shows only what `/settings/public` sets.                                                                                                                                                                                    |
+| `layout/store-bottom-bar.tsx` | `StoreBottomBar`                            | Phones only: floating navy bar with Home, Store, Orders, Support (WhatsApp, only when set) and Account. Hidden on product pages (buy bar) and from lg.                                                                                                                                                                                               |
+| `payment/payment-logos.tsx`   | `PaymentLogos`                              | The official Vodafone Cash, InstaPay and Orange Cash logos (`public/payments/`, each on its own white tile, shown whole): the footer bar and the home page.                                                                                                                                                                                          |
+| `search/search-input.tsx`     | `SearchInput`                               | Search pill: icon, clear, spinner, optional lime submit; `onValueChange` reports typing and clearing.                                                                                                                                                                                                                                                |
+| `search/search-results.tsx`   | `SearchResults`                             | Live results from `useProductSearch`: art whole, name, type, starting price; loading, empty and error states; "see all" link.                                                                                                                                                                                                                        |
+| `search/search-sheet.tsx`     | `SearchSheet`                               | Phones: the full-screen search opened from the header rail (Back, field, type shortcuts or live results).                                                                                                                                                                                                                                            |
+| `auth/phone-input.tsx`        | `PhoneInput`, `EgyptFlag`, `normalizePhone` | +20, Egyptian flag, LTR.                                                                                                                                                                                                                                                                                                                             |
+| `auth/password-input.tsx`     | `PasswordInput`                             | Show/hide toggle, LTR.                                                                                                                                                                                                                                                                                                                               |
+| `order/copy-input.tsx`        | `CopyInput`                                 | Read-only value with a copy button (order number, link, code).                                                                                                                                                                                                                                                                                       |
 
 ### 2.4 Shapes (`types.ts`)
 
@@ -99,14 +101,14 @@ A grid of cards:
 
 These were approved in the design phase and exist only in commit `a64dc65` (`frontend-store/src/components/commerce/…`, with their old CSS sheets in `src/styles/`). Port each into `features/` in Tailwind, matching the approved look, when the page that needs it is built.
 
-| Part (old file) | Needed for |
-| --- | --- |
-| `HeroCarousel`, `PromoBanner`, `CampaignPair`, `BannerPicture` (`banner.tsx`) | home |
-| `SectionHeader`, `Rail`, `RailArrows`, `useRail` (`section.tsx`) | home, categories |
-| `Shortcut`, `ShortcutRail` (`shortcut.tsx`, neutral outline) | home |
-| `CatalogueBrowser`, `applyFilters` (`catalogue-browser.tsx`) | categories, shop |
-| `SearchResultList`, suggestion panel parts (`search.tsx`) | search (without `ProductRow`, which was removed) |
-| `PurchaseFlow`, `usePurchase` (`pdp.tsx`); `QuantityField`, `OrderSummary`, `BuyBar`, `CheckoutSummary` (`purchase.tsx`); `AccountPanel` (`options.tsx`) | product page, checkout |
-| `OrderCard`, `OrderRow`, `OrderProgress`, `OrderInfo`, `OrderStatusTag`, `GiftCode`, `DeliveryInfo`, `PaymentStatus` (`order.tsx`, `payment.tsx`) | order status, account |
+| Part (old file)                                                                                                                                          | Needed for                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `HeroCarousel`, `PromoBanner`, `CampaignPair`, `BannerPicture` (`banner.tsx`)                                                                            | home                                             |
+| `SectionHeader`, `Rail`, `RailArrows`, `useRail` (`section.tsx`)                                                                                         | home, categories                                 |
+| `Shortcut`, `ShortcutRail` (`shortcut.tsx`, neutral outline)                                                                                             | home                                             |
+| `CatalogueBrowser`, `applyFilters` (`catalogue-browser.tsx`)                                                                                             | categories, shop                                 |
+| `SearchResultList`, suggestion panel parts (`search.tsx`)                                                                                                | search (without `ProductRow`, which was removed) |
+| `PurchaseFlow`, `usePurchase` (`pdp.tsx`); `QuantityField`, `OrderSummary`, `BuyBar`, `CheckoutSummary` (`purchase.tsx`); `AccountPanel` (`options.tsx`) | product page, checkout                           |
+| `OrderCard`, `OrderRow`, `OrderProgress`, `OrderInfo`, `OrderStatusTag`, `GiftCode`, `DeliveryInfo`, `PaymentStatus` (`order.tsx`, `payment.tsx`)        | order status, account                            |
 
 The product page layout D markup is in `a64dc65:frontend-store/src/app/[locale]/product-review/review.tsx`.

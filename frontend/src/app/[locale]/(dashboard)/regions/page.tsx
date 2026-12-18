@@ -21,10 +21,7 @@ export default async function Page({ searchParams }: MainPageProps) {
 
   const page = Math.max(1, Number(resolvedParams.page) || 1);
   // The API caps limit at 100
-  const per_page = Math.max(
-    1,
-    Math.min(100, Number(resolvedParams.per_page) || 50),
-  );
+  const per_page = Math.max(1, Math.min(100, Number(resolvedParams.per_page) || 50));
   const search = resolvedParams.search?.trim() || undefined;
   // Only active/inactive reach the API; "all" means no filter
   const status =
@@ -32,12 +29,5 @@ export default async function Page({ searchParams }: MainPageProps) {
       ? resolvedParams.status
       : undefined;
 
-  return (
-    <RegionsPage
-      page={page}
-      per_page={per_page}
-      search={search}
-      status={status}
-    />
-  );
+  return <RegionsPage page={page} per_page={per_page} search={search} status={status} />;
 }

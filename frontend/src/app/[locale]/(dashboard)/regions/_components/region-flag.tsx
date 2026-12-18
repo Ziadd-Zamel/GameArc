@@ -4,10 +4,8 @@ import { cn } from "@/lib/utils/cn";
 /** Worldwide codes, shown with a globe */
 const WORLD = new Set(["WW", "GLB", "GLOBAL", "ROW"]);
 
-export const regionName = (
-  region: Pick<Region, "nameAr" | "nameEn">,
-  locale: string,
-) => (locale === "ar" ? region.nameAr : region.nameEn);
+export const regionName = (region: Pick<Region, "nameAr" | "nameEn">, locale: string) =>
+  locale === "ar" ? region.nameAr : region.nameEn;
 
 /** The region's flag; a globe for worldwide; the code in a box for other areas (MENA, LATAM…). */
 export default function RegionFlag({
@@ -23,10 +21,7 @@ export default function RegionFlag({
       <img
         src={region.flag}
         alt=""
-        className={cn(
-          "h-7 w-10 shrink-0 rounded-sm object-cover ring-1 ring-border-default",
-          className,
-        )}
+        className={cn("h-7 w-10 shrink-0 rounded-sm object-cover ring-1 ring-border-default", className)}
       />
     );
   }
@@ -38,11 +33,7 @@ export default function RegionFlag({
         className,
       )}
     >
-      {WORLD.has(region.code) ? (
-        <Globe className="size-4 text-weak" />
-      ) : (
-        region.code
-      )}
+      {WORLD.has(region.code) ? <Globe className="size-4 text-weak" /> : region.code}
     </span>
   );
 }

@@ -12,13 +12,7 @@ interface CustomersPageProps {
   zone_id?: string;
 }
 
-export default async function CustomersPage({
-  page,
-  per_page,
-  search,
-  status,
-  zone_id,
-}: CustomersPageProps) {
+export default async function CustomersPage({ page, per_page, search, status, zone_id }: CustomersPageProps) {
   const [[payload, error], [zones]] = await Promise.all([
     catchError(() => getCustomers({ page, per_page, search, status, zone_id })),
     // The zone filter is optional: without zones the list still shows

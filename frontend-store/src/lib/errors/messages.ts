@@ -15,16 +15,34 @@ const BY_CODE: Record<string, Words> = {
 };
 
 const BY_KIND: Record<ApiErrorKind, Words> = {
-  validation: { ar: "راجع البيانات المُدخلة وحاول مرة أخرى.", en: "Check the details you entered and try again." },
-  unauthorized: { ar: "انتهت جلستك. سجّل الدخول مرة أخرى.", en: "Your session has ended. Please log in again." },
+  validation: {
+    ar: "راجع البيانات المُدخلة وحاول مرة أخرى.",
+    en: "Check the details you entered and try again.",
+  },
+  unauthorized: {
+    ar: "انتهت جلستك. سجّل الدخول مرة أخرى.",
+    en: "Your session has ended. Please log in again.",
+  },
   forbidden: { ar: "لا يمكنك تنفيذ هذا الإجراء.", en: "You can't do this." },
   not_found: { ar: "لم نعثر على ما تبحث عنه.", en: "We couldn't find what you're looking for." },
   conflict: { ar: "لا يمكن تنفيذ هذا الإجراء الآن.", en: "This can't be done right now." },
-  rate_limited: { ar: "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.", en: "Too many attempts. Wait a moment and try again." },
-  unavailable: { ar: "الخدمة غير متاحة الآن. حاول بعد قليل.", en: "The service is unavailable right now. Try again shortly." },
+  rate_limited: {
+    ar: "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.",
+    en: "Too many attempts. Wait a moment and try again.",
+  },
+  unavailable: {
+    ar: "الخدمة غير متاحة الآن. حاول بعد قليل.",
+    en: "The service is unavailable right now. Try again shortly.",
+  },
   server: { ar: "حدث خطأ غير متوقع. حاول مرة أخرى.", en: "Something went wrong. Please try again." },
-  timeout: { ar: "استغرق الطلب وقتًا طويلًا. حاول مرة أخرى.", en: "The request took too long. Please try again." },
-  network: { ar: "تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.", en: "Couldn't connect. Check your connection and try again." },
+  timeout: {
+    ar: "استغرق الطلب وقتًا طويلًا. حاول مرة أخرى.",
+    en: "The request took too long. Please try again.",
+  },
+  network: {
+    ar: "تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.",
+    en: "Couldn't connect. Check your connection and try again.",
+  },
   unknown: { ar: "حدث خطأ غير متوقع. حاول مرة أخرى.", en: "Something went wrong. Please try again." },
 };
 

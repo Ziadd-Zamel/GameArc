@@ -9,10 +9,7 @@ import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useRouter } from "@/i18n/navigation";
-import {
-  type RegionFields,
-  useRegionSchema,
-} from "@/lib/schemas/region.schema";
+import { type RegionFields, useRegionSchema } from "@/lib/schemas/region.schema";
 import { useCreateRegion, useUpdateRegion } from "../../../_hooks/use-region";
 import { regionName } from "../../../_components/region-flag";
 import RegionInfo from "./region-info";
@@ -76,12 +73,7 @@ export default function RegionForm({ region }: { region?: Region }) {
               </Button>
             ) : (
               <>
-                <Button
-                  type="submit"
-                  disabled={isPending}
-                  size="lg"
-                  className="rounded-lg"
-                >
+                <Button type="submit" disabled={isPending} size="lg" className="rounded-lg">
                   {isPending && <Loader2 className="size-4 animate-spin" />}
                   {region ? t("save") : t("create")}
                 </Button>

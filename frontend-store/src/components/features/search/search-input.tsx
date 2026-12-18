@@ -1,11 +1,11 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Search, X } from "lucide-react"
-import { cn } from "cn"
+import * as React from "react";
+import { Search, X } from "lucide-react";
+import { cn } from "cn";
 
-import { Button } from "@/components/ui/button"
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
+import { Button } from "@/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 
 /**
  * Search: a pill with a search icon, a clear button once something is typed, a spinner while loading
@@ -22,22 +22,22 @@ function SearchInput({
   force,
   ...props
 }: Omit<React.ComponentProps<"input">, "type" | "defaultValue"> & {
-  clearLabel: string
-  submitLabel?: string
-  loading?: boolean
-  loadingLabel?: string
-  defaultValue?: string
-  force?: "hover" | "focus"
+  clearLabel: string;
+  submitLabel?: string;
+  loading?: boolean;
+  loadingLabel?: string;
+  defaultValue?: string;
+  force?: "hover" | "focus";
 }) {
-  const [value, setValue] = React.useState(defaultValue ?? "")
-  const ref = React.useRef<HTMLInputElement>(null)
+  const [value, setValue] = React.useState(defaultValue ?? "");
+  const ref = React.useRef<HTMLInputElement>(null);
   return (
     <InputGroup
       data-force={force}
       className={cn(
         "has-[[data-slot=input-group-control]:focus]:shadow-none data-[force=focus]:shadow-none",
         submitLabel && "overflow-hidden pe-0",
-        className
+        className,
       )}
     >
       <InputGroupAddon>
@@ -53,13 +53,17 @@ function SearchInput({
       />
       <InputGroupAddon align="inline-end" className={cn(submitLabel && "me-1")}>
         {loading ? (
-          <span role="status" aria-label={loadingLabel} className="block size-[18px] animate-spin rounded-full border-2 border-[rgb(46_111_214/0.22)] border-t-royal" />
+          <span
+            role="status"
+            aria-label={loadingLabel}
+            className="block size-[18px] animate-spin rounded-full border-2 border-[rgb(46_111_214/0.22)] border-t-royal"
+          />
         ) : value ? (
           <InputGroupButton
             aria-label={clearLabel}
             onClick={() => {
-              setValue("")
-              ref.current?.focus()
+              setValue("");
+              ref.current?.focus();
             }}
           >
             <X aria-hidden />
@@ -75,7 +79,7 @@ function SearchInput({
         </Button>
       ) : null}
     </InputGroup>
-  )
+  );
 }
 
-export { SearchInput }
+export { SearchInput };

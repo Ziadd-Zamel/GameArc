@@ -16,12 +16,5 @@ export default function PageHtmlEditor({
   // Upload hook
   const { uploadPageImage } = useUploadPageImage();
 
-  return (
-    <TinyEditor
-      value={value}
-      onChange={onChange}
-      lang={lang}
-      onUploadImage={uploadPageImage}
-    />
-  );
+  return <TinyEditor value={value} onChange={onChange} lang={lang} onUploadImage={uploadPageImage} />;
 }

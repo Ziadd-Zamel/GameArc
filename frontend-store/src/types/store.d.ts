@@ -171,7 +171,10 @@ declare type PublicSettings = {
   supportEmail: string | null;
   supportPhone: string | null;
   whatsapp: string | null;
-  social: Record<"facebook" | "instagram" | "tiktok" | "x" | "youtube" | "telegram" | "discord", string | null>;
+  social: Record<
+    "facebook" | "instagram" | "tiktok" | "x" | "youtube" | "telegram" | "discord",
+    string | null
+  >;
   /** False while orders are switched off or the store is in maintenance */
   ordersEnabled: boolean;
   maxOrderQuantity: number;

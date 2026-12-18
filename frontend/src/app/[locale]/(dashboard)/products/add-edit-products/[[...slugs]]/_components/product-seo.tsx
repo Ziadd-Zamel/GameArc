@@ -1,21 +1,12 @@
 "use client";
 
-import {
-  ArrowRightLeft,
-  CircleAlert,
-  CircleCheck,
-  ImageOff,
-} from "lucide-react";
+import { ArrowRightLeft, CircleAlert, CircleCheck, ImageOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { type DeepPartial, useWatch } from "react-hook-form";
 import { SectionCard } from "@/components/shared/section-card";
 import { STORE_HOST } from "@/config/store";
-import {
-  type ProductFields,
-  SEO_DESCRIPTION_LIMIT,
-  SEO_TITLE_LIMIT,
-} from "@/lib/schemas/product.schema";
+import { type ProductFields, SEO_DESCRIPTION_LIMIT, SEO_TITLE_LIMIT } from "@/lib/schemas/product.schema";
 import { cn } from "@/lib/utils/cn";
 import { FieldPair, type ProductForm, TextField } from "./form-parts";
 
@@ -48,13 +39,7 @@ function effective(values: Values, language: Language) {
 }
 
 /** How the product could look in Google */
-function SearchPreview({
-  values,
-  language,
-}: {
-  values: Values;
-  language: Language;
-}) {
+function SearchPreview({ values, language }: { values: Values; language: Language }) {
   const en = language === "en";
   const { title, description } = effective(values, language);
   const path = `${STORE_HOST}${en ? "" : "/ar"} › products › ${values.slug || "…"}`;
@@ -64,10 +49,7 @@ function SearchPreview({
       dir={en ? "ltr" : "rtl"}
       className="w-full rounded-sm border border-border-default bg-surface-neutral p-4 text-start"
     >
-      <p
-        dir="ltr"
-        className={cn("truncate text-xs text-weaker", !en && "text-end")}
-      >
+      <p dir="ltr" className={cn("truncate text-xs text-weaker", !en && "text-end")}>
         {path}
       </p>
       <p className="mt-1 line-clamp-2 text-base font-semibold leading-snug text-brand-primary">
@@ -81,13 +63,7 @@ function SearchPreview({
 }
 
 /** How a shared link looks in WhatsApp, X, Facebook…: the banner if there is one, else the product picture */
-function SharePreview({
-  values,
-  language,
-}: {
-  values: Values;
-  language: Language;
-}) {
+function SharePreview({ values, language }: { values: Values; language: Language }) {
   const t = useTranslations("Products");
   const en = language === "en";
   const { title, description } = effective(values, language);
@@ -104,10 +80,7 @@ function SharePreview({
           <img
             src={picture}
             alt=""
-            className={cn(
-              "size-full",
-              values.banner ? "object-cover" : "object-contain p-4",
-            )}
+            className={cn("size-full", values.banner ? "object-cover" : "object-contain p-4")}
           />
         ) : (
           <span className="flex flex-col items-center gap-1 text-xs text-weaker">
@@ -117,15 +90,10 @@ function SharePreview({
         )}
       </div>
       <div className="space-y-0.5 border-t border-border-default p-3">
-        <p
-          dir="ltr"
-          className={cn("text-xs uppercase text-weaker", !en && "text-end")}
-        >
+        <p dir="ltr" className={cn("text-xs uppercase text-weaker", !en && "text-end")}>
           {STORE_HOST}
         </p>
-        <p className="line-clamp-1 text-sm font-semibold text-strong">
-          {title || "—"}
-        </p>
+        <p className="line-clamp-1 text-sm font-semibold text-strong">{title || "—"}</p>
         <p className="line-clamp-2 text-xs text-weak">{description || "—"}</p>
       </div>
     </div>
@@ -133,16 +101,9 @@ function SharePreview({
 }
 
 /** Quick checks of what search engines and link previews will see */
-function SeoChecklist({
-  values,
-  onOpenTab,
-}: {
-  values: Values;
-  onOpenTab: (tab: Tab) => void;
-}) {
+function SeoChecklist({ values, onOpenTab }: { values: Values; onOpenTab: (tab: Tab) => void }) {
   const t = useTranslations("Products.checks");
-  const both = (test: (language: Language) => boolean) =>
-    test("en") && test("ar");
+  const both = (test: (language: Language) => boolean) => test("en") && test("ar");
 
   const slug = values.slug ?? "";
   const checks: { key: string; ok: boolean; tab: Tab }[] = [
@@ -158,10 +119,7 @@ function SeoChecklist({
       key: "description",
       ok: both((l) => {
         const { description } = effective(values, l);
-        return (
-          description.length >= DESCRIPTION_MIN &&
-          description.length <= SEO_DESCRIPTION_LIMIT
-        );
+        return description.length >= DESCRIPTION_MIN && description.length <= SEO_DESCRIPTION_LIMIT;
       }),
       tab: "seo",
     },
@@ -196,10 +154,7 @@ function SeoChecklist({
             style={{ width: `${(passed / checks.length) * 100}%` }}
           />
         </div>
-        <span
-          dir="ltr"
-          className="text-xs font-semibold tabular-nums text-strong"
-        >
+        <span dir="ltr" className="text-xs font-semibold tabular-nums text-strong">
           {passed} / {checks.length}
         </span>
       </div>
@@ -212,14 +167,7 @@ function SeoChecklist({
               <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
             )}
             <div className="min-w-0 flex-1 text-xs leading-5">
-              <p
-                className={cn(
-                  "font-semibold",
-                  ok ? "text-weak" : "text-strong",
-                )}
-              >
-                {t(`${key}.label`)}
-              </p>
+              <p className={cn("font-semibold", ok ? "text-weak" : "text-strong")}>{t(`${key}.label`)}</p>
               {!ok && (
                 <p className="text-weaker">
                   {t(`${key}.fix`, {
@@ -340,9 +288,7 @@ export default function ProductSeo({
                 placeholder={t("image_alt_placeholder")}
               />
             </FieldPair>
-            <p className="text-xs leading-5 text-weaker">
-              {t("image_alt_hint")}
-            </p>
+            <p className="text-xs leading-5 text-weaker">{t("image_alt_hint")}</p>
           </div>
         </SectionCard>
 
@@ -358,9 +304,7 @@ export default function ProductSeo({
           >
             <div className="space-y-2">
               <SearchPreview values={values} language={previewLanguage} />
-              <p className="text-xs leading-5 text-weaker">
-                {t("search_preview_hint")}
-              </p>
+              <p className="text-xs leading-5 text-weaker">{t("search_preview_hint")}</p>
             </div>
           </SectionCard>
 
@@ -374,9 +318,7 @@ export default function ProductSeo({
           >
             <div className="space-y-2">
               <SharePreview values={values} language={previewLanguage} />
-              <p className="text-xs leading-5 text-weaker">
-                {t("share_preview_hint")}
-              </p>
+              <p className="text-xs leading-5 text-weaker">{t("share_preview_hint")}</p>
             </div>
           </SectionCard>
         </div>
@@ -392,15 +334,10 @@ export default function ProductSeo({
         {oldSlugs.length > 0 && (
           <SectionCard title={t("old_links")}>
             <div className="space-y-2">
-              <p className="text-xs leading-5 text-weaker">
-                {t("old_links_hint")}
-              </p>
+              <p className="text-xs leading-5 text-weaker">{t("old_links_hint")}</p>
               <ul className="flex flex-wrap gap-2" dir="ltr">
                 {oldSlugs.map((slug) => (
-                  <li
-                    key={slug}
-                    className="rounded-sm bg-surface-neutral px-2 py-1 text-xs text-weak"
-                  >
+                  <li key={slug} className="rounded-sm bg-surface-neutral px-2 py-1 text-xs text-weak">
                     /products/{slug}
                   </li>
                 ))}

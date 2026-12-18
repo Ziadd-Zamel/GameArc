@@ -15,11 +15,7 @@ export default function AvatarsFilters() {
 
   return (
     <div className="flex w-full flex-col flex-wrap items-stretch gap-3 py-4 sm:flex-row sm:items-center">
-      <FilterSelect
-        filterItems={STATUS_ITEMS}
-        filterName="status"
-        placeholder={t("status")}
-      />
+      <FilterSelect filterItems={STATUS_ITEMS} filterName="status" placeholder={t("status")} />
     </div>
   );
 }

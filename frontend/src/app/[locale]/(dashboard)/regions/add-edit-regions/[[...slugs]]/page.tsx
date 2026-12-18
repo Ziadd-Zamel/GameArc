@@ -10,18 +10,11 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slugs?: string[] }>;
 }): Promise<Metadata> {
-  const [t, { slugs }] = await Promise.all([
-    getTranslations("Regions"),
-    params,
-  ]);
+  const [t, { slugs }] = await Promise.all([getTranslations("Regions"), params]);
   return { title: slugs?.[0] ? t("edit_title") : t("add_region") };
 }
 
-export default async function Page({
-  params,
-}: {
-  params: Promise<{ slugs?: string[] }>;
-}) {
+export default async function Page({ params }: { params: Promise<{ slugs?: string[] }> }) {
   // Resolve params: no id = add, an id = view / edit
   const resolvedParams = await params;
   const regionId = resolvedParams.slugs?.[0];
@@ -32,13 +25,7 @@ export default async function Page({
   const [region, error] = await catchError(() => getRegionById(regionId));
   if (error !== null) {
     const t = await getTranslations("Regions");
-    return (
-      <PageErrorState
-        error={error}
-        backHref="/regions"
-        backLabel={t("back_to_list")}
-      />
-    );
+    return <PageErrorState error={error} backHref="/regions" backLabel={t("back_to_list")} />;
   }
 
   return <RegionForm region={region} />;

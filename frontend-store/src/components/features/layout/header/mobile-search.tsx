@@ -1,15 +1,15 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Search } from "lucide-react"
-import { useTranslations } from "next-intl"
+import * as React from "react";
+import { Search } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import { SearchSheet } from "@/components/features/search/search-sheet"
+import { SearchSheet } from "@/components/features/search/search-sheet";
 
 /* Phones: a search icon in the navy bar that opens the full-screen SearchSheet. Hidden from lg. */
 export default function MobileSearch() {
-  const t = useTranslations("Store.header")
-  const [open, setOpen] = React.useState(false)
+  const t = useTranslations("Store.header");
+  const [open, setOpen] = React.useState(false);
   return (
     <>
       <button
@@ -23,5 +23,5 @@ export default function MobileSearch() {
       </button>
       <SearchSheet open={open} onOpenChange={setOpen} />
     </>
-  )
+  );
 }

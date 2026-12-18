@@ -3,10 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "@/components/ui/toast";
-import type {
-  HomeFaqFields,
-  HomeSeoInput,
-} from "@/lib/schemas/home-page.schema";
+import type { HomeFaqFields, HomeSeoInput } from "@/lib/schemas/home-page.schema";
 import {
   createHomeFaqService,
   deleteHomeFaqService,
@@ -22,11 +19,8 @@ export function useSaveHomeSection() {
   const t = useTranslations("HomePage.toasts");
 
   const { isPending, mutate } = useMutation({
-    mutationFn: (values: {
-      key: HomeSectionKey;
-      isActive: boolean;
-      ids: string[];
-    }) => callAction(saveHomeSectionService, values),
+    mutationFn: (values: { key: HomeSectionKey; isActive: boolean; ids: string[] }) =>
+      callAction(saveHomeSectionService, values),
     onSuccess: () => {
       toast.success(t("section_saved"));
     },
@@ -42,8 +36,7 @@ export function useSaveHomeSeo() {
   const t = useTranslations("HomePage.toasts");
 
   const { isPending, mutate } = useMutation({
-    mutationFn: (values: HomeSeoInput) =>
-      callAction(saveHomeSeoService, values),
+    mutationFn: (values: HomeSeoInput) => callAction(saveHomeSeoService, values),
     onSuccess: () => {
       toast.success(t("seo_saved"));
     },
@@ -60,9 +53,7 @@ export function useSaveHomeFaq() {
 
   const { isPending, mutate } = useMutation({
     mutationFn: ({ id, ...values }: HomeFaqFields & { id?: string }) =>
-      id
-        ? callAction(updateHomeFaqService, { id, ...values })
-        : callAction(createHomeFaqService, values),
+      id ? callAction(updateHomeFaqService, { id, ...values }) : callAction(createHomeFaqService, values),
     onSuccess: (_data, vars) => {
       toast.success(vars.id ? t("faq_saved") : t("faq_added"));
     },

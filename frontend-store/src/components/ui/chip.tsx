@@ -1,9 +1,9 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { cn } from "cn"
-import { CheckIcon, XIcon } from "lucide-react"
-import { Toggle as TogglePrimitive } from "radix-ui"
+import * as React from "react";
+import { cn } from "cn";
+import { CheckIcon, XIcon } from "lucide-react";
+import { Toggle as TogglePrimitive } from "radix-ui";
 
 /*
  * GameArc chip: the shadcn/ui Toggle reshaped into the old kit's filter chip. A 36px pill with a light
@@ -20,10 +20,10 @@ function Chip({
   children,
   ...props
 }: React.ComponentProps<typeof TogglePrimitive.Root> & {
-  check?: boolean
-  count?: number
-  icon?: React.ReactNode
-  force?: "hover" | "focus"
+  check?: boolean;
+  count?: number;
+  icon?: React.ReactNode;
+  force?: "hover" | "focus";
 }) {
   return (
     <TogglePrimitive.Root
@@ -36,7 +36,7 @@ function Chip({
         "data-[state=on]:bg-navy data-[state=on]:text-white data-[state=on]:shadow-none data-[state=on]:hover:bg-deep-blue data-[state=on]:[&_svg]:stroke-[2.5] dark:data-[state=on]:bg-fg-strong dark:data-[state=on]:text-page dark:data-[state=on]:hover:bg-fg-body",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
         "disabled:cursor-not-allowed disabled:bg-[#f3f5f8] disabled:text-fg-disabled disabled:shadow-none dark:disabled:bg-sunken",
-        className
+        className,
       )}
       {...props}
     >
@@ -53,17 +53,27 @@ function Chip({
         </span>
       ) : null}
     </TogglePrimitive.Root>
-  )
+  );
 }
 
 /** A chosen value as a chip with its own remove button, named "Remove <value>" by `removeLabel`. */
-function RemovableChip({ children, removeLabel, onRemove, className }: { children: React.ReactNode; removeLabel: string; onRemove: () => void; className?: string }) {
+function RemovableChip({
+  children,
+  removeLabel,
+  onRemove,
+  className,
+}: {
+  children: React.ReactNode;
+  removeLabel: string;
+  onRemove: () => void;
+  className?: string;
+}) {
   return (
     <span
       data-slot="removable-chip"
       className={cn(
         "inline-flex h-9 max-w-full flex-none items-center gap-0.5 rounded-full bg-accent-subtle ps-3.5 pe-1 text-[14px] font-semibold whitespace-nowrap text-accent-text shadow-[inset_0_0_0_1px_rgb(46_111_214/0.2)]",
-        className
+        className,
       )}
     >
       <span className="min-w-0 truncate">{children}</span>
@@ -76,21 +86,36 @@ function RemovableChip({ children, removeLabel, onRemove, className }: { childre
         <XIcon aria-hidden />
       </button>
     </span>
-  )
+  );
 }
 
 /** A labelled group of chips. `scroll` keeps one row that scrolls sideways (phones). */
-function ChipGroup({ label, scroll, className, children }: { label: string; scroll?: boolean; className?: string; children: React.ReactNode }) {
+function ChipGroup({
+  label,
+  scroll,
+  className,
+  children,
+}: {
+  label: string;
+  scroll?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div
       role="group"
       aria-label={label}
       data-slot="chip-group"
-      className={cn("flex flex-wrap items-center gap-2", scroll && "-m-[3px] flex-nowrap overflow-x-auto p-[3px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", className)}
+      className={cn(
+        "flex flex-wrap items-center gap-2",
+        scroll &&
+          "-m-[3px] flex-nowrap overflow-x-auto p-[3px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        className,
+      )}
     >
       {children}
     </div>
-  )
+  );
 }
 
-export { Chip, ChipGroup, RemovableChip }
+export { Chip, ChipGroup, RemovableChip };

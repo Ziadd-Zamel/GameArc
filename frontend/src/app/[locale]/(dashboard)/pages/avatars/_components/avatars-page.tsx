@@ -9,15 +9,9 @@ type AvatarsPageProps = {
   status?: AvatarStatus;
 };
 
-export default async function AvatarsPage({
-  page,
-  per_page,
-  status,
-}: AvatarsPageProps) {
+export default async function AvatarsPage({ page, per_page, status }: AvatarsPageProps) {
   // Get the avatars
-  const [payload, error] = await catchError(() =>
-    getAvatars({ page, per_page, status }),
-  );
+  const [payload, error] = await catchError(() => getAvatars({ page, per_page, status }));
 
   // Error state
   if (error !== null) return <TableErrorState error={error} />;

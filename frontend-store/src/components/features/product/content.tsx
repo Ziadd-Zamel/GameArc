@@ -1,13 +1,13 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { ChevronDownIcon } from "lucide-react"
-import { useTranslations } from "next-intl"
-import { cn } from "cn"
+import * as React from "react";
+import { ChevronDownIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { cn } from "cn";
 
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { KeyValue, KeyValueRow } from "@/components/ui/key-value"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { KeyValue, KeyValueRow } from "@/components/ui/key-value";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 /*
  * Product content (from the old commerce kit), fed by the product's real structured content (description, steps,
@@ -19,23 +19,31 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
  *  - ProductInfo: About, HowTo and Faq under the kit Tabs (approved) or stacked; a long description folds.
  *  - ProductInfoSummary, GameInfo: key facts about the product or the game.
  */
-const h2 = "mb-3.5 font-heading text-[20px] leading-[1.3] font-bold text-fg-strong"
-const h3 = "mb-3 font-heading text-[22px] font-bold text-fg-strong"
+const h2 = "mb-3.5 font-heading text-[20px] leading-[1.3] font-bold text-fg-strong";
+const h3 = "mb-3 font-heading text-[22px] font-bold text-fg-strong";
 
-function About({ text, heading = true, variant = "plain" }: { text: string; heading?: boolean; variant?: "plain" | "rich" | "intro" }) {
-  const t = useTranslations("Store")
+function About({
+  text,
+  heading = true,
+  variant = "plain",
+}: {
+  text: string;
+  heading?: boolean;
+  variant?: "plain" | "rich" | "intro";
+}) {
+  const t = useTranslations("Store");
   if (variant === "intro")
     return (
       <p dir="auto" className="text-[16px] leading-[1.8] text-fg-body">
         {text}
       </p>
-    )
+    );
   if (variant === "rich")
     return (
       <div className="flex flex-col gap-3 text-[14px] leading-[1.85] text-fg-body">
         {text.split(/\n{2,}/).map((b, i) => {
-          const lines = b.split("\n")
-          const bullets = lines.filter((l) => l.trim().startsWith("•"))
+          const lines = b.split("\n");
+          const bullets = lines.filter((l) => l.trim().startsWith("•"));
           if (bullets.length && bullets.length === lines.length - 1)
             return (
               <div key={i}>
@@ -46,11 +54,11 @@ function About({ text, heading = true, variant = "plain" }: { text: string; head
                   ))}
                 </ul>
               </div>
-            )
-          return <p key={i}>{b}</p>
+            );
+          return <p key={i}>{b}</p>;
         })}
       </div>
-    )
+    );
   return (
     <section aria-label={heading ? undefined : t("about")}>
       {heading ? <h2 className={h2}>{t("about")}</h2> : null}
@@ -58,13 +66,23 @@ function About({ text, heading = true, variant = "plain" }: { text: string; head
         {text}
       </p>
     </section>
-  )
+  );
 }
 
-function HowTo({ steps, heading = true, variant = "numbered", title }: { steps: string[]; heading?: boolean; variant?: "numbered" | "list" | "timeline"; /** list, timeline: an optional title. */ title?: string }) {
-  const t = useTranslations("Store")
+function HowTo({
+  steps,
+  heading = true,
+  variant = "numbered",
+  title,
+}: {
+  steps: string[];
+  heading?: boolean;
+  variant?: "numbered" | "list" | "timeline";
+  /** list, timeline: an optional title. */ title?: string;
+}) {
+  const t = useTranslations("Store");
   if (variant !== "numbered") {
-    const timeline = variant === "timeline"
+    const timeline = variant === "timeline";
     return (
       <section aria-label={title}>
         {title ? <h3 className={h3}>{title}</h3> : null}
@@ -74,10 +92,17 @@ function HowTo({ steps, heading = true, variant = "numbered", title }: { steps: 
               key={i}
               className={cn(
                 "flex items-start gap-3 text-[14px] leading-[1.7] text-fg-body",
-                timeline && "relative pb-1.5 not-last:after:absolute not-last:after:start-[13.5px] not-last:after:top-8 not-last:after:-bottom-2 not-last:after:w-px not-last:after:bg-line-subtle"
+                timeline &&
+                  "relative pb-1.5 not-last:after:absolute not-last:after:start-[13.5px] not-last:after:top-8 not-last:after:-bottom-2 not-last:after:w-px not-last:after:bg-line-subtle",
               )}
             >
-              <span aria-hidden className={cn("grid size-7 flex-none place-items-center rounded-full text-[13px] font-bold", timeline ? "bg-lime text-navy" : "bg-navy text-white dark:bg-raised")}>
+              <span
+                aria-hidden
+                className={cn(
+                  "grid size-7 flex-none place-items-center rounded-full text-[13px] font-bold",
+                  timeline ? "bg-lime text-navy" : "bg-navy text-white dark:bg-raised",
+                )}
+              >
                 {i + 1}
               </span>
               <span>{s}</span>
@@ -85,7 +110,7 @@ function HowTo({ steps, heading = true, variant = "numbered", title }: { steps: 
           ))}
         </ol>
       </section>
-    )
+    );
   }
   return (
     <section aria-label={heading ? undefined : t("howTo")}>
@@ -93,7 +118,10 @@ function HowTo({ steps, heading = true, variant = "numbered", title }: { steps: 
       <ol className="flex flex-col gap-3">
         {steps.map((s, i) => (
           <li key={i} className="flex gap-3 text-[15px] leading-[1.6] text-fg-body">
-            <span aria-hidden className="inline-grid size-[26px] flex-none place-items-center rounded-full bg-accent-subtle text-[13px] font-extrabold text-accent-text">
+            <span
+              aria-hidden
+              className="inline-grid size-[26px] flex-none place-items-center rounded-full bg-accent-subtle text-[13px] font-extrabold text-accent-text"
+            >
               {i + 1}
             </span>
             <span dir="auto">{s}</span>
@@ -101,13 +129,23 @@ function HowTo({ steps, heading = true, variant = "numbered", title }: { steps: 
         ))}
       </ol>
     </section>
-  )
+  );
 }
 
-function Faq({ faqs, heading = true, variant = "panel", title }: { faqs: { q: string; a: string }[]; heading?: boolean; variant?: "panel" | "compact"; /** compact: the section title. */ title?: string }) {
-  const t = useTranslations("Store")
-  const compact = variant === "compact"
-  const name = title ?? t("faq")
+function Faq({
+  faqs,
+  heading = true,
+  variant = "panel",
+  title,
+}: {
+  faqs: { q: string; a: string }[];
+  heading?: boolean;
+  variant?: "panel" | "compact";
+  /** compact: the section title. */ title?: string;
+}) {
+  const t = useTranslations("Store");
+  const compact = variant === "compact";
+  const name = title ?? t("faq");
   return (
     <section aria-label={heading && !compact ? undefined : name}>
       {compact ? <h3 className={h3}>{name}</h3> : heading ? <h2 className={h2}>{name}</h2> : null}
@@ -122,16 +160,16 @@ function Faq({ faqs, heading = true, variant = "panel", title }: { faqs: { q: st
         ))}
       </Accordion>
     </section>
-  )
+  );
 }
 
 /** A long description shows its first paragraph and folds the rest (never cut mid-sentence). */
 function FoldedAbout({ text, fold }: { text: string; fold: number }) {
-  const t = useTranslations("Store")
-  const [open, setOpen] = React.useState(false)
-  const id = React.useId()
-  const cut = text.indexOf("\n\n")
-  if (text.length <= fold || cut < 0) return <About text={text} heading={false} />
+  const t = useTranslations("Store");
+  const [open, setOpen] = React.useState(false);
+  const id = React.useId();
+  const cut = text.indexOf("\n\n");
+  if (text.length <= fold || cut < 0) return <About text={text} heading={false} />;
   return (
     <div className="flex flex-col items-start gap-2">
       <About text={text.slice(0, cut)} heading={false} />
@@ -149,7 +187,7 @@ function FoldedAbout({ text, fold }: { text: string; fold: number }) {
         <ChevronDownIcon aria-hidden />
       </button>
     </div>
-  )
+  );
 }
 
 function ProductInfo({
@@ -159,20 +197,22 @@ function ProductInfo({
   layout = "tabs",
   fold = 320,
 }: {
-  about?: string
-  steps?: string[]
-  faqs?: { q: string; a: string }[]
-  layout?: "tabs" | "stacked"
+  about?: string;
+  steps?: string[];
+  faqs?: { q: string; a: string }[];
+  layout?: "tabs" | "stacked";
   /** Characters after which the description folds. */
-  fold?: number
+  fold?: number;
 }) {
-  const t = useTranslations("Store")
+  const t = useTranslations("Store");
   const parts = [
     about ? { value: "about", label: t("about"), content: <FoldedAbout text={about} fold={fold} /> } : null,
-    steps?.length ? { value: "how", label: t("howTo"), content: <HowTo steps={steps} heading={false} /> } : null,
+    steps?.length
+      ? { value: "how", label: t("howTo"), content: <HowTo steps={steps} heading={false} /> }
+      : null,
     faqs?.length ? { value: "faq", label: t("faq"), content: <Faq faqs={faqs} heading={false} /> } : null,
-  ].filter((p) => p !== null)
-  if (!parts.length) return null
+  ].filter((p) => p !== null);
+  if (!parts.length) return null;
   if (layout === "tabs")
     return (
       <Tabs defaultValue={parts[0].value}>
@@ -189,7 +229,7 @@ function ProductInfo({
           </TabsContent>
         ))}
       </Tabs>
-    )
+    );
   return (
     <div className="flex flex-col gap-7">
       {parts.map((p) => (
@@ -201,11 +241,17 @@ function ProductInfo({
         </section>
       ))}
     </div>
-  )
+  );
 }
 
 /** Product information summary: category, type, regions, delivery, requirements. */
-function ProductInfoSummary({ rows, title }: { rows: { key: string; value: React.ReactNode }[]; title: string }) {
+function ProductInfoSummary({
+  rows,
+  title,
+}: {
+  rows: { key: string; value: React.ReactNode }[];
+  title: string;
+}) {
   return (
     <section aria-label={title}>
       <h3 className={h3}>{title}</h3>
@@ -217,11 +263,21 @@ function ProductInfoSummary({ rows, title }: { rows: { key: string; value: React
         ))}
       </KeyValue>
     </section>
-  )
+  );
 }
 
 /** Game information: an optional artwork, publisher-neutral facts, short text. */
-function GameInfo({ title, facts, children, media }: { title: string; facts: { key: string; value: React.ReactNode }[]; children?: React.ReactNode; media?: React.ReactNode }) {
+function GameInfo({
+  title,
+  facts,
+  children,
+  media,
+}: {
+  title: string;
+  facts: { key: string; value: React.ReactNode }[];
+  children?: React.ReactNode;
+  media?: React.ReactNode;
+}) {
   return (
     <section aria-label={title} className="flex flex-wrap items-start gap-[18px]">
       {media ? <div className="w-[120px] flex-none [&_img]:rounded-[14px]">{media}</div> : null}
@@ -238,7 +294,7 @@ function GameInfo({ title, facts, children, media }: { title: string; facts: { k
         {children}
       </div>
     </section>
-  )
+  );
 }
 
-export { About, Faq, GameInfo, HowTo, ProductInfo, ProductInfoSummary }
+export { About, Faq, GameInfo, HowTo, ProductInfo, ProductInfoSummary };

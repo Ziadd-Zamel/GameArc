@@ -40,7 +40,9 @@ export function ItemPrice({
 }) {
   const t = useTranslations("Providers");
   const converted =
-    amount !== null && currency && zone ? convertCurrency(Number(amount), currency, zone.currency, zone.rates) : null;
+    amount !== null && currency && zone
+      ? convertCurrency(Number(amount), currency, zone.currency, zone.rates)
+      : null;
 
   return (
     <div className="min-w-0">
@@ -68,14 +70,24 @@ export function ItemImage({ src, alt, className }: { src: string | null; alt: st
   if (!src) {
     return (
       <span
-        className={cn("flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-neutral text-weaker", className)}
+        className={cn(
+          "flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-neutral text-weaker",
+          className,
+        )}
       >
         <ImageOff className="size-4" />
       </span>
     );
   }
-  // eslint-disable-next-line @next/next/no-img-element -- external provider images, any host
-  return <img src={src} alt={alt} className={cn("size-10 shrink-0 rounded-lg object-cover", className)} loading="lazy" />;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- external provider images, any host
+    <img
+      src={src}
+      alt={alt}
+      className={cn("size-10 shrink-0 rounded-lg object-cover", className)}
+      loading="lazy"
+    />
+  );
 }
 
 /** "In stock · 1M" (provider quantities can be huge placeholders like 1000000) */

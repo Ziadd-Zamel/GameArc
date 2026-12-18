@@ -23,14 +23,7 @@ interface ActivityQuery {
   by?: "person" | "system";
 }
 
-export async function getActivity({
-  page,
-  per_page,
-  search,
-  area,
-  level,
-  by,
-}: ActivityQuery) {
+export async function getActivity({ page, per_page, search, area, level, by }: ActivityQuery) {
   return api.get<ActivityPage>("/activity", {
     query: {
       page,

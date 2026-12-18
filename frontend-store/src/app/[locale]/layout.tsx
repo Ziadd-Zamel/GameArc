@@ -18,7 +18,11 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Metadata" });
   // Store-wide defaults; each page adds its own canonical, hreflang and texts
@@ -28,7 +32,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: { default: t("title"), template: "%s · GameArc" },
     description: t("description"),
     icons: { icon: "/brand/favicon.png", apple: "/brand/favicon.png" },
-    openGraph: { type: "website", siteName: "GameArc", locale: ogLocale(locale), images: [{ ...OG_IMAGE, alt: "GameArc" }] },
+    openGraph: {
+      type: "website",
+      siteName: "GameArc",
+      locale: ogLocale(locale),
+      images: [{ ...OG_IMAGE, alt: "GameArc" }],
+    },
     twitter: { card: "summary_large_image", images: [OG_IMAGE.url] },
     formatDetection: { telephone: false, email: false, address: false },
   };

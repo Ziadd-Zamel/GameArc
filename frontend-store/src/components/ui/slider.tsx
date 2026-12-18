@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { cn } from "cn"
-import { Slider as SliderPrimitive } from "radix-ui"
+import * as React from "react";
+import { cn } from "cn";
+import { Slider as SliderPrimitive } from "radix-ui";
 
 /*
  * GameArc range slider: the shadcn/ui Slider restyled to the old kit. A 6px track, a royal range and
@@ -18,7 +18,7 @@ function Slider({
   thumbLabels,
   ...props
 }: React.ComponentProps<typeof SliderPrimitive.Root> & { thumbLabels?: string[] }) {
-  const values = Array.isArray(value) ? value : Array.isArray(defaultValue) ? defaultValue : [min, max]
+  const values = Array.isArray(value) ? value : Array.isArray(defaultValue) ? defaultValue : [min, max];
 
   return (
     <SliderPrimitive.Root
@@ -27,11 +27,20 @@ function Slider({
       value={value}
       min={min}
       max={max}
-      className={cn("relative flex h-7 w-full touch-none items-center select-none data-disabled:opacity-55", className)}
+      className={cn(
+        "relative flex h-7 w-full touch-none items-center select-none data-disabled:opacity-55",
+        className,
+      )}
       {...props}
     >
-      <SliderPrimitive.Track data-slot="slider-track" className="relative h-1.5 grow rounded-full bg-[#dde4ee] dark:bg-pressed">
-        <SliderPrimitive.Range data-slot="slider-range" className="absolute h-full rounded-full bg-accent-solid" />
+      <SliderPrimitive.Track
+        data-slot="slider-track"
+        className="relative h-1.5 grow rounded-full bg-[#dde4ee] dark:bg-pressed"
+      >
+        <SliderPrimitive.Range
+          data-slot="slider-range"
+          className="absolute h-full rounded-full bg-accent-solid"
+        />
       </SliderPrimitive.Track>
       {values.map((_, index) => (
         <SliderPrimitive.Thumb
@@ -42,7 +51,7 @@ function Slider({
         />
       ))}
     </SliderPrimitive.Root>
-  )
+  );
 }
 
-export { Slider }
+export { Slider };

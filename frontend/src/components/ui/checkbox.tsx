@@ -6,10 +6,7 @@ import type * as React from "react";
 import { cn } from "@/lib/utils/cn";
 
 /** Checkbox: royal blue with a white tick when checked, a dash when partly checked. */
-function Checkbox({
-  className,
-  ...props
-}: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
+function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
@@ -23,7 +20,10 @@ function Checkbox({
       )}
       {...props}
     >
-      <CheckboxPrimitive.Indicator data-slot="checkbox-indicator" className="flex items-center justify-center text-white">
+      <CheckboxPrimitive.Indicator
+        data-slot="checkbox-indicator"
+        className="flex items-center justify-center text-white"
+      >
         <CheckIcon className="size-3 stroke-[3.5] group-data-[state=indeterminate]:hidden" />
         <MinusIcon className="hidden size-3 stroke-[3.5] group-data-[state=indeterminate]:block" />
       </CheckboxPrimitive.Indicator>

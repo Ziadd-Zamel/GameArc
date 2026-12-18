@@ -13,7 +13,10 @@ export const checkoutFieldsSchema = z
     SERVER_ID: text,
     USERNAME: text,
     EMAIL: emailField,
-    PHONE: z.string().trim().regex(/^\+[1-9]\d{7,14}$/, "Phone must be in international format"),
+    PHONE: z
+      .string()
+      .trim()
+      .regex(/^\+[1-9]\d{7,14}$/, "Phone must be in international format"),
   })
   .partial()
   .strict();
@@ -58,7 +61,11 @@ export const orderStatusField = z.enum([
 ]);
 
 export const myOrdersSchema = z
-  .object({ ...pageQuery, limit: z.coerce.number().int().min(1).max(100).default(20), status: orderStatusField.optional() })
+  .object({
+    ...pageQuery,
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    status: orderStatusField.optional(),
+  })
   .strict();
 
 export type PlaceOrderInput = z.input<typeof placeOrderSchema>;

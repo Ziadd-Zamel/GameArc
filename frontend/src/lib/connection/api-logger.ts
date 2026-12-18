@@ -44,8 +44,7 @@ function redact(value: unknown, depth = 0): unknown {
 
 function format(value: unknown) {
   if (value === undefined) return "";
-  if (typeof FormData !== "undefined" && value instanceof FormData)
-    return "[FormData]";
+  if (typeof FormData !== "undefined" && value instanceof FormData) return "[FormData]";
   const text = inspect(redact(value), {
     depth: 6,
     breakLength: 120,
@@ -56,8 +55,7 @@ function format(value: unknown) {
     : text;
 }
 
-const color = (code: number, text: string) =>
-  process.stdout.isTTY ? `\x1b[${code}m${text}\x1b[0m` : text;
+const color = (code: number, text: string) => (process.stdout.isTTY ? `\x1b[${code}m${text}\x1b[0m` : text);
 
 export function logRequest(method: string, path: string, body: unknown) {
   if (LEVEL !== "full") return;
@@ -80,10 +78,7 @@ export function logResponse(
   const statusText = status === 0 ? "ERR" : String(status);
   const tag = color(failed ? 31 : 32, `[api] ← ${statusText}`);
   const line = `${tag} ${method} ${path}  ${ms}`;
-  const output =
-    LEVEL === "full" && payload !== undefined
-      ? `${line}  ${format(payload)}`
-      : line;
+  const output = LEVEL === "full" && payload !== undefined ? `${line}  ${format(payload)}` : line;
 
   if (failed) console.error(output);
   else console.log(output);

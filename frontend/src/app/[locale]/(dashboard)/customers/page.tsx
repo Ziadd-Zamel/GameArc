@@ -24,10 +24,7 @@ export default async function Page({ searchParams }: MainPageProps) {
 
   const mainPage = Math.max(1, Number(resolvedParams.page) || 1);
   // The API caps limit at 100
-  const mainLimit = Math.max(
-    1,
-    Math.min(100, Number(resolvedParams.per_page) || 15),
-  );
+  const mainLimit = Math.max(1, Math.min(100, Number(resolvedParams.per_page) || 15));
   const search = resolvedParams.search?.trim() || undefined;
   const status =
     resolvedParams.status === "active" || resolvedParams.status === "blocked"
@@ -35,17 +32,9 @@ export default async function Page({ searchParams }: MainPageProps) {
       : undefined;
   // A hand-edited URL shouldn't turn into an API validation error
   const zone_id =
-    resolvedParams.zone_id && UUID.test(resolvedParams.zone_id)
-      ? resolvedParams.zone_id
-      : undefined;
+    resolvedParams.zone_id && UUID.test(resolvedParams.zone_id) ? resolvedParams.zone_id : undefined;
 
   return (
-    <CustomersPage
-      page={mainPage}
-      per_page={mainLimit}
-      search={search}
-      status={status}
-      zone_id={zone_id}
-    />
+    <CustomersPage page={mainPage} per_page={mainLimit} search={search} status={status} zone_id={zone_id} />
   );
 }

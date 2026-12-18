@@ -109,19 +109,8 @@ export default function RegionInfo({ form, disabled }: RegionInfoProps) {
               ltr
               onBlur={fillNames}
             />
-            <RegionTextField
-              {...shared}
-              name="nameEn"
-              label={t("name_en")}
-              placeholder="United States"
-              ltr
-            />
-            <RegionTextField
-              {...shared}
-              name="nameAr"
-              label={t("name_ar")}
-              placeholder="الولايات المتحدة"
-            />
+            <RegionTextField {...shared} name="nameEn" label={t("name_en")} placeholder="United States" ltr />
+            <RegionTextField {...shared} name="nameAr" label={t("name_ar")} placeholder="الولايات المتحدة" />
           </div>
           <p className="text-xs leading-5 text-weaker">{t("code_hint")}</p>
         </div>
@@ -135,19 +124,13 @@ export default function RegionInfo({ form, disabled }: RegionInfoProps) {
           render={({ field }) => (
             <FormItem className="flex items-center justify-between gap-4 rounded-xl border border-border-default p-3">
               <div className="space-y-0.5">
-                <FormLabel className="text-sm font-semibold text-strong">
-                  {t("status")}
-                </FormLabel>
+                <FormLabel className="text-sm font-semibold text-strong">{t("status")}</FormLabel>
                 <FormDescription className="text-xs leading-5 text-weaker">
                   {t("status_hint")}
                 </FormDescription>
               </div>
               <FormControl>
-                <Switch
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                  disabled={disabled}
-                />
+                <Switch checked={field.value} onCheckedChange={field.onChange} disabled={disabled} />
               </FormControl>
             </FormItem>
           )}

@@ -9,22 +9,9 @@ import { DeleteConfirmAlert } from "@/components/shared/dialogs/delete-confirm-a
 import { ImageUploader } from "@/components/shared/form/image-uploader";
 import { SectionCard } from "@/components/shared/section-card";
 import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
   BONUS_LIMIT,
@@ -103,10 +90,7 @@ export default function PackageForm({
     defaultValues: {
       groupId: pack?.groupId ?? NONE,
       badge: pack?.badge ?? NONE,
-      image:
-        pack?.imagePath && pack.imageUrl
-          ? { path: pack.imagePath, url: pack.imageUrl }
-          : null,
+      image: pack?.imagePath && pack.imageUrl ? { path: pack.imagePath, url: pack.imageUrl } : null,
       units: base ? String(base) : "",
       bonusUnits: bonus ? String(bonus) : "",
       bonusEn: pack?.bonusEn ?? "",
@@ -138,16 +122,11 @@ export default function PackageForm({
   const bonusNum = Number(bonusUnits.replace(",", "."));
   const total =
     units.trim() && !Number.isNaN(baseNum)
-      ? round2(
-          baseNum +
-            (bonusUnits.trim() && !Number.isNaN(bonusNum) ? bonusNum : 0),
-        )
+      ? round2(baseNum + (bonusUnits.trim() && !Number.isNaN(bonusNum) ? bonusNum : 0))
       : null;
 
   function linkOffer(offer: PackageOffer) {
-    setOffers((list) =>
-      list.some((o) => o.id === offer.id) ? list : [...list, offer],
-    );
+    setOffers((list) => (list.some((o) => o.id === offer.id) ? list : [...list, offer]));
     form.setValue("offerIds", [...form.getValues("offerIds"), offer.id], {
       shouldDirty: true,
     });
@@ -196,10 +175,7 @@ export default function PackageForm({
       offerIds: values.offerIds,
     };
     if (pack) {
-      update.mutate(
-        { productId, packageId: pack.id, ...data },
-        { onSuccess: () => onSaved(pack.id) },
-      );
+      update.mutate({ productId, packageId: pack.id, ...data }, { onSuccess: () => onSaved(pack.id) });
     } else {
       create.mutate(
         { productId, linkId: link.id, ...data },
@@ -208,8 +184,7 @@ export default function PackageForm({
     }
   }
 
-  const money = (value: number, currency: string) =>
-    format.number(value, { style: "currency", currency });
+  const money = (value: number, currency: string) => format.number(value, { style: "currency", currency });
   const field = (label: string, children: React.ReactNode) => (
     <FormItem className="w-full">
       <FormLabel>{label}</FormLabel>
@@ -248,9 +223,7 @@ export default function PackageForm({
                       disabled={disabled}
                       className="w-36"
                     />
-                    <p className="w-36 text-xs leading-5 text-weaker">
-                      {t("package_image_fallback")}
-                    </p>
+                    <p className="w-36 text-xs leading-5 text-weaker">{t("package_image_fallback")}</p>
                   </FormItem>
                 )}
               />
@@ -305,9 +278,7 @@ export default function PackageForm({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value={NONE}>
-                              {t("no_group")}
-                            </SelectItem>
+                            <SelectItem value={NONE}>{t("no_group")}</SelectItem>
                             {groups.map((g) => (
                               <SelectItem key={g.id} value={g.id}>
                                 {locale === "ar" ? g.nameAr : g.nameEn}
@@ -331,9 +302,7 @@ export default function PackageForm({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value={NONE}>
-                              {t("no_badge")}
-                            </SelectItem>
+                            <SelectItem value={NONE}>{t("no_badge")}</SelectItem>
                             {PACKAGE_BADGES.map((b) => (
                               <SelectItem key={b} value={b}>
                                 {t(`badges.${b}`)}
@@ -354,15 +323,10 @@ export default function PackageForm({
                         <FormLabel className="text-sm font-semibold text-strong">
                           {t("package_active")}
                         </FormLabel>
-                        <p className="text-xs text-weaker">
-                          {t("package_active_hint")}
-                        </p>
+                        <p className="text-xs text-weaker">{t("package_active_hint")}</p>
                       </div>
                       <FormControl>
-                        <Switch
-                          checked={f.value}
-                          onCheckedChange={f.onChange}
-                        />
+                        <Switch checked={f.value} onCheckedChange={f.onChange} />
                       </FormControl>
                     </FormItem>
                   )}
@@ -423,9 +387,7 @@ export default function PackageForm({
                         {...f}
                         dir="ltr"
                         maxLength={BONUS_LIMIT}
-                        placeholder={
-                          bonusUnits.trim() ? `+${bonusUnits.trim()} bonus` : ""
-                        }
+                        placeholder={bonusUnits.trim() ? `+${bonusUnits.trim()} bonus` : ""}
                         inputSize="dashboard"
                         radius="sm"
                       />
@@ -444,9 +406,7 @@ export default function PackageForm({
                         {...f}
                         dir="rtl"
                         maxLength={BONUS_LIMIT}
-                        placeholder={
-                          bonusUnits.trim() ? `+${bonusUnits.trim()} مجاناً` : ""
-                        }
+                        placeholder={bonusUnits.trim() ? `+${bonusUnits.trim()} مجاناً` : ""}
                         inputSize="dashboard"
                         radius="sm"
                       />
@@ -479,11 +439,7 @@ export default function PackageForm({
               <div className="space-y-3">
                 {shownZones.map((z, i) => {
                   const typed = prices[i]?.price ?? "";
-                  const calc = profitOf(
-                    amountOrNull(typed),
-                    best?.priceUsd ?? null,
-                    z.rate,
-                  );
+                  const calc = profitOf(amountOrNull(typed), best?.priceUsd ?? null, z.rate);
                   return (
                     <div
                       key={z.id}
@@ -528,9 +484,7 @@ export default function PackageForm({
                         }
                       />
                       <div className="space-y-1 pt-1 text-sm">
-                        <p className="text-weak">
-                          {locale === "ar" ? z.nameAr : z.nameEn}
-                        </p>
+                        <p className="text-weak">{locale === "ar" ? z.nameAr : z.nameEn}</p>
                         {calc ? (
                           <>
                             <p className="text-weaker">
@@ -540,24 +494,18 @@ export default function PackageForm({
                               </span>
                             </p>
                             <p
-                              className={cn(
-                                "font-semibold",
-                                calc.profit < 0 ? "text-error" : "text-success",
-                              )}
+                              className={cn("font-semibold", calc.profit < 0 ? "text-error" : "text-success")}
                             >
                               {calc.profit < 0 ? t("loss") : t("profit")}{" "}
                               <span dir="ltr" className="tabular-nums">
                                 {money(calc.profit, z.currencyCode)}
-                                {calc.marginPct !== null &&
-                                  ` (${calc.marginPct}%)`}
+                                {calc.marginPct !== null && ` (${calc.marginPct}%)`}
                               </span>
                             </p>
                           </>
                         ) : (
                           <p className="text-xs text-weaker">
-                            {z.rate === null
-                              ? t("no_rate", { currency: z.currencyCode })
-                              : t("no_cost")}
+                            {z.rate === null ? t("no_rate", { currency: z.currencyCode }) : t("no_cost")}
                           </p>
                         )}
                       </div>
@@ -571,9 +519,7 @@ export default function PackageForm({
           {/* Who delivers it */}
           <SectionCard title={t("providers")}>
             <div className="space-y-4">
-              <p className="text-xs leading-5 text-weaker">
-                {t("providers_hint")}
-              </p>
+              <p className="text-xs leading-5 text-weaker">{t("providers_hint")}</p>
               {linked.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-warning p-3 text-sm text-warning">
                   {t("no_providers_linked")}
@@ -600,11 +546,7 @@ export default function PackageForm({
                       }
                     />
                   ))}
-                  {!best && (
-                    <p className="text-xs font-medium text-error">
-                      {t("none_in_stock")}
-                    </p>
-                  )}
+                  {!best && <p className="text-xs font-medium text-error">{t("none_in_stock")}</p>}
                 </div>
               )}
               {!disabled && (
@@ -633,19 +575,9 @@ export default function PackageForm({
                 confirmLabel={t("delete")}
                 cancelLabel={t("cancel")}
                 isPending={remove.isPending}
-                onConfirm={() =>
-                  remove.mutate(
-                    { productId, packageId: pack.id },
-                    { onSuccess: onDeleted },
-                  )
-                }
+                onConfirm={() => remove.mutate({ productId, packageId: pack.id }, { onSuccess: onDeleted })}
               >
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="md"
-                  className="rounded-lg text-error"
-                >
+                <Button type="button" variant="ghost" size="md" className="rounded-lg text-error">
                   <Trash2 className="size-4" />
                   {t("delete")}
                 </Button>
@@ -662,12 +594,7 @@ export default function PackageForm({
               >
                 {t("cancel")}
               </Button>
-              <Button
-                type="submit"
-                size="md"
-                className="rounded-lg"
-                disabled={isPending}
-              >
+              <Button type="submit" size="md" className="rounded-lg" disabled={isPending}>
                 {isPending && <Loader2 className="size-4 animate-spin" />}
                 {t("save")}
               </Button>

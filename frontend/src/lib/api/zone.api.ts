@@ -10,23 +10,13 @@ interface ZonesQuery {
 }
 
 /** Zones are a handful of countries, so the default page of 100 covers them all (filters, selects). */
-export async function getZones({
-  page = 1,
-  per_page = 100,
-  search,
-  status,
-}: ZonesQuery = {}) {
+export async function getZones({ page = 1, per_page = 100, search, status }: ZonesQuery = {}) {
   return api.get<Paginated<Zone>>("/zones", {
     query: {
       page,
       limit: per_page,
       search,
-      isActive:
-        status === "active"
-          ? "true"
-          : status === "inactive"
-            ? "false"
-            : undefined,
+      isActive: status === "active" ? "true" : status === "inactive" ? "false" : undefined,
     },
   });
 }

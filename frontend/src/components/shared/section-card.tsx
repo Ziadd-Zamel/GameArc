@@ -18,9 +18,7 @@ export function SectionCard({ title, children, className }: SectionCardProps) {
     >
       {title ? (
         <div className="flex h-fit w-full flex-row items-center gap-2 rounded-2xl bg-surface-neutral p-3">
-          <h2 className="w-full text-start text-base font-semibold text-strong">
-            {title}
-          </h2>
+          <h2 className="w-full text-start text-base font-semibold text-strong">{title}</h2>
         </div>
       ) : null}
       <div className="h-fit min-h-0 w-full">{children}</div>

@@ -17,7 +17,11 @@ export function AppSidebar() {
 
   return (
     // border-e sits on the content side in both directions
-    <Sidebar side={isRtl(locale) ? "right" : "left"} collapsible="icon" className="border-e border-sidebar-border">
+    <Sidebar
+      side={isRtl(locale) ? "right" : "left"}
+      collapsible="icon"
+      className="border-e border-sidebar-border"
+    >
       {/* Brand: same height and bottom border as the page header, so the two line up */}
       <SidebarHeader className="h-16 shrink-0 justify-center border-b border-sidebar-border px-5 py-0">
         <Link

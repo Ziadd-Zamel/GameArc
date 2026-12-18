@@ -49,9 +49,7 @@ export default function FilterSearch({
           })
         }
         inputSize="dashboard"
-        startIcon={
-          <FiSearch className="text-weaker" size={16} />
-        }
+        startIcon={<FiSearch className="text-weaker" size={16} />}
       />
     </div>
   );

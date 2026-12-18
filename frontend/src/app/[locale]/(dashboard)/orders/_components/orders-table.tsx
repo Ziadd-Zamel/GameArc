@@ -53,7 +53,9 @@ export default function OrdersTable({ orders, counts, pagination, responsePagina
             <TableCell>
               <div className="flex items-center justify-center gap-1.5 font-semibold text-strong" dir="ltr">
                 #{order.number}
-                {order.isTest ? <FlaskConical className="size-3.5 text-warning" aria-label={t("test")} /> : null}
+                {order.isTest ? (
+                  <FlaskConical className="size-3.5 text-warning" aria-label={t("test")} />
+                ) : null}
               </div>
             </TableCell>
 

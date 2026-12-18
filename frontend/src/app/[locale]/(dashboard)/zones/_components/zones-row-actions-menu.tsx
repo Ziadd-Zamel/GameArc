@@ -16,9 +16,7 @@ type ZonesRowActionsMenuProps = {
   zone: Zone;
 };
 
-export default function ZonesRowActionsMenu({
-  zone,
-}: ZonesRowActionsMenuProps) {
+export default function ZonesRowActionsMenu({ zone }: ZonesRowActionsMenuProps) {
   // Translation
   const t = useTranslations("Zones");
   const locale = useLocale();
@@ -35,26 +33,20 @@ export default function ZonesRowActionsMenu({
       <ConfirmActionAlert
         title={zone.isActive ? t("deactivate_title") : t("activate_title")}
         description={
-          zone.isActive
-            ? t("deactivate_description", { name })
-            : t("activate_description", { name })
+          zone.isActive ? t("deactivate_description", { name }) : t("activate_description", { name })
         }
         confirmLabel={zone.isActive ? t("deactivate") : t("activate")}
         cancelLabel={t("cancel")}
         confirmVariant={zone.isActive ? "danger" : "default"}
         isPending={isToggling}
-        onConfirm={() =>
-          setZoneStatus({ id: zone.id, isActive: !zone.isActive })
-        }
+        onConfirm={() => setZoneStatus({ id: zone.id, isActive: !zone.isActive })}
       >
         <DropdownMenuItem
           className="flex w-full cursor-pointer items-center gap-3 px-2 py-2.5 text-weak"
           onSelect={(e) => e.preventDefault()}
         >
           <Power className="size-4 shrink-0 text-strong" />
-          <span className="text-sm font-medium">
-            {zone.isActive ? t("deactivate") : t("activate")}
-          </span>
+          <span className="text-sm font-medium">{zone.isActive ? t("deactivate") : t("activate")}</span>
         </DropdownMenuItem>
       </ConfirmActionAlert>
 

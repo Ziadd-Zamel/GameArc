@@ -76,7 +76,11 @@ export default function LoginForm() {
             <FormItem>
               <FormLabel>{t("password")}</FormLabel>
               <FormControl>
-                <PasswordInput {...field} autoComplete="current-password" placeholder={t("password_placeholder")} />
+                <PasswordInput
+                  {...field}
+                  autoComplete="current-password"
+                  placeholder={t("password_placeholder")}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>

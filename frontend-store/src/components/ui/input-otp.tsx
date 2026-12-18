@@ -1,30 +1,30 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { cn } from "cn"
-import { OTPInput, OTPInputContext } from "input-otp"
-import { MinusIcon } from "lucide-react"
+import * as React from "react";
+import { cn } from "cn";
+import { OTPInput, OTPInputContext } from "input-otp";
+import { MinusIcon } from "lucide-react";
 
 function InputOTP({
   className,
   containerClassName,
   ...props
 }: React.ComponentProps<typeof OTPInput> & {
-  containerClassName?: string
+  containerClassName?: string;
 }) {
   return (
     <OTPInput
       data-slot="input-otp"
       containerClassName={cn(
         "cn-input-otp flex w-max max-w-full items-center gap-2 has-disabled:opacity-55 max-[379px]:gap-1.5",
-        containerClassName
+        containerClassName,
       )}
       spellCheck={false}
       dir="ltr"
       className={cn("disabled:cursor-not-allowed", className)}
       {...props}
     />
-  )
+  );
 }
 
 function InputOTPGroup({ className, ...props }: React.ComponentProps<"div">) {
@@ -32,13 +32,10 @@ function InputOTPGroup({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="input-otp-group"
       dir="ltr"
-      className={cn(
-        "flex min-w-0 max-w-full items-center gap-2 max-[379px]:gap-1.5",
-        className
-      )}
+      className={cn("flex min-w-0 max-w-full items-center gap-2 max-[379px]:gap-1.5", className)}
       {...props}
     />
-  )
+  );
 }
 
 function InputOTPSlot({
@@ -46,10 +43,10 @@ function InputOTPSlot({
   className,
   ...props
 }: React.ComponentProps<"div"> & {
-  index: number
+  index: number;
 }) {
-  const inputOTPContext = React.useContext(OTPInputContext)
-  const { char, hasFakeCaret, isActive } = inputOTPContext?.slots[index] ?? {}
+  const inputOTPContext = React.useContext(OTPInputContext);
+  const { char, hasFakeCaret, isActive } = inputOTPContext?.slots[index] ?? {};
 
   return (
     <div
@@ -57,7 +54,7 @@ function InputOTPSlot({
       data-active={isActive}
       className={cn(
         "relative grid h-[50px] w-11 min-w-0 shrink place-items-center rounded-[12px] bg-field text-[22px] font-bold text-fg-strong tabular-nums outline-none transition-[box-shadow] duration-(--duration-fast) max-[379px]:h-[52px] max-[379px]:w-[42px] data-[active=true]:z-10 data-[active=true]:shadow-[inset_0_0_0_2px_var(--focus-ring)] aria-invalid:shadow-[inset_0_0_0_1.5px_var(--danger)] data-[active=true]:aria-invalid:shadow-[inset_0_0_0_2px_var(--danger)]",
-        className
+        className,
       )}
       {...props}
     >
@@ -68,7 +65,7 @@ function InputOTPSlot({
         </div>
       )}
     </div>
-  )
+  );
 }
 
 function InputOTPSeparator({ ...props }: React.ComponentProps<"div">) {
@@ -79,10 +76,9 @@ function InputOTPSeparator({ ...props }: React.ComponentProps<"div">) {
       role="separator"
       {...props}
     >
-      <MinusIcon
-      />
+      <MinusIcon />
     </div>
-  )
+  );
 }
 
-export { InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator }
+export { InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator };

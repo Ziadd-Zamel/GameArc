@@ -34,7 +34,9 @@ export default function ProviderBalanceCard({ provider, balance, error, zone }: 
   const alert = provider.lowBalanceAlert !== null ? Number(provider.lowBalanceAlert) : null;
   const isLow = main !== null && alert !== null && Number(main.available) < alert;
   const converted =
-    main && zone && balance ? convertCurrency(Number(main.available), balance.currency, zone.currency, zone.rates) : null;
+    main && zone && balance
+      ? convertCurrency(Number(main.available), balance.currency, zone.currency, zone.rates)
+      : null;
 
   return (
     <section className="mt-4 rounded-xl bg-surface-raised p-4">
@@ -129,7 +131,8 @@ export default function ProviderBalanceCard({ provider, balance, error, zone }: 
             </span>
             {others.map((b) => (
               <span key={b.currency}>
-                {t("balance_other")}: <Money amount={b.available} currency={b.currency} maximumFractionDigits={2} />
+                {t("balance_other")}:{" "}
+                <Money amount={b.available} currency={b.currency} maximumFractionDigits={2} />
               </span>
             ))}
           </div>

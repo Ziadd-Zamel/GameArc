@@ -59,26 +59,21 @@ export const usePackageSchema = () => {
     isActive: z.boolean(),
     /** One row per zone; an empty price = not sold in that zone */
     prices: z.array(
-      z
-        .object({ zoneId: z.string(), price: amount, compareAtPrice: amount })
-        .superRefine((v, ctx) => {
-          if (v.compareAtPrice && !v.price) {
-            ctx.addIssue({
-              code: "custom",
-              path: ["price"],
-              message: t("price_required"),
-            });
-          } else if (
-            v.compareAtPrice &&
-            toAmount(v.compareAtPrice) <= toAmount(v.price)
-          ) {
-            ctx.addIssue({
-              code: "custom",
-              path: ["compareAtPrice"],
-              message: t("compare_higher"),
-            });
-          }
-        }),
+      z.object({ zoneId: z.string(), price: amount, compareAtPrice: amount }).superRefine((v, ctx) => {
+        if (v.compareAtPrice && !v.price) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["price"],
+            message: t("price_required"),
+          });
+        } else if (v.compareAtPrice && toAmount(v.compareAtPrice) <= toAmount(v.price)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["compareAtPrice"],
+            message: t("compare_higher"),
+          });
+        }
+      }),
     ),
     offerIds: z.array(z.string()),
   });
@@ -115,9 +110,7 @@ export type GroupsFields = z.infer<ReturnType<typeof useGroupsSchema>>;
 const idField = z.uuid();
 const money = z.number().min(0).max(100_000_000);
 /** A picture uploaded to the products folder */
-const imagePath = z
-  .string()
-  .regex(/^\/uploads\/products\/[0-9a-f-]{36}\.(jpg|png|webp)$/);
+const imagePath = z.string().regex(/^\/uploads\/products\/[0-9a-f-]{36}\.(jpg|png|webp)$/);
 
 const packageBody = z.object({
   groupId: idField.nullable(),
@@ -152,13 +145,9 @@ const packageBody = z.object({
   offerIds: z.array(idField).max(30),
 });
 
-export const createPackageSchema = packageBody
-  .extend({ productId: idField, linkId: idField })
-  .strict();
+export const createPackageSchema = packageBody.extend({ productId: idField, linkId: idField }).strict();
 
-export const updatePackageSchema = packageBody
-  .extend({ productId: idField, packageId: idField })
-  .strict();
+export const updatePackageSchema = packageBody.extend({ productId: idField, packageId: idField }).strict();
 
 export const saveGroupsSchema = z
   .object({
@@ -178,25 +167,15 @@ export const saveGroupsSchema = z
   })
   .strict();
 
-export const packageIdSchema = z
-  .object({ productId: idField, packageId: idField })
-  .strict();
+export const packageIdSchema = z.object({ productId: idField, packageId: idField }).strict();
 
-export const togglePackageSchema = packageIdSchema
-  .extend({ isActive: z.boolean() })
-  .strict();
+export const togglePackageSchema = packageIdSchema.extend({ isActive: z.boolean() }).strict();
 
-export const addProductRegionSchema = z
-  .object({ productId: idField, regionId: idField })
-  .strict();
+export const addProductRegionSchema = z.object({ productId: idField, regionId: idField }).strict();
 
-export const productRegionIdSchema = z
-  .object({ productId: idField, linkId: idField })
-  .strict();
+export const productRegionIdSchema = z.object({ productId: idField, linkId: idField }).strict();
 
-export const toggleProductRegionSchema = productRegionIdSchema
-  .extend({ isActive: z.boolean() })
-  .strict();
+export const toggleProductRegionSchema = productRegionIdSchema.extend({ isActive: z.boolean() }).strict();
 
 export const sortPackagesSchema = productRegionIdSchema
   .extend({ ids: z.array(idField).min(1).max(500) })

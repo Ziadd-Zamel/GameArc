@@ -1,6 +1,6 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
 
 /*
  * GameArc spinner: the shadcn/ui Spinner as the old kit's ring (a circle with one open quarter).
@@ -21,10 +21,16 @@ const spinnerVariants = cva(
       tone: { current: "", royal: "text-accent-solid" },
     },
     defaultVariants: { size: "md", tone: "current" },
-  }
-)
+  },
+);
 
-function Spinner({ className, size, tone, label, ...props }: React.ComponentProps<"span"> & VariantProps<typeof spinnerVariants> & { label?: string }) {
+function Spinner({
+  className,
+  size,
+  tone,
+  label,
+  ...props
+}: React.ComponentProps<"span"> & VariantProps<typeof spinnerVariants> & { label?: string }) {
   return (
     <span
       data-slot="spinner"
@@ -34,16 +40,19 @@ function Spinner({ className, size, tone, label, ...props }: React.ComponentProp
       className={cn(spinnerVariants({ size, tone }), className)}
       {...props}
     />
-  )
+  );
 }
 
 function InlineLoading({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
-    <span role="status" className={cn("inline-flex items-center gap-2 text-[14px] font-medium text-fg-body", className)}>
+    <span
+      role="status"
+      className={cn("inline-flex items-center gap-2 text-[14px] font-medium text-fg-body", className)}
+    >
       <Spinner size="sm" tone="royal" />
       {children}
     </span>
-  )
+  );
 }
 
-export { InlineLoading, Spinner, spinnerVariants }
+export { InlineLoading, Spinner, spinnerVariants };

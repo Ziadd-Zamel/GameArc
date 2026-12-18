@@ -19,27 +19,37 @@ export type CheckKey =
   | "phone"
   | "code"
   | "confirmRequired"
-  | "mismatch"
+  | "mismatch";
 
-export const checkEmail = (v: string): CheckKey | null => (!v.trim() ? "emailRequired" : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? null : "email")
+export const checkEmail = (v: string): CheckKey | null =>
+  !v.trim() ? "emailRequired" : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? null : "email";
 
 /** A new password: 8 to 128 characters with at least one letter (any language) and one number */
 export const checkPassword = (v: string): CheckKey | null =>
-  !v ? "passwordRequired" : v.length < 8 ? "passwordShort" : v.length > 128 ? "passwordLong" : !/\p{L}/u.test(v) || !/\p{N}/u.test(v) ? "passwordMix" : null
+  !v
+    ? "passwordRequired"
+    : v.length < 8
+      ? "passwordShort"
+      : v.length > 128
+        ? "passwordLong"
+        : !/\p{L}/u.test(v) || !/\p{N}/u.test(v)
+          ? "passwordMix"
+          : null;
 
 /** Login: only that a password was typed (the API answers whether it is right) */
-export const checkPasswordFilled = (v: string): CheckKey | null => (v ? null : "passwordRequired")
+export const checkPasswordFilled = (v: string): CheckKey | null => (v ? null : "passwordRequired");
 
 export const checkName = (v: string): CheckKey | null => {
-  const n = v.trim().length
-  return !n ? "nameRequired" : n < 2 || n > 100 ? "name" : null
-}
+  const n = v.trim().length;
+  return !n ? "nameRequired" : n < 2 || n > 100 ? "name" : null;
+};
 
 export const checkPhone = (v: string): CheckKey | null => {
-  const p = v.replace(/[\s-]/g, "").replace(/^(\+20|0020)/, "0")
-  return !p ? "phoneRequired" : /^01[0125]\d{8}$/.test(p) ? null : "phone"
-}
+  const p = v.replace(/[\s-]/g, "").replace(/^(\+20|0020)/, "0");
+  return !p ? "phoneRequired" : /^01[0125]\d{8}$/.test(p) ? null : "phone";
+};
 
-export const checkCode = (v: string): CheckKey | null => (/^\d{6}$/.test(v) ? null : "code")
+export const checkCode = (v: string): CheckKey | null => (/^\d{6}$/.test(v) ? null : "code");
 
-export const checkConfirm = (confirm: string, password: string): CheckKey | null => (!confirm ? "confirmRequired" : confirm !== password ? "mismatch" : null)
+export const checkConfirm = (confirm: string, password: string): CheckKey | null =>
+  !confirm ? "confirmRequired" : confirm !== password ? "mismatch" : null;

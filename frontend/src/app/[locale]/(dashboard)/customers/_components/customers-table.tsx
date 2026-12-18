@@ -45,10 +45,7 @@ export default function CustomersTable({
 
   return (
     <div className="relative">
-      <PageHeader
-        title={t("title")}
-        description={t("description", { count: responsePagination.total })}
-      />
+      <PageHeader title={t("title")} description={t("description", { count: responsePagination.total })} />
 
       <CustomersFilters zones={zones} />
 
@@ -66,9 +63,7 @@ export default function CustomersTable({
             {/* Name over email, both on the start edge */}
             <TableCell className="text-start">
               <div className="flex flex-col items-start gap-0.5">
-                <span className="font-semibold text-strong">
-                  {customer.name || t("no_name")}
-                </span>
+                <span className="font-semibold text-strong">{customer.name || t("no_name")}</span>
                 <span className="text-xs text-weaker" dir="ltr">
                   {customer.email}
                 </span>
@@ -82,12 +77,7 @@ export default function CustomersTable({
             <TableCell>
               <div className="flex justify-center">
                 {customer.isPhoneVerified ? (
-                  <Badge
-                    variant="info"
-                    tone="subtle"
-                    shape="rounded"
-                    leftIcon={<BadgeCheck />}
-                  >
+                  <Badge variant="info" tone="subtle" shape="rounded" leftIcon={<BadgeCheck />}>
                     {t("verified")}
                   </Badge>
                 ) : (
@@ -110,11 +100,7 @@ export default function CustomersTable({
 
             <TableCell>
               <div className="flex justify-center">
-                <Badge
-                  variant={customer.isActive ? "success" : "error"}
-                  tone="subtle"
-                  shape="rounded"
-                >
+                <Badge variant={customer.isActive ? "success" : "error"} tone="subtle" shape="rounded">
                   {customer.isActive ? t("active") : t("blocked")}
                 </Badge>
               </div>
@@ -127,13 +113,7 @@ export default function CustomersTable({
                     <Eye className="size-4" />
                   </Link>
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-md"
-                  className="rounded-lg"
-                  aria-label={t("edit")}
-                  asChild
-                >
+                <Button variant="ghost" size="icon-md" className="rounded-lg" aria-label={t("edit")} asChild>
                   <Link href={`/customers/add-edit-customer/${customer.id}`}>
                     <Edit className="size-4" />
                   </Link>

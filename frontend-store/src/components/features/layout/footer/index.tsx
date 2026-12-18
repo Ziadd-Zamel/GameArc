@@ -1,12 +1,12 @@
-import { getTranslations } from "next-intl/server"
+import { getTranslations } from "next-intl/server";
 
-import { getPublicSettings } from "@/lib/api/settings.api"
-import { storeContact } from "@/lib/store-contact"
+import { getPublicSettings } from "@/lib/api/settings.api";
+import { storeContact } from "@/lib/store-contact";
 
-import FooterBar from "./footer-bar"
-import FooterBrand from "./footer-brand"
-import FooterHelp from "./footer-help"
-import FooterLinks, { type FooterLinkGroup } from "./footer-links"
+import FooterBar from "./footer-bar";
+import FooterBrand from "./footer-brand";
+import FooterHelp from "./footer-help";
+import FooterLinks, { type FooterLinkGroup } from "./footer-links";
 
 /*
  * The store footer, phone first.
@@ -18,17 +18,17 @@ import FooterLinks, { type FooterLinkGroup } from "./footer-links"
  * Contacts and social links come from storeContact (dashboard settings, or the fallbacks in lib/store-contact).
  * Phones: brand, support card, links. md: brand and card side by side, links under. lg: brand | links | card.
  */
-const HELP_PAGES: StorePageKey[] = ["about", "contact", "delivery"]
-const POLICY_PAGES: StorePageKey[] = ["terms", "privacy", "refund"]
+const HELP_PAGES: StorePageKey[] = ["about", "contact", "delivery"];
+const POLICY_PAGES: StorePageKey[] = ["terms", "privacy", "refund"];
 
 export default async function Footer() {
-  const t = await getTranslations("Store.footer")
-  const tp = await getTranslations("Store.page")
-  const th = await getTranslations("Store.header")
-  const result = await getPublicSettings()
-  const settings = result.ok ? result.data : null
-  const pages = settings?.pages ?? []
-  const page = (key: StorePageKey) => ({ href: `/${key}`, label: t(`pages.${key}`) })
+  const t = await getTranslations("Store.footer");
+  const tp = await getTranslations("Store.page");
+  const th = await getTranslations("Store.header");
+  const result = await getPublicSettings();
+  const settings = result.ok ? result.data : null;
+  const pages = settings?.pages ?? [];
+  const page = (key: StorePageKey) => ({ href: `/${key}`, label: t(`pages.${key}`) });
 
   const groups: FooterLinkGroup[] = [
     {
@@ -41,15 +41,20 @@ export default async function Footer() {
     },
     { title: t("helpTitle"), links: HELP_PAGES.filter((k) => pages.includes(k)).map(page) },
     { title: t("policiesTitle"), links: POLICY_PAGES.filter((k) => pages.includes(k)).map(page) },
-  ]
-  const contact = storeContact(settings)
-  const storeName = settings?.storeName || "GameArc"
+  ];
+  const contact = storeContact(settings);
+  const storeName = settings?.storeName || "GameArc";
 
   return (
     <footer className="w-full bg-navy text-white dark:bg-surface">
       <div className="container-page flex flex-col gap-8 pt-10 pb-6 lg:pt-14">
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)_minmax(0,1.1fr)] lg:gap-12">
-          <FooterBrand description={t("tagline")} homeLabel={th("home")} social={contact.social} followLabel={tp("follow")} />
+          <FooterBrand
+            description={t("tagline")}
+            homeLabel={th("home")}
+            social={contact.social}
+            followLabel={tp("follow")}
+          />
           <div className="order-last md:col-span-2 lg:order-none lg:col-span-1 lg:pt-1">
             <FooterLinks label={t("importantLinks")} groups={groups} />
           </div>
@@ -65,8 +70,11 @@ export default async function Footer() {
             }}
           />
         </div>
-        <FooterBar copyright={`© ${new Date().getFullYear()} ${storeName}. ${t("rights")}`} paymentLabel={t("paymentMethods")} />
+        <FooterBar
+          copyright={`© ${new Date().getFullYear()} ${storeName}. ${t("rights")}`}
+          paymentLabel={t("paymentMethods")}
+        />
       </div>
     </footer>
-  )
+  );
 }

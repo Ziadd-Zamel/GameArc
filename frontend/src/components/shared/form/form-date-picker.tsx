@@ -42,9 +42,7 @@ export default function FormDatePicker({
         >
           <CalendarIcon />
           {value ? (
-            <span className="text-slate-700 dark:text-gray-200">
-              {format(new Date(value), "PPP")}
-            </span>
+            <span className="text-slate-700 dark:text-gray-200">{format(new Date(value), "PPP")}</span>
           ) : (
             <span className="text-[var(--text-weakest)] dark:text-[var(--text-weaker)]">
               {placeholder ?? t("pick_date")}

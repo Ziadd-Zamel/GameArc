@@ -4,7 +4,6 @@
  * NEXT_PUBLIC_* are put into browser code, and the store has none.
  */
 
-
 /**
  * The store's public address, for full links: canonical URLs, hreflang, Open Graph, JSON-LD and the sitemap.
  * STORE_URL in the env; without it the production address.

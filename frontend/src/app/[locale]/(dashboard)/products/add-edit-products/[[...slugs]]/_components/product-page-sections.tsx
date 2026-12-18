@@ -8,17 +8,8 @@ import FormDatePicker from "@/components/shared/form/form-date-picker";
 import { SectionCard } from "@/components/shared/section-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-} from "@/components/ui/form";
-import {
-  CONTENT_LIMIT,
-  LIST_LIMITS,
-  TEXT_LIMITS,
-} from "@/lib/schemas/product.schema";
+import { FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { CONTENT_LIMIT, LIST_LIMITS, TEXT_LIMITS } from "@/lib/schemas/product.schema";
 import { FieldPair, Hint, type ProductForm, TextField } from "./form-parts";
 import { SortableItem, SortableList } from "./sortable-list";
 import TemplateMenu from "./template-menu";
@@ -76,13 +67,7 @@ function ListTitle({ title, count }: { title: string; count: number }) {
   );
 }
 
-export default function ProductPageSections({
-  form,
-  disabled,
-}: {
-  form: ProductForm;
-  disabled?: boolean;
-}) {
+export default function ProductPageSections({ form, disabled }: { form: ProductForm; disabled?: boolean }) {
   const t = useTranslations("Products.page");
   const tc = useTranslations("Products");
   const locale = useLocale();
@@ -117,22 +102,13 @@ export default function ProductPageSections({
     <div className="grid items-start gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         {/* Short labels under the name */}
-        <SectionCard
-          title={<ListTitle title={t("tags")} count={tags.fields.length} />}
-        >
+        <SectionCard title={<ListTitle title={t("tags")} count={tags.fields.length} />}>
           <div className="space-y-3">
             <p className="text-xs leading-5 text-weaker">{t("tags_hint")}</p>
             {tags.fields.length > 0 && (
-              <SortableList
-                ids={tags.fields.map((f) => f.id)}
-                onMove={tags.move}
-              >
+              <SortableList ids={tags.fields.map((f) => f.id)} onMove={tags.move}>
                 {tags.fields.map((field, index) => (
-                  <SortableItem
-                    key={field.id}
-                    id={field.id}
-                    {...itemProps(tags.remove, index)}
-                  >
+                  <SortableItem key={field.id} id={field.id} {...itemProps(tags.remove, index)}>
                     <FieldPair>
                       <TextField
                         form={form}
@@ -251,22 +227,13 @@ export default function ProductPageSections({
         </SectionCard>
 
         {/* Questions and answers */}
-        <SectionCard
-          title={<ListTitle title={t("faqs")} count={faqs.fields.length} />}
-        >
+        <SectionCard title={<ListTitle title={t("faqs")} count={faqs.fields.length} />}>
           <div className="space-y-3">
             <p className="text-xs leading-5 text-weaker">{t("faqs_hint")}</p>
             {faqs.fields.length > 0 && (
-              <SortableList
-                ids={faqs.fields.map((f) => f.id)}
-                onMove={faqs.move}
-              >
+              <SortableList ids={faqs.fields.map((f) => f.id)} onMove={faqs.move}>
                 {faqs.fields.map((field, index) => (
-                  <SortableItem
-                    key={field.id}
-                    id={field.id}
-                    {...itemProps(faqs.remove, index)}
-                  >
+                  <SortableItem key={field.id} id={field.id} {...itemProps(faqs.remove, index)}>
                     <FieldPair>
                       <TextField
                         form={form}
@@ -330,22 +297,13 @@ export default function ProductPageSections({
         </SectionCard>
 
         {/* How to redeem / use */}
-        <SectionCard
-          title={<ListTitle title={t("steps")} count={steps.fields.length} />}
-        >
+        <SectionCard title={<ListTitle title={t("steps")} count={steps.fields.length} />}>
           <div className="space-y-3">
             <p className="text-xs leading-5 text-weaker">{t("steps_hint")}</p>
             {steps.fields.length > 0 && (
-              <SortableList
-                ids={steps.fields.map((f) => f.id)}
-                onMove={steps.move}
-              >
+              <SortableList ids={steps.fields.map((f) => f.id)} onMove={steps.move}>
                 {steps.fields.map((field, index) => (
-                  <SortableItem
-                    key={field.id}
-                    id={field.id}
-                    {...itemProps(steps.remove, index)}
-                  >
+                  <SortableItem key={field.id} id={field.id} {...itemProps(steps.remove, index)}>
                     <FieldPair>
                       <TextField
                         form={form}
@@ -411,9 +369,7 @@ export default function ProductPageSections({
       <div className="space-y-6 lg:sticky lg:top-6">
         <SectionCard title={t("preview")}>
           <div className="space-y-3 rounded-xl bg-surface-neutral p-4">
-            <p className="text-base font-bold text-strong">
-              {name || tc("add_product")}
-            </p>
+            <p className="text-base font-bold text-strong">{name || tc("add_product")}</p>
             {tagValues.some((tag) => (ar ? tag.labelAr : tag.labelEn)) && (
               <div className="flex flex-wrap gap-1.5">
                 {tagValues.map((tag, i) => {
@@ -446,9 +402,7 @@ export default function ProductPageSections({
               <div className="h-9 rounded-lg border border-dashed border-border-weaker" />
             </div>
           </div>
-          <p className="mt-2 text-xs leading-5 text-weaker">
-            {t("preview_hint")}
-          </p>
+          <p className="mt-2 text-xs leading-5 text-weaker">{t("preview_hint")}</p>
         </SectionCard>
       </div>
     </div>

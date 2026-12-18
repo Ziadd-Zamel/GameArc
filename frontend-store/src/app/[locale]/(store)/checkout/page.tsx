@@ -1,13 +1,13 @@
-import type { Metadata } from "next"
-import { getTranslations, setRequestLocale } from "next-intl/server"
+import type { Metadata } from "next";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { getStoreProduct } from "@/lib/api/product.api"
-import { getPublicSettings } from "@/lib/api/settings.api"
-import catchError from "@/lib/utils/catch-error"
-import { isRedirect } from "@/lib/utils/is-redirect"
+import { getStoreProduct } from "@/lib/api/product.api";
+import { getPublicSettings } from "@/lib/api/settings.api";
+import catchError from "@/lib/utils/catch-error";
+import { isRedirect } from "@/lib/utils/is-redirect";
 
-import { toProductView } from "../products/[slug]/_components/to-product-view"
-import CheckoutView from "./_components/checkout-view"
+import { toProductView } from "../products/[slug]/_components/to-product-view";
+import CheckoutView from "./_components/checkout-view";
 
 /*
  * /checkout?product=:slug: pay for what was chosen on a product page. The product (with today's prices) comes from the
@@ -15,25 +15,25 @@ import CheckoutView from "./_components/checkout-view"
  * CheckoutView. Signed in: review and pay (POST /orders, then Cashly). Signed out: create an account (emailed code) or
  * log in right here, then pay. Never indexed.
  */
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ product?: string }> }
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ product?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params
-  const t = await getTranslations({ locale, namespace: "Store.checkout" })
-  return { title: { absolute: t("metaTitle") }, robots: { index: false, follow: false } }
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Store.checkout" });
+  return { title: { absolute: t("metaTitle") }, robots: { index: false, follow: false } };
 }
 
 export default async function CheckoutPage({ params, searchParams }: Props) {
-  const { locale } = await params
-  setRequestLocale(locale)
-  const slug = (await searchParams).product
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const slug = (await searchParams).product;
 
   // The product and the store's switches (an unknown or moved product shows the empty state)
   const [[data], [settings]] = await Promise.all([
     slug ? catchError(() => getStoreProduct(slug)) : Promise.resolve([null, null] as const),
     catchError(() => getPublicSettings()),
-  ])
-  const view = data && !isRedirect(data) ? toProductView(data.product) : null
+  ]);
+  const view = data && !isRedirect(data) ? toProductView(data.product) : null;
 
-  return <CheckoutView view={view} ordersEnabled={settings?.ordersEnabled ?? true} />
+  return <CheckoutView view={view} ordersEnabled={settings?.ordersEnabled ?? true} />;
 }

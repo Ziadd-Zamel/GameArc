@@ -54,15 +54,11 @@ export function ConfirmActionAlert({
               className="mb-2 w-44 object-contain"
             />
           ) : (
-            <AlertDialogMedia
-              tone={confirmVariant === "danger" ? "danger" : "brand"}
-            >
+            <AlertDialogMedia tone={confirmVariant === "danger" ? "danger" : "brand"}>
               <CircleHelp />
             </AlertDialogMedia>
           )}
-          <AlertDialogTitle className={titleClassName}>
-            {title}
-          </AlertDialogTitle>
+          <AlertDialogTitle className={titleClassName}>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

@@ -1,16 +1,16 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useTranslations } from "next-intl"
+import * as React from "react";
+import { useTranslations } from "next-intl";
 
-import { PasswordInput } from "@/components/features/auth/password-input"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { useErrorMessage, useErrorToast, useLogin } from "@/hooks"
-import { Link, useRouter } from "@/i18n/navigation"
+import { PasswordInput } from "@/components/features/auth/password-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { useErrorMessage, useErrorToast, useLogin } from "@/hooks";
+import { Link, useRouter } from "@/i18n/navigation";
 
-import { checkEmail, checkPasswordFilled, type CheckKey } from "./checks"
+import { checkEmail, checkPasswordFilled, type CheckKey } from "./checks";
 
 /*
  * Login with email and password (POST /auth/login, through useLogin: the session is stored as cookies on the server).
@@ -21,25 +21,25 @@ import { checkEmail, checkPasswordFilled, type CheckKey } from "./checks"
  */
 export default function LoginForm({ next }: { next: string | null }) {
   // Translation
-  const t = useTranslations("Store.auth")
+  const t = useTranslations("Store.auth");
 
   // Login
-  const login = useLogin()
-  const router = useRouter()
-  const { message, field, retry, kind } = useErrorMessage(login.error)
+  const login = useLogin();
+  const router = useRouter();
+  const { message, field, retry, kind } = useErrorMessage(login.error);
 
   // Form state
-  const [email, setEmail] = React.useState("")
-  const [password, setPassword] = React.useState("")
-  const [errors, setErrors] = React.useState<{ email?: CheckKey | null; password?: CheckKey | null }>({})
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [errors, setErrors] = React.useState<{ email?: CheckKey | null; password?: CheckKey | null }>({});
 
   const submit = (e: React.FormEvent) => {
-    e.preventDefault()
-    const found = { email: checkEmail(email), password: checkPasswordFilled(password) }
-    setErrors(found)
-    if (found.email || found.password) return
-    login.mutate({ email: email.trim(), password }, { onSuccess: () => router.replace(next ?? "/") })
-  }
+    e.preventDefault();
+    const found = { email: checkEmail(email), password: checkPasswordFilled(password) };
+    setErrors(found);
+    if (found.email || found.password) return;
+    login.mutate({ email: email.trim(), password }, { onSuccess: () => router.replace(next ?? "/") });
+  };
 
   // The API's answer, as a toast
   const toastText = !login.error
@@ -50,9 +50,9 @@ export default function LoginForm({ next }: { next: string | null }) {
         ? t("errors.blocked")
         : kind === "rate_limited"
           ? (retry ?? message)
-          : message
+          : message;
 
-  useErrorToast(login.error, toastText)
+  useErrorToast(login.error, toastText);
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-5">
@@ -70,14 +70,16 @@ export default function LoginForm({ next }: { next: string | null }) {
             dir="ltr"
             value={email}
             onChange={(e) => {
-              setEmail(e.target.value)
-              setErrors((x) => ({ ...x, email: null }))
+              setEmail(e.target.value);
+              setErrors((x) => ({ ...x, email: null }));
             }}
             aria-invalid={Boolean(errors.email || field("email")) || undefined}
             aria-describedby={errors.email ? "login-email-error" : undefined}
             placeholder={t("placeholders.email")}
           />
-          {errors.email ? <FieldError id="login-email-error">{t(`errors.${errors.email}`)}</FieldError> : null}
+          {errors.email ? (
+            <FieldError id="login-email-error">{t(`errors.${errors.email}`)}</FieldError>
+          ) : null}
         </Field>
 
         <Field data-invalid={Boolean(errors.password) || undefined}>
@@ -94,8 +96,8 @@ export default function LoginForm({ next }: { next: string | null }) {
             placeholder={t("placeholders.loginPassword")}
             value={password}
             onChange={(e) => {
-              setPassword(e.target.value)
-              setErrors((x) => ({ ...x, password: null }))
+              setPassword(e.target.value);
+              setErrors((x) => ({ ...x, password: null }));
             }}
             aria-invalid={Boolean(errors.password) || undefined}
             labels={{ show: t("fields.show"), hide: t("fields.hide") }}
@@ -108,5 +110,5 @@ export default function LoginForm({ next }: { next: string | null }) {
         {t("login.submit")}
       </Button>
     </form>
-  )
+  );
 }

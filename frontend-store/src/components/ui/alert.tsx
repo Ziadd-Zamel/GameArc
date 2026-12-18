@@ -1,10 +1,17 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
-import { AlertTriangleIcon, CheckCircle2Icon, InfoIcon, MessageSquareIcon, XCircleIcon, XIcon } from "lucide-react"
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
+import {
+  AlertTriangleIcon,
+  CheckCircle2Icon,
+  InfoIcon,
+  MessageSquareIcon,
+  XCircleIcon,
+  XIcon,
+} from "lucide-react";
 
-import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 /*
  * GameArc alert: the shadcn/ui Alert restyled to the old kit's inline alert. A 16px-rounded tinted box
@@ -23,30 +30,47 @@ const alertVariants = cva(
         success: "[--tone-bg:var(--success-subtle)] [--tone:var(--color-teal)]",
         warning: "[--tone-bg:var(--warning-subtle)] [--tone:#f5a524]",
         error: "[--tone-bg:var(--danger-subtle)] [--tone:var(--danger)]",
-        neutral: "[--tone-bg:#f3f5f9] [--tone:#5a6780] dark:[--tone-bg:var(--bg-hover)] dark:[--tone:var(--text-muted)]",
+        neutral:
+          "[--tone-bg:#f3f5f9] [--tone:#5a6780] dark:[--tone-bg:var(--bg-hover)] dark:[--tone:var(--text-muted)]",
         loading: "[--tone-bg:#f3f5f9] [--tone:var(--accent-solid)] dark:[--tone-bg:var(--bg-hover)]",
       },
     },
     defaultVariants: { tone: "info" },
-  }
-)
+  },
+);
 
-const ICONS = { info: InfoIcon, success: CheckCircle2Icon, warning: AlertTriangleIcon, error: XCircleIcon, neutral: MessageSquareIcon } as const
+const ICONS = {
+  info: InfoIcon,
+  success: CheckCircle2Icon,
+  warning: AlertTriangleIcon,
+  error: XCircleIcon,
+  neutral: MessageSquareIcon,
+} as const;
 
 type AlertProps = Omit<React.ComponentProps<"div">, "title"> &
   VariantProps<typeof alertVariants> & {
-    title: React.ReactNode
+    title: React.ReactNode;
     /** Hide the tone icon. */
-    noIcon?: boolean
+    noIcon?: boolean;
     /** Buttons, shown under the text. */
-    actions?: React.ReactNode
-    onDismiss?: () => void
-    dismissLabel?: string
-  }
+    actions?: React.ReactNode;
+    onDismiss?: () => void;
+    dismissLabel?: string;
+  };
 
-function Alert({ className, tone = "info", title, noIcon, actions, onDismiss, dismissLabel, children, ...props }: AlertProps) {
-  const t = tone ?? "info"
-  const Icon = t === "loading" ? null : ICONS[t]
+function Alert({
+  className,
+  tone = "info",
+  title,
+  noIcon,
+  actions,
+  onDismiss,
+  dismissLabel,
+  children,
+  ...props
+}: AlertProps) {
+  const t = tone ?? "info";
+  const Icon = t === "loading" ? null : ICONS[t];
   return (
     <div
       data-slot="alert"
@@ -60,24 +84,36 @@ function Alert({ className, tone = "info", title, noIcon, actions, onDismiss, di
           {Icon ? <Icon aria-hidden /> : <Spinner size="sm" className="size-[18px]" />}
         </span>
       )}
-      <div data-slot="alert-text" className={cn("col-start-2 flex min-w-0 flex-col gap-0.5", noIcon && "col-start-1 col-end-3")}>
+      <div
+        data-slot="alert-text"
+        className={cn("col-start-2 flex min-w-0 flex-col gap-0.5", noIcon && "col-start-1 col-end-3")}
+      >
         <p data-slot="alert-title" className="text-[15px] leading-6 font-bold">
           {title}
         </p>
         {children ? (
-          <div data-slot="alert-description" className="text-[14px] leading-[1.65] text-fg-body [&_a]:font-semibold [&_a]:text-accent-text [&_a]:underline [&_a]:underline-offset-3">
+          <div
+            data-slot="alert-description"
+            className="text-[14px] leading-[1.65] text-fg-body [&_a]:font-semibold [&_a]:text-accent-text [&_a]:underline [&_a]:underline-offset-3"
+          >
             {children}
           </div>
         ) : null}
         {actions ? <div className="mt-2.5 flex flex-wrap gap-2">{actions}</div> : null}
       </div>
       {onDismiss && dismissLabel ? (
-        <Button variant="ghost" size="icon-sm" aria-label={dismissLabel} onClick={onDismiss} className="col-start-3 row-start-1 -my-1 -me-1.5 bg-transparent text-fg-muted">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={dismissLabel}
+          onClick={onDismiss}
+          className="col-start-3 row-start-1 -my-1 -me-1.5 bg-transparent text-fg-muted"
+        >
           <XIcon aria-hidden />
         </Button>
       ) : null}
     </div>
-  )
+  );
 }
 
-export { Alert, alertVariants }
+export { Alert, alertVariants };

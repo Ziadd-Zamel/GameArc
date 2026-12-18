@@ -1,13 +1,16 @@
-import * as React from "react"
-import { cn } from "cn"
+import * as React from "react";
+import { cn } from "cn";
 
-import { fieldStates, fieldText } from "@/components/ui/input"
+import { fieldStates, fieldText } from "@/components/ui/input";
 
 /*
  * GameArc textarea: the shadcn/ui Textarea restyled to the approved inputs. Same surface and states as
  * the input; multi-line keeps proportional 20px corners instead of the pill.
  */
-function Textarea({ className, ...props }: React.ComponentProps<"textarea"> & { "data-force"?: "hover" | "focus" }) {
+function Textarea({
+  className,
+  ...props
+}: React.ComponentProps<"textarea"> & { "data-force"?: "hover" | "focus" }) {
   return (
     <textarea
       data-slot="textarea"
@@ -16,11 +19,11 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea"> & { 
         fieldText,
         "leading-[1.6]",
         fieldStates,
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
-export { Textarea }
+export { Textarea };

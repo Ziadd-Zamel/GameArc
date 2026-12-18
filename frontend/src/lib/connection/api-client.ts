@@ -43,9 +43,7 @@ function baseUrl() {
 }
 
 function buildUrl(endpoint: string, query?: RequestOptions["query"]) {
-  const url = new URL(
-    `${baseUrl()}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`,
-  );
+  const url = new URL(`${baseUrl()}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`);
   for (const [key, raw] of Object.entries(query ?? {})) {
     for (const value of Array.isArray(raw) ? raw : [raw]) {
       if (value === null || value === undefined || value === "") continue;
@@ -55,11 +53,7 @@ function buildUrl(endpoint: string, query?: RequestOptions["query"]) {
   return url;
 }
 
-function failure(
-  status: number,
-  message: string,
-  fieldErrors?: ApiFailure["fieldErrors"],
-): ApiFailure {
+function failure(status: number, message: string, fieldErrors?: ApiFailure["fieldErrors"]): ApiFailure {
   return {
     ok: false,
     status,
@@ -70,19 +64,11 @@ function failure(
 
 /** The API answers errors as `{ error: { message, details } }`; details are field errors on 400. */
 function parseError(status: number, payload: unknown): ApiFailure {
-  const error = (
-    payload as { error?: { message?: unknown; details?: unknown } } | null
-  )?.error;
-  const message =
-    typeof error?.message === "string"
-      ? error.message
-      : `Request failed (${status})`;
+  const error = (payload as { error?: { message?: unknown; details?: unknown } } | null)?.error;
+  const message = typeof error?.message === "string" ? error.message : `Request failed (${status})`;
   const details = error?.details;
   const fieldErrors =
-    status === 400 &&
-    details &&
-    typeof details === "object" &&
-    !Array.isArray(details)
+    status === 400 && details && typeof details === "object" && !Array.isArray(details)
       ? (details as Record<string, string[]>)
       : undefined;
   return failure(status, message, fieldErrors);
@@ -135,8 +121,7 @@ async function request<T>(
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
-    const timedOut =
-      error instanceof DOMException && error.name === "TimeoutError";
+    const timedOut = error instanceof DOMException && error.name === "TimeoutError";
     const message = timedOut
       ? "The server took too long to answer. Try again."
       : "Can't reach the server. Try again.";
@@ -162,12 +147,8 @@ async function request<T>(
 export const api = {
   get: <T>(endpoint: string, opts?: Omit<RequestOptions, "json" | "body">) =>
     request<T>("GET", endpoint, opts),
-  post: <T = void>(endpoint: string, opts?: RequestOptions) =>
-    request<T>("POST", endpoint, opts),
-  put: <T = void>(endpoint: string, opts?: RequestOptions) =>
-    request<T>("PUT", endpoint, opts),
-  patch: <T = void>(endpoint: string, opts?: RequestOptions) =>
-    request<T>("PATCH", endpoint, opts),
-  delete: <T = void>(endpoint: string, opts?: RequestOptions) =>
-    request<T>("DELETE", endpoint, opts),
+  post: <T = void>(endpoint: string, opts?: RequestOptions) => request<T>("POST", endpoint, opts),
+  put: <T = void>(endpoint: string, opts?: RequestOptions) => request<T>("PUT", endpoint, opts),
+  patch: <T = void>(endpoint: string, opts?: RequestOptions) => request<T>("PATCH", endpoint, opts),
+  delete: <T = void>(endpoint: string, opts?: RequestOptions) => request<T>("DELETE", endpoint, opts),
 };

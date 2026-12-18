@@ -1,9 +1,9 @@
-"use client"
+"use client";
 
-import { useTranslations } from "next-intl"
+import { useTranslations } from "next-intl";
 
-import { useSession } from "@/hooks/use-session"
-import { Link } from "@/i18n/navigation"
+import { useSession } from "@/hooks/use-session";
+import { Link } from "@/i18n/navigation";
 
 /*
  * Phones: the account in the PhoneBar.
@@ -11,9 +11,9 @@ import { Link } from "@/i18n/navigation"
  *  - Signed in: the customer's initial in a lime circle, linking to the account.
  */
 export default function PhoneAccount() {
-  const t = useTranslations("Store.header")
-  const user = useSession().data
-  const initial = user?.name?.trim().charAt(0) || user?.email?.charAt(0)?.toUpperCase()
+  const t = useTranslations("Store.header");
+  const user = useSession().data;
+  const initial = user?.name?.trim().charAt(0) || user?.email?.charAt(0)?.toUpperCase();
 
   if (user) {
     return (
@@ -24,7 +24,7 @@ export default function PhoneAccount() {
       >
         <span aria-hidden>{initial}</span>
       </Link>
-    )
+    );
   }
 
   return (
@@ -34,5 +34,5 @@ export default function PhoneAccount() {
     >
       {t("loginShort")}
     </Link>
-  )
+  );
 }

@@ -16,7 +16,11 @@ export default async function OverviewPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={t("title")} description={t("welcome", { name: session?.name ?? "" })} className="px-5" />
+      <PageHeader
+        title={t("title")}
+        description={t("welcome", { name: session?.name ?? "" })}
+        className="px-5"
+      />
       {error !== null ? <TableErrorState error={error} /> : <OverviewView data={data} />}
     </div>
   );

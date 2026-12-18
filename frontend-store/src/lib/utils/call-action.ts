@@ -6,7 +6,10 @@ import { ServiceError, unwrap } from "@/lib/errors/service-error";
  * A request that never reached the server (offline, the deploy restarted) becomes a "network" error instead of
  * an unknown crash. Session renewal happens on the server (storeAction), so no retry is needed here.
  */
-export async function callAction<I, T>(action: (input: I) => Promise<ServiceResult<T>>, input: I): Promise<T> {
+export async function callAction<I, T>(
+  action: (input: I) => Promise<ServiceResult<T>>,
+  input: I,
+): Promise<T> {
   let result: ServiceResult<T>;
   try {
     result = await action(input);

@@ -5,10 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/components/ui/toast";
 import type { StorePageFields } from "@/lib/schemas/store-page.schema";
-import {
-  saveStorePageService,
-  uploadPageImageService,
-} from "@/lib/services/store-page.service";
+import { saveStorePageService, uploadPageImageService } from "@/lib/services/store-page.service";
 import { callAction } from "@/lib/utils/call-action";
 
 export function useSaveStorePage() {
@@ -19,8 +16,7 @@ export function useSaveStorePage() {
   const router = useRouter();
 
   const { isPending, mutate } = useMutation({
-    mutationFn: (values: StorePageFields & { key: StorePageKey }) =>
-      callAction(saveStorePageService, values),
+    mutationFn: (values: StorePageFields & { key: StorePageKey }) => callAction(saveStorePageService, values),
     onSuccess: () => {
       toast.success(t("saved"));
       router.refresh();

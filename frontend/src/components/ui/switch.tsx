@@ -5,10 +5,7 @@ import type * as React from "react";
 import { cn } from "@/lib/utils/cn";
 
 /** On/off switch: lime when on, like the CTA buttons. The knob moves toward the end side in both directions. */
-function Switch({
-  className,
-  ...props
-}: React.ComponentProps<typeof SwitchPrimitive.Root>) {
+function Switch({ className, ...props }: React.ComponentProps<typeof SwitchPrimitive.Root>) {
   return (
     <SwitchPrimitive.Root
       data-slot="switch"

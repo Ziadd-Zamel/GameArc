@@ -6,20 +6,20 @@ Endpoint list: [HANDOVER.md §3a](HANDOVER.md). Backend contracts: `backend/src/
 
 ## 1. Layout
 
-| Folder | What | Runs on |
-| --- | --- | --- |
-| `src/types/*.d.ts` | Global types: `ApiResult`, `ApiFailure`, `ServiceResult`, `Paginated`, and every API shape (`StoreHome`, `StoreProductPage`, `Customer`, `MyOrder`, `CheckoutAnswer`, …) | — |
-| `src/lib/connection/` | `api-client.ts` (the only `fetch` to the API), `store-action.ts` (server action wrapper), `config.ts`, `client-ip.ts` (passes the shopper's IP on to the API: `STORE_SERVER_KEY` + `STORE_TRUST_PROXY`, so its rate limits count shoppers, not the store), `api-logger.ts` | server |
-| `src/lib/auth/` | `tokens.ts` (cookies, JWT expiry, single-flight refresh; used by the proxy), `session.ts` (read and write session cookies) | server |
-| `src/proxy.ts` | Renews the session before a page renders, then picks the language | server |
-| `src/lib/api/*.api.ts` | Reads for Server Components, one file per resource (§4): catalogue and settings reads are cached, `user.api.ts` and `order.api.ts` (signed in) never are | server |
-| `src/lib/services/*.service.ts` | `"use server"` actions: `auth`, `checkout`, `order`, `account`, `catalog` | server, called from the browser |
-| `src/lib/schemas/*.schema.ts` | Zod input schemas, copied from the backend's rules; also usable in forms | both |
-| `src/lib/errors/` | `failure`, `ServiceError`, `unwrap`, `errorMessage` (ar/en), `fieldError`, `retryMessage` | both |
-| `src/lib/query/` | `keys.ts` (every query key), `query-client.ts` (retry and sign-out rules) | browser |
-| `src/hooks/` | React Query hooks over the services; `import { … } from "@/hooks"` | browser |
-| `src/lib/utils/` | `catchError` (pages), `callAction` (hooks), `toMoney`, `newIdempotencyKey`, `isRedirect` | both |
-| `src/components/providers/query-provider.tsx` | The QueryClient, mounted in `[locale]/layout.tsx` | browser |
+| Folder                                        | What                                                                                                                                                                                                                                                                       | Runs on                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `src/types/*.d.ts`                            | Global types: `ApiResult`, `ApiFailure`, `ServiceResult`, `Paginated`, and every API shape (`StoreHome`, `StoreProductPage`, `Customer`, `MyOrder`, `CheckoutAnswer`, …)                                                                                                   | —                               |
+| `src/lib/connection/`                         | `api-client.ts` (the only `fetch` to the API), `store-action.ts` (server action wrapper), `config.ts`, `client-ip.ts` (passes the shopper's IP on to the API: `STORE_SERVER_KEY` + `STORE_TRUST_PROXY`, so its rate limits count shoppers, not the store), `api-logger.ts` | server                          |
+| `src/lib/auth/`                               | `tokens.ts` (cookies, JWT expiry, single-flight refresh; used by the proxy), `session.ts` (read and write session cookies)                                                                                                                                                 | server                          |
+| `src/proxy.ts`                                | Renews the session before a page renders, then picks the language                                                                                                                                                                                                          | server                          |
+| `src/lib/api/*.api.ts`                        | Reads for Server Components, one file per resource (§4): catalogue and settings reads are cached, `user.api.ts` and `order.api.ts` (signed in) never are                                                                                                                   | server                          |
+| `src/lib/services/*.service.ts`               | `"use server"` actions: `auth`, `checkout`, `order`, `account`, `catalog`                                                                                                                                                                                                  | server, called from the browser |
+| `src/lib/schemas/*.schema.ts`                 | Zod input schemas, copied from the backend's rules; also usable in forms                                                                                                                                                                                                   | both                            |
+| `src/lib/errors/`                             | `failure`, `ServiceError`, `unwrap`, `errorMessage` (ar/en), `fieldError`, `retryMessage`                                                                                                                                                                                  | both                            |
+| `src/lib/query/`                              | `keys.ts` (every query key), `query-client.ts` (retry and sign-out rules)                                                                                                                                                                                                  | browser                         |
+| `src/hooks/`                                  | React Query hooks over the services; `import { … } from "@/hooks"`                                                                                                                                                                                                         | browser                         |
+| `src/lib/utils/`                              | `catchError` (pages), `callAction` (hooks), `toMoney`, `newIdempotencyKey`, `isRedirect`                                                                                                                                                                                   | both                            |
+| `src/components/providers/query-provider.tsx` | The QueryClient, mounted in `[locale]/layout.tsx`                                                                                                                                                                                                                          | browser                         |
 
 Setup: `API_URL` in `frontend-store/.env.local` (`http://localhost:3000/api/v1` locally). It is never sent to the browser.
 
@@ -58,45 +58,45 @@ Setup: `API_URL` in `frontend-store/.env.local` (`http://localhost:3000/api/v1` 
 
 One file per resource, named like the admin app's (`<resource>.api.ts`). Import from the file, for example `import { getStoreHome } from "@/lib/api/home.api"`.
 
-| File | Function | API |
-| --- | --- | --- |
-| `zone.api.ts` | `getZones()` | `GET /store/zones` |
-| `home.api.ts` | `getStoreHome(zone?)` | `GET /store/home` |
-| `shop.api.ts` | `getStoreShop(zone?)` | `GET /store/shop` |
-| `category.api.ts` | `getStoreCategories()` | `GET /store/categories` |
-| | `getStoreCategory(slug, { page, limit, zone, kind })` | `GET /store/categories/:slug`, may answer `{ redirect }` (check with `isRedirect`, `lib/utils/is-redirect.ts`) |
-| `product.api.ts` | `getStoreProducts({ page, limit, zone, q, kind })` | `GET /store/products` |
-| | `getStoreProduct(slug, zone?)` | `GET /store/products/:slug`, may answer `{ redirect }` |
-| `store-page.api.ts` | `getStorePage(key)` | `GET /store/pages/:key` |
-| `sitemap.api.ts` | `getStoreSitemap()` | `GET /store/sitemap` |
-| `avatar.api.ts` | `getStoreAvatars()` | `GET /store/avatars` |
-| `settings.api.ts` | `getPublicSettings()` | `GET /settings/public` |
-| `user.api.ts` | `getMe()` | `GET /users/me` (signed in) |
-| `order.api.ts` | `getMyOrders(query)`, `getMyOrder(id)` | `GET /orders/me`, `/orders/me/:id` (signed in) |
+| File                | Function                                              | API                                                                                                            |
+| ------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `zone.api.ts`       | `getZones()`                                          | `GET /store/zones`                                                                                             |
+| `home.api.ts`       | `getStoreHome(zone?)`                                 | `GET /store/home`                                                                                              |
+| `shop.api.ts`       | `getStoreShop(zone?)`                                 | `GET /store/shop`                                                                                              |
+| `category.api.ts`   | `getStoreCategories()`                                | `GET /store/categories`                                                                                        |
+|                     | `getStoreCategory(slug, { page, limit, zone, kind })` | `GET /store/categories/:slug`, may answer `{ redirect }` (check with `isRedirect`, `lib/utils/is-redirect.ts`) |
+| `product.api.ts`    | `getStoreProducts({ page, limit, zone, q, kind })`    | `GET /store/products`                                                                                          |
+|                     | `getStoreProduct(slug, zone?)`                        | `GET /store/products/:slug`, may answer `{ redirect }`                                                         |
+| `store-page.api.ts` | `getStorePage(key)`                                   | `GET /store/pages/:key`                                                                                        |
+| `sitemap.api.ts`    | `getStoreSitemap()`                                   | `GET /store/sitemap`                                                                                           |
+| `avatar.api.ts`     | `getStoreAvatars()`                                   | `GET /store/avatars`                                                                                           |
+| `settings.api.ts`   | `getPublicSettings()`                                 | `GET /settings/public`                                                                                         |
+| `user.api.ts`       | `getMe()`                                             | `GET /users/me` (signed in)                                                                                    |
+| `order.api.ts`      | `getMyOrders(query)`, `getMyOrder(id)`                | `GET /orders/me`, `/orders/me/:id` (signed in)                                                                 |
 
 Catalogue reads (and settings) are cached by Next for 60 seconds through `catalogueCache` (`lib/connection/config.ts`), tagged `store` plus their own tag (`home`, `product:<slug>`, …). Signed-in reads are never cached.
 
 ## 5. Hooks (`src/hooks`)
 
-| Hook | Does |
-| --- | --- |
-| `useSession()` | the customer, `null` when signed out, `undefined` while loading |
-| `useLogin()`, `useRegister()`, `useSendRegisterOtp()` | sign in; sign up (step 1 texts the code when `otpRequired`) |
-| `useLogout()`, `useLogoutAll()` | sign out this device / every device |
-| `useForgotPassword()`, `useResetPassword()` | reset by emailed link |
-| `useSendEmailCode()`, `useVerifyEmail()` | verify the account email |
-| `useSendRecoveryCode()`, `useRecoverAccount()` | take an account back by email code |
-| `useUpdateMe()`, `useChangePassword()`, `useAvatars()` | profile |
-| `useVerifyPlayer()` | check a Player ID: `valid` is `true`, `false` (show `message`) or `null` (the game can't be checked) |
-| `useServers(packageId)` | servers to pick from; send `listId` as `serverListId` |
-| `useCheckout()` | new customer: account + order, then Cashly. Keeps an idempotency key per attempt; `newAttempt()` when the cart changes |
-| `usePlaceOrder()` | signed-in customer: order, then Cashly. Same idempotency handling |
-| `usePayOrder()`, `useCancelOrder()` | payment link again; cancel an unpaid order |
-| `useMyOrders(query)`, `useMyOrder(id, { poll })` | order history; one order, polling every 5s while it is pending, paid or processing |
-| `useProductSearch(q, opts)` | live search: debounced 300ms, from 2 characters, keeps the previous results while loading |
-| `useProducts(query, initialPage)`, `useCategoryProducts(query, initialPage)` | "load more" lists, starting from the server's first page |
-| `useProduct(slug, { zone, initialData })` | a product refreshed in the browser |
-| `useErrorMessage(error)` | `{ message, field(name), retry, kind, code }` in the page's language |
+| Hook                                                                         | Does                                                                                                                   |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `useSession()`                                                               | the customer, `null` when signed out, `undefined` while loading                                                        |
+| `useLogin()`, `useRegister()`, `useSendRegisterOtp()`                        | sign in; sign up (step 1 texts the code when `otpRequired`)                                                            |
+| `useLogout()`, `useLogoutAll()`                                              | sign out this device / every device                                                                                    |
+| `useForgotPassword()`, `useResetPassword()`                                  | reset by emailed link                                                                                                  |
+| `useSendEmailCode()`, `useVerifyEmail()`                                     | verify the account email                                                                                               |
+| `useSendRecoveryCode()`, `useRecoverAccount()`                               | take an account back by email code                                                                                     |
+| `useUpdateMe()`, `useChangePassword()`, `useAvatars()`                       | profile                                                                                                                |
+| `useVerifyPlayer()`                                                          | check a Player ID: `valid` is `true`, `false` (show `message`) or `null` (the game can't be checked)                   |
+| `useServers(packageId)`                                                      | servers to pick from; send `listId` as `serverListId`                                                                  |
+| `useCheckout()`                                                              | new customer: account + order, then Cashly. Keeps an idempotency key per attempt; `newAttempt()` when the cart changes |
+| `usePlaceOrder()`                                                            | signed-in customer: order, then Cashly. Same idempotency handling                                                      |
+| `usePayOrder()`, `useCancelOrder()`                                          | payment link again; cancel an unpaid order                                                                             |
+| `useMyOrders(query)`, `useMyOrder(id, { poll })`                             | order history; one order, polling every 5s while it is pending, paid or processing                                     |
+| `useProductSearch(q, opts)`                                                  | live search: debounced 300ms, from 2 characters, keeps the previous results while loading                              |
+| `useProducts(query, initialPage)`, `useCategoryProducts(query, initialPage)` | "load more" lists, starting from the server's first page                                                               |
+| `useProduct(slug, { zone, initialData })`                                    | a product refreshed in the browser                                                                                     |
+| `useErrorMessage(error)`                                                     | `{ message, field(name), retry, kind, code }` in the page's language                                                   |
 
 The checkout and order hooks send the browser to Cashly when there is a payment link. Pass `{ redirectToPayment: false }` to handle it yourself.
 
@@ -123,7 +123,16 @@ Checkout:
 
 ```tsx
 const checkout = useCheckout();
-checkout.mutate({ name, email, phone, password, acceptTerms: true, packageId, quantity, fields: { PLAYER_ID } });
+checkout.mutate({
+  name,
+  email,
+  phone,
+  password,
+  acceptTerms: true,
+  packageId,
+  quantity,
+  fields: { PLAYER_ID },
+});
 // error.code === "ACCOUNT_EXISTS" → offer login, then usePlaceOrder()
 ```
 

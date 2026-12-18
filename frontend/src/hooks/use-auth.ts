@@ -25,9 +25,7 @@ export function useAdminLogin() {
 
     onSuccess: () => {
       // Full navigation so the server layout picks up the new session cookie
-      window.location.assign(
-        safeCallback(searchParams.get("callbackUrl"), locale, DASHBOARD_PATH),
-      );
+      window.location.assign(safeCallback(searchParams.get("callbackUrl"), locale, DASHBOARD_PATH));
     },
 
     onError: (error: Error) => {

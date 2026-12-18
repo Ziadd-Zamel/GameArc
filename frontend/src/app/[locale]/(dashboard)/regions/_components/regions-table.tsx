@@ -25,11 +25,7 @@ type RegionsTableProps = {
   pagination: { currentPage: number; limit: number };
 };
 
-export default function RegionsTable({
-  regions,
-  responsePagination,
-  pagination,
-}: RegionsTableProps) {
+export default function RegionsTable({ regions, responsePagination, pagination }: RegionsTableProps) {
   // Translation
   const t = useTranslations("Regions");
   const locale = useLocale();
@@ -49,24 +45,18 @@ export default function RegionsTable({
       <TableBuilder<RegionWithFlag>
         tableHeadNames={REGIONS_COLUMNS}
         tableData={regions}
-        pagination={
-          responsePagination.total > pagination.limit ? pagination : undefined
-        }
+        pagination={responsePagination.total > pagination.limit ? pagination : undefined}
         totalPages={responsePagination.totalPages || 1}
         renderRow={(region) => (
           <TableRow
             key={region.id}
             className="cursor-pointer"
-            onClick={() =>
-              router.push(`/regions/add-edit-regions/${region.id}?mode=view`)
-            }
+            onClick={() => router.push(`/regions/add-edit-regions/${region.id}?mode=view`)}
           >
             <TableCell className="text-start">
               <div className="flex items-center gap-3">
                 <RegionFlag region={region} />
-                <span className="font-semibold text-strong">
-                  {regionName(region, locale)}
-                </span>
+                <span className="font-semibold text-strong">{regionName(region, locale)}</span>
               </div>
             </TableCell>
 
@@ -76,11 +66,7 @@ export default function RegionsTable({
 
             <TableCell>
               <div className="flex justify-center">
-                <Badge
-                  variant={region.isActive ? "success" : "error"}
-                  tone="subtle"
-                  shape="rounded"
-                >
+                <Badge variant={region.isActive ? "success" : "error"} tone="subtle" shape="rounded">
                   {region.isActive ? t("active") : t("inactive")}
                 </Badge>
               </div>
@@ -88,16 +74,8 @@ export default function RegionsTable({
 
             <TableCell onClick={(e) => e.stopPropagation()}>
               <div className="flex justify-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="icon-md"
-                  className="rounded-lg"
-                  aria-label={t("view")}
-                  asChild
-                >
-                  <Link
-                    href={`/regions/add-edit-regions/${region.id}?mode=view`}
-                  >
+                <Button variant="ghost" size="icon-md" className="rounded-lg" aria-label={t("view")} asChild>
+                  <Link href={`/regions/add-edit-regions/${region.id}?mode=view`}>
                     <Eye className="size-4" />
                   </Link>
                 </Button>

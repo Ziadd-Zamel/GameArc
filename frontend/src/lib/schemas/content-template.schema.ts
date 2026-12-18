@@ -4,9 +4,7 @@ import { z } from "zod";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 
-export const listTemplatesSchema = z
-  .object({ kind: z.enum(["FAQ", "STEPS"]) })
-  .strict();
+export const listTemplatesSchema = z.object({ kind: z.enum(["FAQ", "STEPS"]) }).strict();
 
 export const createTemplateSchema = z.discriminatedUnion("kind", [
   z

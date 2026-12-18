@@ -1,5 +1,5 @@
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
-import { getTranslations } from "next-intl/server"
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 
 import {
   Pagination,
@@ -11,8 +11,8 @@ import {
   PaginationPrevious,
   PaginationSummary,
   pageList,
-} from "@/components/ui/pagination"
-import { Link } from "@/i18n/navigation"
+} from "@/components/ui/pagination";
+import { Link } from "@/i18n/navigation";
 
 /*
  * Page links for a product list (kit Pagination; the category and store pages): previous / next, page numbers on wider screens, "Page 2 of 5" on
@@ -25,26 +25,26 @@ export default async function CataloguePagination({
   kind,
   q,
 }: {
-  path: string
-  page: number
-  totalPages: number
-  kind: ProductKind | null
+  path: string;
+  page: number;
+  totalPages: number;
+  kind: ProductKind | null;
   /** The search words (the store page), kept on every page link */
-  q?: string | null
+  q?: string | null;
 }) {
   // Translation
-  const t = await getTranslations("Store.category")
+  const t = await getTranslations("Store.category");
 
-  if (totalPages <= 1) return null
+  if (totalPages <= 1) return null;
 
   const href = (n: number) => {
-    const query = new URLSearchParams()
-    if (q) query.set("q", q)
-    if (kind) query.set("kind", kind)
-    if (n > 1) query.set("page", String(n))
-    const qs = query.toString()
-    return qs ? `${path}?${qs}` : path
-  }
+    const query = new URLSearchParams();
+    if (q) query.set("q", q);
+    if (kind) query.set("kind", kind);
+    if (n > 1) query.set("page", String(n));
+    const qs = query.toString();
+    return qs ? `${path}?${qs}` : path;
+  };
 
   return (
     <Pagination aria-label={t("pages")} className="pt-4">
@@ -73,7 +73,7 @@ export default async function CataloguePagination({
                 </Link>
               </PaginationLink>
             </PaginationItem>
-          )
+          ),
         )}
       </PaginationContent>
       <PaginationSummary>{t("pageOf", { n: page, total: totalPages })}</PaginationSummary>
@@ -89,5 +89,5 @@ export default async function CataloguePagination({
         <PaginationNext label={t("next")} disabled />
       )}
     </Pagination>
-  )
+  );
 }

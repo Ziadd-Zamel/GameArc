@@ -30,9 +30,7 @@ export default function OfferRow({
     <div
       className={cn(
         "flex items-center gap-3 rounded-xl border p-3",
-        best
-          ? "border-brand-secondary-strong bg-brand-secondary-weakest"
-          : "border-border-default",
+        best ? "border-brand-secondary-strong bg-brand-secondary-weakest" : "border-border-default",
       )}
     >
       <ProviderAvatar name={offer.provider.name} className="size-8 text-xs" />
@@ -51,9 +49,7 @@ export default function OfferRow({
             dir="ltr"
             className={cn(
               "rounded px-1.5 py-0.5 font-semibold",
-              inRegion
-                ? "bg-brand-primary-weakest text-brand-primary"
-                : "bg-surface-neutral text-weak",
+              inRegion ? "bg-brand-primary-weakest text-brand-primary" : "bg-surface-neutral text-weak",
             )}
           >
             {offer.region}
@@ -105,11 +101,7 @@ export default function OfferRow({
               {t("provider_off")}
             </Badge>
           ) : (
-            <Badge
-              variant={offer.inStock ? "success" : "error"}
-              tone="subtle"
-              shape="rounded"
-            >
+            <Badge variant={offer.inStock ? "success" : "error"} tone="subtle" shape="rounded">
               {offer.inStock ? t("in_stock") : t("out_of_stock")}
             </Badge>
           )}

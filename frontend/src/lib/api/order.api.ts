@@ -12,14 +12,7 @@ interface OrdersQuery {
   user_id?: string;
 }
 
-export async function getOrders({
-  page,
-  per_page,
-  search,
-  status,
-  test,
-  user_id,
-}: OrdersQuery) {
+export async function getOrders({ page, per_page, search, status, test, user_id }: OrdersQuery) {
   return api.get<OrdersPage>("/orders", {
     query: {
       page,

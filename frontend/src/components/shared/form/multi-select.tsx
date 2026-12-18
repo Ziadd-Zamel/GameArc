@@ -1,13 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import {
-  CheckIcon,
-  XCircle,
-  ChevronDown,
-  XIcon,
-  WandSparkles,
-} from "lucide-react";
+import { CheckIcon, XCircle, ChevronDown, XIcon, WandSparkles } from "lucide-react";
 
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
@@ -21,11 +15,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 import { cn } from "@/lib/utils/cn";
 
@@ -69,13 +59,10 @@ const multiSelectVariants = cva("m-1 transition-all duration-300 ease-in-out", {
     variant: {
       default:
         "border-blue-200 text-blue-700 bg-blue-50  dark:border-blue-800 dark:text-blue-300 dark:bg-blue-900/30 dark:hover:bg-blue-900/50",
-      secondary:
-        "border-foreground/10 bg-secondary text-secondary-foreground hover:bg-secondary/80",
-      destructive:
-        "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
+      secondary: "border-foreground/10 bg-secondary text-secondary-foreground hover:bg-secondary/80",
+      destructive: "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
       inverted: "inverted",
-      dashboard:
-        "rounded-sm border-brand-primary/20 bg-brand-primary-weakest text-brand-primary",
+      dashboard: "rounded-sm border-brand-primary/20 bg-brand-primary-weakest text-brand-primary",
     },
     badgeAnimation: {
       bounce: "hover:-translate-y-1 hover:scale-110",
@@ -120,22 +107,14 @@ function MultiSelectOptionContent({
   const initial = option.label?.charAt(0)?.toUpperCase() || "?";
 
   return (
-    <div
-      className={cn(
-        "flex min-w-0 items-center",
-        compact ? "gap-1.5" : "min-w-0 flex-1 gap-2",
-      )}
-    >
+    <div className={cn("flex min-w-0 items-center", compact ? "gap-1.5" : "min-w-0 flex-1 gap-2")}>
       {showUserMeta ? (
         option.avatar ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={option.avatar}
             alt={option.label}
-            className={cn(
-              "shrink-0 rounded-full object-cover",
-              compact ? "size-5" : "size-8",
-            )}
+            className={cn("shrink-0 rounded-full object-cover", compact ? "size-5" : "size-8")}
           />
         ) : (
           <div
@@ -149,12 +128,7 @@ function MultiSelectOptionContent({
         )
       ) : (
         IconComponent && (
-          <IconComponent
-            className={cn(
-              "h-4 w-4 shrink-0",
-              isDashboard ? "text-weaker" : "text-slate-400",
-            )}
-          />
+          <IconComponent className={cn("h-4 w-4 shrink-0", isDashboard ? "text-weaker" : "text-slate-400")} />
         )
       )}
       {option.description ? (
@@ -172,9 +146,7 @@ function MultiSelectOptionContent({
             <p
               className={cn(
                 "truncate text-xs leading-tight",
-                isDashboard
-                  ? "text-weaker"
-                  : "text-slate-400 dark:text-gray-500",
+                isDashboard ? "text-weaker" : "text-slate-400 dark:text-gray-500",
               )}
             >
               {option.description}
@@ -195,10 +167,7 @@ interface MultiSelectGroup {
 
 interface MultiSelectProps
   extends
-    Omit<
-      React.ButtonHTMLAttributes<HTMLButtonElement>,
-      "animationConfig" | "size"
-    >,
+    Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "animationConfig" | "size">,
     VariantProps<typeof multiSelectVariants> {
   options: MultiSelectOption[] | MultiSelectGroup[];
   onValueChange: (value: string[]) => void;
@@ -290,8 +259,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
     },
     ref,
   ) => {
-    const [selectedValues, setSelectedValues] =
-      React.useState<string[]>(defaultValue);
+    const [selectedValues, setSelectedValues] = React.useState<string[]>(defaultValue);
     const [isPopoverOpen, setPopoverOpenState] = React.useState(false);
     const [isAnimating, setIsAnimating] = React.useState(false);
     const [searchValue, setSearchValue] = React.useState("");
@@ -301,18 +269,15 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
     const prevIsOpen = React.useRef(isPopoverOpen);
     const prevSearchValue = React.useRef(searchValue);
 
-    const announce = React.useCallback(
-      (message: string, priority: "polite" | "assertive" = "polite") => {
-        if (priority === "assertive") {
-          setAssertiveMessage(message);
-          setTimeout(() => setAssertiveMessage(""), 100);
-        } else {
-          setPoliteMessage(message);
-          setTimeout(() => setPoliteMessage(""), 100);
-        }
-      },
-      [],
-    );
+    const announce = React.useCallback((message: string, priority: "polite" | "assertive" = "polite") => {
+      if (priority === "assertive") {
+        setAssertiveMessage(message);
+        setTimeout(() => setAssertiveMessage(""), 100);
+      } else {
+        setPoliteMessage(message);
+        setTimeout(() => setPoliteMessage(""), 100);
+      }
+    }, []);
 
     const multiSelectId = React.useId();
     const listboxId = `${multiSelectId}-listbox`;
@@ -322,29 +287,21 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 
     // Dashboard styles
     const isDashboard = size === "dashboard";
-    const badgeVariant =
-      isDashboard && (!variant || variant === "default")
-        ? "dashboard"
-        : variant;
+    const badgeVariant = isDashboard && (!variant || variant === "default") ? "dashboard" : variant;
 
     const isGroupedOptions = React.useCallback(
-      (
-        opts: MultiSelectOption[] | MultiSelectGroup[],
-      ): opts is MultiSelectGroup[] => {
+      (opts: MultiSelectOption[] | MultiSelectGroup[]): opts is MultiSelectGroup[] => {
         return opts.length > 0 && "heading" in opts[0];
       },
       [],
     );
 
-    const arraysEqual = React.useCallback(
-      (a: string[], b: string[]): boolean => {
-        if (a.length !== b.length) return false;
-        const sortedA = [...a].sort();
-        const sortedB = [...b].sort();
-        return sortedA.every((val, index) => val === sortedB[index]);
-      },
-      [],
-    );
+    const arraysEqual = React.useCallback((a: string[], b: string[]): boolean => {
+      if (a.length !== b.length) return false;
+      const sortedA = [...a].sort();
+      const sortedB = [...b].sort();
+      return sortedA.every((val, index) => val === sortedB[index]);
+    }, []);
 
     // Closing the popover clears the search box (done here, not in an effect)
     const setIsPopoverOpen = React.useCallback(
@@ -393,9 +350,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
       [resetToDefault, selectedValues, onValueChange],
     );
 
-    const [screenSize, setScreenSize] = React.useState<
-      "mobile" | "tablet" | "desktop"
-    >("desktop");
+    const [screenSize, setScreenSize] = React.useState<"mobile" | "tablet" | "desktop">("desktop");
 
     React.useEffect(() => {
       if (typeof window === "undefined") return;
@@ -411,8 +366,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
     }, []);
 
     const getResponsiveSettings = () => {
-      if (!responsive)
-        return { maxCount, hideIcons: false, compactMode: false };
+      if (!responsive) return { maxCount, hideIcons: false, compactMode: false };
       if (responsive === true) {
         const defaultResponsive = {
           mobile: { maxCount: 2, hideIcons: false, compactMode: true },
@@ -440,9 +394,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
       if (animationConfig?.badgeAnimation) {
         switch (animationConfig.badgeAnimation) {
           case "bounce":
-            return isAnimating
-              ? "animate-bounce"
-              : "hover:-translate-y-1 hover:scale-110";
+            return isAnimating ? "animate-bounce" : "hover:-translate-y-1 hover:scale-110";
           case "pulse":
             return "hover:animate-pulse";
           case "wiggle":
@@ -496,8 +448,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
     }, [options, deduplicateOptions, isGroupedOptions]);
 
     const getOptionByValue = React.useCallback(
-      (value: string): MultiSelectOption | undefined =>
-        getAllOptions().find((o) => o.value === value),
+      (value: string): MultiSelectOption | undefined => getAllOptions().find((o) => o.value === value),
       [getAllOptions],
     );
 
@@ -516,9 +467,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
               (o) =>
                 o.label.toLowerCase().includes(searchValue.toLowerCase()) ||
                 o.value.toLowerCase().includes(searchValue.toLowerCase()) ||
-                o.description
-                  ?.toLowerCase()
-                  .includes(searchValue.toLowerCase()),
+                o.description?.toLowerCase().includes(searchValue.toLowerCase()),
             ),
           }))
           .filter((g) => g.options.length > 0);
@@ -531,9 +480,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
       );
     }, [options, searchValue, searchable, filterOnSearch, isGroupedOptions]);
 
-    const handleInputKeyDown = (
-      event: React.KeyboardEvent<HTMLInputElement>,
-    ) => {
+    const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
       if (event.key === "Enter") {
         setIsPopoverOpen(true);
       } else if (event.key === "Backspace" && !event.currentTarget.value) {
@@ -569,10 +516,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 
     const clearExtraOptions = () => {
       if (disabled) return;
-      const newSelectedValues = selectedValues.slice(
-        0,
-        responsiveSettings.maxCount,
-      );
+      const newSelectedValues = selectedValues.slice(0, responsiveSettings.maxCount);
       setSelectedValues(newSelectedValues);
       onValueChange(newSelectedValues);
     };
@@ -589,8 +533,6 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
       }
       if (closeOnSelect) setIsPopoverOpen(false);
     };
-
-
 
     const getWidthConstraints = () => ({
       minWidth: minWidth || (screenSize === "mobile" ? "0px" : "200px"),
@@ -611,14 +553,9 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
           </div>
         </div>
 
-        <Popover
-          open={isPopoverOpen}
-          onOpenChange={setIsPopoverOpen}
-          modal={modalPopover}
-        >
+        <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen} modal={modalPopover}>
           <div id={triggerDescriptionId} className="sr-only">
-            Multi-select dropdown. Use arrow keys to navigate, Enter to select,
-            and Escape to close.
+            Multi-select dropdown. Use arrow keys to navigate, Enter to select, and Escape to close.
           </div>
           <div id={selectedCountId} className="sr-only" aria-live="polite">
             {selectedValues.length === 0
@@ -642,12 +579,8 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                 // Width
                 autoSize ? "w-auto" : "w-full",
                 // Responsive overrides (default size only)
-                size === "default" &&
-                  responsiveSettings.compactMode &&
-                  "min-h-8 text-sm",
-                size === "default" &&
-                  screenSize === "mobile" &&
-                  "min-h-12 text-base",
+                size === "default" && responsiveSettings.compactMode && "min-h-8 text-sm",
+                size === "default" && screenSize === "mobile" && "min-h-12 text-base",
                 className,
               )}
               style={{
@@ -660,9 +593,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                   <div
                     className={cn(
                       "flex min-w-0 flex-1 items-center gap-1",
-                      singleLine
-                        ? "multiselect-singleline-scroll overflow-x-auto"
-                        : "flex-wrap",
+                      singleLine ? "multiselect-singleline-scroll overflow-x-auto" : "flex-wrap",
                     )}
                   >
                     {selectedValues
@@ -686,11 +617,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                               animationDuration: `${animationConfig?.duration || animation}s`,
                             }}
                           >
-                            <MultiSelectOptionContent
-                              option={option}
-                              isDashboard={isDashboard}
-                              compact
-                            />
+                            <MultiSelectOptionContent option={option} isDashboard={isDashboard} compact />
                             <div
                               role="button"
                               tabIndex={0}
@@ -699,10 +626,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                                 toggleOption(value);
                               }}
                               onKeyDown={(event) => {
-                                if (
-                                  event.key === "Enter" ||
-                                  event.key === " "
-                                ) {
+                                if (event.key === "Enter" || event.key === " ") {
                                   event.preventDefault();
                                   event.stopPropagation();
                                   toggleOption(value);
@@ -772,17 +696,13 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                       orientation="vertical"
                       className={cn(
                         "flex self-center",
-                        isDashboard
-                          ? "h-4 bg-border-weakest"
-                          : "h-full min-h-6",
+                        isDashboard ? "h-4 bg-border-weakest" : "h-full min-h-6",
                       )}
                     />
                     <ChevronDown
                       className={cn(
                         "mx-2 h-4 cursor-pointer",
-                        isDashboard
-                          ? "size-3 text-weaker"
-                          : "text-slate-400 dark:text-gray-500",
+                        isDashboard ? "size-3 text-weaker" : "text-slate-400 dark:text-gray-500",
                       )}
                     />
                   </div>
@@ -792,9 +712,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                   <span
                     className={cn(
                       "mx-3 text-sm",
-                      isDashboard
-                        ? "text-weaker"
-                        : "text-slate-400 dark:text-gray-500",
+                      isDashboard ? "text-weaker" : "text-slate-400 dark:text-gray-500",
                     )}
                   >
                     {placeholder}
@@ -802,9 +720,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                   <ChevronDown
                     className={cn(
                       "mx-2 h-4 cursor-pointer",
-                      isDashboard
-                        ? "size-3 text-weaker"
-                        : "text-slate-400 dark:text-gray-500",
+                      isDashboard ? "size-3 text-weaker" : "text-slate-400 dark:text-gray-500",
                     )}
                   />
                 </div>
@@ -858,9 +774,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                 <CommandEmpty
                   className={cn(
                     "py-4 text-center text-sm",
-                    isDashboard
-                      ? "text-weaker"
-                      : "text-slate-400 dark:text-gray-500",
+                    isDashboard ? "text-weaker" : "text-slate-400 dark:text-gray-500",
                   )}
                 >
                   {emptyIndicator || "لا يوجد نتائج"}
@@ -881,11 +795,8 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                       <div
                         className={cn(
                           "mr-2 flex h-4 w-4 items-center justify-center border-2",
-                          isDashboard
-                            ? "rounded-sm border-brand-primary"
-                            : "rounded-sm border-blue-500",
-                          selectedValues.length ===
-                            getAllOptions().filter((o) => !o.disabled).length
+                          isDashboard ? "rounded-sm border-brand-primary" : "rounded-sm border-blue-500",
+                          selectedValues.length === getAllOptions().filter((o) => !o.disabled).length
                             ? isDashboard
                               ? "bg-brand-primary text-white"
                               : "bg-blue-500 text-white"
@@ -903,9 +814,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                   filteredOptions.map((group) => (
                     <CommandGroup key={group.heading} heading={group.heading}>
                       {group.options.map((option) => {
-                        const isSelected = selectedValues.includes(
-                          option.value,
-                        );
+                        const isSelected = selectedValues.includes(option.value);
                         return (
                           <CommandItem
                             key={option.value}
@@ -916,8 +825,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                               isDashboard
                                 ? "rounded-sm text-sm text-strong hover:bg-brand-primary-weakest data-[selected=true]:bg-brand-primary-weakest"
                                 : "rounded-xl text-slate-700 hover:bg-slate-100 dark:text-gray-200 dark:hover:bg-gray-700",
-                              option.disabled &&
-                                "cursor-not-allowed opacity-50",
+                              option.disabled && "cursor-not-allowed opacity-50",
                             )}
                           >
                             <div
@@ -935,10 +843,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                             >
                               <CheckIcon className="h-3 w-3 text-white" />
                             </div>
-                            <MultiSelectOptionContent
-                              option={option}
-                              isDashboard={isDashboard}
-                            />
+                            <MultiSelectOptionContent option={option} isDashboard={isDashboard} />
                           </CommandItem>
                         );
                       })}
@@ -964,9 +869,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                           <div
                             className={cn(
                               "mr-2 flex h-4 w-4 items-center justify-center border-2",
-                              isDashboard
-                                ? "rounded-sm border-brand-primary"
-                                : "rounded-sm border-blue-500",
+                              isDashboard ? "rounded-sm border-brand-primary" : "rounded-sm border-blue-500",
                               isSelected
                                 ? isDashboard
                                   ? "bg-brand-primary text-white"
@@ -976,23 +879,14 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                           >
                             <CheckIcon className="h-3 w-3 text-white" />
                           </div>
-                          <MultiSelectOptionContent
-                            option={option}
-                            isDashboard={isDashboard}
-                          />
+                          <MultiSelectOptionContent option={option} isDashboard={isDashboard} />
                         </CommandItem>
                       );
                     })}
                   </CommandGroup>
                 )}
 
-                <CommandSeparator
-                  className={cn(
-                    isDashboard
-                      ? "hidden"
-                      : "bg-slate-200 dark:bg-gray-600",
-                  )}
-                />
+                <CommandSeparator className={cn(isDashboard ? "hidden" : "bg-slate-200 dark:bg-gray-600")} />
                 <CommandGroup>
                   <div className="flex items-center justify-between">
                     {selectedValues.length > 0 && (
@@ -1012,9 +906,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                           orientation="vertical"
                           className={cn(
                             "flex h-full min-h-6",
-                            isDashboard
-                              ? "bg-border-weakest"
-                              : "bg-slate-200 dark:bg-gray-600",
+                            isDashboard ? "bg-border-weakest" : "bg-slate-200 dark:bg-gray-600",
                           )}
                         />
                       </>

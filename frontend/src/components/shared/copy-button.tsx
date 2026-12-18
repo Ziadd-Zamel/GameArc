@@ -59,11 +59,7 @@ type CopyCodeButtonProps = {
   className?: string;
 };
 
-export function CopyCodeButton({
-  value,
-  title,
-  className,
-}: CopyCodeButtonProps) {
+export function CopyCodeButton({ value, title, className }: CopyCodeButtonProps) {
   const handleCopy = useCopyToClipboard(value);
 
   return (

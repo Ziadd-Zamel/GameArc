@@ -1,17 +1,17 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useTranslations } from "next-intl"
+import * as React from "react";
+import { useTranslations } from "next-intl";
 
-import { PasswordInput } from "@/components/features/auth/password-input"
-import { Alert } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { toast } from "@/components/ui/sonner"
-import { useErrorMessage, useErrorToast, useResetPassword } from "@/hooks"
-import { Link, useRouter } from "@/i18n/navigation"
+import { PasswordInput } from "@/components/features/auth/password-input";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { toast } from "@/components/ui/sonner";
+import { useErrorMessage, useErrorToast, useResetPassword } from "@/hooks";
+import { Link, useRouter } from "@/i18n/navigation";
 
-import { checkConfirm, checkPassword, type CheckKey } from "./checks"
+import { checkConfirm, checkPassword, type CheckKey } from "./checks";
 
 /*
  * Reset password, from the emailed link (?token=; POST /auth/reset-password, through useResetPassword): the new password
@@ -21,35 +21,40 @@ import { checkConfirm, checkPassword, type CheckKey } from "./checks"
  */
 export default function ResetForm({ token }: { token: string | null }) {
   // Translation
-  const t = useTranslations("Store.auth")
+  const t = useTranslations("Store.auth");
 
   // Request
-  const reset = useResetPassword()
-  const router = useRouter()
-  const { message, retry, kind } = useErrorMessage(reset.error)
+  const reset = useResetPassword();
+  const router = useRouter();
+  const { message, retry, kind } = useErrorMessage(reset.error);
   // A used or expired link answers 400 (validation); anything else is the store's message
-  const badLink = kind === "validation"
+  const badLink = kind === "validation";
   useErrorToast(
     reset.error,
     badLink ? t("reset.badLinkTitle") : kind === "rate_limited" ? (retry ?? message) : message,
-    badLink ? { description: t("reset.expiredText"), action: { label: t("reset.newLink"), onClick: () => router.push("/forgot-password") } } : undefined
-  )
+    badLink
+      ? {
+          description: t("reset.expiredText"),
+          action: { label: t("reset.newLink"), onClick: () => router.push("/forgot-password") },
+        }
+      : undefined,
+  );
 
   // Form state
-  const [password, setPassword] = React.useState("")
-  const [confirm, setConfirm] = React.useState("")
-  const [errors, setErrors] = React.useState<{ password?: CheckKey | null; confirm?: CheckKey | null }>({})
+  const [password, setPassword] = React.useState("");
+  const [confirm, setConfirm] = React.useState("");
+  const [errors, setErrors] = React.useState<{ password?: CheckKey | null; confirm?: CheckKey | null }>({});
 
   // The token is in this component now: take it out of the address bar and history
   React.useEffect(() => {
-    if (token) window.history.replaceState(window.history.state, "", window.location.pathname)
-  }, [token])
+    if (token) window.history.replaceState(window.history.state, "", window.location.pathname);
+  }, [token]);
 
   const newLink = (
     <Button asChild size="sm">
       <Link href="/forgot-password">{t("reset.newLink")}</Link>
     </Button>
-  )
+  );
 
   // No token in the link
   if (!token) {
@@ -57,24 +62,24 @@ export default function ResetForm({ token }: { token: string | null }) {
       <Alert tone="warning" title={t("reset.badLinkTitle")} actions={newLink}>
         {t("reset.badLinkText")}
       </Alert>
-    )
+    );
   }
 
   const submit = (e: React.FormEvent) => {
-    e.preventDefault()
-    const found = { password: checkPassword(password), confirm: checkConfirm(confirm, password) }
-    setErrors(found)
-    if (found.password || found.confirm) return
+    e.preventDefault();
+    const found = { password: checkPassword(password), confirm: checkConfirm(confirm, password) };
+    setErrors(found);
+    if (found.password || found.confirm) return;
     reset.mutate(
       { token, password },
       {
         onSuccess: () => {
-          toast.success(t("reset.doneTitle"), { description: t("reset.doneText") })
-          router.replace("/login")
+          toast.success(t("reset.doneTitle"), { description: t("reset.doneText") });
+          router.replace("/login");
         },
-      }
-    )
-  }
+      },
+    );
+  };
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-5">
@@ -88,8 +93,8 @@ export default function ResetForm({ token }: { token: string | null }) {
             placeholder={t("placeholders.newPassword")}
             value={password}
             onChange={(e) => {
-              setPassword(e.target.value)
-              setErrors((x) => ({ ...x, password: null }))
+              setPassword(e.target.value);
+              setErrors((x) => ({ ...x, password: null }));
             }}
             aria-invalid={Boolean(errors.password) || undefined}
             labels={{ show: t("fields.show"), hide: t("fields.hide") }}
@@ -105,8 +110,8 @@ export default function ResetForm({ token }: { token: string | null }) {
             placeholder={t("placeholders.confirm")}
             value={confirm}
             onChange={(e) => {
-              setConfirm(e.target.value)
-              setErrors((x) => ({ ...x, confirm: null }))
+              setConfirm(e.target.value);
+              setErrors((x) => ({ ...x, confirm: null }));
             }}
             aria-invalid={Boolean(errors.confirm) || undefined}
             labels={{ show: t("fields.show"), hide: t("fields.hide") }}
@@ -119,5 +124,5 @@ export default function ResetForm({ token }: { token: string | null }) {
         {t("reset.submit")}
       </Button>
     </form>
-  )
+  );
 }

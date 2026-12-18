@@ -5,34 +5,12 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRef } from "react";
 import { useWatch } from "react-hook-form";
 import { SectionCard } from "@/components/shared/section-card";
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-} from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { STORE_HOST } from "@/config/store";
-import {
-  CONTENT_LIMIT,
-  PRODUCT_KINDS,
-  slugify,
-} from "@/lib/schemas/product.schema";
+import { CONTENT_LIMIT, PRODUCT_KINDS, slugify } from "@/lib/schemas/product.schema";
 import { cn } from "@/lib/utils/cn";
-import {
-  FieldPair,
-  Hint,
-  Message,
-  type ProductForm,
-  SwitchField,
-  TextField,
-} from "./form-parts";
+import { FieldPair, Hint, Message, type ProductForm, SwitchField, TextField } from "./form-parts";
 import ProductReadiness, { type ReadinessTab } from "./product-readiness";
 
 const KIND_ICON = { TOPUP: Zap, GIFT_CARD: Gift } as const;
@@ -79,11 +57,7 @@ export default function ProductContent({
             render={({ field }) => (
               <FormItem className="w-full">
                 <FormLabel className="sr-only">{t("kind")}</FormLabel>
-                <div
-                  role="radiogroup"
-                  aria-label={t("kind")}
-                  className="grid gap-3 sm:grid-cols-2"
-                >
+                <div role="radiogroup" aria-label={t("kind")} className="grid gap-3 sm:grid-cols-2">
                   {PRODUCT_KINDS.map((kind) => {
                     const Icon = KIND_ICON[kind];
                     const selected = field.value === kind;
@@ -105,9 +79,7 @@ export default function ProductContent({
                         <span
                           className={cn(
                             "flex size-10 shrink-0 items-center justify-center rounded-lg",
-                            selected
-                              ? "bg-brand-primary text-white"
-                              : "bg-surface-neutral text-weak",
+                            selected ? "bg-brand-primary text-white" : "bg-surface-neutral text-weak",
                           )}
                         >
                           <Icon className="size-5" />
@@ -120,9 +92,7 @@ export default function ProductContent({
                             {t(`kind_hints.${kind}`)}
                           </span>
                         </span>
-                        {selected && (
-                          <Check className="absolute end-3 top-3 size-4 text-brand-primary" />
-                        )}
+                        {selected && <Check className="absolute end-3 top-3 size-4 text-brand-primary" />}
                       </button>
                     );
                   })}
@@ -253,11 +223,7 @@ export default function ProductContent({
             render={({ field }) => (
               <FormItem className="w-full">
                 <FormLabel className="sr-only">{t("category")}</FormLabel>
-                <Select
-                  value={field.value || undefined}
-                  onValueChange={field.onChange}
-                  disabled={disabled}
-                >
+                <Select value={field.value || undefined} onValueChange={field.onChange} disabled={disabled}>
                   <FormControl>
                     <SelectTrigger size="dashboard" className="w-full">
                       <SelectValue placeholder={t("choose_category")} />
@@ -267,18 +233,12 @@ export default function ProductContent({
                     {categories.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
                         {locale === "ar" ? c.nameAr : c.nameEn}
-                        {!c.isActive && (
-                          <span className="text-xs text-weaker">
-                            ({t("inactive")})
-                          </span>
-                        )}
+                        {!c.isActive && <span className="text-xs text-weaker">({t("inactive")})</span>}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                <Hint>
-                  {categories.length ? t("category_hint") : t("no_categories")}
-                </Hint>
+                <Hint>{categories.length ? t("category_hint") : t("no_categories")}</Hint>
                 <Message />
               </FormItem>
             )}
@@ -297,21 +257,13 @@ export default function ProductContent({
           </div>
         </SectionCard>
 
-        <ProductReadiness
-          form={form}
-          packages={packages}
-          onOpenTab={onOpenTab}
-        />
+        <ProductReadiness form={form} packages={packages} onOpenTab={onOpenTab} />
 
         {/* Phase two: regions and packages come after the product is saved */}
         {isNew && (
           <div className="rounded-2xl border border-dashed border-border-weaker p-4">
-            <p className="text-sm font-semibold text-strong">
-              {t("packages_next_title")}
-            </p>
-            <p className="mt-1 text-xs leading-5 text-weaker">
-              {t("packages_next_hint")}
-            </p>
+            <p className="text-sm font-semibold text-strong">{t("packages_next_title")}</p>
+            <p className="mt-1 text-xs leading-5 text-weaker">{t("packages_next_hint")}</p>
           </div>
         )}
       </div>

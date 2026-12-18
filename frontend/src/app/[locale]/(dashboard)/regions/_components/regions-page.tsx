@@ -11,15 +11,8 @@ interface RegionsPageProps {
   status?: RegionStatus;
 }
 
-export default async function RegionsPage({
-  page,
-  per_page,
-  search,
-  status,
-}: RegionsPageProps) {
-  const [payload, error] = await catchError(() =>
-    getRegions({ page, per_page, search, status }),
-  );
+export default async function RegionsPage({ page, per_page, search, status }: RegionsPageProps) {
+  const [payload, error] = await catchError(() => getRegions({ page, per_page, search, status }));
 
   // Error state
   if (error !== null) return <TableErrorState error={error} />;

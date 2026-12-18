@@ -22,9 +22,7 @@ export const useStoreContentSchema = () => {
       .refine(isLink, { message: t("link") }),
   });
 };
-export type StoreContentFields = z.output<
-  ReturnType<typeof useStoreContentSchema>
->;
+export type StoreContentFields = z.output<ReturnType<typeof useStoreContentSchema>>;
 
 /** Server action input: the same fields, checked again on the server */
 export const storeContentSchema = z
@@ -40,9 +38,7 @@ export const storeContentSchema = z
 export const useSlideSchema = () => {
   const t = useTranslations("StoreContent.validation");
   return z.object({
-    image: uploaded
-      .nullable()
-      .refine((v) => v !== null, { message: t("image") }),
+    image: uploaded.nullable().refine((v) => v !== null, { message: t("image") }),
     mobileImage: uploaded.nullable(),
     titleEn: z.string().trim().max(120),
     titleAr: z.string().trim().max(120),
@@ -80,9 +76,7 @@ export const updateSlideSchema = z
   .required({ id: true })
   .strict();
 export const slideIdSchema = z.object({ id: z.uuid() }).strict();
-export const sortSlidesSchema = z
-  .object({ ids: z.array(z.uuid()).min(1).max(100) })
-  .strict();
+export const sortSlidesSchema = z.object({ ids: z.array(z.uuid()).min(1).max(100) }).strict();
 export const slideImageSchema = z
   .object({
     file: z

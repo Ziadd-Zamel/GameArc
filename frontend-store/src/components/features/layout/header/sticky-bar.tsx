@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { createPortal } from "react-dom"
+import * as React from "react";
+import { createPortal } from "react-dom";
 
 /*
  * The sticky copy of the header (as on Acwady): once the page has scrolled past 200px, a fixed navy bar slides in
@@ -9,19 +9,19 @@ import { createPortal } from "react-dom"
  * and the page links row follows under it). It is inert while hidden.
  */
 export default function StickyBar({ children }: { children: React.ReactNode }) {
-  const [mounted, setMounted] = React.useState(false)
-  const [shown, setShown] = React.useState(false)
+  const [mounted, setMounted] = React.useState(false);
+  const [shown, setShown] = React.useState(false);
 
   React.useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the portal target exists only after mount
-    setMounted(true)
-    const onScroll = () => setShown((window.scrollY || document.documentElement.scrollTop || 0) > 200)
-    onScroll()
-    window.addEventListener("scroll", onScroll, { passive: true })
-    return () => window.removeEventListener("scroll", onScroll)
-  }, [])
+    setMounted(true);
+    const onScroll = () => setShown((window.scrollY || document.documentElement.scrollTop || 0) > 200);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
-  if (!mounted) return null
+  if (!mounted) return null;
 
   return createPortal(
     <div
@@ -32,6 +32,6 @@ export default function StickyBar({ children }: { children: React.ReactNode }) {
     >
       {children}
     </div>,
-    document.body
-  )
+    document.body,
+  );
 }

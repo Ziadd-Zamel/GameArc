@@ -12,15 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRouter } from "@/i18n/navigation";
-import {
-  PRODUCT_TABS,
-  type ProductFields,
-  useProductSchema,
-} from "@/lib/schemas/product.schema";
-import {
-  useCreateProduct,
-  useUpdateProduct,
-} from "../../../_hooks/use-product";
+import { PRODUCT_TABS, type ProductFields, useProductSchema } from "@/lib/schemas/product.schema";
+import { useCreateProduct, useUpdateProduct } from "../../../_hooks/use-product";
 import ProductPackages from "./packages/product-packages";
 import ProductCheckout from "./product-checkout";
 import ProductContent from "./product-content";
@@ -43,10 +36,8 @@ function tabOf(key: string): FormTab {
 }
 
 /** A stored picture as the uploader's value */
-const image = (
-  path: string | null | undefined,
-  url: string | null | undefined,
-) => (path && url ? { path, url } : null);
+const image = (path: string | null | undefined, url: string | null | undefined) =>
+  path && url ? { path, url } : null;
 
 export default function ProductForm({
   product,
@@ -67,10 +58,7 @@ export default function ProductForm({
   const [mode, setMode] = useQueryState("mode");
   const isViewMode = Boolean(product) && mode === "view";
   // The open tab is in the URL (?tab=packages after creating a product)
-  const [tabParam, setTab] = useQueryState(
-    "tab",
-    parseAsStringLiteral(ALL_TABS).withDefault("content"),
-  );
+  const [tabParam, setTab] = useQueryState("tab", parseAsStringLiteral(ALL_TABS).withDefault("content"));
 
   // Product hooks
   const { isPending: isCreating, createProduct } = useCreateProduct();
@@ -107,9 +95,7 @@ export default function ProductForm({
       noteEn: product?.noteEn ?? "",
       noteAr: product?.noteAr ?? "",
       // The store hides the note after the end of this day
-      noteEndsOn: product?.noteEndsAt
-        ? format(parseISO(product.noteEndsAt), "yyyy-MM-dd")
-        : null,
+      noteEndsOn: product?.noteEndsAt ? format(parseISO(product.noteEndsAt), "yyyy-MM-dd") : null,
       faqs: product?.faqs ?? [],
       steps: product?.steps ?? [],
       termsEn: product?.termsEn ?? "",
@@ -126,21 +112,12 @@ export default function ProductForm({
 
   // Gift cards are delivered as a code: the customer types nothing, so there is no checkout tab
   const kind = useWatch({ control: form.control, name: "kind" });
-  const formTabs = FORM_TABS.filter(
-    (t) => t !== "checkout" || kind === "TOPUP",
-  );
+  const formTabs = FORM_TABS.filter((t) => t !== "checkout" || kind === "TOPUP");
   const tabs: Tab[] = packages ? [...formTabs, "packages"] : formTabs;
   const tab: Tab = tabs.includes(tabParam) ? tabParam : "content";
 
   // Submit
-  function onSubmit({
-    image,
-    banner,
-    cardImage,
-    noteEndsOn,
-    checkoutFields,
-    ...values
-  }: ProductFields) {
+  function onSubmit({ image, banner, cardImage, noteEndsOn, checkoutFields, ...values }: ProductFields) {
     const topup = values.kind === "TOPUP";
     const data = {
       ...values,
@@ -148,9 +125,7 @@ export default function ProductForm({
       imagePath: image?.path ?? "",
       bannerPath: banner?.path ?? null,
       cardImagePath: cardImage?.path ?? null,
-      noteEndsAt: noteEndsOn
-        ? endOfDay(parseISO(noteEndsOn)).toISOString()
-        : null,
+      noteEndsAt: noteEndsOn ? endOfDay(parseISO(noteEndsOn)).toISOString() : null,
       // Only top-ups ask the customer for anything
       checkoutFields: topup ? checkoutFields : [],
     };
@@ -161,30 +136,21 @@ export default function ProductForm({
   // A mistake on a tab that isn't showing: open the first tab with one
   function onInvalid(errors: FieldErrors<ProductFields>) {
     const withErrors = new Set(Object.keys(errors).map(tabOf));
-    if (!withErrors.has(tab as FormTab))
-      void setTab(formTabs.find((t) => withErrors.has(t)) ?? "content");
+    if (!withErrors.has(tab as FormTab)) void setTab(formTabs.find((t) => withErrors.has(t)) ?? "content");
   }
 
   // Tabs with a mistake get a red dot
   const errorTabs = new Set(Object.keys(form.formState.errors).map(tabOf));
-  const hasError = (tabName: Tab) =>
-    tabName !== "packages" && errorTabs.has(tabName);
+  const hasError = (tabName: Tab) => tabName !== "packages" && errorTabs.has(tabName);
 
-  const name = product
-    ? locale === "ar"
-      ? product.nameAr
-      : product.nameEn
-    : null;
+  const name = product ? (locale === "ar" ? product.nameAr : product.nameEn) : null;
 
   return (
     <Form {...form}>
       <div className="space-y-6">
         {/* Header */}
         <PageHeader
-          breadcrumbs={[
-            { label: t("title"), href: `/products` },
-            { label: name ?? t("add_product") },
-          ]}
+          breadcrumbs={[{ label: t("title"), href: `/products` }, { label: name ?? t("add_product") }]}
           action={
             isViewMode ? (
               <Button
@@ -236,11 +202,7 @@ export default function ProductForm({
           }
         />
 
-        <Tabs
-          value={tab}
-          onValueChange={(value) => void setTab(value as Tab)}
-          className="w-full"
-        >
+        <Tabs value={tab} onValueChange={(value) => void setTab(value as Tab)} className="w-full">
           <TabsList className={pageTabs.list}>
             {tabs.map((tabName) => (
               <TabsTrigger
@@ -251,25 +213,15 @@ export default function ProductForm({
               >
                 {t(`tab_${tabName}`)}
                 {hasError(tabName) && (
-                  <span
-                    className="size-1.5 rounded-full bg-error"
-                    aria-label={t("tab_has_errors")}
-                  />
+                  <span className="size-1.5 rounded-full bg-error" aria-label={t("tab_has_errors")} />
                 )}
               </TabsTrigger>
             ))}
           </TabsList>
 
           {/* forceMount keeps every tab's fields registered, so a hidden tab's mistakes still show */}
-          <form
-            id="product-form"
-            onSubmit={form.handleSubmit(onSubmit, onInvalid)}
-          >
-            <TabsContent
-              value="content"
-              forceMount
-              className="data-[state=inactive]:hidden"
-            >
+          <form id="product-form" onSubmit={form.handleSubmit(onSubmit, onInvalid)}>
+            <TabsContent value="content" forceMount className="data-[state=inactive]:hidden">
               <ProductContent
                 form={form}
                 categories={categories}
@@ -280,41 +232,21 @@ export default function ProductForm({
               />
             </TabsContent>
 
-            <TabsContent
-              value="page"
-              forceMount
-              className="data-[state=inactive]:hidden"
-            >
+            <TabsContent value="page" forceMount className="data-[state=inactive]:hidden">
               <ProductPageSections form={form} disabled={isViewMode} />
             </TabsContent>
 
             {kind === "TOPUP" && (
-              <TabsContent
-                value="checkout"
-                forceMount
-                className="data-[state=inactive]:hidden"
-              >
-                <ProductCheckout
-                  form={form}
-                  offerNeeds={product?.offerNeeds}
-                  disabled={isViewMode}
-                />
+              <TabsContent value="checkout" forceMount className="data-[state=inactive]:hidden">
+                <ProductCheckout form={form} offerNeeds={product?.offerNeeds} disabled={isViewMode} />
               </TabsContent>
             )}
 
-            <TabsContent
-              value="images"
-              forceMount
-              className="data-[state=inactive]:hidden"
-            >
+            <TabsContent value="images" forceMount className="data-[state=inactive]:hidden">
               <ProductImages form={form} disabled={isViewMode} />
             </TabsContent>
 
-            <TabsContent
-              value="seo"
-              forceMount
-              className="data-[state=inactive]:hidden"
-            >
+            <TabsContent value="seo" forceMount className="data-[state=inactive]:hidden">
               <ProductSeo
                 form={form}
                 oldSlugs={product?.oldSlugs ?? []}

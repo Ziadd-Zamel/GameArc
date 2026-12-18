@@ -1,16 +1,16 @@
-"use client"
+"use client";
 
-import { Globe } from "lucide-react"
-import { useLocale, useTranslations } from "next-intl"
+import { Globe } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 
-import { Link, usePathname } from "@/i18n/navigation"
+import { Link, usePathname } from "@/i18n/navigation";
 
 /* Switches between Arabic and English on the same page. Phones show the short label. */
 export default function LanguageSwitch() {
-  const t = useTranslations("Store.footer")
-  const locale = useLocale()
-  const pathname = usePathname()
-  const other = locale === "ar" ? "en" : "ar"
+  const t = useTranslations("Store.footer");
+  const locale = useLocale();
+  const pathname = usePathname();
+  const other = locale === "ar" ? "en" : "ar";
   return (
     <Link
       href={pathname}
@@ -23,5 +23,5 @@ export default function LanguageSwitch() {
       <span className="xl:hidden">{other === "en" ? "EN" : "ع"}</span>
       <span className="hidden xl:inline">{t("language")}</span>
     </Link>
-  )
+  );
 }

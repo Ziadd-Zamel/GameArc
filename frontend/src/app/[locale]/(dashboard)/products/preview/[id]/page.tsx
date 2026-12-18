@@ -10,30 +10,19 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-export default async function Page({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   // The product page as the store would build it: the product and its packages
-  const [[product, productError], [packages, packagesError]] =
-    await Promise.all([
-      catchError(() => getProductById(id)),
-      catchError(() => getProductPackages(id)),
-    ]);
+  const [[product, productError], [packages, packagesError]] = await Promise.all([
+    catchError(() => getProductById(id)),
+    catchError(() => getProductPackages(id)),
+  ]);
 
   const error = productError ?? packagesError;
   if (error !== null || product === null || packages === null) {
     const t = await getTranslations("Products");
-    return (
-      <PageErrorState
-        error={error ?? ""}
-        backHref="/products"
-        backLabel={t("back_to_list")}
-      />
-    );
+    return <PageErrorState error={error ?? ""} backHref="/products" backLabel={t("back_to_list")} />;
   }
 
   return <StorePreview product={product} tree={packages} />;

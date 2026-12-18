@@ -51,12 +51,8 @@ export function useProductRegionActions() {
   const toggle = useAction(toggleProductRegionService, ({ isActive }) =>
     isActive ? t("region_on") : t("region_off"),
   );
-  const remove = useAction(removeProductRegionService, () =>
-    t("region_removed"),
-  );
-  const image = useAction(setProductRegionImageService, () =>
-    t("region_image_saved"),
-  );
+  const remove = useAction(removeProductRegionService, () => t("region_removed"));
+  const image = useAction(setProductRegionImageService, () => t("region_image_saved"));
 
   return { add, toggle, remove, image };
 }
@@ -69,16 +65,8 @@ export function useSaveGroups(onSaved?: () => void) {
 export function usePackageActions(onSaved?: () => void) {
   const t = useTranslations("Packages");
 
-  const create = useAction(
-    createPackageService,
-    () => t("package_created"),
-    onSaved,
-  );
-  const update = useAction(
-    updatePackageService,
-    () => t("package_updated"),
-    onSaved,
-  );
+  const create = useAction(createPackageService, () => t("package_created"), onSaved);
+  const update = useAction(updatePackageService, () => t("package_updated"), onSaved);
   const toggle = useAction(togglePackageService, ({ isActive }) =>
     isActive ? t("package_on") : t("package_off"),
   );
@@ -89,8 +77,6 @@ export function usePackageActions(onSaved?: () => void) {
 }
 
 /** Searches provider items; throws the API's message */
-export async function searchOffers(
-  input: Parameters<typeof searchOffersService>[0],
-) {
+export async function searchOffers(input: Parameters<typeof searchOffersService>[0]) {
   return await callAction(searchOffersService, input);
 }

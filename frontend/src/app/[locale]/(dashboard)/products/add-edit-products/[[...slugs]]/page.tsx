@@ -11,40 +11,26 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slugs?: string[] }>;
 }): Promise<Metadata> {
-  const [t, { slugs }] = await Promise.all([
-    getTranslations("Products"),
-    params,
-  ]);
+  const [t, { slugs }] = await Promise.all([getTranslations("Products"), params]);
   return { title: slugs?.[0] ? t("edit_title") : t("add_product") };
 }
 
-export default async function Page({
-  params,
-}: {
-  params: Promise<{ slugs?: string[] }>;
-}) {
+export default async function Page({ params }: { params: Promise<{ slugs?: string[] }> }) {
   // Resolve params: no id = add, an id = view / edit
   const { slugs } = await params;
   const productId = slugs?.[0];
 
   // The categories to pick from, and the product in edit mode
-  const [[categories, categoriesError], productResult, packagesResult] =
-    await Promise.all([
-      catchError(() => getCategories({ per_page: 100 })),
-      productId ? catchError(() => getProductById(productId)) : null,
-      productId ? catchError(() => getProductPackages(productId)) : null,
-    ]);
+  const [[categories, categoriesError], productResult, packagesResult] = await Promise.all([
+    catchError(() => getCategories({ per_page: 100 })),
+    productId ? catchError(() => getProductById(productId)) : null,
+    productId ? catchError(() => getProductPackages(productId)) : null,
+  ]);
 
   const error = productResult?.[1] ?? packagesResult?.[1] ?? categoriesError;
   if (error !== null || categories === null) {
     const t = await getTranslations("Products");
-    return (
-      <PageErrorState
-        error={error ?? ""}
-        backHref="/products"
-        backLabel={t("back_to_list")}
-      />
-    );
+    return <PageErrorState error={error ?? ""} backHref="/products" backLabel={t("back_to_list")} />;
   }
 
   return (

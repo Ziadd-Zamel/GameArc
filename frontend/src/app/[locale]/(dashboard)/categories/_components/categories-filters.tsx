@@ -16,15 +16,8 @@ export default function CategoriesFilters() {
 
   return (
     <div className="flex w-full flex-col flex-wrap items-stretch gap-3 py-4 sm:flex-row sm:items-center">
-      <FilterSearch
-        inputPlaceholder="Categories.search_placeholder"
-        filterName="search"
-      />
-      <FilterSelect
-        filterItems={STATUS_ITEMS}
-        filterName="status"
-        placeholder={t("status")}
-      />
+      <FilterSearch inputPlaceholder="Categories.search_placeholder" filterName="search" />
+      <FilterSelect filterItems={STATUS_ITEMS} filterName="status" placeholder={t("status")} />
     </div>
   );
 }

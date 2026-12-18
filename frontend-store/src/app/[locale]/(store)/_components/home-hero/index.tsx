@@ -1,8 +1,7 @@
-import { getTranslations } from "next-intl/server"
+import { getTranslations } from "next-intl/server";
 
-
-import HeroSlider, { type HeroSlide } from "./hero-slider"
-import HeroWall from "./hero-wall"
+import HeroSlider, { type HeroSlide } from "./hero-slider";
+import HeroWall from "./hero-wall";
 
 /*
  * Home hero: the dashboard slides on top of a wall of the store's own game cards.
@@ -14,21 +13,27 @@ const FALLBACK = [
   { id: "gacha", src: "/home/slide-gacha.jpg" },
   { id: "topup", src: "/home/slide-topup.jpg" },
   { id: "giftCards", src: "/home/slide-gift-cards.jpg" },
-] as const
+] as const;
 
 export default async function HomeHero({ home }: { home: StoreHome }) {
   // Translation
-  const t = await getTranslations("Metadata")
-  const th = await getTranslations("Store.home.hero")
+  const t = await getTranslations("Metadata");
+  const th = await getTranslations("Store.home.hero");
 
   // Wall: each product's artwork once
-  const images = [...new Set([...home.topups, ...home.popular, ...home.giftCards].map((p) => p.imageUrl).filter((u): u is string => Boolean(u)))]
+  const images = [
+    ...new Set(
+      [...home.topups, ...home.popular, ...home.giftCards]
+        .map((p) => p.imageUrl)
+        .filter((u): u is string => Boolean(u)),
+    ),
+  ];
 
   // Slides with a picture, in the page's language
   const fromDashboard: HeroSlide[] = home.slides
     .filter((s) => s.imageUrl)
     .map((s) => {
-      const title = s.title ?? ""
+      const title = s.title ?? "";
       return {
         id: s.id,
         desktop: s.imageUrl as string,
@@ -38,8 +43,8 @@ export default async function HomeHero({ home }: { home: StoreHome }) {
         text: s.subtitle ?? "",
         button: s.button ?? "",
         href: s.linkUrl,
-      }
-    })
+      };
+    });
   const slides: HeroSlide[] = fromDashboard.length
     ? fromDashboard
     : FALLBACK.map((b) => ({
@@ -51,7 +56,7 @@ export default async function HomeHero({ home }: { home: StoreHome }) {
         text: "",
         button: "",
         href: null,
-      }))
+      }));
 
   return (
     // The hero always uses the dark look (the .dark class switches the colour tokens inside it), in both themes
@@ -64,5 +69,5 @@ export default async function HomeHero({ home }: { home: StoreHome }) {
         </div>
       </div>
     </section>
-  )
+  );
 }

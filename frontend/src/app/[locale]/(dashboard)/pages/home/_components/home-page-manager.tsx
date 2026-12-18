@@ -35,10 +35,7 @@ const toPick = (
 
 export default async function HomePageManager() {
   // Translation
-  const [t, locale] = await Promise.all([
-    getTranslations("HomePage"),
-    getLocale(),
-  ]);
+  const [t, locale] = await Promise.all([getTranslations("HomePage"), getLocale()]);
 
   // Everything the page manages, and what can be picked (the API returns at most 100 a page)
   const [
@@ -56,12 +53,7 @@ export default async function HomePageManager() {
   ]);
 
   // Error State
-  const error =
-    homeError ??
-    slidesError ??
-    settingsError ??
-    productsError ??
-    categoriesError;
+  const error = homeError ?? slidesError ?? settingsError ?? productsError ?? categoriesError;
   if (error !== null) return <PageErrorState error={error} />;
 
   // What each section may pick
@@ -92,11 +84,7 @@ export default async function HomePageManager() {
       <SlidesManager slides={slides!} />
       {/* The hand-picked sections, in the order the store shows them */}
       {home!.sections.map((section) => (
-        <SectionPicker
-          key={section.key}
-          section={section}
-          options={options[section.key]}
-        />
+        <SectionPicker key={section.key} section={section} options={options[section.key]} />
       ))}
       <FaqsManager faqs={home!.faqs} />
       <HomeSeoForm seo={home!.seo} />

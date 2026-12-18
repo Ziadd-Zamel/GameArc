@@ -1,17 +1,17 @@
-import { ChevronLeftIcon, HeadsetIcon } from "lucide-react"
-import { getTranslations } from "next-intl/server"
-import { cn } from "cn"
+import { ChevronLeftIcon, HeadsetIcon } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { cn } from "cn";
 
-import { WhatsappIcon } from "@/components/features/layout/brand-icons"
+import { WhatsappIcon } from "@/components/features/layout/brand-icons";
 
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { SectionHeading } from "@/components/ui/section-heading"
-import { Link } from "@/i18n/navigation"
-import { getPublicSettings } from "@/lib/api/settings.api"
-import { JsonLd } from "@/lib/meta/json-ld/json-ld"
-import { buildFaqJsonLd } from "@/lib/meta/json-ld/schema"
-import { absoluteUrl } from "@/lib/meta/seo-host"
-import { storeContact } from "@/lib/store-contact"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { Link } from "@/i18n/navigation";
+import { getPublicSettings } from "@/lib/api/settings.api";
+import { JsonLd } from "@/lib/meta/json-ld/json-ld";
+import { buildFaqJsonLd } from "@/lib/meta/json-ld/schema";
+import { absoluteUrl } from "@/lib/meta/seo-host";
+import { storeContact } from "@/lib/store-contact";
 
 /*
  * Home: common questions from the dashboard (StoreHome.faqs), as the kit's Accordion ("grouped": one card, one
@@ -21,17 +21,17 @@ import { storeContact } from "@/lib/store-contact"
  */
 export default async function HomeFaq({ faqs, locale }: { faqs: StoreFaq[]; locale: string }) {
   // Translation
-  const t = await getTranslations("Store.home.faq")
+  const t = await getTranslations("Store.home.faq");
 
   // Questions in the page's language (answers are plain text; blank lines start a new paragraph)
   const items = faqs
     .map((f) => ({ id: f.id, question: f.question ?? "", answer: f.answer ?? "" }))
-    .filter((f) => f.question && f.answer)
-  if (!items.length) return null
+    .filter((f) => f.question && f.answer);
+  if (!items.length) return null;
 
   // The store's WhatsApp (dashboard number, or the store fallback)
-  const settings = await getPublicSettings()
-  const whatsapp = storeContact(settings.ok ? settings.data : null).whatsapp
+  const settings = await getPublicSettings();
+  const whatsapp = storeContact(settings.ok ? settings.data : null).whatsapp;
   const card = (className: string) => (
     <SupportCard
       className={className}
@@ -40,10 +40,13 @@ export default async function HomeFaq({ faqs, locale }: { faqs: StoreFaq[]; loca
       whatsapp={whatsapp ? { href: whatsapp.href, label: t("whatsapp") } : null}
       contact={t("allWays")}
     />
-  )
+  );
 
   return (
-    <section aria-labelledby="home-faq" className="container-page grid gap-6 py-9 sm:py-11 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-12 lg:py-14">
+    <section
+      aria-labelledby="home-faq"
+      className="container-page grid gap-6 py-9 sm:py-11 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-12 lg:py-14"
+    >
       <JsonLd data={buildFaqJsonLd(absoluteUrl(locale), items)} />
 
       <div className="flex flex-col gap-5 lg:sticky lg:top-28 lg:self-start">
@@ -75,7 +78,7 @@ export default async function HomeFaq({ faqs, locale }: { faqs: StoreFaq[]; loca
         {card("lg:hidden")}
       </div>
     </section>
-  )
+  );
 }
 
 /* The support card: always the dark look (the .dark class switches its tokens) */
@@ -86,22 +89,28 @@ function SupportCard({
   whatsapp,
   contact,
 }: {
-  className?: string
-  title: string
-  text: string
-  whatsapp: { href: string; label: string } | null
-  contact: string
+  className?: string;
+  title: string;
+  text: string;
+  whatsapp: { href: string; label: string } | null;
+  contact: string;
 }) {
   return (
     <div
       className={cn(
         "dark relative isolate flex flex-col gap-4 overflow-hidden rounded-[24px] bg-navy p-6 text-fg-strong shadow-[0_24px_48px_-28px_rgb(11_31_61/0.8)]",
-        className
+        className,
       )}
     >
       {/* Soft depth, and the headset large and faint in the corner */}
-      <span aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(90%_70%_at_100%_0%,rgb(46_111_214/0.22),transparent_60%)]" />
-      <HeadsetIcon aria-hidden className="absolute -end-6 -bottom-8 -z-10 size-40 stroke-[1.25] text-white opacity-[0.05]" />
+      <span
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-[radial-gradient(90%_70%_at_100%_0%,rgb(46_111_214/0.22),transparent_60%)]"
+      />
+      <HeadsetIcon
+        aria-hidden
+        className="absolute -end-6 -bottom-8 -z-10 size-40 stroke-[1.25] text-white opacity-[0.05]"
+      />
 
       <span className="inline-grid size-12 place-items-center rounded-[16px] bg-lime text-navy shadow-[0_10px_20px_-10px_rgb(182_230_45/0.6)]">
         <HeadsetIcon aria-hidden className="size-6" />
@@ -131,5 +140,5 @@ function SupportCard({
         </Link>
       </div>
     </div>
-  )
+  );
 }

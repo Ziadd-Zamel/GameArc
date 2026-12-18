@@ -1,25 +1,25 @@
-import type { Metadata } from "next"
-import { SearchIcon, XIcon } from "lucide-react"
-import { getTranslations, setRequestLocale } from "next-intl/server"
+import type { Metadata } from "next";
+import { SearchIcon, XIcon } from "lucide-react";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import CataloguePagination from "@/components/features/catalogue/catalogue-pagination"
-import CatalogueState from "@/components/features/catalogue/catalogue-state"
-import KindFilter from "@/components/features/catalogue/kind-filter"
-import { ProductCard } from "@/components/features/catalogue/product-card"
-import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product"
-import TitleBand from "@/components/features/layout/title-band"
-import { buttonVariants } from "@/components/ui/button"
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
-import { Link } from "@/i18n/navigation"
-import type { Locale } from "@/i18n/routing"
-import { getStoreProducts } from "@/lib/api/product.api"
-import { sampleProductsPage } from "@/lib/dev/sample-data"
-import { errorMessage } from "@/lib/errors/messages"
-import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata"
-import { JsonLd } from "@/lib/meta/json-ld/json-ld"
-import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema"
-import { absoluteUrl } from "@/lib/meta/seo-host"
-import catchError from "@/lib/utils/catch-error"
+import CataloguePagination from "@/components/features/catalogue/catalogue-pagination";
+import CatalogueState from "@/components/features/catalogue/catalogue-state";
+import KindFilter from "@/components/features/catalogue/kind-filter";
+import { ProductCard } from "@/components/features/catalogue/product-card";
+import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product";
+import TitleBand from "@/components/features/layout/title-band";
+import { buttonVariants } from "@/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { Link } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
+import { getStoreProducts } from "@/lib/api/product.api";
+import { sampleProductsPage } from "@/lib/dev/sample-data";
+import { errorMessage } from "@/lib/errors/messages";
+import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
+import { JsonLd } from "@/lib/meta/json-ld/json-ld";
+import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
+import { absoluteUrl } from "@/lib/meta/seo-host";
+import catchError from "@/lib/utils/catch-error";
 
 /*
  * /shop, the store: every product (GET /store/products), 24 to a page.
@@ -31,49 +31,58 @@ import catchError from "@/lib/utils/catch-error"
  *  - Structured data: a CollectionPage listing this page's products, and its breadcrumbs.
  */
 type Props = {
-  params: Promise<{ locale: string }>
-  searchParams: Promise<{ page?: string; kind?: string; q?: string }>
-}
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ page?: string; kind?: string; q?: string }>;
+};
 
-const LIMIT = 24
-const KIND_VALUES: ProductKind[] = ["TOPUP", "GIFT_CARD"]
+const LIMIT = 24;
+const KIND_VALUES: ProductKind[] = ["TOPUP", "GIFT_CARD"];
 
 /** The page, filter and search from the address; anything odd falls back to page 1 / all / no search */
 function readQuery(query: { page?: string; kind?: string; q?: string }) {
-  const page = Math.max(1, Math.floor(Number(query.page)) || 1)
-  const kind = KIND_VALUES.includes(query.kind as ProductKind) ? (query.kind as ProductKind) : null
-  const q = (query.q ?? "").trim().slice(0, 80)
-  return { page, kind, q }
+  const page = Math.max(1, Math.floor(Number(query.page)) || 1);
+  const kind = KIND_VALUES.includes(query.kind as ProductKind) ? (query.kind as ProductKind) : null;
+  const q = (query.q ?? "").trim().slice(0, 80);
+  return { page, kind, q };
 }
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
-  const { locale } = await params
-  const { page, kind, q } = readQuery(await searchParams)
-  const t = await getTranslations({ locale, namespace: "Store.shop" })
-  return getCatalogueMetadata({ locale, path: "shop", title: t("metaTitle"), description: t("metaDescription"), page, index: !kind && !q })
+  const { locale } = await params;
+  const { page, kind, q } = readQuery(await searchParams);
+  const t = await getTranslations({ locale, namespace: "Store.shop" });
+  return getCatalogueMetadata({
+    locale,
+    path: "shop",
+    title: t("metaTitle"),
+    description: t("metaDescription"),
+    page,
+    index: !kind && !q,
+  });
 }
 
 export default async function ShopPage({ params, searchParams }: Props) {
-  const { locale } = await params
-  setRequestLocale(locale)
-  const { page, kind, q } = readQuery(await searchParams)
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const { page, kind, q } = readQuery(await searchParams);
 
   // Translation
-  const t = await getTranslations("Store.shop")
-  const tc = await getTranslations("Store.category")
-  const tf = await getTranslations("Store.footer")
-  const ts = await getTranslations("Store")
+  const t = await getTranslations("Store.shop");
+  const tc = await getTranslations("Store.category");
+  const tf = await getTranslations("Store.footer");
+  const ts = await getTranslations("Store");
 
   // Page data
-  const [result, error] = await catchError(() => getStoreProducts({ page, limit: LIMIT, ...(kind ? { kind } : {}), ...(q ? { q } : {}) }))
-  const filtered = Boolean(kind || q)
+  const [result, error] = await catchError(() =>
+    getStoreProducts({ page, limit: LIMIT, ...(kind ? { kind } : {}), ...(q ? { q } : {}) }),
+  );
+  const filtered = Boolean(kind || q);
   // Local design work only: sample items fill the plain short list (never a search or filter, never in production)
-  const data = result ? (filtered ? result : sampleProductsPage(result)) : null
-  const products = (data?.data ?? []).map((p) => toCatalogueProduct(p, locale))
-  const total = data?.meta.total ?? 0
+  const data = result ? (filtered ? result : sampleProductsPage(result)) : null;
+  const products = (data?.data ?? []).map((p) => toCatalogueProduct(p, locale));
+  const total = data?.meta.total ?? 0;
 
   // Structured data (the plain list only)
-  const url = absoluteUrl(locale, "shop")
+  const url = absoluteUrl(locale, "shop");
   const schema =
     products.length && !filtered
       ? buildCollectionPageJsonLd({
@@ -81,13 +90,17 @@ export default async function ShopPage({ params, searchParams }: Props) {
           url,
           name: t("title"),
           description: t("metaDescription"),
-          items: products.map((p) => ({ name: p.name, url: absoluteUrl(locale, p.href.slice(1)), image: p.art?.src })),
+          items: products.map((p) => ({
+            name: p.name,
+            url: absoluteUrl(locale, p.href.slice(1)),
+            image: p.art?.src,
+          })),
           breadcrumbs: [
             { name: tf("home"), url: absoluteUrl(locale) },
             { name: t("title"), url },
           ],
         })
-      : null
+      : null;
 
   return (
     <div className="flex w-full flex-1 flex-col bg-page">
@@ -96,7 +109,11 @@ export default async function ShopPage({ params, searchParams }: Props) {
       <TitleBand
         crumbs={[]}
         title={t("title")}
-        meta={data && !filtered ? <p className="text-[14px] font-semibold text-fg-muted">{ts("products", { n: total })}</p> : null}
+        meta={
+          data && !filtered ? (
+            <p className="text-[14px] font-semibold text-fg-muted">{ts("products", { n: total })}</p>
+          ) : null
+        }
       >
         <p className="max-w-[40rem] text-[15px] leading-7 text-fg-muted">{t("subtitle")}</p>
       </TitleBand>
@@ -132,10 +149,16 @@ export default async function ShopPage({ params, searchParams }: Props) {
           <KindFilter current={kind} />
         </div>
 
-        {q && data && total > 0 ? <p className="text-[14px] text-fg-muted">{t("resultsFor", { n: total, q })}</p> : null}
+        {q && data && total > 0 ? (
+          <p className="text-[14px] text-fg-muted">{t("resultsFor", { n: total, q })}</p>
+        ) : null}
 
         {error || !data ? (
-          <CatalogueState illustration="connection" title={t("errorTitle")} description={error ? errorMessage(error, locale as Locale) : ""} />
+          <CatalogueState
+            illustration="connection"
+            title={t("errorTitle")}
+            description={error ? errorMessage(error, locale as Locale) : ""}
+          />
         ) : products.length ? (
           <>
             <ul
@@ -144,11 +167,21 @@ export default async function ShopPage({ params, searchParams }: Props) {
             >
               {products.map((product, i) => (
                 <li key={product.id}>
-                  <ProductCard product={product} sizes="(min-width: 1280px) 220px, (min-width: 1024px) 23vw, (min-width: 640px) 31vw, 46vw" priority={i < 4} />
+                  <ProductCard
+                    product={product}
+                    sizes="(min-width: 1280px) 220px, (min-width: 1024px) 23vw, (min-width: 640px) 31vw, 46vw"
+                    priority={i < 4}
+                  />
                 </li>
               ))}
             </ul>
-            <CataloguePagination path="/shop" page={page} totalPages={data.meta.totalPages} kind={kind} q={q || null} />
+            <CataloguePagination
+              path="/shop"
+              page={page}
+              totalPages={data.meta.totalPages}
+              kind={kind}
+              q={q || null}
+            />
           </>
         ) : (
           <CatalogueState
@@ -166,5 +199,5 @@ export default async function ShopPage({ params, searchParams }: Props) {
         )}
       </div>
     </div>
-  )
+  );
 }

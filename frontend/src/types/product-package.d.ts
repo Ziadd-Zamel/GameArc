@@ -74,10 +74,9 @@ declare type ProductRegionItem = {
 };
 
 /** A customer zone, with its exchange rate (units per 1 USD) */
-declare type PackageZone = Pick<
-  Zone,
-  "id" | "code" | "nameEn" | "nameAr" | "currencyCode" | "isActive"
-> & { rate: number | null };
+declare type PackageZone = Pick<Zone, "id" | "code" | "nameEn" | "nameAr" | "currencyCode" | "isActive"> & {
+  rate: number | null;
+};
 
 /** A heading packages are grouped under on the store (UC, Royal Pass…) */
 declare type PackageGroup = {

@@ -51,18 +51,8 @@ export default function TinyEditor({
         forced_root_block: "p",
         forced_root_block_attrs: { dir },
         // What the API keeps: headings from h2 (the page title is the h1), lists, links, tables, pictures
-        block_formats:
-          "Paragraph=p; Heading=h2; Subheading=h3; Small heading=h4",
-        plugins: [
-          "link",
-          "image",
-          "lists",
-          "table",
-          "code",
-          "fullscreen",
-          "wordcount",
-          "directionality",
-        ],
+        block_formats: "Paragraph=p; Heading=h2; Subheading=h3; Small heading=h4",
+        plugins: ["link", "image", "lists", "table", "code", "fullscreen", "wordcount", "directionality"],
         toolbar:
           "undo redo | blocks | bold italic underline | alignleft aligncenter alignright alignjustify | " +
           "bullist numlist | ltr rtl | link image table | removeformat | code fullscreen",
@@ -82,13 +72,9 @@ export default function TinyEditor({
         images_file_types: "jpg,jpeg,png,webp",
         images_upload_handler: onUploadImage
           ? async (blobInfo) => {
-              const file = new File(
-                [blobInfo.blob()],
-                blobInfo.filename() || "image.png",
-                {
-                  type: blobInfo.blob().type,
-                },
-              );
+              const file = new File([blobInfo.blob()], blobInfo.filename() || "image.png", {
+                type: blobInfo.blob().type,
+              });
               return onUploadImage(file);
             }
           : undefined,

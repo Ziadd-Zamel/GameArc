@@ -10,15 +10,8 @@ interface CategoriesPageProps {
   status?: CategoryStatus;
 }
 
-export default async function CategoriesPage({
-  page,
-  per_page,
-  search,
-  status,
-}: CategoriesPageProps) {
-  const [payload, error] = await catchError(() =>
-    getCategories({ page, per_page, search, status }),
-  );
+export default async function CategoriesPage({ page, per_page, search, status }: CategoriesPageProps) {
+  const [payload, error] = await catchError(() => getCategories({ page, per_page, search, status }));
 
   // Error state
   if (error !== null) return <TableErrorState error={error} />;

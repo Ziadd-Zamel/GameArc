@@ -13,15 +13,13 @@ import {
 
 export const listTemplatesService = adminAction(
   listTemplatesSchema,
-  async ({ kind }) =>
-    api.get<ContentTemplate[]>("/content-templates", { query: { kind } }),
+  async ({ kind }) => api.get<ContentTemplate[]>("/content-templates", { query: { kind } }),
   { readOnly: true },
 );
 
 export const createTemplateService = adminAction(
   createTemplateSchema,
-  async (data) =>
-    api.post<ContentTemplate>("/content-templates", { json: data }),
+  async (data) => api.post<ContentTemplate>("/content-templates", { json: data }),
   { readOnly: true },
 );
 

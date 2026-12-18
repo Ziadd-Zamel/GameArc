@@ -15,7 +15,6 @@ import CatalogItems from "./catalog-items";
 import ProviderBalanceCard from "./provider-balance-card";
 import ProviderPowerButton from "./provider-power-button";
 
-
 type ProviderDetailsProps = {
   provider: Provider;
   /** Only the open tab's lists are set */
@@ -79,17 +78,10 @@ export default function ProviderDetails({
 
   return (
     <div className="relative">
-      <SyncPoller
-        providers={[
-          { id: provider.id, running: provider.syncStatus === "RUNNING" },
-        ]}
-      />
+      <SyncPoller providers={[{ id: provider.id, running: provider.syncStatus === "RUNNING" }]} />
 
       <PageHeader
-        breadcrumbs={[
-          { label: t("title"), href: `/providers` },
-          { label: provider.name },
-        ]}
+        breadcrumbs={[{ label: t("title"), href: `/providers` }, { label: provider.name }]}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <ProviderPowerButton provider={provider} />
@@ -115,24 +107,15 @@ export default function ProviderDetails({
               : "—"}
           </span>
         </div>
-        {!provider.isActive ? (
-          <span className="font-semibold text-error">{t("off_hint")}</span>
-        ) : null}
-        {!provider.isConfigured ? (
-          <span className="text-warning">{t("not_configured_hint")}</span>
-        ) : null}
+        {!provider.isActive ? <span className="font-semibold text-error">{t("off_hint")}</span> : null}
+        {!provider.isConfigured ? <span className="text-warning">{t("not_configured_hint")}</span> : null}
         {provider.syncStatus === "FAILED" && provider.lastSyncError ? (
           <span className="text-error">{provider.lastSyncError}</span>
         ) : null}
       </div>
 
       {provider.supportsBalance && provider.isConfigured ? (
-        <ProviderBalanceCard
-          provider={provider}
-          balance={balance.data}
-          error={balance.error}
-          zone={zone}
-        />
+        <ProviderBalanceCard provider={provider} balance={balance.data} error={balance.error} zone={zone} />
       ) : null}
 
       <div className="mt-4 rounded-xl bg-surface-raised p-4">
@@ -153,11 +136,7 @@ export default function ProviderDetails({
           className="w-full"
         >
           <TabsList className={pageTabs.list}>
-            <TabsTrigger
-              value="topups"
-              className={pageTabs.trigger}
-              indicatorClassName={pageTabs.indicator}
-            >
+            <TabsTrigger value="topups" className={pageTabs.trigger} indicatorClassName={pageTabs.indicator}>
               {t("topups")} ({format.number(provider.topupsCount)})
             </TabsTrigger>
             <TabsTrigger
@@ -181,9 +160,7 @@ export default function ProviderDetails({
                   title={t("games")}
                 />
                 <CatalogItems
-                  group={
-                    gameGroups.find((g) => g.key === selectedGroup) ?? null
-                  }
+                  group={gameGroups.find((g) => g.key === selectedGroup) ?? null}
                   fallbackName={topups?.data[0]?.parent?.name}
                   meta={topups?.meta ?? null}
                   pagination={pagination}
@@ -197,12 +174,8 @@ export default function ProviderDetails({
                       zone={zone}
                       details={
                         <>
-                          {topup.needsPlayerId ? (
-                            <ItemChip>{t("needs_player_id")}</ItemChip>
-                          ) : null}
-                          {topup.needsServerId ? (
-                            <ItemChip>{t("needs_server_id")}</ItemChip>
-                          ) : null}
+                          {topup.needsPlayerId ? <ItemChip>{t("needs_player_id")}</ItemChip> : null}
+                          {topup.needsServerId ? <ItemChip>{t("needs_server_id")}</ItemChip> : null}
                         </>
                       }
                     />
@@ -224,9 +197,7 @@ export default function ProviderDetails({
                   title={t("brands")}
                 />
                 <CatalogItems
-                  group={
-                    brandGroups.find((g) => g.key === selectedGroup) ?? null
-                  }
+                  group={brandGroups.find((g) => g.key === selectedGroup) ?? null}
                   fallbackName={selectedGroup ?? undefined}
                   meta={giftCards?.meta ?? null}
                   pagination={pagination}
@@ -240,15 +211,10 @@ export default function ProviderDetails({
                       zone={zone}
                       details={
                         <>
-                          <ItemChip title={card.regionName ?? undefined}>
-                            {card.regionCode}
-                          </ItemChip>
+                          <ItemChip title={card.regionName ?? undefined}>{card.regionCode}</ItemChip>
                           {card.denomination ? (
                             <ItemChip>
-                              <Money
-                                amount={card.denomination}
-                                currency={card.denominationCurrency}
-                              />
+                              <Money amount={card.denomination} currency={card.denominationCurrency} />
                             </ItemChip>
                           ) : null}
                         </>

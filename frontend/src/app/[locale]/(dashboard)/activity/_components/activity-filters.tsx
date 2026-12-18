@@ -4,7 +4,16 @@ import FilterSearch from "@/components/shared/filters/filter-search";
 import FilterSelect from "@/components/shared/filters/filter-select";
 import { useTranslations } from "next-intl";
 
-const AREAS: ActivityArea[] = ["ORDER", "PAYMENT", "PROVIDER", "CATALOG", "CUSTOMER", "STORE", "SETTINGS", "ACCOUNT"];
+const AREAS: ActivityArea[] = [
+  "ORDER",
+  "PAYMENT",
+  "PROVIDER",
+  "CATALOG",
+  "CUSTOMER",
+  "STORE",
+  "SETTINGS",
+  "ACCOUNT",
+];
 const LEVELS: ActivityLevel[] = ["INFO", "WARNING", "ERROR"];
 
 export function ActivityFilters() {

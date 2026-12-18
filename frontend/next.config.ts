@@ -2,12 +2,9 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 const isProd = process.env.NODE_ENV === "production";
-const apiOrigin = new URL(process.env.API_URL ?? "http://localhost:3000")
-  .origin;
+const apiOrigin = new URL(process.env.API_URL ?? "http://localhost:3000").origin;
 // Our uploaded images live in Cloudflare R2, served from its public domain (the backend's R2_PUBLIC_URL)
-const imagesOrigin = process.env.IMAGES_URL
-  ? new URL(process.env.IMAGES_URL).origin
-  : "";
+const imagesOrigin = process.env.IMAGES_URL ? new URL(process.env.IMAGES_URL).origin : "";
 
 // Product images come straight from the providers' CDNs. Add a provider's image host here when it's integrated.
 const providerImageHosts = [
@@ -60,12 +57,7 @@ const nextConfig: NextConfig = {
   experimental: {
     // Image uploads go through a server action: the API takes up to 2 MB, plus room for the form encoding
     serverActions: { bodySizeLimit: "3mb" },
-    optimizePackageImports: [
-      "react-icons",
-      "lucide-react",
-      "date-fns",
-      "framer-motion",
-    ],
+    optimizePackageImports: ["react-icons", "lucide-react", "date-fns", "framer-motion"],
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

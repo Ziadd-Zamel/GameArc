@@ -27,12 +27,7 @@ export async function getProducts({
       search,
       kind,
       categoryId,
-      isActive:
-        status === "active"
-          ? "true"
-          : status === "inactive"
-            ? "false"
-            : undefined,
+      isActive: status === "active" ? "true" : status === "inactive" ? "false" : undefined,
     },
   });
 }
@@ -43,9 +38,7 @@ export async function getProductById(id: string) {
 
 /** The product's regions and packages, with region flags added here (server-only) */
 export async function getProductPackages(id: string) {
-  const result = await api.get<ProductPackagesTree>(
-    `/products/${encodeURIComponent(id)}/packages`,
-  );
+  const result = await api.get<ProductPackagesTree>(`/products/${encodeURIComponent(id)}/packages`);
   if (!result.ok) return result;
   const tree = result.data;
   return {

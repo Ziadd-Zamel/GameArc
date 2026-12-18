@@ -25,23 +25,16 @@ export default async function Page({ searchParams }: MainPageProps) {
 
   const page = Math.max(1, Number(resolvedParams.page) || 1);
   // The API caps limit at 100
-  const per_page = Math.max(
-    1,
-    Math.min(100, Number(resolvedParams.per_page) || 20),
-  );
+  const per_page = Math.max(1, Math.min(100, Number(resolvedParams.per_page) || 20));
   const search = resolvedParams.search?.trim() || undefined;
   const status =
     resolvedParams.status === "active" || resolvedParams.status === "inactive"
       ? resolvedParams.status
       : undefined;
   const kind =
-    resolvedParams.kind === "TOPUP" || resolvedParams.kind === "GIFT_CARD"
-      ? resolvedParams.kind
-      : undefined;
+    resolvedParams.kind === "TOPUP" || resolvedParams.kind === "GIFT_CARD" ? resolvedParams.kind : undefined;
   const categoryId =
-    resolvedParams.category && UUID.test(resolvedParams.category)
-      ? resolvedParams.category
-      : undefined;
+    resolvedParams.category && UUID.test(resolvedParams.category) ? resolvedParams.category : undefined;
 
   return (
     <ProductsPage

@@ -77,12 +77,7 @@ export default function ZoneForm({ zone }: { zone?: Zone }) {
               </Button>
             ) : (
               <>
-                <Button
-                  type="submit"
-                  disabled={isPending}
-                  size="lg"
-                  className="rounded-lg"
-                >
+                <Button type="submit" disabled={isPending} size="lg" className="rounded-lg">
                   {isPending && <Loader2 className="size-4 animate-spin" />}
                   {zone ? t("save") : t("create")}
                 </Button>

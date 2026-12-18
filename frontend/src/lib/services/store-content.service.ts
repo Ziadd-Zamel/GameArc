@@ -12,19 +12,16 @@ import {
 } from "@/lib/schemas/store-content.schema";
 
 /** Saves the store's announcement bar (part of the store settings) */
-export const updateStoreContentService = adminAction(
-  storeContentSchema,
-  async (data) => api.put<StoreSettings>("/settings", { json: data }),
+export const updateStoreContentService = adminAction(storeContentSchema, async (data) =>
+  api.put<StoreSettings>("/settings", { json: data }),
 );
 
 export const createSlideService = adminAction(createSlideSchema, async (data) =>
   api.post<HomeSlide>("/home-slides", { json: data }),
 );
 
-export const updateSlideService = adminAction(
-  updateSlideSchema,
-  async ({ id, ...data }) =>
-    api.patch<HomeSlide>(`/home-slides/${id}`, { json: data }),
+export const updateSlideService = adminAction(updateSlideSchema, async ({ id, ...data }) =>
+  api.patch<HomeSlide>(`/home-slides/${id}`, { json: data }),
 );
 
 export const deleteSlideService = adminAction(slideIdSchema, async ({ id }) =>
@@ -36,11 +33,8 @@ export const sortSlidesService = adminAction(sortSlidesSchema, async (data) =>
 );
 
 /** Uploads a slide picture; the slide form then saves its path */
-export const uploadSlideImageService = adminAction(
-  slideImageSchema,
-  async ({ file }) => {
-    const body = new FormData();
-    body.append("file", file);
-    return api.post<UploadedImage>("/uploads/images/slides", { body });
-  },
-);
+export const uploadSlideImageService = adminAction(slideImageSchema, async ({ file }) => {
+  const body = new FormData();
+  body.append("file", file);
+  return api.post<UploadedImage>("/uploads/images/slides", { body });
+});

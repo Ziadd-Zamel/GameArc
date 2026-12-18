@@ -11,11 +11,7 @@ import {
 } from "@/components/shared/table/table-row-actions-menu";
 import { useDeleteProduct, useToggleProduct } from "../_hooks/use-product";
 
-export default function ProductsRowActionsMenu({
-  product,
-}: {
-  product: ProductListItem;
-}) {
+export default function ProductsRowActionsMenu({ product }: { product: ProductListItem }) {
   // Translation
   const t = useTranslations("Products");
   const locale = useLocale();
@@ -32,9 +28,7 @@ export default function ProductsRowActionsMenu({
       <ConfirmActionAlert
         title={product.isActive ? t("deactivate_title") : t("activate_title")}
         description={
-          product.isActive
-            ? t("deactivate_description", { name })
-            : t("activate_description", { name })
+          product.isActive ? t("deactivate_description", { name }) : t("activate_description", { name })
         }
         confirmLabel={product.isActive ? t("deactivate") : t("activate")}
         cancelLabel={t("cancel")}
@@ -53,9 +47,7 @@ export default function ProductsRowActionsMenu({
           onSelect={(e) => e.preventDefault()}
         >
           <Power className="size-4 shrink-0 text-strong" />
-          <span className="text-sm font-medium">
-            {product.isActive ? t("deactivate") : t("activate")}
-          </span>
+          <span className="text-sm font-medium">{product.isActive ? t("deactivate") : t("activate")}</span>
         </DropdownMenuItem>
       </ConfirmActionAlert>
 

@@ -103,8 +103,7 @@ export default function DateRangePicker({
     setOpen(false);
   };
 
-  const formatDate = (date?: Date) =>
-    date ? format(date, isCompact ? "d MMM yyyy" : "d MMMM yyyy") : "—";
+  const formatDate = (date?: Date) => (date ? format(date, isCompact ? "d MMM yyyy" : "d MMMM yyyy") : "—");
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>

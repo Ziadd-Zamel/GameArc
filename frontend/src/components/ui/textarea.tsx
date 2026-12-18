@@ -14,9 +14,7 @@ const textareaVariants = cva(
   {
     variants: {
       textareaSize: {
-        default: [
-          "min-h-28 rounded-lg px-4 py-3 text-base md:text-sm",
-        ],
+        default: ["min-h-28 rounded-lg px-4 py-3 text-base md:text-sm"],
         dashboard: [
           "min-h-40 rounded-sm px-3 py-2 text-sm max-sm:text-base",
           "disabled:text-strong! disabled:opacity-100!",
@@ -33,8 +31,7 @@ function Textarea({
   className,
   textareaSize = "default",
   ...props
-}: React.ComponentProps<"textarea"> &
-  VariantProps<typeof textareaVariants>) {
+}: React.ComponentProps<"textarea"> & VariantProps<typeof textareaVariants>) {
   return (
     <textarea
       data-slot="textarea"

@@ -1,5 +1,5 @@
-import type { ReactNode } from "react"
-import { cn } from "cn"
+import type { ReactNode } from "react";
+import { cn } from "cn";
 
 /*
  * GameArc spot illustrations (from the old kit). One drawing language for every scene:
@@ -14,7 +14,7 @@ import { cn } from "cn"
 
 /* Scene parts are coloured by class (i-o outline, i-a accent, i-l line…) from this one style string. */
 const art =
-  "block h-[120px] w-auto overflow-visible [--ill-accent:var(--color-lime)] [--ill-bg:var(--accent-subtle)] [--ill-line:var(--color-navy)] [--ill-soft:#dce8fc] [--ill-soft-line:#b5c9ec] data-[tone=error]:[--ill-accent:#f6b9bd] data-[tone=error]:[--ill-bg:#fdf0f0] data-[tone=error]:[--ill-soft:#f9dcde] data-[tone=error]:[--ill-soft-line:#e9b4b8] data-[tone=warning]:[--ill-accent:#fbd38d] data-[tone=warning]:[--ill-bg:#fdf4e4] data-[tone=warning]:[--ill-soft:#fbe6c2] data-[tone=warning]:[--ill-soft-line:#e8c58c] data-[tone=neutral]:[--ill-accent:#cfd8e5] data-[tone=neutral]:[--ill-bg:#eef2f7] data-[tone=neutral]:[--ill-soft:#e2e8f0] data-[tone=neutral]:[--ill-soft-line:#c3cddb] dark:[--ill-soft-line:#5f7aa6] dark:data-[tone=error]:[--ill-bg:var(--danger-subtle)] dark:data-[tone=warning]:[--ill-bg:var(--warning-subtle)] dark:data-[tone=neutral]:[--ill-bg:var(--bg-hover)] [&_.i-bg]:fill-(--ill-bg) [&_.i-shadow]:fill-[rgb(11_31_61/0.08)] dark:[&_.i-shadow]:fill-[rgb(0_0_0/0.3)] [&_*]:[stroke-linecap:round] [&_*]:[stroke-linejoin:round] [&_.i-o]:fill-white [&_.i-o]:stroke-(--ill-line) [&_.i-o]:stroke-3 [&_.i-fill]:fill-white [&_.i-a]:fill-(--ill-accent) [&_.i-a]:stroke-(--ill-line) [&_.i-a]:stroke-3 [&_.i-a-flat]:fill-(--ill-accent) [&_.i-s]:fill-(--ill-soft) [&_.i-s]:stroke-(--ill-line) [&_.i-s]:stroke-3 [&_.i-soft]:fill-(--ill-soft) [&_.i-l]:fill-none [&_.i-l]:stroke-(--ill-line) [&_.i-l]:stroke-3 [&_.i-ls]:fill-none [&_.i-ls]:stroke-(--ill-soft-line) [&_.i-ls]:stroke-[3.5] [&_.i-dash]:fill-none [&_.i-dash]:stroke-(--ill-soft-line) [&_.i-dash]:stroke-[3.5] [&_.i-dash]:[stroke-dasharray:0.5_8] [&_.i-dot]:fill-(--ill-line) [&_.i-dot-soft]:fill-(--ill-soft-line) [&_.i-hi]:fill-none [&_.i-hi]:stroke-white [&_.i-hi]:stroke-4 [&_.i-hi-soft]:fill-none [&_.i-hi-soft]:stroke-(--ill-soft-line) [&_.i-hi-soft]:stroke-[3.5] [&_.i-handle]:fill-none [&_.i-handle]:stroke-(--ill-line) [&_.i-handle]:stroke-14 [&_.i-a-line]:fill-none [&_.i-a-line]:stroke-(--ill-accent) [&_.i-a-line]:stroke-7 [&_.i-wifi]:fill-none [&_.i-wifi]:stroke-(--ill-line) [&_.i-wifi]:stroke-6 [&_.i-wifi--lost]:stroke-(--ill-soft-line) [&_.i-zz]:fill-none [&_.i-zz]:stroke-royal [&_.i-zz]:stroke-[2.5] [&_.i-shackle]:fill-none [&_.i-shackle]:stroke-(--ill-line) [&_.i-shackle]:stroke-12 [&_.i-shackle-in]:fill-none [&_.i-shackle-in]:stroke-white [&_.i-shackle-in]:stroke-6 [&_.i-key]:stroke-5 [&_.i-cut]:fill-(--ill-bg) [&_.i-cut]:stroke-(--ill-line) [&_.i-cut]:stroke-3 [&_.i-spark]:fill-royal [&_.i-spark-a]:fill-(--ill-accent) [&_.i-spark-a]:stroke-(--ill-line) [&_.i-spark-a]:stroke-[1.2]"
+  "block h-[120px] w-auto overflow-visible [--ill-accent:var(--color-lime)] [--ill-bg:var(--accent-subtle)] [--ill-line:var(--color-navy)] [--ill-soft:#dce8fc] [--ill-soft-line:#b5c9ec] data-[tone=error]:[--ill-accent:#f6b9bd] data-[tone=error]:[--ill-bg:#fdf0f0] data-[tone=error]:[--ill-soft:#f9dcde] data-[tone=error]:[--ill-soft-line:#e9b4b8] data-[tone=warning]:[--ill-accent:#fbd38d] data-[tone=warning]:[--ill-bg:#fdf4e4] data-[tone=warning]:[--ill-soft:#fbe6c2] data-[tone=warning]:[--ill-soft-line:#e8c58c] data-[tone=neutral]:[--ill-accent:#cfd8e5] data-[tone=neutral]:[--ill-bg:#eef2f7] data-[tone=neutral]:[--ill-soft:#e2e8f0] data-[tone=neutral]:[--ill-soft-line:#c3cddb] dark:[--ill-soft-line:#5f7aa6] dark:data-[tone=error]:[--ill-bg:var(--danger-subtle)] dark:data-[tone=warning]:[--ill-bg:var(--warning-subtle)] dark:data-[tone=neutral]:[--ill-bg:var(--bg-hover)] [&_.i-bg]:fill-(--ill-bg) [&_.i-shadow]:fill-[rgb(11_31_61/0.08)] dark:[&_.i-shadow]:fill-[rgb(0_0_0/0.3)] [&_*]:[stroke-linecap:round] [&_*]:[stroke-linejoin:round] [&_.i-o]:fill-white [&_.i-o]:stroke-(--ill-line) [&_.i-o]:stroke-3 [&_.i-fill]:fill-white [&_.i-a]:fill-(--ill-accent) [&_.i-a]:stroke-(--ill-line) [&_.i-a]:stroke-3 [&_.i-a-flat]:fill-(--ill-accent) [&_.i-s]:fill-(--ill-soft) [&_.i-s]:stroke-(--ill-line) [&_.i-s]:stroke-3 [&_.i-soft]:fill-(--ill-soft) [&_.i-l]:fill-none [&_.i-l]:stroke-(--ill-line) [&_.i-l]:stroke-3 [&_.i-ls]:fill-none [&_.i-ls]:stroke-(--ill-soft-line) [&_.i-ls]:stroke-[3.5] [&_.i-dash]:fill-none [&_.i-dash]:stroke-(--ill-soft-line) [&_.i-dash]:stroke-[3.5] [&_.i-dash]:[stroke-dasharray:0.5_8] [&_.i-dot]:fill-(--ill-line) [&_.i-dot-soft]:fill-(--ill-soft-line) [&_.i-hi]:fill-none [&_.i-hi]:stroke-white [&_.i-hi]:stroke-4 [&_.i-hi-soft]:fill-none [&_.i-hi-soft]:stroke-(--ill-soft-line) [&_.i-hi-soft]:stroke-[3.5] [&_.i-handle]:fill-none [&_.i-handle]:stroke-(--ill-line) [&_.i-handle]:stroke-14 [&_.i-a-line]:fill-none [&_.i-a-line]:stroke-(--ill-accent) [&_.i-a-line]:stroke-7 [&_.i-wifi]:fill-none [&_.i-wifi]:stroke-(--ill-line) [&_.i-wifi]:stroke-6 [&_.i-wifi--lost]:stroke-(--ill-soft-line) [&_.i-zz]:fill-none [&_.i-zz]:stroke-royal [&_.i-zz]:stroke-[2.5] [&_.i-shackle]:fill-none [&_.i-shackle]:stroke-(--ill-line) [&_.i-shackle]:stroke-12 [&_.i-shackle-in]:fill-none [&_.i-shackle-in]:stroke-white [&_.i-shackle-in]:stroke-6 [&_.i-key]:stroke-5 [&_.i-cut]:fill-(--ill-bg) [&_.i-cut]:stroke-(--ill-line) [&_.i-cut]:stroke-3 [&_.i-spark]:fill-royal [&_.i-spark-a]:fill-(--ill-accent) [&_.i-spark-a]:stroke-(--ill-line) [&_.i-spark-a]:stroke-[1.2]";
 
 type IllustrationName =
   | "cart"
@@ -37,7 +37,12 @@ type IllustrationName =
 type IllustrationTone = "brand" | "warning" | "error" | "neutral";
 
 const spark = (x: number, y: number, s = 1, accent = false) => (
-  <path key={`${x}-${y}`} className={accent ? "i-spark-a" : "i-spark"} transform={`translate(${x} ${y}) scale(${s})`} d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6 Z" />
+  <path
+    key={`${x}-${y}`}
+    className={accent ? "i-spark-a" : "i-spark"}
+    transform={`translate(${x} ${y}) scale(${s})`}
+    d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6 Z"
+  />
 );
 
 /** Gear outline with eight teeth, centred at (cx, cy). */
@@ -47,7 +52,8 @@ function gearPath(cx: number, cy: number, ro: number, ri: number, teeth = 8) {
   for (let i = 0; i < teeth; i++) {
     const a = i * step;
     const w = step * 0.22;
-    const p = (r: number, ang: number) => `${(cx + r * Math.cos(ang)).toFixed(1)} ${(cy + r * Math.sin(ang)).toFixed(1)}`;
+    const p = (r: number, ang: number) =>
+      `${(cx + r * Math.cos(ang)).toFixed(1)} ${(cy + r * Math.sin(ang)).toFixed(1)}`;
     pts.push(p(ri, a - step / 2 + w), p(ro, a - w), p(ro, a + w), p(ri, a + step / 2 - w));
   }
   return `M${pts.join(" L")} Z`;
@@ -70,16 +76,26 @@ const SCENES: Record<IllustrationName, ReactNode> = {
   ),
   favorites: (
     <>
-      <path className="i-o" d="M100 120 C70 100 52 84 52 63 C52 49 63 39 76 39 C86 39 95 45 100 53 C105 45 114 39 124 39 C137 39 148 49 148 63 C148 84 130 100 100 120 Z" />
+      <path
+        className="i-o"
+        d="M100 120 C70 100 52 84 52 63 C52 49 63 39 76 39 C86 39 95 45 100 53 C105 45 114 39 124 39 C137 39 148 49 148 63 C148 84 130 100 100 120 Z"
+      />
       <path className="i-ls" d="M66 62 C66 55 71 51 77 51" />
-      <path className="i-a" transform="translate(146 30) scale(0.34) translate(-100 -80)" d="M100 120 C70 100 52 84 52 63 C52 49 63 39 76 39 C86 39 95 45 100 53 C105 45 114 39 124 39 C137 39 148 49 148 63 C148 84 130 100 100 120 Z" />
+      <path
+        className="i-a"
+        transform="translate(146 30) scale(0.34) translate(-100 -80)"
+        d="M100 120 C70 100 52 84 52 63 C52 49 63 39 76 39 C86 39 95 45 100 53 C105 45 114 39 124 39 C137 39 148 49 148 63 C148 84 130 100 100 120 Z"
+      />
       {spark(44, 34)}
       {spark(160, 92, 0.75)}
     </>
   ),
   orders: (
     <>
-      <path className="i-o" d="M66 26 H130 V120 L122 114 L114 120 L106 114 L98 120 L90 114 L82 120 L74 114 L66 120 Z" />
+      <path
+        className="i-o"
+        d="M66 26 H130 V120 L122 114 L114 120 L106 114 L98 120 L90 114 L82 120 L74 114 L66 120 Z"
+      />
       <path className="i-ls" d="M78 44 H118 M78 58 H110 M78 72 H114" />
       <path className="i-l" d="M78 92 H94 M106 92 H118" />
       <circle className="i-a" cx="134" cy="40" r="15" />
@@ -96,7 +112,10 @@ const SCENES: Record<IllustrationName, ReactNode> = {
       <path className="i-ls" d="M100 58 H134 M100 72 H124" />
       <path className="i-l" d="M100 88 H116" />
       <g transform="translate(134 106)">
-        <path className="i-a" d="M-22 -8 C-22 -14 -18 -16 -12 -16 H12 C18 -16 22 -14 22 -8 L24 6 C25 12 20 15 15 11 L10 6 H-10 L-15 11 C-20 15 -25 12 -24 6 Z" />
+        <path
+          className="i-a"
+          d="M-22 -8 C-22 -14 -18 -16 -12 -16 H12 C18 -16 22 -14 22 -8 L24 6 C25 12 20 15 15 11 L10 6 H-10 L-15 11 C-20 15 -25 12 -24 6 Z"
+        />
         <path className="i-l" d="M-13 -9 V-1 M-17 -5 H-9" />
         <circle className="i-dot" cx="10" cy="-8" r="2.4" />
         <circle className="i-dot" cx="15" cy="-3" r="2.4" />
@@ -148,7 +167,10 @@ const SCENES: Record<IllustrationName, ReactNode> = {
   notifications: (
     <>
       <circle className="i-o" cx="100" cy="27" r="4" />
-      <path className="i-o" d="M100 31 C80 31 70 47 70 65 V84 L60 98 H140 L130 84 V65 C130 47 120 31 100 31 Z" />
+      <path
+        className="i-o"
+        d="M100 31 C80 31 70 47 70 65 V84 L60 98 H140 L130 84 V65 C130 47 120 31 100 31 Z"
+      />
       <path className="i-hi-soft" d="M82 63 C82 53 88 47 96 45" />
       <circle className="i-a" cx="100" cy="108" r="9" />
       <path className="i-zz" d="M140 34 H150 L140 44 H150 M156 20 H162 L156 26 H162" />
@@ -207,7 +229,10 @@ const SCENES: Record<IllustrationName, ReactNode> = {
   ),
   connection: (
     <>
-      <path className="i-o" d="M62 114 C46 114 40 99 48 89 C44 72 61 62 73 68 C79 50 107 46 117 62 C133 56 151 68 147 87 C161 91 159 114 141 114 Z" />
+      <path
+        className="i-o"
+        d="M62 114 C46 114 40 99 48 89 C44 72 61 62 73 68 C79 50 107 46 117 62 C133 56 151 68 147 87 C161 91 159 114 141 114 Z"
+      />
       <path className="i-wifi" d="M74 92 C90 76 110 76 126 92" />
       <path className="i-wifi i-wifi--lost" d="M64 80 C86 58 114 58 136 80" />
       <circle className="i-dot" cx="100" cy="102" r="5" />
@@ -258,7 +283,19 @@ const SCENES: Record<IllustrationName, ReactNode> = {
 };
 
 /** A GameArc spot illustration (200×150). */
-function Illustration({ name, tone = "brand", size, label, className }: { name: IllustrationName; tone?: IllustrationTone; size?: number; label?: string; className?: string }) {
+function Illustration({
+  name,
+  tone = "brand",
+  size,
+  label,
+  className,
+}: {
+  name: IllustrationName;
+  tone?: IllustrationTone;
+  size?: number;
+  label?: string;
+  className?: string;
+}) {
   return (
     <svg
       viewBox="0 0 200 150"
@@ -275,8 +312,8 @@ function Illustration({ name, tone = "brand", size, label, className }: { name: 
       <ellipse className="i-shadow" cx="100" cy="134" rx="48" ry="5" />
       {SCENES[name]}
     </svg>
-  )
+  );
 }
 
-export { Illustration }
-export type { IllustrationName, IllustrationTone }
+export { Illustration };
+export type { IllustrationName, IllustrationTone };

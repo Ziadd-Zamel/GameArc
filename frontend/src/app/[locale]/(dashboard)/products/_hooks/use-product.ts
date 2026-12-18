@@ -21,15 +21,12 @@ export function useCreateProduct() {
   const router = useRouter();
 
   const { isPending, mutate } = useMutation({
-    mutationFn: async (values: ProductInput) =>
-      await callAction(createProductService, values),
+    mutationFn: async (values: ProductInput) => await callAction(createProductService, values),
 
     // Next: its regions and packages
     onSuccess: (product) => {
       toast.success(t("created"));
-      router.push(
-        `/products/add-edit-products/${product.id}?tab=packages`,
-      );
+      router.push(`/products/add-edit-products/${product.id}?tab=packages`);
     },
 
     onError: (error: Error) => {
@@ -67,16 +64,12 @@ export function useToggleProduct() {
   const t = useTranslations("Products");
 
   const { isPending, mutate } = useMutation({
-    mutationFn: async (params: {
-      id: string;
-      field: "isActive";
-      value: boolean;
-    }) => await callAction(toggleProductService, params),
+    mutationFn: async (params: { id: string; field: "isActive"; value: boolean }) =>
+      await callAction(toggleProductService, params),
 
     // The service refreshes the page data, so the list follows on its own
     onSuccess: (_product, { field, value }) => {
-      if (field === "isActive")
-        toast.success(value ? t("activated") : t("deactivated"));
+      if (field === "isActive") toast.success(value ? t("activated") : t("deactivated"));
       else toast.success(value ? t("shown_on_home") : t("hidden_from_home"));
     },
 
@@ -93,8 +86,7 @@ export function useDeleteProduct() {
   const t = useTranslations("Products");
 
   const { isPending, mutate } = useMutation({
-    mutationFn: async (id: string) =>
-      await callAction(deleteProductService, { id }),
+    mutationFn: async (id: string) => await callAction(deleteProductService, { id }),
 
     onSuccess: () => {
       toast.success(t("deleted"));

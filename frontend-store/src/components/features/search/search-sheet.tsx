@@ -1,13 +1,13 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { X } from "lucide-react"
-import { useTranslations } from "next-intl"
-import { Dialog as DialogPrimitive } from "radix-ui"
+import * as React from "react";
+import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Dialog as DialogPrimitive } from "radix-ui";
 
-import { SearchInput } from "@/components/features/search/search-input"
-import { SearchResults } from "@/components/features/search/search-results"
-import { useRouter } from "@/i18n/navigation"
+import { SearchInput } from "@/components/features/search/search-input";
+import { SearchResults } from "@/components/features/search/search-results";
+import { useRouter } from "@/i18n/navigation";
 
 /*
  * SearchSheet (phones): a full-height sheet that rises from the bottom. The store's search field sits pinned at the
@@ -15,15 +15,15 @@ import { useRouter } from "@/i18n/navigation"
  * full results page.
  */
 function SearchSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const t = useTranslations("Store.search")
-  const th = useTranslations("Store.header")
-  const router = useRouter()
-  const [q, setQ] = React.useState("")
+  const t = useTranslations("Store.search");
+  const th = useTranslations("Store.header");
+  const router = useRouter();
+  const [q, setQ] = React.useState("");
 
   const change = (next: boolean) => {
-    onOpenChange(next)
-    if (!next) setQ("")
-  }
+    onOpenChange(next);
+    if (!next) setQ("");
+  };
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={change}>
@@ -41,11 +41,11 @@ function SearchSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
                 role="search"
                 className="min-w-0 flex-1"
                 onSubmit={(e) => {
-                  e.preventDefault()
-                  const words = q.trim()
-                  if (!words) return
-                  change(false)
-                  router.push({ pathname: "/products", query: { q: words } })
+                  e.preventDefault();
+                  const words = q.trim();
+                  if (!words) return;
+                  change(false);
+                  router.push({ pathname: "/products", query: { q: words } });
                 }}
               >
                 <SearchInput
@@ -73,7 +73,7 @@ function SearchSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
-  )
+  );
 }
 
-export { SearchSheet }
+export { SearchSheet };

@@ -1,17 +1,9 @@
 declare type OrderStatus =
-  | "PENDING_PAYMENT"
-  | "PAID"
-  | "PROCESSING"
-  | "COMPLETED"
-  | "FAILED"
-  | "REFUNDED"
-  | "CANCELED";
+  "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "COMPLETED" | "FAILED" | "REFUNDED" | "CANCELED";
 
-declare type OrderAttemptStatus =
-  "PROCESSING" | "COMPLETED" | "FAILED" | "REJECTED" | "UNKNOWN";
+declare type OrderAttemptStatus = "PROCESSING" | "COMPLETED" | "FAILED" | "REJECTED" | "UNKNOWN";
 
-declare type OrderFieldKind =
-  "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE";
+declare type OrderFieldKind = "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE";
 
 /** A row of the orders list */
 declare type OrderListItem = {

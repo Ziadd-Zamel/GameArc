@@ -1,5 +1,5 @@
-import * as React from "react"
-import { cn } from "cn"
+import * as React from "react";
+import { cn } from "cn";
 
 /*
  * GameArc price (from the old kit). Egyptian pounds, always with Latin digits so amounts read the same
@@ -13,10 +13,10 @@ function formatEgp(amount: number, locale: string) {
     style: "currency",
     currency: "EGP",
     maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-  }).format(amount)
+  }).format(amount);
 }
 
-const SIZE = { sm: "text-[15px]", md: "text-[20px]", lg: "text-[28px]" } as const
+const SIZE = { sm: "text-[15px]", md: "text-[20px]", lg: "text-[28px]" } as const;
 
 function Price({
   amount,
@@ -27,15 +27,15 @@ function Price({
   free,
   className,
 }: {
-  amount: number
-  was?: number
-  locale: string
-  size?: keyof typeof SIZE
+  amount: number;
+  was?: number;
+  locale: string;
+  size?: keyof typeof SIZE;
   /** Screen-reader words for the two prices, needed with `was`. */
-  labels?: { now: string; was: string }
+  labels?: { now: string; was: string };
   /** The words for a free item; shown when amount is 0. */
-  free?: string
-  className?: string
+  free?: string;
+  className?: string;
 }) {
   return (
     <span data-slot="price" className={cn("inline-flex flex-wrap items-baseline gap-x-2", className)}>
@@ -54,7 +54,7 @@ function Price({
         </s>
       ) : null}
     </span>
-  )
+  );
 }
 
-export { Price, formatEgp }
+export { Price, formatEgp };

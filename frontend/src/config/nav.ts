@@ -38,20 +38,12 @@ export const NAV_ITEMS: NavItem[] = [
   {
     name: "pages",
     icon: FileText,
-    children: [
-      "home",
-      "store",
-      "about",
-      "terms",
-      "privacy",
-      "refund",
-      "delivery",
-      "contact",
-      "avatars",
-    ].map((key) => ({
-      name: `page_${key}`,
-      href: `/pages/${key}`,
-    })),
+    children: ["home", "store", "about", "terms", "privacy", "refund", "delivery", "contact", "avatars"].map(
+      (key) => ({
+        name: `page_${key}`,
+        href: `/pages/${key}`,
+      }),
+    ),
   },
   { name: "orders", href: `/orders`, icon: ShoppingBag },
   { name: "customers", href: `/customers`, icon: Users },

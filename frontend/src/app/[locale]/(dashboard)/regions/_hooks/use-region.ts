@@ -19,8 +19,7 @@ export function useCreateRegion() {
   const router = useRouter();
 
   const { isPending, mutate } = useMutation({
-    mutationFn: async (values: RegionFields) =>
-      await callAction(createRegionService, values),
+    mutationFn: async (values: RegionFields) => await callAction(createRegionService, values),
 
     onSuccess: () => {
       toast.success(t("created"));

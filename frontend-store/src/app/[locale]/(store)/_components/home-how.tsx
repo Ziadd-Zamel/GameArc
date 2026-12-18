@@ -1,8 +1,17 @@
-import { CreditCardIcon, Gamepad2Icon, HeadsetIcon, KeyRoundIcon, LockKeyholeIcon, ReceiptIcon, UserRoundCheckIcon, WalletIcon } from "lucide-react"
-import { getTranslations } from "next-intl/server"
-import { cn } from "cn"
+import {
+  CreditCardIcon,
+  Gamepad2Icon,
+  HeadsetIcon,
+  KeyRoundIcon,
+  LockKeyholeIcon,
+  ReceiptIcon,
+  UserRoundCheckIcon,
+  WalletIcon,
+} from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { cn } from "cn";
 
-import PaymentLogos from "@/components/features/payment/payment-logos"
+import PaymentLogos from "@/components/features/payment/payment-logos";
 
 /*
  * Home: how buying works, in three numbered steps, then four short points about buying here and the ways to pay.
@@ -15,25 +24,28 @@ const STEPS = [
   { key: "choose", icon: <Gamepad2Icon aria-hidden /> },
   { key: "details", icon: <UserRoundCheckIcon aria-hidden /> },
   { key: "pay", icon: <CreditCardIcon aria-hidden /> },
-] as const
+] as const;
 
 const POINTS = [
   { key: "egp", icon: <WalletIcon aria-hidden /> },
   { key: "noPassword", icon: <LockKeyholeIcon aria-hidden /> },
   { key: "codes", icon: <KeyRoundIcon aria-hidden /> },
   { key: "support", icon: <HeadsetIcon aria-hidden /> },
-] as const
+] as const;
 
 export default async function HomeHow() {
   // Translation
-  const t = await getTranslations("Store.home.how")
+  const t = await getTranslations("Store.home.how");
 
   return (
     <section aria-labelledby="home-how" className="w-full bg-surface py-10 sm:py-12 lg:py-16 dark:bg-raised">
       <div className="container-page flex flex-col gap-8 lg:gap-10">
         <div className="flex flex-col items-center gap-2 text-center">
           <p className="text-[13px] font-bold text-accent-text">{t("kicker")}</p>
-          <h2 id="home-how" className="font-heading text-[clamp(22px,2.6vw,30px)] leading-[1.25] font-bold text-fg-strong">
+          <h2
+            id="home-how"
+            className="font-heading text-[clamp(22px,2.6vw,30px)] leading-[1.25] font-bold text-fg-strong"
+          >
             {t("title")}
           </h2>
           <p className="max-w-[34rem] text-[15px] leading-7 text-fg-muted">{t("subtitle")}</p>
@@ -55,8 +67,12 @@ export default async function HomeHow() {
                 </span>
               </span>
               <div className="flex min-w-0 flex-col gap-1 pt-1 md:items-center md:pt-0">
-                <h3 className="text-[16px] leading-snug font-bold text-fg-strong">{t(`steps.${step.key}.title`)}</h3>
-                <p className="max-w-[22rem] text-[14px] leading-6 text-fg-muted">{t(`steps.${step.key}.text`)}</p>
+                <h3 className="text-[16px] leading-snug font-bold text-fg-strong">
+                  {t(`steps.${step.key}.title`)}
+                </h3>
+                <p className="max-w-[22rem] text-[14px] leading-6 text-fg-muted">
+                  {t(`steps.${step.key}.text`)}
+                </p>
               </div>
             </li>
           ))}
@@ -72,7 +88,7 @@ export default async function HomeHow() {
                 "group/pt relative isolate flex flex-col gap-3 overflow-hidden rounded-[22px] p-4 sm:p-5",
                 "bg-[linear-gradient(160deg,var(--bg-page)_0%,var(--bg-surface)_100%)] shadow-[inset_0_0_0_1px_var(--border-subtle),0_1px_2px_rgb(11_31_61/0.04)] dark:bg-[linear-gradient(160deg,var(--bg-surface)_0%,var(--bg-raised)_100%)]",
                 "transition-[translate,box-shadow] duration-(--duration-base) ease-out hover:-translate-y-1 hover:shadow-[inset_0_0_0_1px_var(--border-subtle),0_18px_32px_-18px_rgb(11_31_61/0.35)] motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-                "after:absolute after:start-4 after:bottom-0 after:h-[3px] after:w-8 after:rounded-t-full after:bg-lime after:transition-[width] after:duration-300 hover:after:w-[calc(100%-2rem)] sm:after:start-5 sm:hover:after:w-[calc(100%-2.5rem)] motion-reduce:after:transition-none"
+                "after:absolute after:start-4 after:bottom-0 after:h-[3px] after:w-8 after:rounded-t-full after:bg-lime after:transition-[width] after:duration-300 hover:after:w-[calc(100%-2rem)] sm:after:start-5 sm:hover:after:w-[calc(100%-2.5rem)] motion-reduce:after:transition-none",
               )}
             >
               {/* The icon, large and faint, in the corner */}
@@ -86,8 +102,12 @@ export default async function HomeHow() {
                 {point.icon}
               </span>
               <div className="flex min-w-0 flex-col gap-1">
-                <p className="text-[15px] leading-snug font-bold text-fg-strong sm:text-[16px]">{t(`points.${point.key}.title`)}</p>
-                <p className="text-[13px] leading-[1.6] text-fg-muted sm:text-[14px]">{t(`points.${point.key}.text`)}</p>
+                <p className="text-[15px] leading-snug font-bold text-fg-strong sm:text-[16px]">
+                  {t(`points.${point.key}.title`)}
+                </p>
+                <p className="text-[13px] leading-[1.6] text-fg-muted sm:text-[14px]">
+                  {t(`points.${point.key}.text`)}
+                </p>
               </div>
             </li>
           ))}
@@ -99,9 +119,15 @@ export default async function HomeHow() {
             <ReceiptIcon aria-hidden className="size-4 text-accent-text" />
             {t("payWith")}
           </span>
-          <PaymentLogos names={{ vodafone: t("payments.vodafone"), instapay: t("payments.instapay"), orange: t("payments.orange") }} />
+          <PaymentLogos
+            names={{
+              vodafone: t("payments.vodafone"),
+              instapay: t("payments.instapay"),
+              orange: t("payments.orange"),
+            }}
+          />
         </div>
       </div>
     </section>
-  )
+  );
 }

@@ -17,11 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { LIST_LIMITS } from "@/lib/schemas/product.schema";
 import {
   createTemplateService,
@@ -82,8 +78,7 @@ export default function TemplateMenu({
   });
 
   const remove = useMutation({
-    mutationFn: async (id: string) =>
-      await callAction(deleteTemplateService, { id }),
+    mutationFn: async (id: string) => await callAction(deleteTemplateService, { id }),
     onSuccess: () => {
       toast.success(t("deleted"));
       void queryClient.invalidateQueries({ queryKey });
@@ -104,8 +99,7 @@ export default function TemplateMenu({
       shouldDirty: true,
     });
     setListOpen(false);
-    if (items.length < template.items.length)
-      toast.warning(t("partly", { added: items.length, max: limit }));
+    if (items.length < template.items.length) toast.warning(t("partly", { added: items.length, max: limit }));
     else toast.success(t("inserted", { count: items.length }));
   }
 
@@ -126,13 +120,7 @@ export default function TemplateMenu({
     <div className="flex flex-wrap items-center gap-2">
       <Popover open={listOpen} onOpenChange={setListOpen}>
         <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="rounded-lg"
-            disabled={disabled}
-          >
+          <Button type="button" variant="outline" size="sm" className="rounded-lg" disabled={disabled}>
             <Library className="size-4" />
             {t("use")}
           </Button>
@@ -158,9 +146,7 @@ export default function TemplateMenu({
                     className="min-w-0 flex-1 text-start"
                     onClick={() => insert(template)}
                   >
-                    <span className="block truncate text-sm font-semibold text-strong">
-                      {template.name}
-                    </span>
+                    <span className="block truncate text-sm font-semibold text-strong">{template.name}</span>
                     <span className="block text-xs text-weaker">
                       {t(kind === "FAQ" ? "faq_count" : "step_count", {
                         count: template.items.length,
@@ -242,22 +228,11 @@ export default function TemplateMenu({
               />
             </div>
             <DialogFooter className="gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                className="rounded-lg"
-                onClick={() => setSaveOpen(false)}
-              >
+              <Button type="button" variant="ghost" className="rounded-lg" onClick={() => setSaveOpen(false)}>
                 {t("cancel")}
               </Button>
-              <Button
-                type="submit"
-                className="rounded-lg"
-                disabled={!name.trim() || create.isPending}
-              >
-                {create.isPending && (
-                  <Loader2 className="size-4 animate-spin" />
-                )}
+              <Button type="submit" className="rounded-lg" disabled={!name.trim() || create.isPending}>
+                {create.isPending && <Loader2 className="size-4 animate-spin" />}
                 {t("save")}
               </Button>
             </DialogFooter>

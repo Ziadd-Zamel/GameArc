@@ -2,21 +2,11 @@ import { useTranslations } from "next-intl";
 import { z } from "zod";
 import { IMAGE_TYPES, MAX_IMAGE_BYTES, SLUG } from "./category.schema";
 
-export {
-  SEO_DESCRIPTION_LIMIT,
-  SEO_TITLE_LIMIT,
-  slugify,
-} from "./category.schema";
+export { SEO_DESCRIPTION_LIMIT, SEO_TITLE_LIMIT, slugify } from "./category.schema";
 
 export const PRODUCT_KINDS = ["TOPUP", "GIFT_CARD"] as const;
 
-export const CHECKOUT_FIELD_KINDS = [
-  "PLAYER_ID",
-  "SERVER_ID",
-  "USERNAME",
-  "EMAIL",
-  "PHONE",
-] as const;
+export const CHECKOUT_FIELD_KINDS = ["PLAYER_ID", "SERVER_ID", "USERNAME", "EMAIL", "PHONE"] as const;
 
 /** How many of each list a product can have */
 export const LIST_LIMITS = {
@@ -193,9 +183,7 @@ export const PRODUCT_TABS = {
 
 const idField = z.uuid();
 
-const uploadPath = z
-  .string()
-  .regex(/^\/uploads\/products\/[0-9a-f-]{36}\.(jpg|png|webp)$/);
+const uploadPath = z.string().regex(/^\/uploads\/products\/[0-9a-f-]{36}\.(jpg|png|webp)$/);
 
 /** Empty optional text is saved as null ("none" / "use the name") */
 const optionalText = (max: number) =>
@@ -283,9 +271,7 @@ const productFields = z.object({
 
 export const createProductSchema = productFields.strict();
 
-export const updateProductSchema = productFields
-  .extend({ id: idField })
-  .strict();
+export const updateProductSchema = productFields.extend({ id: idField }).strict();
 
 export const productIdSchema = z.object({ id: idField }).strict();
 

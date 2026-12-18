@@ -41,8 +41,7 @@ export default function ProductsTable({
   const locale = useLocale();
   const router = useRouter();
 
-  const nameOf = (item: { nameEn: string; nameAr: string }) =>
-    locale === "ar" ? item.nameAr : item.nameEn;
+  const nameOf = (item: { nameEn: string; nameAr: string }) => (locale === "ar" ? item.nameAr : item.nameEn);
 
   return (
     <div className="relative">
@@ -58,20 +57,14 @@ export default function ProductsTable({
       <TableBuilder<ProductListRow>
         tableHeadNames={PRODUCTS_COLUMNS}
         tableData={products}
-        pagination={
-          responsePagination.total > pagination.limit ? pagination : undefined
-        }
+        pagination={responsePagination.total > pagination.limit ? pagination : undefined}
         totalPages={responsePagination.totalPages || 1}
         renderRow={(product) => {
           const KindIcon = KIND_ICON[product.kind];
           const viewHref = `/products/add-edit-products/${product.id}?mode=view`;
 
           return (
-            <TableRow
-              key={product.id}
-              className="cursor-pointer"
-              onClick={() => router.push(viewHref)}
-            >
+            <TableRow key={product.id} className="cursor-pointer" onClick={() => router.push(viewHref)}>
               {/* Picture and name */}
               <TableCell className="text-start">
                 <div className="flex items-center gap-3">
@@ -87,17 +80,13 @@ export default function ProductsTable({
                       <Package className="size-5" />
                     </span>
                   )}
-                  <span className="truncate font-semibold text-strong">
-                    {nameOf(product)}
-                  </span>
+                  <span className="truncate font-semibold text-strong">{nameOf(product)}</span>
                 </div>
               </TableCell>
 
               {/* Category */}
               <TableCell>
-                <span className="text-sm text-weak">
-                  {nameOf(product.category)}
-                </span>
+                <span className="text-sm text-weak">{nameOf(product.category)}</span>
               </TableCell>
 
               {/* Top-up or gift card */}
@@ -124,11 +113,7 @@ export default function ProductsTable({
               {/* Status */}
               <TableCell>
                 <div className="flex justify-center">
-                  <Badge
-                    variant={product.isActive ? "success" : "error"}
-                    tone="subtle"
-                    shape="rounded"
-                  >
+                  <Badge variant={product.isActive ? "success" : "error"} tone="subtle" shape="rounded">
                     {product.isActive ? t("active") : t("inactive")}
                   </Badge>
                 </div>
@@ -188,9 +173,7 @@ export default function ProductsTable({
                     title={t("preview_store")}
                     asChild
                   >
-                    <Link
-                      href={`/products/preview/${product.id}`}
-                    >
+                    <Link href={`/products/preview/${product.id}`}>
                       <Store className="size-4" />
                     </Link>
                   </Button>

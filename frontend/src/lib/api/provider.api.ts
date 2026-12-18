@@ -12,9 +12,7 @@ export async function getProviderById(id: string) {
 
 /** Our live balance at the provider (read from its API on every call) */
 export async function getProviderBalance(id: string) {
-  return api.get<ProviderBalances>(
-    `/providers/${encodeURIComponent(id)}/balance`,
-  );
+  return api.get<ProviderBalances>(`/providers/${encodeURIComponent(id)}/balance`);
 }
 
 interface GroupsQuery {
@@ -26,13 +24,7 @@ interface GroupsQuery {
   popular?: boolean;
 }
 
-const groupsQuery = ({
-  providerId,
-  page,
-  per_page,
-  search,
-  popular,
-}: GroupsQuery) => ({
+const groupsQuery = ({ providerId, page, per_page, search, popular }: GroupsQuery) => ({
   providerId,
   page,
   limit: per_page,
@@ -61,12 +53,7 @@ interface CatalogQuery {
   search?: string;
 }
 
-const catalogQuery = ({
-  providerId,
-  page,
-  per_page,
-  search,
-}: CatalogQuery) => ({
+const catalogQuery = ({ providerId, page, per_page, search }: CatalogQuery) => ({
   providerId,
   page,
   limit: per_page,
@@ -109,13 +96,7 @@ export async function getProviderGiftCards({
 }
 
 /** The regions one brand's cards are sold for (only those with stock), biggest first */
-export async function getProviderRegions({
-  providerId,
-  platform,
-}: {
-  providerId: string;
-  platform: string;
-}) {
+export async function getProviderRegions({ providerId, platform }: { providerId: string; platform: string }) {
   return api.get<{ data: ProviderRegion[] }>("/gift-cards/regions", {
     query: { providerId, platform },
   });

@@ -1,6 +1,6 @@
-import Logo from "./logo"
-import MobileSearch from "./mobile-search"
-import PhoneAccount from "./phone-account"
+import Logo from "./logo";
+import MobileSearch from "./mobile-search";
+import PhoneAccount from "./phone-account";
 
 /*
  * Phones only (below md): their own navy bar. The logo at the start (right in Arabic); at the end search, then
@@ -16,5 +16,5 @@ export default function PhoneBar() {
         <PhoneAccount />
       </div>
     </div>
-  )
+  );
 }

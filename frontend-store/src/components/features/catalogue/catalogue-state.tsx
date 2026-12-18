@@ -1,7 +1,14 @@
-import type * as React from "react"
+import type * as React from "react";
 
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Illustration } from "@/components/ui/illustration"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Illustration } from "@/components/ui/illustration";
 
 /*
  * The empty and error states of the catalogue pages (categories, a category, the store): the kit's Empty with one of its illustrations, a title, a line
@@ -13,10 +20,10 @@ export default function CatalogueState({
   description,
   action,
 }: {
-  illustration: "connection" | "products" | "filters" | "search" | "search"
-  title: string
-  description: string
-  action?: React.ReactNode
+  illustration: "connection" | "products" | "filters" | "search" | "search";
+  title: string;
+  description: string;
+  action?: React.ReactNode;
 }) {
   return (
     <Empty className="py-12">
@@ -29,5 +36,5 @@ export default function CatalogueState({
       </EmptyHeader>
       {action ? <EmptyContent>{action}</EmptyContent> : null}
     </Empty>
-  )
+  );
 }
