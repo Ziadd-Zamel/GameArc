@@ -11,7 +11,7 @@ import { getRates } from '../exchange-rates/exchange-rates.service';
 import { getAdapter } from '../providers/adapters';
 import type { OrderResult } from '../providers/adapters/types';
 import { getSettings } from '../settings/settings.service';
-import { adapterFields, providerConfigs, sellOffers } from './orders.offers';
+import { adapterFields, eligibleOffers, providerConfigs, sellOffers } from './orders.offers';
 import { cleanupCheckouts } from '../checkout/checkout.service';
 import { sealCode } from '../../lib/code-vault';
 
@@ -262,14 +262,7 @@ async function work(orderId: string) {
     lastError = [...attempts].reverse().find((a) => a.error)?.error ?? null;
 
     const offers = order.packageId
-      ? (await sellOffers(order.packageId)).filter(
-          (o) =>
-            (!serverProviderId || o.provider.id === serverProviderId) &&
-            // Providers without a test mode (GalaxyLink, FazerCards) would make real purchases
-            !(order.isTest && o.adapter.noTestMode) &&
-            // A provider taking mock orders only (FOXRELOAD_TEST_MODE) would deliver fake codes to a customer
-            !(!order.isTest && o.adapter.testOnly?.()),
-        )
+      ? eligibleOffers(await sellOffers(order.packageId), order.isTest, serverProviderId)
       : [];
 
     let stop = false;

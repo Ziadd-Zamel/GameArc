@@ -8,7 +8,7 @@ import { paginated, toSkipTake } from '../../utils/pagination';
 import { type ExchangeRates, getRates } from '../exchange-rates/exchange-rates.service';
 import { getSettings } from '../settings/settings.service';
 import { uploadUrl } from '../uploads/uploads.service';
-import { adapterFields, sellOffers } from './orders.offers';
+import { adapterFields, eligibleOffers, sellOffers } from './orders.offers';
 import type {
   CheckoutFields,
   ListOrdersQuery,
@@ -216,6 +216,9 @@ async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
     const source = offers.find((o) => o.id === body.serverListId);
     if (!source) throw ApiError.badRequest('That server list is out of date, pick the server again');
     checkoutData.serverProviderId = source.provider.id;
+  }
+  if (!eligibleOffers(offers, settings.testMode, checkoutData.serverProviderId).length) {
+    throw ApiError.conflict('Out of stock right now');
   }
   return { settings, pack, product, region, unitPrice, checkoutData };
 }

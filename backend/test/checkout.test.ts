@@ -110,6 +110,29 @@ afterEach(() => {
   env.CASHLY_SECRET_KEY = savedKey;
 });
 
+describe('offer eligibility before payment', () => {
+  it.each([false, true])('rejects incompatible suppliers on both paths (testMode=%s)', async (testMode) => {
+    await setSettings({ testMode });
+    adapters.set('fake', fakeAdapter(testMode ? { noTestMode: true } : { testOnly: true }).adapter);
+    const { accessToken } = await signedIn({ zoneId: eg.id });
+    const signed = await http('post', '/api/v1/orders', { token: accessToken }).send({ packageId });
+    const combined = await checkout(details());
+    for (const response of [signed, combined]) {
+      expect(response.status).toBe(409);
+      expect(response.body.error.message).toBe('Out of stock right now');
+    }
+    expect(cashly.created).toBe(0);
+    expect(await prisma.order.count()).toBe(0);
+  });
+
+  it('opens a payment page for an eligible real supplier', async () => {
+    const { accessToken } = await signedIn({ zoneId: eg.id });
+    const response = await http('post', '/api/v1/orders', { token: accessToken }).send({ packageId });
+    expect(response.status).toBe(201);
+    expect(cashly.created).toBe(1);
+  });
+});
+
 describe('new customer: account created and signed in at checkout', () => {
   it('one request creates the account, signs it in, creates the order and opens the payment page', async () => {
     const res = await checkout(details());
