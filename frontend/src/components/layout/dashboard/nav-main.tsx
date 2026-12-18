@@ -67,7 +67,11 @@ function Leaf({ item, nested }: { item: NavLeaf & { icon?: NavItem["icon"] }; ne
             !item.href && "opacity-70",
           )}
         >
-          {item.href ? <Link href={item.href}>{content}</Link> : <span className="flex w-full items-center gap-2">{content}</span>}
+          {item.href ? (
+            <Link href={item.href}>{content}</Link>
+          ) : (
+            <span className="flex w-full items-center gap-2">{content}</span>
+          )}
         </SidebarMenuSubButton>
       </SidebarMenuSubItem>
     );

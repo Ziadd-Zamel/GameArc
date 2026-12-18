@@ -3,14 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 import { cn } from "@/lib/utils/cn";
 export type BadgeVariant =
-  | "primary"
-  | "secondary"
-  | "success"
-  | "warning"
-  | "error"
-  | "info"
-  | "neutral"
-  | "pink";
+  "primary" | "secondary" | "success" | "warning" | "error" | "info" | "neutral" | "pink";
 
 const badgeVariants = cva(
   "inline-flex items-center justify-center text-white w-fit whitespace-nowrap py-1 px-2.5 h-6 font-medium text-xs gap-1 transition-colors",
@@ -116,18 +109,10 @@ function Badge({
   const Comp = asChild ? Slot : "span";
 
   return (
-    <Comp
-      data-slot="badge"
-      className={cn(badgeVariants({ variant, tone, shape }), className)}
-      {...props}
-    >
-      {leftIcon && (
-        <span className="inline-flex shrink-0 items-center [&>svg]:size-3">{leftIcon}</span>
-      )}
+    <Comp data-slot="badge" className={cn(badgeVariants({ variant, tone, shape }), className)} {...props}>
+      {leftIcon && <span className="inline-flex shrink-0 items-center [&>svg]:size-3">{leftIcon}</span>}
       {children}
-      {rightIcon && (
-        <span className="inline-flex shrink-0 items-center [&>svg]:size-3">{rightIcon}</span>
-      )}
+      {rightIcon && <span className="inline-flex shrink-0 items-center [&>svg]:size-3">{rightIcon}</span>}
     </Comp>
   );
 }

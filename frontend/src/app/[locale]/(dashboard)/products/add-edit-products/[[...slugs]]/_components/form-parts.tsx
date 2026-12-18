@@ -23,11 +23,7 @@ export type TextFieldName = FieldPathByValue<ProductFields, string>;
 
 /** Short help under a field, in the dashboard's muted text */
 export function Hint({ children }: { children: ReactNode }) {
-  return (
-    <FormDescription className="text-xs leading-5 text-weaker">
-      {children}
-    </FormDescription>
-  );
+  return <FormDescription className="text-xs leading-5 text-weaker">{children}</FormDescription>;
 }
 
 /** Keeps the space for an error so the fields don't jump */
@@ -82,9 +78,7 @@ export function TextField({
                   dir="ltr"
                   className={cn(
                     "text-xs tabular-nums",
-                    length > limit
-                      ? "font-semibold text-warning"
-                      : "text-weaker",
+                    length > limit ? "font-semibold text-warning" : "text-weaker",
                   )}
                 >
                   {length} / {limit}
@@ -126,11 +120,7 @@ export function TextField({
 
 /** An English field and its Arabic twin, side by side */
 export function FieldPair({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex flex-col items-start gap-4 sm:flex-row">
-      {children}
-    </div>
-  );
+  return <div className="flex flex-col items-start gap-4 sm:flex-row">{children}</div>;
 }
 
 /** A yes/no setting: a switch beside its label and hint */
@@ -154,17 +144,11 @@ export function SwitchField({
       render={({ field }) => (
         <FormItem className="flex items-center justify-between gap-4 rounded-xl border border-border-default p-3">
           <div className="space-y-0.5">
-            <FormLabel className="text-sm font-semibold text-strong">
-              {label}
-            </FormLabel>
+            <FormLabel className="text-sm font-semibold text-strong">{label}</FormLabel>
             <Hint>{description}</Hint>
           </div>
           <FormControl>
-            <Switch
-              checked={field.value}
-              onCheckedChange={field.onChange}
-              disabled={disabled}
-            />
+            <Switch checked={field.value} onCheckedChange={field.onChange} disabled={disabled} />
           </FormControl>
         </FormItem>
       )}

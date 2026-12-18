@@ -50,6 +50,4 @@ export const updateRegionSchema = regionFields.extend({ id: idField }).strict();
 
 export const regionIdSchema = z.object({ id: idField }).strict();
 
-export const regionStatusSchema = z
-  .object({ id: idField, isActive: z.boolean() })
-  .strict();
+export const regionStatusSchema = z.object({ id: idField, isActive: z.boolean() }).strict();

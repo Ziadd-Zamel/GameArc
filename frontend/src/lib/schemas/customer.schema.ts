@@ -44,9 +44,7 @@ const idField = z.uuid();
 
 export const customerIdSchema = z.object({ id: idField }).strict();
 
-export const customerStatusSchema = z
-  .object({ id: idField, isActive: z.boolean() })
-  .strict();
+export const customerStatusSchema = z.object({ id: idField, isActive: z.boolean() }).strict();
 
 export const updateCustomerSchema = z
   .object({

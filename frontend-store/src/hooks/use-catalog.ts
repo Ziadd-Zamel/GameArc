@@ -3,7 +3,11 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
 import type { CategoryProductsInput, ProductsInput } from "@/lib/schemas/catalog.schema";
-import { getCategoryProductsService, getProductService, searchProductsService } from "@/lib/services/catalog.service";
+import {
+  getCategoryProductsService,
+  getProductService,
+  searchProductsService,
+} from "@/lib/services/catalog.service";
 import { callAction } from "@/lib/utils/call-action";
 import { useDebouncedValue } from "./use-debounced-value";
 
@@ -21,7 +25,13 @@ const nextPage = (last: { meta: PaginationMeta }) =>
  */
 export function useProductSearch(
   q: string,
-  { zone, kind, limit = 8, minLength = 2, delay = 300 }: Omit<ProductsInput, "q" | "page"> & {
+  {
+    zone,
+    kind,
+    limit = 8,
+    minLength = 2,
+    delay = 300,
+  }: Omit<ProductsInput, "q" | "page"> & {
     minLength?: number;
     delay?: number;
   } = {},
@@ -66,7 +76,10 @@ export function useCategoryProducts(
 }
 
 /** A product's data refreshed in the browser (prices, stock), starting from the server's copy */
-export function useProduct(slug: string, { zone, initialData }: { zone?: string; initialData?: StoreProductPage } = {}) {
+export function useProduct(
+  slug: string,
+  { zone, initialData }: { zone?: string; initialData?: StoreProductPage } = {},
+) {
   return useQuery({
     queryKey: queryKeys.catalog.product(slug, zone),
     queryFn: () => callAction(getProductService, { slug, zone }),

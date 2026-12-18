@@ -10,8 +10,7 @@ export function useDeleteCustomer() {
   const t = useTranslations("Customers");
 
   const { isPending, mutate } = useMutation({
-    mutationFn: async (id: string) =>
-      await callAction(deleteCustomerService, { id }),
+    mutationFn: async (id: string) => await callAction(deleteCustomerService, { id }),
 
     // The service refreshes the page data, so the row disappears on its own
     onSuccess: () => {

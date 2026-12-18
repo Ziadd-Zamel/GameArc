@@ -11,19 +11,11 @@ export const zoneFlag = (zone: Pick<Zone, "code">) => {
   return FLAGS.has(code) ? `/flags/${code}.svg` : undefined;
 };
 
-export const zoneName = (
-  zone: Pick<Zone, "nameAr" | "nameEn">,
-  locale: string,
-) => (locale === "ar" ? zone.nameAr : zone.nameEn);
+export const zoneName = (zone: Pick<Zone, "nameAr" | "nameEn">, locale: string) =>
+  locale === "ar" ? zone.nameAr : zone.nameEn;
 
 /** The round flag, or the country code in a circle when there is no flag file yet. */
-export function ZoneFlag({
-  zone,
-  className,
-}: {
-  zone: Pick<Zone, "code">;
-  className?: string;
-}) {
+export function ZoneFlag({ zone, className }: { zone: Pick<Zone, "code">; className?: string }) {
   const src = zoneFlag(zone);
   if (src) {
     return (

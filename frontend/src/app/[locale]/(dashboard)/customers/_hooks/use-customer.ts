@@ -5,10 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "@/components/ui/toast";
 import { useRouter } from "@/i18n/navigation";
 import type { CustomerFields } from "@/lib/schemas/customer.schema";
-import {
-  setCustomerStatusService,
-  updateCustomerService,
-} from "@/lib/services/customer.service";
+import { setCustomerStatusService, updateCustomerService } from "@/lib/services/customer.service";
 import { toFullPhone } from "../_lib/customer-phone";
 import { callAction } from "@/lib/utils/call-action";
 

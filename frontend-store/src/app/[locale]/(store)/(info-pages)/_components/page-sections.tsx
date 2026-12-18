@@ -1,9 +1,15 @@
-import { cn } from "cn"
+import { cn } from "cn";
 
-import type { PageSection } from "@/lib/utils/page-html"
+import type { PageSection } from "@/lib/utils/page-html";
 
 /** "On this page": the page's headings as jump links, on a thin line that turns lime on hover. */
-export default function PageSections({ sections, className }: { sections: PageSection[]; className?: string }) {
+export default function PageSections({
+  sections,
+  className,
+}: {
+  sections: PageSection[];
+  className?: string;
+}) {
   return (
     <ol className={cn("flex flex-col gap-0.5 border-s-2 border-line-subtle", className)}>
       {sections.map((s) => (
@@ -17,5 +23,5 @@ export default function PageSections({ sections, className }: { sections: PageSe
         </li>
       ))}
     </ol>
-  )
+  );
 }

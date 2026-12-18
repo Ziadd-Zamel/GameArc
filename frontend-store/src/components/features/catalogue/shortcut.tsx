@@ -1,11 +1,11 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import Image from "next/image"
-import { cn } from "cn"
+import * as React from "react";
+import Image from "next/image";
+import { cn } from "cn";
 
-import type { Artwork } from "@/components/features/types"
-import { Link } from "@/i18n/navigation"
+import type { Artwork } from "@/components/features/types";
+import { Link } from "@/i18n/navigation";
 
 /*
  * Shortcut (ported from the approved `shortcut.tsx`, "outline" treatment): a product or brand as a circle with its
@@ -14,7 +14,7 @@ import { Link } from "@/i18n/navigation"
  * the image fails, the circle shows the name's first letters. Artwork is never mirrored.
  *  - `size`: the circle in px (base); `sizeSm` the circle from sm.
  */
-export type ShortcutItem = { id: string; name: string; href: string; art: Artwork | null }
+export type ShortcutItem = { id: string; name: string; href: string; art: Artwork | null };
 
 const initials = (name: string) =>
   name
@@ -23,10 +23,10 @@ const initials = (name: string) =>
     .slice(0, 2)
     .map((w) => w[0])
     .join("")
-    .toUpperCase()
+    .toUpperCase();
 
 function Shortcut({ item, priority }: { item: ShortcutItem; priority?: boolean }) {
-  const [failed, setFailed] = React.useState(false)
+  const [failed, setFailed] = React.useState(false);
   return (
     <Link
       href={item.href}
@@ -36,11 +36,19 @@ function Shortcut({ item, priority }: { item: ShortcutItem; priority?: boolean }
         className={cn(
           "relative block size-[60px] overflow-hidden rounded-full bg-[#e9eef6] transition-[translate,box-shadow] duration-(--duration-base) ease-out sm:size-[76px] dark:bg-hover",
           "shadow-[0_0_0_1px_var(--border-subtle),0_0_0_4px_var(--bg-page),0_0_0_5px_#d5dce6] dark:shadow-[0_0_0_1px_var(--border-subtle),0_0_0_4px_var(--bg-page),0_0_0_5px_rgb(255_255_255/0.14)]",
-          "group-hover/sc:-translate-y-0.5 group-hover/sc:shadow-[0_0_0_1px_var(--border-subtle),0_0_0_4px_var(--bg-page),0_0_0_5px_var(--border-control-hover)] motion-reduce:transition-none motion-reduce:group-hover/sc:translate-y-0"
+          "group-hover/sc:-translate-y-0.5 group-hover/sc:shadow-[0_0_0_1px_var(--border-subtle),0_0_0_4px_var(--bg-page),0_0_0_5px_var(--border-control-hover)] motion-reduce:transition-none motion-reduce:group-hover/sc:translate-y-0",
         )}
       >
         {item.art && !failed ? (
-          <Image src={item.art.src} alt="" fill sizes="76px" priority={priority} className="object-cover" onError={() => setFailed(true)} />
+          <Image
+            src={item.art.src}
+            alt=""
+            fill
+            sizes="76px"
+            priority={priority}
+            className="object-cover"
+            onError={() => setFailed(true)}
+          />
         ) : (
           <span
             aria-hidden
@@ -51,11 +59,14 @@ function Shortcut({ item, priority }: { item: ShortcutItem; priority?: boolean }
           </span>
         )}
       </span>
-      <span dir="auto" className="line-clamp-2 min-h-[2lh] max-w-full text-center text-[12px] leading-[1.35] font-semibold sm:text-[13px]">
+      <span
+        dir="auto"
+        className="line-clamp-2 min-h-[2lh] max-w-full text-center text-[12px] leading-[1.35] font-semibold sm:text-[13px]"
+      >
         {item.name}
       </span>
     </Link>
-  )
+  );
 }
 
-export { Shortcut }
+export { Shortcut };

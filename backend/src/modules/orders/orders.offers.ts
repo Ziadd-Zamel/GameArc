@@ -17,6 +17,14 @@ export type SellOffer = OfferView & {
   config: ProviderConfig;
 };
 
+export function eligibleOffers(offers: SellOffer[], isTest: boolean, serverProviderId?: string | null) {
+  return offers.filter(
+    ({ provider, adapter }) =>
+      (!serverProviderId || provider.id === serverProviderId) &&
+      (isTest ? !adapter.noTestMode : !adapter.testOnly?.()),
+  );
+}
+
 export async function providerConfigs(ids: string[]) {
   const rows = await prisma.provider.findMany({
     where: { id: { in: ids } },

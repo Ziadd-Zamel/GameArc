@@ -1,9 +1,9 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { cn } from "cn"
-import { Checkbox as CheckboxPrimitive } from "radix-ui"
-import { CheckIcon, MinusIcon } from "lucide-react"
+import * as React from "react";
+import { cn } from "cn";
+import { Checkbox as CheckboxPrimitive } from "radix-ui";
+import { CheckIcon, MinusIcon } from "lucide-react";
 
 /*
  * GameArc checkbox: the shadcn/ui Checkbox restyled to the old kit. A 20px rounded square (6px corners),
@@ -29,15 +29,18 @@ function Checkbox({
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
         "aria-invalid:not-data-[state=checked]:shadow-[inset_0_0_0_2px_var(--danger)]",
         "disabled:cursor-not-allowed disabled:bg-control-disabled! disabled:shadow-[inset_0_0_0_1.5px_var(--control-disabled-edge)]! disabled:data-[state=checked]:bg-control-disabled-on! disabled:data-[state=checked]:shadow-none! disabled:data-[state=indeterminate]:bg-control-disabled-on! disabled:data-[state=indeterminate]:shadow-none! dark:disabled:data-[state=checked]:text-fg-disabled",
-        className
+        className,
       )}
       {...props}
     >
-      <CheckboxPrimitive.Indicator data-slot="checkbox-indicator" className="grid place-items-center [&>svg]:size-3.5 [&>svg]:stroke-3">
+      <CheckboxPrimitive.Indicator
+        data-slot="checkbox-indicator"
+        className="grid place-items-center [&>svg]:size-3.5 [&>svg]:stroke-3"
+      >
         {props.checked === "indeterminate" ? <MinusIcon aria-hidden /> : <CheckIcon aria-hidden />}
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
-  )
+  );
 }
 
-export { Checkbox }
+export { Checkbox };

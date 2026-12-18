@@ -2,14 +2,7 @@ import { useTranslations } from "next-intl";
 import { z } from "zod";
 import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/schemas/category.schema";
 
-export const STORE_PAGE_KEYS = [
-  "about",
-  "terms",
-  "privacy",
-  "refund",
-  "delivery",
-  "contact",
-] as const;
+export const STORE_PAGE_KEYS = ["about", "terms", "privacy", "refund", "delivery", "contact"] as const;
 
 export const isStorePageKey = (v: string): v is StorePageKey =>
   (STORE_PAGE_KEYS as readonly string[]).includes(v);

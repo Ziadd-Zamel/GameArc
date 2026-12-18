@@ -1,6 +1,6 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
 
 /*
  * GameArc empty state: the shadcn/ui Empty restyled to the old kit. One family for "nothing here yet"
@@ -23,7 +23,7 @@ const emptyVariants = cva("group/empty flex flex-col items-center text-center", 
     },
   },
   defaultVariants: { size: "standard" },
-})
+});
 
 function Empty({
   className,
@@ -44,11 +44,15 @@ function Empty({
       className={cn(emptyVariants({ size }), className)}
       {...props}
     />
-  )
+  );
 }
 
 /** An Illustration, or (compact) a 40px icon tile. */
-function EmptyMedia({ className, variant = "illustration", ...props }: React.ComponentProps<"div"> & { variant?: "illustration" | "icon" }) {
+function EmptyMedia({
+  className,
+  variant = "illustration",
+  ...props
+}: React.ComponentProps<"div"> & { variant?: "illustration" | "icon" }) {
   return (
     <div
       data-slot="empty-media"
@@ -58,11 +62,11 @@ function EmptyMedia({ className, variant = "illustration", ...props }: React.Com
         "flex flex-none justify-center *:data-[slot=illustration]:h-32 group-data-[size=compact]/empty:-my-1 group-data-[size=compact]/empty:*:data-[slot=illustration]:h-[52px] group-data-[size=page]/empty:*:data-[slot=illustration]:h-[188px]",
         variant === "icon" &&
           "grid size-10 place-items-center rounded-[12px] bg-white text-accent-solid shadow-[0_0_0_1px_rgb(11_31_61/0.06)] group-data-[kind=problem]/empty:text-danger group-data-[kind=problem]/empty:group-data-[tone=warning]/empty:text-warning-text dark:bg-raised [&>svg]:size-5",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
@@ -71,25 +75,29 @@ function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="empty-header"
       className={cn(
         "flex max-w-[42ch] flex-col gap-1.5 group-data-[size=compact]/empty:max-w-none group-data-[size=compact]/empty:min-w-0 group-data-[size=compact]/empty:flex-1 group-data-[size=compact]/empty:gap-0.5 group-data-[size=page]/empty:max-w-[46ch] group-data-[size=page]/empty:gap-2.5",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 /** The heading. Use `as` for the right level (h2 on a page, h3 in a section; p in compact rows). */
-function EmptyTitle({ className, as: As = "h3", ...props }: React.ComponentProps<"h3"> & { as?: "h2" | "h3" | "h4" | "p" }) {
+function EmptyTitle({
+  className,
+  as: As = "h3",
+  ...props
+}: React.ComponentProps<"h3"> & { as?: "h2" | "h3" | "h4" | "p" }) {
   return (
     <As
       data-slot="empty-title"
       className={cn(
         "font-sans text-[17px] leading-[1.45] font-bold text-fg-strong group-data-[size=compact]/empty:text-[15px] group-data-[size=page]/empty:font-heading group-data-[size=page]/empty:text-[clamp(24px,4vw,30px)] group-data-[size=page]/empty:leading-[1.3] group-data-[size=page]/empty:font-medium",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
@@ -98,11 +106,11 @@ function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
       data-slot="empty-description"
       className={cn(
         "text-[15px] leading-[1.7] text-fg-body group-data-[size=compact]/empty:text-[14px] group-data-[size=compact]/empty:leading-[1.55] group-data-[size=page]/empty:text-[16px] [&_a]:font-semibold [&_a]:text-accent-text [&_a]:underline [&_a]:underline-offset-3",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 /** Actions: at most one primary and one secondary. */
@@ -112,11 +120,11 @@ function EmptyContent({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="empty-content"
       className={cn(
         "flex flex-wrap items-center justify-center gap-2.5 *:max-w-full group-data-[size=page]/empty:mt-2 group-data-[size=standard]/empty:mt-1 group-data-[size=compact]/empty:flex-none max-[479px]:group-data-[size=compact]/empty:w-full max-[479px]:group-data-[size=compact]/empty:justify-start max-[479px]:group-data-[size=compact]/empty:ps-[54px] max-[479px]:group-has-[[data-variant=illustration]]/empty:ps-0",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
-export { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle }
+export { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle };

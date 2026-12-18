@@ -18,10 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Page({ searchParams }: MainPageProps) {
   const params = await searchParams;
   // Only active/inactive reach the API; "all" means no filter
-  const status =
-    params.status === "active" || params.status === "inactive"
-      ? params.status
-      : undefined;
+  const status = params.status === "active" || params.status === "inactive" ? params.status : undefined;
 
   return (
     <AvatarsPage

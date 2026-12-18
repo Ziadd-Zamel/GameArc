@@ -7,8 +7,7 @@ import { SectionCard } from "@/components/shared/section-card";
 import { cn } from "@/lib/utils/cn";
 import type { ProductForm } from "./form-parts";
 
-export type ReadinessTab =
-  "content" | "page" | "checkout" | "images" | "packages";
+export type ReadinessTab = "content" | "page" | "checkout" | "images" | "packages";
 
 /** How many questions make a useful FAQ */
 const FAQ_MIN = 3;
@@ -30,32 +29,22 @@ export default function ProductReadiness({
   onOpenTab: (tab: ReadinessTab) => void;
 }) {
   const t = useTranslations("Products.readiness");
-  const [
-    kind,
-    image,
-    contentEn,
-    contentAr,
-    tags,
-    regionNoteEn,
-    regionNoteAr,
-    faqs,
-    steps,
-    checkoutFields,
-  ] = useWatch({
-    control: form.control,
-    name: [
-      "kind",
-      "image",
-      "contentEn",
-      "contentAr",
-      "tags",
-      "regionNoteEn",
-      "regionNoteAr",
-      "faqs",
-      "steps",
-      "checkoutFields",
-    ],
-  });
+  const [kind, image, contentEn, contentAr, tags, regionNoteEn, regionNoteAr, faqs, steps, checkoutFields] =
+    useWatch({
+      control: form.control,
+      name: [
+        "kind",
+        "image",
+        "contentEn",
+        "contentAr",
+        "tags",
+        "regionNoteEn",
+        "regionNoteAr",
+        "faqs",
+        "steps",
+        "checkoutFields",
+      ],
+    });
   const both = (en: string, ar: string) => Boolean(en.trim() && ar.trim());
   const topup = kind === "TOPUP";
 
@@ -90,9 +79,7 @@ export default function ProductReadiness({
       },
       {
         key: "profit",
-        ok: shown.every((p) =>
-          p.prices.every((x) => x.profit === null || x.profit >= 0),
-        ),
+        ok: shown.every((p) => p.prices.every((x) => x.profit === null || x.profit >= 0)),
         tab: "packages",
       },
       {
@@ -112,23 +99,15 @@ export default function ProductReadiness({
         <div className="flex items-center gap-3">
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-neutral">
             <div
-              className={cn(
-                "h-full rounded-full transition-all",
-                done ? "bg-success-strong" : "bg-warning",
-              )}
+              className={cn("h-full rounded-full transition-all", done ? "bg-success-strong" : "bg-warning")}
               style={{ width: `${(passed / checks.length) * 100}%` }}
             />
           </div>
-          <span
-            dir="ltr"
-            className="text-xs font-semibold tabular-nums text-strong"
-          >
+          <span dir="ltr" className="text-xs font-semibold tabular-nums text-strong">
             {Math.round((passed / checks.length) * 100)}%
           </span>
         </div>
-        <p className="text-xs leading-5 text-weaker">
-          {done ? t("done") : t("hint")}
-        </p>
+        <p className="text-xs leading-5 text-weaker">{done ? t("done") : t("hint")}</p>
         <ul className="space-y-2">
           {checks.map(({ key, ok, tab }) => (
             <li key={key} className="flex items-start gap-2">
@@ -138,14 +117,7 @@ export default function ProductReadiness({
                 <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
               )}
               <div className="min-w-0 flex-1 text-xs leading-5">
-                <p
-                  className={cn(
-                    "font-semibold",
-                    ok ? "text-weak" : "text-strong",
-                  )}
-                >
-                  {t(`${key}.label`)}
-                </p>
+                <p className={cn("font-semibold", ok ? "text-weak" : "text-strong")}>{t(`${key}.label`)}</p>
                 {!ok && (
                   <p className="text-weaker">
                     {t(`${key}.fix`, { min: FAQ_MIN })}{" "}
@@ -162,9 +134,7 @@ export default function ProductReadiness({
             </li>
           ))}
         </ul>
-        {!packages && (
-          <p className="text-xs leading-5 text-weaker">{t("packages_later")}</p>
-        )}
+        {!packages && <p className="text-xs leading-5 text-weaker">{t("packages_later")}</p>}
       </div>
     </SectionCard>
   );

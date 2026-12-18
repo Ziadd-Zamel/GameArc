@@ -2,7 +2,12 @@
 
 import { api } from "@/lib/connection/api-client";
 import { storeAction } from "@/lib/connection/store-action";
-import { myOrdersSchema, placeOrderSchema, serversSchema, verifyPlayerSchema } from "@/lib/schemas/order.schema";
+import {
+  myOrdersSchema,
+  placeOrderSchema,
+  serversSchema,
+  verifyPlayerSchema,
+} from "@/lib/schemas/order.schema";
 import { idSchema } from "@/lib/schemas/shared.schema";
 
 /** Buying and the customer's orders */
@@ -13,7 +18,8 @@ import { idSchema } from "@/lib/schemas/shared.schema";
  */
 export const verifyPlayerService = storeAction(
   verifyPlayerSchema,
-  (data, ctx) => api.post<PlayerCheck>("/orders/verify-player", { json: data, ...ctx.auth, timeoutMs: 25_000 }),
+  (data, ctx) =>
+    api.post<PlayerCheck>("/orders/verify-player", { json: data, ...ctx.auth, timeoutMs: 25_000 }),
   { auth: "optional" },
 );
 
@@ -30,13 +36,13 @@ export const getServersService = storeAction(
  */
 export const placeOrderService = storeAction(
   placeOrderSchema,
-  (({ idempotencyKey, ...body }, ctx) =>
+  ({ idempotencyKey, ...body }, ctx) =>
     api.post<CustomerOrder>("/orders", {
       json: body,
       headers: { "Idempotency-Key": idempotencyKey },
       ...ctx.auth,
       timeoutMs: 30_000,
-    })),
+    }),
   { auth: "required" },
 );
 

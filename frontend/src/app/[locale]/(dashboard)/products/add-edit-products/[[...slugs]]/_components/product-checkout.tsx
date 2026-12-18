@@ -5,24 +5,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useFieldArray, useWatch } from "react-hook-form";
 import { SectionCard } from "@/components/shared/section-card";
 import { Button } from "@/components/ui/button";
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-} from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import {
-  CHECKOUT_FIELD_KINDS,
-  TEXT_LIMITS,
-} from "@/lib/schemas/product.schema";
+import { CHECKOUT_FIELD_KINDS, TEXT_LIMITS } from "@/lib/schemas/product.schema";
 import { FieldPair, Message, type ProductForm, TextField } from "./form-parts";
 import { SortableItem, SortableList } from "./sortable-list";
 
@@ -76,8 +62,7 @@ export default function ProductCheckout({
     .filter(([kind, needed]) => needed && !used.has(kind))
     .map(([kind]) => kind);
 
-  const labelOf = (f: (typeof values)[number]) =>
-    (ar ? f.labelAr : f.labelEn) || t(`kinds.${f.kind}`);
+  const labelOf = (f: (typeof values)[number]) => (ar ? f.labelAr : f.labelEn) || t(`kinds.${f.kind}`);
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-3">
@@ -89,9 +74,7 @@ export default function ProductCheckout({
           >
             <TriangleAlert className="mt-0.5 size-5 shrink-0 text-warning" />
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-sm font-semibold text-strong">
-                {t("missing_title")}
-              </p>
+              <p className="text-sm font-semibold text-strong">{t("missing_title")}</p>
               <p className="text-xs leading-5 text-weak">
                 {t("missing_hint", {
                   fields: missing.map((k) => t(`kinds.${k}`)).join(" · "),
@@ -103,9 +86,7 @@ export default function ProductCheckout({
                 type="button"
                 size="sm"
                 className="rounded-lg"
-                onClick={() =>
-                  missing.forEach((k) => fields.append(newField(k)))
-                }
+                onClick={() => missing.forEach((k) => fields.append(newField(k)))}
               >
                 <Plus className="size-4" />
                 {t("add_missing")}
@@ -119,10 +100,7 @@ export default function ProductCheckout({
           <div className="space-y-3">
             <p className="text-xs leading-5 text-weaker">{t("fields_hint")}</p>
             {fields.fields.length > 0 && (
-              <SortableList
-                ids={fields.fields.map((f) => f.id)}
-                onMove={fields.move}
-              >
+              <SortableList ids={fields.fields.map((f) => f.id)} onMove={fields.move}>
                 {fields.fields.map((item, index) => {
                   const kind = values[index]?.kind ?? item.kind;
                   return (
@@ -149,22 +127,19 @@ export default function ProductCheckout({
                                   disabled={disabled}
                                 >
                                   <FormControl>
-                                    <SelectTrigger
-                                      size="dashboard"
-                                      className="w-full"
-                                    >
+                                    <SelectTrigger size="dashboard" className="w-full">
                                       <SelectValue />
                                     </SelectTrigger>
                                   </FormControl>
                                   <SelectContent>
                                     {/* Its own kind and the ones not used yet */}
-                                    {CHECKOUT_FIELD_KINDS.filter(
-                                      (k) => k === kind || !used.has(k),
-                                    ).map((k) => (
-                                      <SelectItem key={k} value={k}>
-                                        {t(`kinds.${k}`)}
-                                      </SelectItem>
-                                    ))}
+                                    {CHECKOUT_FIELD_KINDS.filter((k) => k === kind || !used.has(k)).map(
+                                      (k) => (
+                                        <SelectItem key={k} value={k}>
+                                          {t(`kinds.${k}`)}
+                                        </SelectItem>
+                                      ),
+                                    )}
                                   </SelectContent>
                                 </Select>
                                 <Message />
@@ -212,9 +187,7 @@ export default function ProductCheckout({
                                   disabled={disabled}
                                 />
                               </FormControl>
-                              <FormLabel className="text-sm font-normal text-weak">
-                                {t("required")}
-                              </FormLabel>
+                              <FormLabel className="text-sm font-normal text-weak">{t("required")}</FormLabel>
                             </FormItem>
                           )}
                         />

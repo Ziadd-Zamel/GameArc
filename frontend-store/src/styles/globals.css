@@ -12,8 +12,7 @@
 @theme inline {
   --font-sans: var(--font-body), system-ui, sans-serif;
   --font-heading: var(--font-display), var(--font-body), sans-serif;
-  --font-mono:
-    ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
 
   /* shadcn/ui */
   --color-background: var(--background);

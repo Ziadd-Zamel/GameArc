@@ -1,14 +1,17 @@
-"use client"
+"use client";
 
-import * as React from "react"
+import * as React from "react";
 
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 
 /* Egypt's flag, drawn (never an emoji, which some systems show as letters). Wrapped in its own box so the field's
    icon sizing (which makes a direct svg child a 20px square) never squeezes it out of its 3:2 shape. */
 function EgyptFlag() {
   return (
-    <span aria-hidden className="inline-flex h-[18px] w-[26px] flex-none overflow-hidden rounded-[3px] shadow-[0_0_0_1px_rgb(11_31_61/0.12)] in-data-[field-size=sm]:h-3.5 in-data-[field-size=sm]:w-[21px]">
+    <span
+      aria-hidden
+      className="inline-flex h-[18px] w-[26px] flex-none overflow-hidden rounded-[3px] shadow-[0_0_0_1px_rgb(11_31_61/0.12)] in-data-[field-size=sm]:h-3.5 in-data-[field-size=sm]:w-[21px]"
+    >
       <svg viewBox="0 0 26 18" preserveAspectRatio="none" className="block size-full">
         <rect width="26" height="6" fill="#ce1126" />
         <rect y="6" width="26" height="6" fill="#ffffff" />
@@ -16,7 +19,7 @@ function EgyptFlag() {
         <circle cx="13" cy="9" r="1.6" fill="#c09300" />
       </svg>
     </span>
-  )
+  );
 }
 
 /**
@@ -44,19 +47,19 @@ function PhoneInput({
         dir="ltr"
         className="font-semibold tracking-[0.03em] placeholder:tracking-[0.03em]"
         onChange={(e) => {
-          const clean = normalizePhone(e.target.value)
-          if (clean !== e.target.value && /^\d*$/.test(clean)) e.target.value = clean
-          onChange?.(e)
+          const clean = normalizePhone(e.target.value);
+          if (clean !== e.target.value && /^\d*$/.test(clean)) e.target.value = clean;
+          onChange?.(e);
         }}
         {...props}
       />
     </InputGroup>
-  )
+  );
 }
 
 /** Normalises a pasted Egyptian mobile number: "+20 101 234 5678" → "01012345678". */
 function normalizePhone(value: string) {
-  return value.replace(/[\s-]/g, "").replace(/^(\+20|0020)/, "0")
+  return value.replace(/[\s-]/g, "").replace(/^(\+20|0020)/, "0");
 }
 
-export { PhoneInput, EgyptFlag, normalizePhone }
+export { PhoneInput, EgyptFlag, normalizePhone };

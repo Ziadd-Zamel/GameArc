@@ -1,7 +1,7 @@
-import HeaderActions from "./header-actions"
-import Logo from "./logo"
-import MobileSearch from "./mobile-search"
-import PCSearch from "./pc-search"
+import HeaderActions from "./header-actions";
+import Logo from "./logo";
+import MobileSearch from "./mobile-search";
+import PCSearch from "./pc-search";
 
 /*
  * The navy bar from md (phones have their own PhoneBar): logo | search | actions.
@@ -29,5 +29,5 @@ export default function MainBar() {
         </div>
       </div>
     </div>
-  )
+  );
 }

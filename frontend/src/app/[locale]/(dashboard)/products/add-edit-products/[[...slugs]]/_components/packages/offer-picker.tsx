@@ -44,8 +44,7 @@ export default function OfferPicker({
 
   const { data, isFetching, error } = useQuery({
     queryKey: ["package-offers", productId, term, regionCode, inStock],
-    queryFn: () =>
-      searchOffers({ productId, search: term, regionCode, inStock }),
+    queryFn: () => searchOffers({ productId, search: term, regionCode, inStock }),
     enabled: term.length >= 2,
     staleTime: 60_000,
   });
@@ -80,15 +79,11 @@ export default function OfferPicker({
 
       <div className="max-h-80 space-y-2 overflow-y-auto pe-1">
         {term.length < 2 ? (
-          <p className="py-6 text-center text-sm text-weaker">
-            {t("search_offers_hint")}
-          </p>
+          <p className="py-6 text-center text-sm text-weaker">{t("search_offers_hint")}</p>
         ) : error ? (
           <p className="py-6 text-center text-sm text-error">{error.message}</p>
         ) : data && data.items.length === 0 ? (
-          <p className="py-6 text-center text-sm text-weaker">
-            {t("no_offers")}
-          </p>
+          <p className="py-6 text-center text-sm text-weaker">{t("no_offers")}</p>
         ) : (
           data?.items.map((offer) => {
             const linked = linkedIds.includes(offer.id);
@@ -108,11 +103,7 @@ export default function OfferPicker({
                     aria-label={linked ? t("linked") : t("link")}
                     onClick={() => onLink(offer)}
                   >
-                    {linked ? (
-                      <Check className="size-4 text-success" />
-                    ) : (
-                      <Plus className="size-4" />
-                    )}
+                    {linked ? <Check className="size-4 text-success" /> : <Plus className="size-4" />}
                   </Button>
                 }
               />

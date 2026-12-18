@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { cn } from "cn"
-import { Separator as SeparatorPrimitive } from "radix-ui"
+import * as React from "react";
+import { cn } from "cn";
+import { Separator as SeparatorPrimitive } from "radix-ui";
 
 /*
  * GameArc divider: the shadcn/ui Separator in the kit's quiet hairline. Horizontal or vertical; with a
@@ -22,21 +22,24 @@ function Separator({
         role={decorative ? undefined : "separator"}
         className={cn(
           "flex items-center gap-3 text-[14px] font-semibold text-fg-muted before:h-px before:flex-1 before:bg-line-subtle after:h-px after:flex-1 after:bg-line-subtle",
-          className
+          className,
         )}
       >
         {label}
       </div>
-    )
+    );
   return (
     <SeparatorPrimitive.Root
       data-slot="separator"
       decorative={decorative}
       orientation={orientation}
-      className={cn("shrink-0 bg-line-subtle data-horizontal:h-px data-horizontal:w-full data-vertical:w-px data-vertical:self-stretch", className)}
+      className={cn(
+        "shrink-0 bg-line-subtle data-horizontal:h-px data-horizontal:w-full data-vertical:w-px data-vertical:self-stretch",
+        className,
+      )}
       {...props}
     />
-  )
+  );
 }
 
-export { Separator }
+export { Separator };

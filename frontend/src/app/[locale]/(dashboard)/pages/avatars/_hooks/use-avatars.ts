@@ -16,17 +16,8 @@ export function useSaveAvatar() {
   const t = useTranslations("Avatars.toasts");
 
   const { isPending, mutate } = useMutation({
-    mutationFn: ({
-      id,
-      ...values
-    }: {
-      id?: string;
-      imagePath: string;
-      isActive: boolean;
-    }) =>
-      id
-        ? callAction(updateAvatarService, { id, ...values })
-        : callAction(createAvatarService, values),
+    mutationFn: ({ id, ...values }: { id?: string; imagePath: string; isActive: boolean }) =>
+      id ? callAction(updateAvatarService, { id, ...values }) : callAction(createAvatarService, values),
     onSuccess: (_data, vars) => {
       toast.success(vars.id ? t("saved") : t("added"));
     },

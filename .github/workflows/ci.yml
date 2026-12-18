@@ -289,6 +289,7 @@ jobs:
           docker build --pull --tag gamearc-store:ci \
             --build-arg API_URL=http://api:3000/api/v1 \
             --build-arg IMAGES_URL=https://images.example.invalid \
+            --build-arg STORE_URL=https://store.example.invalid \
             ./frontend-store
 
   audit:

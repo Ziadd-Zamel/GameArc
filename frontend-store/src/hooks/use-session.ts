@@ -71,18 +71,26 @@ function useSignedOut() {
 
 export function useLogin() {
   const signedIn = useSignedIn();
-  return useMutation({ mutationFn: (input: LoginInput) => callAction(loginService, input), onSuccess: signedIn });
+  return useMutation({
+    mutationFn: (input: LoginInput) => callAction(loginService, input),
+    onSuccess: signedIn,
+  });
 }
 
 /** Sign-up step 1. When the answer says otpRequired, ask for the SMS code, then useRegister with `otp` */
 export function useSendRegisterOtp() {
-  return useMutation({ mutationFn: (input: SendRegisterOtpInput) => callAction(sendRegisterOtpService, input) });
+  return useMutation({
+    mutationFn: (input: SendRegisterOtpInput) => callAction(sendRegisterOtpService, input),
+  });
 }
 
 /** Sign-up step 2: creates the account and signs in. error.code ACCOUNT_EXISTS: offer to log in */
 export function useRegister() {
   const signedIn = useSignedIn();
-  return useMutation({ mutationFn: (input: RegisterInput) => callAction(registerService, input), onSuccess: signedIn });
+  return useMutation({
+    mutationFn: (input: RegisterInput) => callAction(registerService, input),
+    onSuccess: signedIn,
+  });
 }
 
 /** Logs this device out. The browser forgets the customer even if the API couldn't be reached */
@@ -97,7 +105,9 @@ export function useLogoutAll() {
 }
 
 export function useForgotPassword() {
-  return useMutation({ mutationFn: (input: ForgotPasswordInput) => callAction(forgotPasswordService, input) });
+  return useMutation({
+    mutationFn: (input: ForgotPasswordInput) => callAction(forgotPasswordService, input),
+  });
 }
 
 /** After a reset every session ends: send the customer to log in */
@@ -123,7 +133,9 @@ export function useVerifyEmail() {
 }
 
 export function useSendRecoveryCode() {
-  return useMutation({ mutationFn: (input: SendRecoveryCodeInput) => callAction(sendRecoveryCodeService, input) });
+  return useMutation({
+    mutationFn: (input: SendRecoveryCodeInput) => callAction(sendRecoveryCodeService, input),
+  });
 }
 
 /** The recovery code and a new password: the customer is signed in */

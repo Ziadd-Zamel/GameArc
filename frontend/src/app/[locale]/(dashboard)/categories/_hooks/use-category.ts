@@ -22,8 +22,7 @@ export function useCreateCategory() {
   const router = useRouter();
 
   const { isPending, mutate } = useMutation({
-    mutationFn: async (values: CategoryInput) =>
-      await callAction(createCategoryService, values),
+    mutationFn: async (values: CategoryInput) => await callAction(createCategoryService, values),
 
     onSuccess: () => {
       toast.success(t("created"));
@@ -65,16 +64,12 @@ export function useToggleCategory() {
   const t = useTranslations("Categories");
 
   const { isPending, mutate, variables } = useMutation({
-    mutationFn: async (params: {
-      id: string;
-      field: "isActive";
-      value: boolean;
-    }) => await callAction(toggleCategoryService, params),
+    mutationFn: async (params: { id: string; field: "isActive"; value: boolean }) =>
+      await callAction(toggleCategoryService, params),
 
     // The service refreshes the page data, so the switch follows on its own
     onSuccess: (_category, { field, value }) => {
-      if (field === "isActive")
-        toast.success(value ? t("activated") : t("deactivated"));
+      if (field === "isActive") toast.success(value ? t("activated") : t("deactivated"));
       else toast.success(value ? t("shown_on_home") : t("hidden_from_home"));
     },
 
@@ -118,8 +113,7 @@ export function useDeleteCategory() {
   const t = useTranslations("Categories");
 
   const { isPending, mutate } = useMutation({
-    mutationFn: async (id: string) =>
-      await callAction(deleteCategoryService, { id }),
+    mutationFn: async (id: string) => await callAction(deleteCategoryService, { id }),
 
     onSuccess: () => {
       toast.success(t("deleted"));

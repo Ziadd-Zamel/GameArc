@@ -5,12 +5,8 @@ import { useFormatter, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils/cn";
 
 /** The discount the store shows beside a "was" price: whole percent, only when the price is lower */
-export function discountPct(
-  price: number | null,
-  compareAtPrice: number | null,
-) {
-  if (price === null || compareAtPrice === null || compareAtPrice <= price)
-    return null;
+export function discountPct(price: number | null, compareAtPrice: number | null) {
+  if (price === null || compareAtPrice === null || compareAtPrice <= price) return null;
   return Math.round((1 - price / compareAtPrice) * 100);
 }
 
@@ -55,9 +51,7 @@ export default function PackageTile({
         <span
           className={cn(
             "absolute start-2 top-2 z-10 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
-            badge
-              ? "bg-brand-primary text-white"
-              : "bg-brand-secondary-strong text-on-cta",
+            badge ? "bg-brand-primary text-white" : "bg-brand-secondary-strong text-on-cta",
           )}
         >
           {badge ? t(`badges.${badge}`) : t("best_value")}
@@ -97,13 +91,9 @@ export default function PackageTile({
           <p className="text-xs text-weaker">{t("preview_no_price")}</p>
         ) : (
           <>
-            <p className="text-base font-bold tabular-nums text-strong">
-              {money(price)}
-            </p>
+            <p className="text-base font-bold tabular-nums text-strong">{money(price)}</p>
             {off !== null && (
-              <p className="text-xs tabular-nums text-weaker line-through">
-                {money(compareAtPrice!)}
-              </p>
+              <p className="text-xs tabular-nums text-weaker line-through">{money(compareAtPrice!)}</p>
             )}
             {units !== null && units > 0 && (
               <p className="mt-1 text-[11px] tabular-nums text-weaker">

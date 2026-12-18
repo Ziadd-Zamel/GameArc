@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  ArrowDown,
-  ArrowUp,
-  ImagePlus,
-  Link2,
-  Pencil,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { DeleteConfirmAlert } from "@/components/shared/dialogs/delete-confirm-alert";
@@ -58,10 +50,7 @@ export default function SlidesManager({ slides }: { slides: HomeSlide[] }) {
       ) : (
         <ul className="space-y-3">
           {slides.map((slide, i) => {
-            const title =
-              (locale === "ar" ? slide.titleAr : slide.titleEn) ||
-              slide.titleAr ||
-              slide.titleEn;
+            const title = (locale === "ar" ? slide.titleAr : slide.titleEn) || slide.titleAr || slide.titleEn;
             return (
               <li
                 key={slide.id}
@@ -81,14 +70,9 @@ export default function SlidesManager({ slides }: { slides: HomeSlide[] }) {
                   />
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">
-                  <p className="truncate font-semibold text-strong">
-                    {title || t("untitled")}
-                  </p>
+                  <p className="truncate font-semibold text-strong">{title || t("untitled")}</p>
                   {slide.linkUrl ? (
-                    <p
-                      dir="ltr"
-                      className="flex items-center gap-1 truncate text-xs text-weaker"
-                    >
+                    <p dir="ltr" className="flex items-center gap-1 truncate text-xs text-weaker">
                       <Link2 className="size-3.5 shrink-0" />
                       {slide.linkUrl}
                     </p>
@@ -98,9 +82,7 @@ export default function SlidesManager({ slides }: { slides: HomeSlide[] }) {
                   <Switch
                     checked={slide.isActive}
                     disabled={toggle.isPending}
-                    onCheckedChange={(isActive) =>
-                      toggle.mutate({ id: slide.id, isActive })
-                    }
+                    onCheckedChange={(isActive) => toggle.mutate({ id: slide.id, isActive })}
                     aria-label={t("shown")}
                   />
                   <Button

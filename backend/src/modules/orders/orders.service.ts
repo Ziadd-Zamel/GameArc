@@ -1,3 +1,4 @@
+import { isCustomer } from '../../config/roles';
 import { logOrder } from './orders.activity';
 import { canPayOnline, createPayment, ownOrdersWhere } from '../payments/payments.service';
 import { type Order, Prisma } from '@prisma/client';
@@ -8,7 +9,7 @@ import { paginated, toSkipTake } from '../../utils/pagination';
 import { type ExchangeRates, getRates } from '../exchange-rates/exchange-rates.service';
 import { getSettings } from '../settings/settings.service';
 import { uploadUrl } from '../uploads/uploads.service';
-import { adapterFields, sellOffers } from './orders.offers';
+import { adapterFields, eligibleOffers, sellOffers } from './orders.offers';
 import type {
   CheckoutFields,
   ListOrdersQuery,
@@ -88,7 +89,7 @@ const adminInclude = {
 type AdminOrder = Prisma.OrderGetPayload<{ include: typeof adminInclude }>;
 
 function adminView(o: AdminOrder, rates: ExchangeRates | null) {
-  // What the providers charged, in the order's currency, and what is left of the sale
+  // Orders store USD cost without a historical exchange rate, so profit uses the current rate.
   const rate = o.currency === 'USD' ? 1 : (rates?.rates[o.currency] ?? null);
   const cost = o.costUsd !== null && rate !== null ? Math.round(Number(o.costUsd) * rate * 100) / 100 : null;
   const total = Number(o.totalPrice);
@@ -98,6 +99,7 @@ function adminView(o: AdminOrder, rates: ExchangeRates | null) {
     productImageUrl: uploadUrl(o.product?.cardImagePath ?? o.product?.imagePath ?? null),
     cost,
     profit,
+    profitBasis: 'CURRENT_RATE' as const,
     marginPct: profit !== null && total > 0 ? Math.round((profit / total) * 1000) / 10 : null,
     codes: o.deliveredCodes.map(openCode),
     /** The Cashly payment page: its id (client secret), pay link (kept after payment, for support) and last status check */
@@ -217,6 +219,9 @@ async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
     if (!source) throw ApiError.badRequest('That server list is out of date, pick the server again');
     checkoutData.serverProviderId = source.provider.id;
   }
+  if (!eligibleOffers(offers, settings.testMode, checkoutData.serverProviderId).length) {
+    throw ApiError.conflict('Out of stock right now');
+  }
   return { settings, pack, product, region, unitPrice, checkoutData };
 }
 
@@ -329,7 +334,7 @@ export async function place(
       where: { id: pickedZoneId },
       select: { id: true, isActive: true, currencyCode: true },
     });
-    if (!zoneId && user.role === 'USER' && user.zone?.isActive) {
+    if (!zoneId && isCustomer(user) && user.zone?.isActive) {
       await prisma.user.update({ where: { id: userId }, data: { zoneId: user.zone.id } });
     }
   }

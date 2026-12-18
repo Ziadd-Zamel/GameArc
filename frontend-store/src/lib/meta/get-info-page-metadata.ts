@@ -1,9 +1,9 @@
-import type { Metadata } from "next"
-import { getTranslations } from "next-intl/server"
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
-import { storeUrl } from "@/config/site"
-import { getStorePage } from "@/lib/api/store-page.api"
-import { absoluteUrl, hreflangLanguages, ogLocale } from "@/lib/meta/seo-host"
+import { storeUrl } from "@/config/site";
+import { getStorePage } from "@/lib/api/store-page.api";
+import { absoluteUrl, hreflangLanguages, ogLocale } from "@/lib/meta/seo-host";
 
 /*
  * Metadata for the store text pages (about, terms, privacy, refund, delivery, contact):
@@ -13,23 +13,28 @@ import { absoluteUrl, hreflangLanguages, ogLocale } from "@/lib/meta/seo-host"
  */
 
 /** Link-preview image until a dedicated 1200×630 share image exists */
-export const OG_IMAGE = { url: "/brand/logo-stacked.png", width: 496, height: 280, type: "image/png" } as const
+export const OG_IMAGE = {
+  url: "/brand/logo-stacked.png",
+  width: 496,
+  height: 280,
+  type: "image/png",
+} as const;
 
 export async function getInfoPageMetadata(key: StorePageKey, locale: string): Promise<Metadata> {
   // Translation
-  const t = await getTranslations({ locale, namespace: "Store.footer" })
-  const tm = await getTranslations({ locale, namespace: "Metadata" })
+  const t = await getTranslations({ locale, namespace: "Store.footer" });
+  const tm = await getTranslations({ locale, namespace: "Metadata" });
 
   // Page data (the same cached read the page itself uses)
-  const result = await getStorePage(key)
-  const page = result.ok ? result.data : null
+  const result = await getStorePage(key);
+  const page = result.ok ? result.data : null;
 
   // Texts: the dashboard's SEO fields, else the page name and the store description
-  const name = t(`pages.${key}`)
-  const title = (page && (page.metaTitle ?? "")) || `${name} · GameArc`
-  const description = (page && (page.metaDescription ?? "")) || tm("description")
-  const canonical = absoluteUrl(locale, key)
-  const indexable = page !== null
+  const name = t(`pages.${key}`);
+  const title = (page && (page.metaTitle ?? "")) || `${name} · GameArc`;
+  const description = (page && (page.metaDescription ?? "")) || tm("description");
+  const canonical = absoluteUrl(locale, key);
+  const indexable = page !== null;
 
   return {
     metadataBase: new URL(storeUrl),
@@ -48,5 +53,5 @@ export async function getInfoPageMetadata(key: StorePageKey, locale: string): Pr
     },
     twitter: { card: "summary_large_image", title, description, images: [OG_IMAGE.url] },
     robots: { index: indexable, follow: indexable },
-  }
+  };
 }

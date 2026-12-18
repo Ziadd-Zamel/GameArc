@@ -11,11 +11,7 @@ import {
 } from "@/components/shared/table/table-row-actions-menu";
 import { useDeleteCategory, useToggleCategory } from "../_hooks/use-category";
 
-export default function CategoriesRowActionsMenu({
-  category,
-}: {
-  category: CategoryListItem;
-}) {
+export default function CategoriesRowActionsMenu({ category }: { category: CategoryListItem }) {
   // Translation
   const t = useTranslations("Categories");
   const locale = useLocale();
@@ -32,9 +28,7 @@ export default function CategoriesRowActionsMenu({
       <ConfirmActionAlert
         title={category.isActive ? t("deactivate_title") : t("activate_title")}
         description={
-          category.isActive
-            ? t("deactivate_description", { name })
-            : t("activate_description", { name })
+          category.isActive ? t("deactivate_description", { name }) : t("activate_description", { name })
         }
         confirmLabel={category.isActive ? t("deactivate") : t("activate")}
         cancelLabel={t("cancel")}
@@ -53,9 +47,7 @@ export default function CategoriesRowActionsMenu({
           onSelect={(e) => e.preventDefault()}
         >
           <Power className="size-4 shrink-0 text-strong" />
-          <span className="text-sm font-medium">
-            {category.isActive ? t("deactivate") : t("activate")}
-          </span>
+          <span className="text-sm font-medium">{category.isActive ? t("deactivate") : t("activate")}</span>
         </DropdownMenuItem>
       </ConfirmActionAlert>
 

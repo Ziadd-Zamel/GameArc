@@ -89,19 +89,14 @@ export default function CatalogGroups({
       />
 
       {showPopularFilter ? (
-        <div
-          className="grid grid-cols-2 gap-1 rounded-lg bg-surface-neutral p-1"
-          role="group"
-        >
+        <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-neutral p-1" role="group">
           {(
             [
               { value: null, label: t("filter_all") },
               { value: "popular", label: t("filter_popular") },
             ] as const
           ).map((option) => {
-            const active =
-              (query.group_filter === "popular" ? "popular" : null) ===
-              option.value;
+            const active = (query.group_filter === "popular" ? "popular" : null) === option.value;
             return (
               <button
                 key={option.label}
@@ -134,9 +129,7 @@ export default function CatalogGroups({
       {/* Padding keeps the selected item's ring from being clipped by the scroll edge */}
       <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 py-1">
         {groups.length === 0 ? (
-          <p className="py-8 text-center text-sm text-weaker">
-            {t("no_groups")}
-          </p>
+          <p className="py-8 text-center text-sm text-weaker">{t("no_groups")}</p>
         ) : (
           groups.map((group) => {
             const active = group.key === selected;
@@ -166,9 +159,7 @@ export default function CatalogGroups({
                   <span
                     className={cn(
                       "block truncate text-sm font-semibold",
-                      active
-                        ? "text-on-cta dark:text-strong"
-                        : "text-strong",
+                      active ? "text-on-cta dark:text-strong" : "text-strong",
                     )}
                   >
                     {group.name}

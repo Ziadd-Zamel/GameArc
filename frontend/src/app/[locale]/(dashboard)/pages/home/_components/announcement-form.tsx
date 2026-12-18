@@ -16,10 +16,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  type StoreContentFields,
-  useStoreContentSchema,
-} from "@/lib/schemas/store-content.schema";
+import { type StoreContentFields, useStoreContentSchema } from "@/lib/schemas/store-content.schema";
 import { useUpdateStoreContent } from "../_hooks/use-store-content";
 
 type Name = FieldPath<StoreContentFields>;
@@ -64,11 +61,7 @@ function Field({
 }
 
 /** The announcement bar above the store header (the text pages have their own editor under Pages) */
-export default function AnnouncementForm({
-  settings,
-}: {
-  settings: StoreSettings;
-}) {
+export default function AnnouncementForm({ settings }: { settings: StoreSettings }) {
   const t = useTranslations("StoreContent");
   const { isPending, save } = useUpdateStoreContent();
   const form = useForm<StoreContentFields>({
@@ -84,27 +77,14 @@ export default function AnnouncementForm({
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit((values) =>
-          save(values, { onSuccess: () => form.reset(values) }),
-        )}
+        onSubmit={form.handleSubmit((values) => save(values, { onSuccess: () => form.reset(values) }))}
         className="space-y-6"
       >
         <SectionCard title={t("announcement")}>
           <p className="mb-4 text-sm text-weaker">{t("announcement_hint")}</p>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              control={control}
-              name="announcementAr"
-              label={t("text_ar")}
-              maxLength={200}
-            />
-            <Field
-              control={control}
-              name="announcementEn"
-              label={t("text_en")}
-              maxLength={200}
-              ltr
-            />
+            <Field control={control} name="announcementAr" label={t("text_ar")} maxLength={200} />
+            <Field control={control} name="announcementEn" label={t("text_en")} maxLength={200} ltr />
           </div>
           <div className="mt-4">
             <Field

@@ -1,23 +1,23 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { LockIcon, UserRoundIcon } from "lucide-react"
-import { useTranslations } from "next-intl"
+import * as React from "react";
+import { LockIcon, UserRoundIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import CatalogueState from "@/components/features/catalogue/catalogue-state"
-import { Amount } from "@/components/features/catalogue/price"
-import { ArtFrame, ArtPending } from "@/components/features/catalogue/product-art"
-import { Alert } from "@/components/ui/alert"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { useErrorMessage, useErrorToast, useLogout, usePlaceOrder, useSession } from "@/hooks"
-import { Link, useRouter } from "@/i18n/navigation"
-import { parseDraft, readDraftText, type PurchaseDraft } from "@/lib/purchase/draft"
+import CatalogueState from "@/components/features/catalogue/catalogue-state";
+import { Amount } from "@/components/features/catalogue/price";
+import { ArtFrame, ArtPending } from "@/components/features/catalogue/product-art";
+import { Alert } from "@/components/ui/alert";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useErrorMessage, useErrorToast, useLogout, usePlaceOrder, useSession } from "@/hooks";
+import { Link, useRouter } from "@/i18n/navigation";
+import { parseDraft, readDraftText, type PurchaseDraft } from "@/lib/purchase/draft";
 
-import LoginForm from "../../(auth)/_components/login-form"
-import RegisterForm from "../../(auth)/_components/register-form"
-import type { ProductView } from "../../products/[slug]/_components/to-product-view"
+import LoginForm from "../../(auth)/_components/login-form";
+import RegisterForm from "../../(auth)/_components/register-form";
+import type { ProductView } from "../../products/[slug]/_components/to-product-view";
 
 /*
  * The checkout (Acwady's flow, GameArc's look):
@@ -28,36 +28,42 @@ import type { ProductView } from "../../products/[slug]/_components/to-product-v
  *    (POST /orders, one idempotency key per attempt) and goes to Cashly; without a payment link, to the order's page.
  * Prices are today's from the API; the server prices the order again itself.
  */
-const card = "rounded-[20px] bg-surface p-[clamp(16px,2.4vw,22px)] shadow-sm"
-const h2 = "mb-3.5 font-heading text-[18px] font-bold text-fg-strong"
+const card = "rounded-[20px] bg-surface p-[clamp(16px,2.4vw,22px)] shadow-sm";
+const h2 = "mb-3.5 font-heading text-[18px] font-bold text-fg-strong";
 
 // The saved choice lives in sessionStorage: read it after hydration (undefined until then)
-const subscribe = () => () => {}
+const subscribe = () => () => {};
 function useDraft(): PurchaseDraft | null | undefined {
-  const raw = React.useSyncExternalStore(subscribe, readDraftText, () => undefined)
-  return React.useMemo(() => (raw === undefined ? undefined : parseDraft(raw)), [raw])
+  const raw = React.useSyncExternalStore(subscribe, readDraftText, () => undefined);
+  return React.useMemo(() => (raw === undefined ? undefined : parseDraft(raw)), [raw]);
 }
 
-export default function CheckoutView({ view, ordersEnabled }: { view: ProductView | null; ordersEnabled: boolean }) {
+export default function CheckoutView({
+  view,
+  ordersEnabled,
+}: {
+  view: ProductView | null;
+  ordersEnabled: boolean;
+}) {
   // Translation
-  const t = useTranslations("Store.checkout")
-  const tp = useTranslations("Store.product")
+  const t = useTranslations("Store.checkout");
+  const tp = useTranslations("Store.product");
 
   // Who is buying, and what
-  const session = useSession()
-  const user = session.data ?? null
-  const draft = useDraft()
-  const router = useRouter()
-  const placeOrder = usePlaceOrder()
-  const logout = useLogout()
-  const { message } = useErrorMessage(placeOrder.error)
+  const session = useSession();
+  const user = session.data ?? null;
+  const draft = useDraft();
+  const router = useRouter();
+  const placeOrder = usePlaceOrder();
+  const logout = useLogout();
+  const { message } = useErrorMessage(placeOrder.error);
   // The API's answer is a toast, never a box in the summary
-  useErrorToast(placeOrder.error, message)
+  useErrorToast(placeOrder.error, message);
 
-  const line = findLine(view, draft)
+  const line = findLine(view, draft);
 
   // Still reading the saved choice
-  if (draft === undefined) return <CheckoutSkeleton title={t("title")} />
+  if (draft === undefined) return <CheckoutSkeleton title={t("title")} />;
 
   if (!view || !line || !draft) {
     return (
@@ -75,36 +81,43 @@ export default function CheckoutView({ view, ordersEnabled }: { view: ProductVie
           />
         </div>
       </div>
-    )
+    );
   }
 
-  const { pkg, region } = line
-  const total = pkg.price * draft.quantity
-  const here = `/checkout?product=${encodeURIComponent(view.slug)}`
-  const gift = view.kind === "GIFT_CARD"
+  const { pkg, region } = line;
+  const total = pkg.price * draft.quantity;
+  const here = `/checkout?product=${encodeURIComponent(view.slug)}`;
+  const gift = view.kind === "GIFT_CARD";
   const accountRows = view.fields
     .map((f) => ({ label: f.label || tp(`fields.${f.kind}`), value: draft.fields[f.kind] }))
-    .filter((r): r is { label: string; value: string } => Boolean(r.value))
+    .filter((r): r is { label: string; value: string } => Boolean(r.value));
 
   const pay = () => {
-    if (!user || !ordersEnabled || !pkg.inStock) return
+    if (!user || !ordersEnabled || !pkg.inStock) return;
     placeOrder.mutate(
-      { packageId: pkg.id, quantity: draft.quantity, fields: draft.fields, ...(draft.serverListId ? { serverListId: draft.serverListId } : {}) },
+      {
+        packageId: pkg.id,
+        quantity: draft.quantity,
+        fields: draft.fields,
+        ...(draft.serverListId ? { serverListId: draft.serverListId } : {}),
+      },
       {
         // The order page clears the saved choice (Cashly sends the customer back there)
         onSuccess: (order) => {
-          if (!order.paymentUrl) router.push(`/orders/${order.id}`)
+          if (!order.paymentUrl) router.push(`/orders/${order.id}`);
         },
-      }
-    )
-  }
+      },
+    );
+  };
 
-  const blocked = !ordersEnabled ? t("closed") : !pkg.inStock ? t("unavailable") : null
+  const blocked = !ordersEnabled ? t("closed") : !pkg.inStock ? t("unavailable") : null;
 
   return (
     <div className="flex w-full flex-1 flex-col bg-page">
       <div className="container-page grid gap-4 py-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6 lg:py-10">
-        <h1 className="font-heading text-[24px] font-extrabold text-fg-strong lg:col-span-2 lg:text-[32px]">{t("title")}</h1>
+        <h1 className="font-heading text-[24px] font-extrabold text-fg-strong lg:col-span-2 lg:text-[32px]">
+          {t("title")}
+        </h1>
 
         <div className="flex min-w-0 flex-col gap-4">
           {/* Your order */}
@@ -113,7 +126,10 @@ export default function CheckoutView({ view, ordersEnabled }: { view: ProductVie
               <h2 id="co-order" className={h2}>
                 {t("yourOrder")}
               </h2>
-              <Link href={`/products/${view.slug}`} className="mb-3.5 text-[14px] font-bold text-accent-text hover:underline">
+              <Link
+                href={`/products/${view.slug}`}
+                className="mb-3.5 text-[14px] font-bold text-accent-text hover:underline"
+              >
                 {t("change")}
               </Link>
             </div>
@@ -161,7 +177,10 @@ export default function CheckoutView({ view, ordersEnabled }: { view: ProductVie
             ) : user ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span aria-hidden className="grid size-11 flex-none place-items-center rounded-full bg-accent-subtle text-accent-text">
+                  <span
+                    aria-hidden
+                    className="grid size-11 flex-none place-items-center rounded-full bg-accent-subtle text-accent-text"
+                  >
                     <UserRoundIcon className="size-5" />
                   </span>
                   <div className="flex min-w-0 flex-col text-[14px]">
@@ -213,7 +232,10 @@ export default function CheckoutView({ view, ordersEnabled }: { view: ProductVie
         </div>
 
         {/* Payment summary */}
-        <aside aria-labelledby="co-summary" className="flex flex-col gap-3.5 rounded-[20px] bg-surface p-5 shadow-md lg:sticky lg:top-4">
+        <aside
+          aria-labelledby="co-summary"
+          className="flex flex-col gap-3.5 rounded-[20px] bg-surface p-5 shadow-md lg:sticky lg:top-4"
+        >
           <h2 id="co-summary" className="font-heading text-[18px] font-bold text-fg-strong">
             {t("summary")}
           </h2>
@@ -230,10 +252,18 @@ export default function CheckoutView({ view, ordersEnabled }: { view: ProductVie
             <Amount value={total} size="xl" />
           </div>
           {blocked ? <Alert tone="warning" title={blocked} /> : null}
-          <Button size="lg" className="w-full" onClick={pay} disabled={!user || Boolean(blocked)} loading={placeOrder.isPending || placeOrder.isSuccess}>
+          <Button
+            size="lg"
+            className="w-full"
+            onClick={pay}
+            disabled={!user || Boolean(blocked)}
+            loading={placeOrder.isPending || placeOrder.isSuccess}
+          >
             {placeOrder.isPending || placeOrder.isSuccess ? t("paying") : t("pay")}
           </Button>
-          {!user && !session.isPending ? <p className="text-center text-[13px] text-fg-muted">{t("payFirst")}</p> : null}
+          {!user && !session.isPending ? (
+            <p className="text-center text-[13px] text-fg-muted">{t("payFirst")}</p>
+          ) : null}
           <p className="flex items-center justify-center gap-1.5 text-[13px] text-fg-muted">
             <LockIcon aria-hidden className="size-3.5" />
             {t("payNote")}
@@ -241,23 +271,26 @@ export default function CheckoutView({ view, ordersEnabled }: { view: ProductVie
         </aside>
       </div>
     </div>
-  )
+  );
 }
 
 /** The chosen package in today's product, or null when it is gone (or the choice was for another product) */
 function findLine(view: ProductView | null, draft: PurchaseDraft | null | undefined) {
-  if (!view || !draft || draft.slug !== view.slug) return null
+  if (!view || !draft || draft.slug !== view.slug) return null;
   for (const region of view.regions)
     for (const group of region.groups)
-      for (const pkg of group.options) if (pkg.id === draft.packageId) return { pkg, region: view.regions.length > 1 ? region.name : null }
-  return null
+      for (const pkg of group.options)
+        if (pkg.id === draft.packageId) return { pkg, region: view.regions.length > 1 ? region.name : null };
+  return null;
 }
 
 function CheckoutSkeleton({ title }: { title: string }) {
   return (
     <div className="flex w-full flex-1 flex-col bg-page">
       <div className="container-page grid gap-4 py-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6 lg:py-10">
-        <h1 className="font-heading text-[24px] font-extrabold text-fg-strong lg:col-span-2 lg:text-[32px]">{title}</h1>
+        <h1 className="font-heading text-[24px] font-extrabold text-fg-strong lg:col-span-2 lg:text-[32px]">
+          {title}
+        </h1>
         <div className="flex flex-col gap-4">
           <Skeleton className="h-36 rounded-[20px]" />
           <Skeleton className="h-64 rounded-[20px]" />
@@ -265,5 +298,5 @@ function CheckoutSkeleton({ title }: { title: string }) {
         <Skeleton className="h-60 rounded-[20px]" />
       </div>
     </div>
-  )
+  );
 }

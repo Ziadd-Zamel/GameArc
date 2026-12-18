@@ -11,13 +11,7 @@ interface CustomersQuery {
 }
 
 /** Customers only: the API's /users lists every role, so this always asks for role USER. */
-export async function getCustomers({
-  page,
-  per_page,
-  search,
-  status,
-  zone_id,
-}: CustomersQuery) {
+export async function getCustomers({ page, per_page, search, status, zone_id }: CustomersQuery) {
   return api.get<Paginated<Customer>>("/users", {
     query: {
       page,
@@ -25,20 +19,13 @@ export async function getCustomers({
       role: "USER",
       search,
       zoneId: zone_id,
-      isActive:
-        status === "active"
-          ? "true"
-          : status === "blocked"
-            ? "false"
-            : undefined,
+      isActive: status === "active" ? "true" : status === "blocked" ? "false" : undefined,
     },
   });
 }
 
 /** One customer. An admin's id answers 404 here, so the customer pages never open staff accounts. */
-export async function getCustomerById(
-  id: string,
-): Promise<ApiResult<Customer>> {
+export async function getCustomerById(id: string): Promise<ApiResult<Customer>> {
   const result = await api.get<Customer>(`/users/${encodeURIComponent(id)}`);
   if (result.ok && result.data.role !== "USER")
     return { ok: false, status: 404, message: "Customer not found" };

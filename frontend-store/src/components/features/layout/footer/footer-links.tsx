@@ -1,8 +1,8 @@
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { Link } from "@/i18n/navigation"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Link } from "@/i18n/navigation";
 
-export type FooterLinkItem = { href: string; label: string }
-export type FooterLinkGroup = { title: string; links: FooterLinkItem[] }
+export type FooterLinkItem = { href: string; label: string };
+export type FooterLinkGroup = { title: string; links: FooterLinkItem[] };
 
 /*
  * The link groups (Shop, Help, Policies).
@@ -11,10 +11,11 @@ export type FooterLinkGroup = { title: string; links: FooterLinkItem[] }
  *  - From md: the groups stand side by side as open columns.
  * Groups with no links are left out.
  */
-const LINK = "rounded-[6px] text-[14px] text-white/80 no-underline outline-none transition-colors hover:text-lime focus-visible:ring-2 focus-visible:ring-lime"
+const LINK =
+  "rounded-[6px] text-[14px] text-white/80 no-underline outline-none transition-colors hover:text-lime focus-visible:ring-2 focus-visible:ring-lime";
 
 export default function FooterLinks({ label, groups }: { label: string; groups: FooterLinkGroup[] }) {
-  const shown = groups.filter((g) => g.links.length)
+  const shown = groups.filter((g) => g.links.length);
   return (
     <nav aria-label={label} className="min-w-0">
       {/* Phones */}
@@ -55,5 +56,5 @@ export default function FooterLinks({ label, groups }: { label: string; groups: 
         ))}
       </div>
     </nav>
-  )
+  );
 }

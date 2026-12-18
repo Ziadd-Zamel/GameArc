@@ -27,19 +27,12 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import {
-  type SlideFields,
-  useSlideSchema,
-} from "@/lib/schemas/store-content.schema";
+import { type SlideFields, useSlideSchema } from "@/lib/schemas/store-content.schema";
 import { uploadSlideImage, useSaveSlide } from "../_hooks/use-store-content";
 
 type TextName = Exclude<
   FieldPath<SlideFields>,
-  | "image"
-  | "mobileImage"
-  | "isActive"
-  | `image.${string}`
-  | `mobileImage.${string}`
+  "image" | "mobileImage" | "isActive" | `image.${string}` | `mobileImage.${string}`
 >;
 
 function TextField({
@@ -101,13 +94,7 @@ function defaults(slide?: HomeSlide): SlideFields {
 }
 
 /** Add a slide, or change one when `slide` is given */
-export default function SlideDialog({
-  slide,
-  children,
-}: {
-  slide?: HomeSlide;
-  children: React.ReactNode;
-}) {
+export default function SlideDialog({ slide, children }: { slide?: HomeSlide; children: React.ReactNode }) {
   const t = useTranslations("StoreContent");
   const [open, setOpen] = useState(false);
   const { isPending, saveSlide } = useSaveSlide();
@@ -192,45 +179,12 @@ export default function SlideDialog({
             </div>
 
             <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-              <TextField
-                control={control}
-                name="titleAr"
-                label={t("title_ar")}
-                maxLength={120}
-              />
-              <TextField
-                control={control}
-                name="titleEn"
-                label={t("title_en")}
-                maxLength={120}
-                ltr
-              />
-              <TextField
-                control={control}
-                name="subtitleAr"
-                label={t("subtitle_ar")}
-                maxLength={250}
-              />
-              <TextField
-                control={control}
-                name="subtitleEn"
-                label={t("subtitle_en")}
-                maxLength={250}
-                ltr
-              />
-              <TextField
-                control={control}
-                name="buttonAr"
-                label={t("button_ar")}
-                maxLength={40}
-              />
-              <TextField
-                control={control}
-                name="buttonEn"
-                label={t("button_en")}
-                maxLength={40}
-                ltr
-              />
+              <TextField control={control} name="titleAr" label={t("title_ar")} maxLength={120} />
+              <TextField control={control} name="titleEn" label={t("title_en")} maxLength={120} ltr />
+              <TextField control={control} name="subtitleAr" label={t("subtitle_ar")} maxLength={250} />
+              <TextField control={control} name="subtitleEn" label={t("subtitle_en")} maxLength={250} ltr />
+              <TextField control={control} name="buttonAr" label={t("button_ar")} maxLength={40} />
+              <TextField control={control} name="buttonEn" label={t("button_en")} maxLength={40} ltr />
             </div>
             <TextField
               control={control}
@@ -248,10 +202,7 @@ export default function SlideDialog({
                 <FormItem className="flex items-center justify-between gap-4 rounded-xl bg-surface-neutral p-3">
                   <FormLabel className="text-strong">{t("shown")}</FormLabel>
                   <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
+                    <Switch checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
                 </FormItem>
               )}

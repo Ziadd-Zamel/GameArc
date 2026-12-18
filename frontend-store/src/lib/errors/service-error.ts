@@ -35,5 +35,8 @@ export function unwrap<T>(result: ServiceResult<T> | ApiResult<T>): T {
 
 /** Errors worth retrying on their own: the network, timeouts, a briefly unavailable service */
 export function isTransient(error: unknown) {
-  return isServiceError(error) && (error.kind === "network" || error.kind === "timeout" || error.kind === "unavailable");
+  return (
+    isServiceError(error) &&
+    (error.kind === "network" || error.kind === "timeout" || error.kind === "unavailable")
+  );
 }

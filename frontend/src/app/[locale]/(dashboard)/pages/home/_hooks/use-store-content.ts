@@ -19,8 +19,7 @@ type SlideInput = Parameters<typeof createSlideService>[0];
 export function useUpdateStoreContent() {
   const t = useTranslations("StoreContent.toasts");
   const { isPending, mutate } = useMutation({
-    mutationFn: (values: StoreContentFields) =>
-      callAction(updateStoreContentService, values),
+    mutationFn: (values: StoreContentFields) => callAction(updateStoreContentService, values),
     onSuccess: () => toast.success(t("content_saved")),
     onError: (error: Error) => toast.error(error.message),
   });
@@ -31,11 +30,8 @@ export function useSaveSlide() {
   const t = useTranslations("StoreContent.toasts");
   const { isPending, mutate } = useMutation({
     mutationFn: ({ id, ...data }: SlideInput & { id?: string }) =>
-      id
-        ? callAction(updateSlideService, { id, ...data })
-        : callAction(createSlideService, data),
-    onSuccess: (_data, vars) =>
-      toast.success(vars.id ? t("slide_saved") : t("slide_added")),
+      id ? callAction(updateSlideService, { id, ...data }) : callAction(createSlideService, data),
+    onSuccess: (_data, vars) => toast.success(vars.id ? t("slide_saved") : t("slide_added")),
     onError: (error: Error) => toast.error(error.message),
   });
   return { isPending, saveSlide: mutate };

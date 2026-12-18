@@ -98,17 +98,11 @@ export default function FilterSelect({
     filterGroups?.some((group) => group.items.some((item) => item.value === "all"));
   // "all" is stored as no query param. Keep that option selected so the label updates.
   const selectValue =
-    merged === null || merged === undefined || merged === ""
-      ? hasAllOption
-        ? "all"
-        : undefined
-      : merged;
+    merged === null || merged === undefined || merged === "" ? (hasAllOption ? "all" : undefined) : merged;
 
-  const getItemLabel = (item: FilterItem) =>
-    item.translate === false ? item.label : t(item.label);
+  const getItemLabel = (item: FilterItem) => (item.translate === false ? item.label : t(item.label));
 
-  const getGroupLabel = (group: FilterGroup) =>
-    group.translate === false ? group.label : t(group.label);
+  const getGroupLabel = (group: FilterGroup) => (group.translate === false ? group.label : t(group.label));
 
   return (
     <Select value={selectValue} onValueChange={applyFilter}>

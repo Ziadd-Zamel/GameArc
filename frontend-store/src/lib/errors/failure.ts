@@ -75,6 +75,9 @@ export function fromApiError(status: number, payload: unknown, headers?: Headers
 }
 
 /** The first message for a field, for showing under an input */
-export function fieldError(error: { fieldErrors?: Record<string, string[]> } | null | undefined, field: string) {
+export function fieldError(
+  error: { fieldErrors?: Record<string, string[]> } | null | undefined,
+  field: string,
+) {
   return error?.fieldErrors?.[field]?.[0];
 }

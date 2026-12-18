@@ -10,11 +10,7 @@ interface CompareQuery {
 }
 
 /** Searches every provider's synced catalog at once (our database only: no provider is called) */
-export async function compareProviders({
-  search,
-  kind,
-  inStock,
-}: CompareQuery) {
+export async function compareProviders({ search, kind, inStock }: CompareQuery) {
   return api.get<CompareResult>("/compare", {
     query: { search, kind, inStock: inStock ? "true" : undefined },
   });

@@ -4,11 +4,7 @@ import SeoForm from "@/components/shared/form/seo-form";
 import { useSaveStoreSeo } from "../_hooks/use-store-seo";
 
 /** What Google and shared links show for the store page */
-export default function StoreSeoForm({
-  settings,
-}: {
-  settings: StoreSettings;
-}) {
+export default function StoreSeoForm({ settings }: { settings: StoreSettings }) {
   // SEO hook
   const { isPending, saveStoreSeo } = useSaveStoreSeo();
 

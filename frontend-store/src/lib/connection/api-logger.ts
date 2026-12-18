@@ -27,7 +27,13 @@ export function logRequest(method: string, path: string, body?: unknown) {
   console.info(`[api] → ${method} ${path} ${body instanceof FormData ? "(form data)" : short(body)}`);
 }
 
-export function logResponse(method: string, path: string, status: number, startedAt: number, payload?: unknown) {
+export function logResponse(
+  method: string,
+  path: string,
+  status: number,
+  startedAt: number,
+  payload?: unknown,
+) {
   if (!enabled) return;
   const ms = Math.round(performance.now() - startedAt);
   const line = `[api] ← ${status || "ERR"} ${method} ${path} ${ms}ms`;

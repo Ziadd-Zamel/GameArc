@@ -1,20 +1,20 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useLocale, useTranslations } from "next-intl"
+import * as React from "react";
+import { useLocale, useTranslations } from "next-intl";
 
-import { PasswordInput } from "@/components/features/auth/password-input"
-import { PhoneInput } from "@/components/features/auth/phone-input"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { toast } from "@/components/ui/sonner"
-import { useErrorMessage, useErrorToast, useRegister, useSendRegisterOtp } from "@/hooks"
-import { Link, useRouter } from "@/i18n/navigation"
-import { isServiceError } from "@/lib/errors/service-error"
+import { PasswordInput } from "@/components/features/auth/password-input";
+import { PhoneInput } from "@/components/features/auth/phone-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { toast } from "@/components/ui/sonner";
+import { useErrorMessage, useErrorToast, useRegister, useSendRegisterOtp } from "@/hooks";
+import { Link, useRouter } from "@/i18n/navigation";
+import { isServiceError } from "@/lib/errors/service-error";
 
-import { checkEmail, checkName, checkPassword, checkPhone, type CheckKey } from "./checks"
-import CodeDialog from "./code-dialog"
+import { checkEmail, checkName, checkPassword, checkPhone, type CheckKey } from "./checks";
+import CodeDialog from "./code-dialog";
 
 /*
  * Sign-up (the API's two steps, through useSendRegisterOtp and useRegister):
@@ -27,84 +27,92 @@ import CodeDialog from "./code-dialog"
  * account (409 ACCOUNT_EXISTS, with a "Log in" action), a limit with its wait, anything else. Fields the API
  * refused are marked red. The browser's own checks stay under their fields.
  */
-type Details = { name: string; email: string; phone: string; password: string }
-type Errors = Partial<Record<keyof Details, CheckKey | null>>
+type Details = { name: string; email: string; phone: string; password: string };
+type Errors = Partial<Record<keyof Details, CheckKey | null>>;
 
 /** Seconds left until `until` (a timestamp), counting down each second */
 function useSecondsLeft(until: number) {
-  const [now, setNow] = React.useState(() => Date.now())
+  const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => {
-    if (until <= Date.now()) return
-    const id = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(id)
-  }, [until])
-  return Math.max(0, Math.ceil((until - now) / 1000))
+    if (until <= Date.now()) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [until]);
+  return Math.max(0, Math.ceil((until - now) / 1000));
 }
 
 export default function RegisterForm({ next }: { next: string | null }) {
   // Translation
-  const t = useTranslations("Store.auth")
-  const locale = useLocale() as Locale
+  const t = useTranslations("Store.auth");
+  const locale = useLocale() as Locale;
 
   // Sign-up
-  const sendOtp = useSendRegisterOtp()
-  const register = useRegister()
-  const router = useRouter()
-  const error = register.error ?? sendOtp.error
-  const { message, field, retry, kind, code: errorCode } = useErrorMessage(error)
+  const sendOtp = useSendRegisterOtp();
+  const register = useRegister();
+  const router = useRouter();
+  const error = register.error ?? sendOtp.error;
+  const { message, field, retry, kind, code: errorCode } = useErrorMessage(error);
 
   // Form state
-  const [details, setDetails] = React.useState<Details>({ name: "", email: "", phone: "", password: "" })
-  const [codeOpen, setCodeOpen] = React.useState(false)
-  const [smsToo, setSmsToo] = React.useState(false)
-  const [errors, setErrors] = React.useState<Errors>({})
-  const [resendAt, setResendAt] = React.useState(0)
-  const secondsLeft = useSecondsLeft(resendAt)
-  const emailRef = React.useRef<HTMLInputElement>(null)
+  const [details, setDetails] = React.useState<Details>({ name: "", email: "", phone: "", password: "" });
+  const [codeOpen, setCodeOpen] = React.useState(false);
+  const [smsToo, setSmsToo] = React.useState(false);
+  const [errors, setErrors] = React.useState<Errors>({});
+  const [resendAt, setResendAt] = React.useState(0);
+  const secondsLeft = useSecondsLeft(resendAt);
+  const emailRef = React.useRef<HTMLInputElement>(null);
   // The details the last code was sent for: the same details again while that code is fresh just reopen the dialog
-  const [sentFor, setSentFor] = React.useState<string | null>(null)
+  const [sentFor, setSentFor] = React.useState<string | null>(null);
 
   const set = (key: keyof Details) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setDetails((d) => ({ ...d, [key]: e.target.value }))
-    setErrors((x) => ({ ...x, [key]: null }))
-  }
-  const payload = () => ({ name: details.name.trim(), email: details.email.trim(), phone: details.phone, password: details.password })
+    setDetails((d) => ({ ...d, [key]: e.target.value }));
+    setErrors((x) => ({ ...x, [key]: null }));
+  };
+  const payload = () => ({
+    name: details.name.trim(),
+    email: details.email.trim(),
+    phone: details.phone,
+    password: details.password,
+  });
 
   const codesSent = (sent: RegisterOtpSent) => {
-    setSmsToo(sent.otpRequired)
-    setResendAt(Date.now() + Math.max(sent.emailCode.resendInSeconds, sent.otpRequired ? sent.resendInSeconds : 0) * 1000)
-  }
+    setSmsToo(sent.otpRequired);
+    setResendAt(
+      Date.now() +
+        Math.max(sent.emailCode.resendInSeconds, sent.otpRequired ? sent.resendInSeconds : 0) * 1000,
+    );
+  };
 
   // Step 1: check, then ask the API to email the code (and text one when the store wants it)
   const submitDetails = (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
     const found: Errors = {
       name: checkName(details.name),
       email: checkEmail(details.email),
       phone: checkPhone(details.phone),
       password: checkPassword(details.password),
-    }
-    setErrors(found)
-    if (Object.values(found).some(Boolean)) return
-    register.reset()
+    };
+    setErrors(found);
+    if (Object.values(found).some(Boolean)) return;
+    register.reset();
     // Closed the dialog and pressed Continue again with nothing changed: the code already sent still works, and asking
     // for another before the resend time would only be refused (one code per email a minute)
-    const key = JSON.stringify(payload())
+    const key = JSON.stringify(payload());
     if (key === sentFor && secondsLeft > 0) {
-      setCodeOpen(true)
-      return
+      setCodeOpen(true);
+      return;
     }
     sendOtp.mutate(
       { ...payload(), locale },
       {
         onSuccess: (sent) => {
-          codesSent(sent)
-          setSentFor(key)
-          setCodeOpen(true)
+          codesSent(sent);
+          setSentFor(key);
+          setCodeOpen(true);
         },
-      }
-    )
-  }
+      },
+    );
+  };
 
   // Step 2: the code(s) from the dialog. A refused code (validation) stays in the dialog; anything else closes it.
   const verify = (emailCode: string, otp: string | undefined) =>
@@ -112,51 +120,64 @@ export default function RegisterForm({ next }: { next: string | null }) {
       { ...payload(), emailCode, ...(otp ? { otp } : {}) },
       {
         onSuccess: () => {
-          setCodeOpen(false)
-          toast.success(t("toast.created"), { description: t("toast.createdText") })
-          router.replace(next ?? "/")
+          setCodeOpen(false);
+          toast.success(t("toast.created"), { description: t("toast.createdText") });
+          router.replace(next ?? "/");
         },
         onError: (err) => {
-          if (!isServiceError(err) || err.kind !== "validation") setCodeOpen(false)
+          if (!isServiceError(err) || err.kind !== "validation") setCodeOpen(false);
         },
-      }
-    )
+      },
+    );
 
   const resend = () => {
-    register.reset()
+    register.reset();
     sendOtp.mutate(
       { ...payload(), locale },
       {
         onSuccess: (sent) => {
-          codesSent(sent)
-          setSentFor(JSON.stringify(payload()))
-          toast.success(t("toast.codeResent"))
+          codesSent(sent);
+          setSentFor(JSON.stringify(payload()));
+          toast.success(t("toast.codeResent"));
         },
         onError: () => setCodeOpen(false),
-      }
-    )
-  }
+      },
+    );
+  };
 
   // "Edit email": back to the form with the cursor in the email field (an email field can't take a caret position)
   const changeEmail = () => {
-    setCodeOpen(false)
-    register.reset()
-    requestAnimationFrame(() => emailRef.current?.focus())
-  }
+    setCodeOpen(false);
+    register.reset();
+    requestAnimationFrame(() => emailRef.current?.focus());
+  };
 
   // The API's answer, as a toast. A refused code while the dialog is open is a wrong (or expired) code
-  const wrongCode = codeOpen && Boolean(register.error) && kind === "validation"
-  const exists = errorCode === "ACCOUNT_EXISTS"
-  const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login"
-  const toastText = !error ? null : wrongCode ? t("code.wrong") : exists ? t("register.existsTitle") : kind === "rate_limited" ? (retry ?? message) : message
+  const wrongCode = codeOpen && Boolean(register.error) && kind === "validation";
+  const exists = errorCode === "ACCOUNT_EXISTS";
+  const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
+  const toastText = !error
+    ? null
+    : wrongCode
+      ? t("code.wrong")
+      : exists
+        ? t("register.existsTitle")
+        : kind === "rate_limited"
+          ? (retry ?? message)
+          : message;
   useErrorToast(
     error,
     toastText,
-    exists ? { description: t("register.existsText"), action: { label: t("register.existsLogin"), onClick: () => router.push(loginHref) } } : undefined
-  )
+    exists
+      ? {
+          description: t("register.existsText"),
+          action: { label: t("register.existsLogin"), onClick: () => router.push(loginHref) },
+        }
+      : undefined,
+  );
   // The browser's checks are lines under their fields; a field the API refused is only marked red (its words are the toast)
-  const fieldError = (key: keyof Details) => (errors[key] ? t(`errors.${errors[key]}`) : null)
-  const invalid = (key: keyof Details) => Boolean(errors[key] || field(key)) || undefined
+  const fieldError = (key: keyof Details) => (errors[key] ? t(`errors.${errors[key]}`) : null);
+  const invalid = (key: keyof Details) => Boolean(errors[key] || field(key)) || undefined;
 
   return (
     <form noValidate onSubmit={submitDetails} className="flex flex-col gap-5">
@@ -249,8 +270,8 @@ export default function RegisterForm({ next }: { next: string | null }) {
       <CodeDialog
         open={codeOpen}
         onOpenChange={(o) => {
-          setCodeOpen(o)
-          if (!o) register.reset()
+          setCodeOpen(o);
+          if (!o) register.reset();
         }}
         email={details.email.trim()}
         phone={details.phone}
@@ -265,5 +286,5 @@ export default function RegisterForm({ next }: { next: string | null }) {
         onTyping={() => register.reset()}
       />
     </form>
-  )
+  );
 }

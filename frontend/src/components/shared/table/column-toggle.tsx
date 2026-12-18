@@ -6,11 +6,7 @@ import { useTranslations } from "next-intl";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils/cn";
 
 export type ColumnDef = {
@@ -28,13 +24,7 @@ interface ColumnToggleProps {
   className?: string;
 }
 
-export function ColumnToggle({
-  columns,
-  visibleColumns,
-  onToggle,
-  label,
-  className,
-}: ColumnToggleProps) {
+export function ColumnToggle({ columns, visibleColumns, onToggle, label, className }: ColumnToggleProps) {
   const t = useTranslations();
 
   return (
@@ -43,11 +33,7 @@ export function ColumnToggle({
         <Button
           variant="ghost"
           size={label ? "md" : "icon-md"}
-          className={cn(
-            className,
-            "rounded-sm",
-            label && "gap-2 px-3 font-medium",
-          )}
+          className={cn(className, "rounded-sm", label && "gap-2 px-3 font-medium")}
         >
           <Columns2 size={20} />
           {label ? <span>{label}</span> : null}
@@ -74,15 +60,8 @@ export function ColumnToggle({
                   checked={checked}
                   onChange={(event) => onToggle(col.key, event.target.checked)}
                 />
-                <Checkbox
-                  checked={checked}
-                  tabIndex={-1}
-                  className="pointer-events-none"
-                  aria-hidden
-                />
-                <span className="flex-1 text-right text-sm text-strong">
-                  {t(col.headName)}
-                </span>
+                <Checkbox checked={checked} tabIndex={-1} className="pointer-events-none" aria-hidden />
+                <span className="flex-1 text-right text-sm text-strong">{t(col.headName)}</span>
               </label>
             );
           })}

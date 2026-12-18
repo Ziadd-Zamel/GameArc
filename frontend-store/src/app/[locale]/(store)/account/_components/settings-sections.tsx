@@ -1,22 +1,28 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { BadgeCheckIcon, KeyRoundIcon, UserRoundIcon } from "lucide-react"
-import { useTranslations } from "next-intl"
+import * as React from "react";
+import { BadgeCheckIcon, KeyRoundIcon, UserRoundIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import { PasswordInput } from "@/components/features/auth/password-input"
-import { PhoneInput } from "@/components/features/auth/phone-input"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { IconBox } from "@/components/ui/icon-box"
-import { Input } from "@/components/ui/input"
-import { toast } from "@/components/ui/sonner"
-import { useChangePassword, useErrorMessage, useErrorToast, useUpdateMe } from "@/hooks"
-import { useRouter } from "@/i18n/navigation"
+import { PasswordInput } from "@/components/features/auth/password-input";
+import { PhoneInput } from "@/components/features/auth/phone-input";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { IconBox } from "@/components/ui/icon-box";
+import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/sonner";
+import { useChangePassword, useErrorMessage, useErrorToast, useUpdateMe } from "@/hooks";
+import { useRouter } from "@/i18n/navigation";
 
-import { checkName, checkPassword, checkPasswordFilled, checkPhone, type CheckKey } from "../../(auth)/_components/checks"
+import {
+  checkName,
+  checkPassword,
+  checkPasswordFilled,
+  checkPhone,
+  type CheckKey,
+} from "../../(auth)/_components/checks";
 
 /*
  * The account's settings, each a kit Card with an icon header. The API's answers are toasts; a field it refused is marked red.
@@ -25,37 +31,37 @@ import { checkName, checkPassword, checkPasswordFilled, checkPhone, type CheckKe
  */
 
 /** The API keeps +20…; the field shows the local 01… form */
-const localPhone = (p: string | null) => (p ? p.replace(/^\+?20(?=1\d{9}$)/, "0") : "")
+const localPhone = (p: string | null) => (p ? p.replace(/^\+?20(?=1\d{9}$)/, "0") : "");
 
 /* ------------------------------------------------ My details ------------------------------------------------ */
 
 export function ProfileSection({ user }: { user: Customer }) {
-  const t = useTranslations("Store.account.profile")
-  const ta = useTranslations("Store.auth")
-  const update = useUpdateMe()
-  const { message, field } = useErrorMessage(update.error)
+  const t = useTranslations("Store.account.profile");
+  const ta = useTranslations("Store.auth");
+  const update = useUpdateMe();
+  const { message, field } = useErrorMessage(update.error);
   // The API's answers are toasts; a field it refused is marked red
-  useErrorToast(update.error, message)
-  const [name, setName] = React.useState(user.name ?? "")
-  const [phone, setPhone] = React.useState(localPhone(user.phone))
-  const [errors, setErrors] = React.useState<{ name?: CheckKey | null; phone?: CheckKey | null }>({})
+  useErrorToast(update.error, message);
+  const [name, setName] = React.useState(user.name ?? "");
+  const [phone, setPhone] = React.useState(localPhone(user.phone));
+  const [errors, setErrors] = React.useState<{ name?: CheckKey | null; phone?: CheckKey | null }>({});
 
-  const changed = name.trim() !== (user.name ?? "") || phone !== localPhone(user.phone)
+  const changed = name.trim() !== (user.name ?? "") || phone !== localPhone(user.phone);
   const save = (e: React.FormEvent) => {
-    e.preventDefault()
-    const found = { name: checkName(name), phone: phone ? checkPhone(phone) : null }
-    setErrors(found)
-    if (found.name || found.phone || !changed) return
+    e.preventDefault();
+    const found = { name: checkName(name), phone: phone ? checkPhone(phone) : null };
+    setErrors(found);
+    if (found.name || found.phone || !changed) return;
     update.mutate(
       {
         ...(name.trim() !== (user.name ?? "") ? { name: name.trim() } : {}),
         ...(phone !== localPhone(user.phone) ? { phone } : {}),
       },
-      { onSuccess: () => toast.success(t("saved")) }
-    )
-  }
-  const nameError = errors.name ? ta(`errors.${errors.name}`) : null
-  const phoneError = errors.phone ? ta(`errors.${errors.phone}`) : null
+      { onSuccess: () => toast.success(t("saved")) },
+    );
+  };
+  const nameError = errors.name ? ta(`errors.${errors.name}`) : null;
+  const phoneError = errors.phone ? ta(`errors.${errors.phone}`) : null;
 
   return (
     <Card className="gap-5 p-[clamp(16px,2.4vw,22px)]">
@@ -77,9 +83,9 @@ export function ProfileSection({ user }: { user: Customer }) {
               autoComplete="name"
               value={name}
               onChange={(e) => {
-                setName(e.target.value)
-                setErrors((x) => ({ ...x, name: null }))
-                update.reset()
+                setName(e.target.value);
+                setErrors((x) => ({ ...x, name: null }));
+                update.reset();
               }}
               aria-invalid={Boolean(nameError || field("name")) || undefined}
             />
@@ -105,9 +111,9 @@ export function ProfileSection({ user }: { user: Customer }) {
               placeholder="01012345678"
               value={phone}
               onChange={(e) => {
-                setPhone(e.target.value)
-                setErrors((x) => ({ ...x, phone: null }))
-                update.reset()
+                setPhone(e.target.value);
+                setErrors((x) => ({ ...x, phone: null }));
+                update.reset();
               }}
               aria-invalid={Boolean(phoneError || field("phone")) || undefined}
             />
@@ -118,39 +124,48 @@ export function ProfileSection({ user }: { user: Customer }) {
             ) : null}
           </Field>
         </FieldGroup>
-        <Button type="submit" size="lg" className="w-full sm:w-auto sm:self-end" disabled={!changed} loading={update.isPending}>
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full sm:w-auto sm:self-end"
+          disabled={!changed}
+          loading={update.isPending}
+        >
           {t("save")}
         </Button>
       </form>
     </Card>
-  )
+  );
 }
 
 /* ------------------------------------------------ Security ------------------------------------------------ */
 
 export function SecuritySection() {
-  const t = useTranslations("Store.account.security")
-  const ta = useTranslations("Store.auth")
-  const router = useRouter()
-  const change = useChangePassword()
-  const { message, kind, field } = useErrorMessage(change.error)
-  const [current, setCurrent] = React.useState("")
-  const [next, setNext] = React.useState("")
-  const [errors, setErrors] = React.useState<{ current?: CheckKey | null; next?: CheckKey | null }>({})
+  const t = useTranslations("Store.account.security");
+  const ta = useTranslations("Store.auth");
+  const router = useRouter();
+  const change = useChangePassword();
+  const { message, kind, field } = useErrorMessage(change.error);
+  const [current, setCurrent] = React.useState("");
+  const [next, setNext] = React.useState("");
+  const [errors, setErrors] = React.useState<{ current?: CheckKey | null; next?: CheckKey | null }>({});
 
   const submit = (e: React.FormEvent) => {
-    e.preventDefault()
-    const found = { current: checkPasswordFilled(current), next: checkPassword(next) }
-    setErrors(found)
-    if (found.current || found.next) return
-    change.mutate({ currentPassword: current, newPassword: next }, { onSuccess: () => router.replace(`/login?next=${encodeURIComponent("/account")}`) })
-  }
+    e.preventDefault();
+    const found = { current: checkPasswordFilled(current), next: checkPassword(next) };
+    setErrors(found);
+    if (found.current || found.next) return;
+    change.mutate(
+      { currentPassword: current, newPassword: next },
+      { onSuccess: () => router.replace(`/login?next=${encodeURIComponent("/account")}`) },
+    );
+  };
   // A 400 about the new password names that field; a plain 400 or 401 means the current password is wrong
-  const newPasswordError = change.isError ? field("newPassword") : undefined
-  const wrong = change.isError && !newPasswordError && (kind === "unauthorized" || kind === "validation")
-  const labels = { show: ta("fields.show"), hide: ta("fields.hide") }
+  const newPasswordError = change.isError ? field("newPassword") : undefined;
+  const wrong = change.isError && !newPasswordError && (kind === "unauthorized" || kind === "validation");
+  const labels = { show: ta("fields.show"), hide: ta("fields.hide") };
   // The API's answers are toasts; the new password is marked red when the API refused it
-  useErrorToast(change.error, wrong ? t("wrong") : message)
+  useErrorToast(change.error, wrong ? t("wrong") : message);
 
   return (
     <div className="flex flex-col gap-4">
@@ -173,9 +188,9 @@ export function SecuritySection() {
                 autoComplete="current-password"
                 value={current}
                 onChange={(e) => {
-                  setCurrent(e.target.value)
-                  setErrors((x) => ({ ...x, current: null }))
-                  change.reset()
+                  setCurrent(e.target.value);
+                  setErrors((x) => ({ ...x, current: null }));
+                  change.reset();
                 }}
                 aria-invalid={Boolean(errors.current) || undefined}
                 labels={labels}
@@ -189,14 +204,18 @@ export function SecuritySection() {
                 autoComplete="new-password"
                 value={next}
                 onChange={(e) => {
-                  setNext(e.target.value)
-                  setErrors((x) => ({ ...x, next: null }))
-                  change.reset()
+                  setNext(e.target.value);
+                  setErrors((x) => ({ ...x, next: null }));
+                  change.reset();
                 }}
                 aria-invalid={Boolean(errors.next || newPasswordError) || undefined}
                 labels={labels}
               />
-              {errors.next ? <FieldError>{ta(`errors.${errors.next}`)}</FieldError> : <FieldDescription>{t("note")}</FieldDescription>}
+              {errors.next ? (
+                <FieldError>{ta(`errors.${errors.next}`)}</FieldError>
+              ) : (
+                <FieldDescription>{t("note")}</FieldDescription>
+              )}
             </Field>
           </FieldGroup>
           <Button type="submit" size="lg" className="w-full sm:w-auto sm:self-end" loading={change.isPending}>
@@ -205,5 +224,5 @@ export function SecuritySection() {
         </form>
       </Card>
     </div>
-  )
+  );
 }

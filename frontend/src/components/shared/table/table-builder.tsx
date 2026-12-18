@@ -1,13 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils/cn";
 import TablePagination from "./table-pagination";
 import { TableEmptyState } from "./table-states";
@@ -58,8 +51,7 @@ export function TableBuilder<T>({
   selectedItems = new Set(),
 }: TableBuilderProps<T>) {
   const t = useTranslations();
-  const allSelected =
-    tableData.length > 0 && selectedItems.size === tableData.length;
+  const allSelected = tableData.length > 0 && selectedItems.size === tableData.length;
 
   return (
     <div className="rounded-xl border-none shadow-none bg-surface-raised p-3">
@@ -81,9 +73,7 @@ export function TableBuilder<T>({
                 <div className="flex items-center justify-center ms-2">
                   <Checkbox
                     checked={allSelected}
-                    onCheckedChange={(checked) =>
-                      onSelectAll?.(checked as boolean)
-                    }
+                    onCheckedChange={(checked) => onSelectAll?.(checked as boolean)}
                   />
                 </div>
               </TableHead>
@@ -111,10 +101,7 @@ export function TableBuilder<T>({
                 className="h-[300px] text-center"
               >
                 {emptyState || (
-                  <TableEmptyState
-                    title={t("Common.no_data")}
-                    description={t("Common.no_records")}
-                  />
+                  <TableEmptyState title={t("Common.no_data")} description={t("Common.no_records")} />
                 )}
               </TableCell>
             </TableRow>

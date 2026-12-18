@@ -30,9 +30,7 @@ function Tabs({
 }: React.ComponentProps<typeof TabsPrimitive.Root> & { variant?: TabsVariant }) {
   const locale = useLocale();
   const dir = locale === "ar" ? "rtl" : "ltr";
-  const [internalValue, setInternalValue] = React.useState(
-    controlledValue ?? defaultValue ?? "",
-  );
+  const [internalValue, setInternalValue] = React.useState(controlledValue ?? defaultValue ?? "");
   const isControlled = controlledValue !== undefined;
   const value = isControlled ? controlledValue : internalValue;
   const layoutId = `tabs-${React.useId().replace(/:/g, "")}`;
@@ -52,9 +50,7 @@ function Tabs({
         data-variant={variant}
         dir={dir}
         className={cn("flex flex-col gap-2", className)}
-        {...(isControlled
-          ? { value: controlledValue }
-          : { defaultValue: defaultValue ?? "" })}
+        {...(isControlled ? { value: controlledValue } : { defaultValue: defaultValue ?? "" })}
         onValueChange={handleValueChange}
         {...props}
       />
@@ -62,10 +58,7 @@ function Tabs({
   );
 }
 
-function TabsList({
-  className,
-  ...props
-}: React.ComponentProps<typeof TabsPrimitive.List>) {
+function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
   const { variant } = React.useContext(TabsContext);
   return (
     <TabsPrimitive.List
@@ -81,19 +74,11 @@ function TabsList({
   );
 }
 
-interface TabsTriggerProps extends React.ComponentProps<
-  typeof TabsPrimitive.Trigger
-> {
+interface TabsTriggerProps extends React.ComponentProps<typeof TabsPrimitive.Trigger> {
   indicatorClassName?: string;
 }
 
-function TabsTrigger({
-  className,
-  value,
-  children,
-  indicatorClassName,
-  ...props
-}: TabsTriggerProps) {
+function TabsTrigger({ className, value, children, indicatorClassName, ...props }: TabsTriggerProps) {
   const { value: activeValue, layoutId, variant } = React.useContext(TabsContext);
   const isActive = activeValue === value;
 
@@ -126,18 +111,13 @@ function TabsTrigger({
             transition={{ type: "spring", stiffness: 500, damping: 30 }}
           />
         )}
-        <span className="relative z-10 flex items-center justify-center gap-1.5">
-          {children}
-        </span>
+        <span className="relative z-10 flex items-center justify-center gap-1.5">{children}</span>
       </LayoutGroup>
     </TabsPrimitive.Trigger>
   );
 }
 
-function TabsContent({
-  className,
-  ...props
-}: React.ComponentProps<typeof TabsPrimitive.Content>) {
+function TabsContent({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Content>) {
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"

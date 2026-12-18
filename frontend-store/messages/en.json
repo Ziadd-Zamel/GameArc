@@ -504,11 +504,7 @@
         "help": {
           "label": "Where is it?",
           "title": "How to find your Player ID",
-          "steps": [
-            "Open the game and sign in",
-            "Tap your profile picture",
-            "Copy the number next to ID"
-          ]
+          "steps": ["Open the game and sign in", "Tap your profile picture", "Copy the number next to ID"]
         }
       }
     },

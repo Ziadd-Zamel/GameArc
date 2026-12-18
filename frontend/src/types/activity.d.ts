@@ -1,12 +1,5 @@
 declare type ActivityArea =
-  | "ORDER"
-  | "PAYMENT"
-  | "PROVIDER"
-  | "CATALOG"
-  | "CUSTOMER"
-  | "STORE"
-  | "SETTINGS"
-  | "ACCOUNT";
+  "ORDER" | "PAYMENT" | "PROVIDER" | "CATALOG" | "CUSTOMER" | "STORE" | "SETTINGS" | "ACCOUNT";
 declare type ActivityLevel = "INFO" | "WARNING" | "ERROR";
 
 declare type ActivityLogItem = {

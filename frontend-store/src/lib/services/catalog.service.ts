@@ -20,16 +20,26 @@ export const searchProductsService = storeAction(productsSchema, (query) =>
 
 /** A category's products, a page at a time. `{ redirect }` when the slug changed */
 export const getCategoryProductsService = storeAction(categoryProductsSchema, ({ slug, ...query }) =>
-  api.get<StoreCategoryPage | StoreRedirect>(`/store/categories/${encodeURIComponent(slug)}`, { query, ...cache }),
+  api.get<StoreCategoryPage | StoreRedirect>(`/store/categories/${encodeURIComponent(slug)}`, {
+    query,
+    ...cache,
+  }),
 );
 
 export const getAvatarsService = storeAction(noInput, () =>
-  api.get<StoreAvatar[]>("/store/avatars", { next: { revalidate: CATALOGUE_REVALIDATE, tags: ["store", "avatars"] } }),
+  api.get<StoreAvatar[]>("/store/avatars", {
+    next: { revalidate: CATALOGUE_REVALIDATE, tags: ["store", "avatars"] },
+  }),
 );
 
 /** A product page's data, e.g. to refresh stock and prices without reloading */
 export const getProductService = storeAction(
-  z.object({ slug: z.string().trim().min(1).max(120), zone: z.string().trim().length(2).optional() }).strict(),
+  z
+    .object({ slug: z.string().trim().min(1).max(120), zone: z.string().trim().length(2).optional() })
+    .strict(),
   ({ slug, zone }) =>
-    api.get<StoreProductPage | StoreRedirect>(`/store/products/${encodeURIComponent(slug)}`, { query: { zone }, ...cache }),
+    api.get<StoreProductPage | StoreRedirect>(`/store/products/${encodeURIComponent(slug)}`, {
+      query: { zone },
+      ...cache,
+    }),
 );

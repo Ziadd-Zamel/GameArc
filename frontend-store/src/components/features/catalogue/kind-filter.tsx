@@ -1,12 +1,12 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useSearchParams } from "next/navigation"
-import { GiftIcon, LayoutGridIcon, ZapIcon } from "lucide-react"
-import { useTranslations } from "next-intl"
+import * as React from "react";
+import { useSearchParams } from "next/navigation";
+import { GiftIcon, LayoutGridIcon, ZapIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import { Chip, ChipGroup } from "@/components/ui/chip"
-import { usePathname, useRouter } from "@/i18n/navigation"
+import { Chip, ChipGroup } from "@/components/ui/chip";
+import { usePathname, useRouter } from "@/i18n/navigation";
 
 /*
  * The category page's type filter: All / Direct top-ups / Gift cards, as the kit's chips (one selected). Choosing
@@ -17,36 +17,40 @@ const KINDS = [
   { value: null, key: "all", icon: <LayoutGridIcon aria-hidden /> },
   { value: "TOPUP", key: "topup", icon: <ZapIcon aria-hidden /> },
   { value: "GIFT_CARD", key: "gift", icon: <GiftIcon aria-hidden /> },
-] as const
+] as const;
 
 export default function KindFilter({ current }: { current: ProductKind | null }) {
-  const t = useTranslations("Store.category")
-  const router = useRouter()
-  const pathname = usePathname()
-  const params = useSearchParams()
-  const [pending, start] = React.useTransition()
+  const t = useTranslations("Store.category");
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [pending, start] = React.useTransition();
 
   const choose = (kind: ProductKind | null) => {
-    if (kind === current) return
-    const next = new URLSearchParams(params.toString())
-    next.delete("page")
-    if (kind) next.set("kind", kind)
-    else next.delete("kind")
-    const query = next.toString()
+    if (kind === current) return;
+    const next = new URLSearchParams(params.toString());
+    next.delete("page");
+    if (kind) next.set("kind", kind);
+    else next.delete("kind");
+    const query = next.toString();
     start(() =>
       router.replace(query ? `${pathname}?${query}` : pathname, {
         scroll: false,
-      })
-    )
-  }
+      }),
+    );
+  };
 
   return (
-    <ChipGroup label={t("filterLabel")} scroll className={pending ? "opacity-70 transition-opacity" : undefined}>
+    <ChipGroup
+      label={t("filterLabel")}
+      scroll
+      className={pending ? "opacity-70 transition-opacity" : undefined}
+    >
       {KINDS.map((k) => (
         <Chip key={k.key} pressed={current === k.value} onPressedChange={() => choose(k.value)} icon={k.icon}>
           {t(`kinds.${k.key}`)}
         </Chip>
       ))}
     </ChipGroup>
-  )
+  );
 }

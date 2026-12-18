@@ -16,9 +16,7 @@ export default function EmptyIllustration({
   className?: string;
 }) {
   const error = tone === "error";
-  const blob = error
-    ? "var(--bg-red-weakest)"
-    : "var(--bg-brand-primary-weakest)";
+  const blob = error ? "var(--bg-red-weakest)" : "var(--bg-brand-primary-weakest)";
   const stroke = error ? "var(--text-error)" : "var(--color-primary-300)";
 
   return (
@@ -30,11 +28,7 @@ export default function EmptyIllustration({
         className,
       )}
     >
-      <svg
-        viewBox="0 0 240 176"
-        fill="none"
-        className="absolute inset-0 size-full"
-      >
+      <svg viewBox="0 0 240 176" fill="none" className="absolute inset-0 size-full">
         {/* Soft blob and ground */}
         <path
           d="M38 64C52 30 92 16 128 22c38 6 66 22 78 50 13 30 2 62-26 78-30 17-78 18-112 4C36 141 22 100 38 64Z"
@@ -68,22 +62,8 @@ export default function EmptyIllustration({
           strokeWidth="1.5"
         />
         <circle cx="120" cy="80" r="22" fill={blob} />
-        <rect
-          x="88"
-          y="114"
-          width="64"
-          height="7"
-          rx="3.5"
-          fill="var(--ill-line)"
-        />
-        <rect
-          x="100"
-          y="128"
-          width="40"
-          height="7"
-          rx="3.5"
-          fill="var(--ill-line)"
-        />
+        <rect x="88" y="114" width="64" height="7" rx="3.5" fill="var(--ill-line)" />
+        <rect x="100" y="128" width="40" height="7" rx="3.5" fill="var(--ill-line)" />
 
         {/* Lime sparkles and dots */}
         <path

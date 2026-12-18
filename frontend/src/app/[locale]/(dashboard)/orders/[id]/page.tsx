@@ -18,6 +18,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!UUID.test(id)) return <PageErrorState backHref="/orders" backLabel={t("back_to_list")} />;
 
   const [order, error] = await catchError(() => getOrderById(id));
-  if (error !== null) return <PageErrorState error={error} backHref="/orders" backLabel={t("back_to_list")} />;
+  if (error !== null)
+    return <PageErrorState error={error} backHref="/orders" backLabel={t("back_to_list")} />;
   return <OrderDetailsView order={order} />;
 }

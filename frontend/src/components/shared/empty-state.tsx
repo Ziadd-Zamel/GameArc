@@ -25,16 +25,8 @@ export default function EmptyState({
     >
       <EmptyIllustration icon={<Icon />} className="mb-5" />
       <h2 className="text-lg font-semibold text-strong">{title}</h2>
-      {description ? (
-        <p className="mt-1.5 max-w-sm text-sm leading-6 text-weaker">
-          {description}
-        </p>
-      ) : null}
-      {action ? (
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          {action}
-        </div>
-      ) : null}
+      {description ? <p className="mt-1.5 max-w-sm text-sm leading-6 text-weaker">{description}</p> : null}
+      {action ? <div className="mt-6 flex flex-wrap items-center justify-center gap-3">{action}</div> : null}
     </div>
   );
 }

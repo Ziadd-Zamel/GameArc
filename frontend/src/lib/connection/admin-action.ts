@@ -40,10 +40,7 @@ export function adminAction<S extends z.ZodType, T>(
 
     const parsed = schema.safeParse(input);
     if (!parsed.success) {
-      const fieldErrors = z.flattenError(parsed.error).fieldErrors as Record<
-        string,
-        string[]
-      >;
+      const fieldErrors = z.flattenError(parsed.error).fieldErrors as Record<string, string[]>;
       return {
         ok: false,
         status: 400,

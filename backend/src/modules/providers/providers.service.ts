@@ -62,7 +62,12 @@ function toPublic({ _count, syncManual, ...p }: ProviderRow, packagesCount = 0) 
 }
 
 export async function list() {
-  const providers = await prisma.provider.findMany({ select: providerSelect, orderBy: { name: 'asc' } });
+  // Only the small fixed adapter registry supplies providers for this dashboard.
+  const providers = await prisma.provider.findMany({
+    take: 100,
+    select: providerSelect,
+    orderBy: { name: 'asc' },
+  });
   const packages = await linkedPackageCounts(providers.map((p) => p.id));
   return { data: providers.map((p) => toPublic(p, packages.get(p.id) ?? 0)) };
 }

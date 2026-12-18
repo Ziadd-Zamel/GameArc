@@ -68,7 +68,9 @@ function AttentionCard({ items }: { items: OverviewAttention[] }) {
                       : "border-warning/30 bg-warning/5 hover:bg-warning/10",
                   )}
                 >
-                  <Icon className={cn("size-5 shrink-0", item.level === "error" ? "text-error" : "text-warning")} />
+                  <Icon
+                    className={cn("size-5 shrink-0", item.level === "error" ? "text-error" : "text-warning")}
+                  />
                   <span className="flex-1 font-medium text-strong">{t(`attention.${item.key}`, values)}</span>
                   <Arrow className="size-4 shrink-0 text-weaker" />
                 </Link>
@@ -88,7 +90,11 @@ function StatsPanel({ stats }: { stats: OverviewData["stats"] }) {
   const [period, setPeriod] = useState<Period>("today");
 
   return (
-    <Tabs value={period} onValueChange={(v) => setPeriod(v as Period)} dir={useLocale() === "ar" ? "rtl" : "ltr"}>
+    <Tabs
+      value={period}
+      onValueChange={(v) => setPeriod(v as Period)}
+      dir={useLocale() === "ar" ? "rtl" : "ltr"}
+    >
       <TabsList className={pageTabs.list}>
         {(["today", "week", "month"] as const).map((p) => (
           <TabsTrigger key={p} value={p} className={pageTabs.trigger} indicatorClassName={pageTabs.indicator}>
@@ -105,7 +111,17 @@ function StatsPanel({ stats }: { stats: OverviewData["stats"] }) {
   );
 }
 
-function Tile({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "good" | "bad" }) {
+function Tile({
+  label,
+  value,
+  sub,
+  tone,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  tone?: "good" | "bad";
+}) {
   return (
     <div className="flex flex-col gap-1.5 rounded-2xl bg-surface-raised p-4">
       <span className="text-sm text-weak">{label}</span>
@@ -196,10 +212,7 @@ function ProvidersCard({ providers }: { providers: OverviewProvider[] }) {
                           : t("balance_unknown")}
                 </span>
               </div>
-              <span
-                dir="ltr"
-                className={cn("font-bold tabular-nums", p.low ? "text-error" : "text-strong")}
-              >
+              <span dir="ltr" className={cn("font-bold tabular-nums", p.low ? "text-error" : "text-strong")}>
                 {p.balance === null
                   ? "—"
                   : p.balanceCurrency && /^[A-Z]{3}$/.test(p.balanceCurrency)

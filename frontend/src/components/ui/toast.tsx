@@ -16,10 +16,7 @@ import { cn } from "@/lib/utils/cn";
 
 export type ToastType = "success" | "error" | "warning" | "info";
 
-const TYPES: Record<
-  ToastType,
-  { icon: typeof Info; tile: string; bar: string; action: string }
-> = {
+const TYPES: Record<ToastType, { icon: typeof Info; tile: string; bar: string; action: string }> = {
   success: {
     icon: CircleCheck,
     tile: "bg-[#00a88e]",
@@ -57,15 +54,7 @@ export type ToastProps = {
   className?: string;
 };
 
-export function Toast({
-  type,
-  title,
-  description,
-  action,
-  duration = 4000,
-  onClose,
-  className,
-}: ToastProps) {
+export function Toast({ type, title, description, action, duration = 4000, onClose, className }: ToastProps) {
   const t = TYPES[type];
   const Icon = t.icon;
 
@@ -78,30 +67,18 @@ export function Toast({
         className,
       )}
     >
-      <span
-        className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-xl text-white",
-          t.tile,
-        )}
-      >
+      <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl text-white", t.tile)}>
         <Icon className="size-5" strokeWidth={2.25} />
       </span>
 
       <div className="min-w-0 flex-1 pt-0.5">
         <p className="text-sm leading-5 font-bold text-strong">{title}</p>
-        {description ? (
-          <p className="mt-0.5 text-[13px] leading-5 text-weaker">
-            {description}
-          </p>
-        ) : null}
+        {description ? <p className="mt-0.5 text-[13px] leading-5 text-weaker">{description}</p> : null}
         {action ? (
           <button
             type="button"
             onClick={action.onClick}
-            className={cn(
-              "mt-1.5 text-[13px] font-bold hover:underline",
-              t.action,
-            )}
+            className={cn("mt-1.5 text-[13px] font-bold hover:underline", t.action)}
           >
             {action.label}
           </button>
@@ -143,8 +120,7 @@ type Options = {
 const DEFAULT_DURATION = 4000;
 
 function show(type: ToastType, title: ReactNode, options: Options = {}) {
-  const duration =
-    options.duration ?? (type === "error" ? 6000 : DEFAULT_DURATION);
+  const duration = options.duration ?? (type === "error" ? 6000 : DEFAULT_DURATION);
   return sonner.custom(
     (id) => (
       <Toast
@@ -172,11 +148,9 @@ function show(type: ToastType, title: ReactNode, options: Options = {}) {
 
 /** Same calls as before (toast.success("…", { description })), now drawn by the GameArc toast. */
 export const toast = {
-  success: (title: ReactNode, options?: Options) =>
-    show("success", title, options),
+  success: (title: ReactNode, options?: Options) => show("success", title, options),
   error: (title: ReactNode, options?: Options) => show("error", title, options),
-  warning: (title: ReactNode, options?: Options) =>
-    show("warning", title, options),
+  warning: (title: ReactNode, options?: Options) => show("warning", title, options),
   info: (title: ReactNode, options?: Options) => show("info", title, options),
   dismiss: (id?: string | number) => sonner.dismiss(id),
 };

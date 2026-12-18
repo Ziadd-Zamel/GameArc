@@ -43,7 +43,10 @@ function Tile({ label, value, sub, tone }: { label: string; value: string; sub?:
   return (
     <div className="flex flex-col gap-1.5 rounded-2xl bg-surface-raised p-4">
       <span className="text-sm text-weak">{label}</span>
-      <span dir="ltr" className={cn("text-start text-2xl font-bold tabular-nums text-strong rtl:text-end", tone)}>
+      <span
+        dir="ltr"
+        className={cn("text-start text-2xl font-bold tabular-nums text-strong rtl:text-end", tone)}
+      >
         {value}
       </span>
       {sub ? <span className="text-xs text-weaker">{sub}</span> : null}
@@ -56,7 +59,10 @@ function BlockButton({ customer }: { customer: Customer }) {
   const router = useRouter();
   const { setCustomerStatus, isPending } = useSetCustomerStatus();
   const run = () =>
-    setCustomerStatus({ id: customer.id, isActive: !customer.isActive }, { onSuccess: () => router.refresh() });
+    setCustomerStatus(
+      { id: customer.id, isActive: !customer.isActive },
+      { onSuccess: () => router.refresh() },
+    );
 
   if (!customer.isActive) {
     return (
@@ -76,7 +82,12 @@ function BlockButton({ customer }: { customer: Customer }) {
       isPending={isPending}
       onConfirm={run}
     >
-      <Button size="lg" variant="outline" className="rounded-lg text-error hover:text-error" disabled={isPending}>
+      <Button
+        size="lg"
+        variant="outline"
+        className="rounded-lg text-error hover:text-error"
+        disabled={isPending}
+      >
         {isPending ? <Loader2 className="size-4 animate-spin" /> : <Ban className="size-4" />}
         {t("block")}
       </Button>
@@ -90,10 +101,14 @@ export default function CustomerDetails({ customer, summary, orders, pagination 
   const format = useFormatter();
   const locale = useLocale();
   const router = useRouter();
-  const money = (n: number | string, currency: string) => format.number(Number(n), { style: "currency", currency });
+  const money = (n: number | string, currency: string) =>
+    format.number(Number(n), { style: "currency", currency });
   const date = (value: string | null, withTime = false) =>
     value
-      ? format.dateTime(new Date(value), withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" })
+      ? format.dateTime(
+          new Date(value),
+          withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" },
+        )
       : "—";
 
   const [mainSpent, ...otherSpent] = summary.spent;
@@ -121,7 +136,9 @@ export default function CustomerDetails({ customer, summary, orders, pagination 
       />
 
       {!customer.isActive && (
-        <div className="rounded-2xl bg-red-weakest p-4 text-sm font-medium text-red">{t("blocked_notice")}</div>
+        <div className="rounded-2xl bg-red-weakest p-4 text-sm font-medium text-red">
+          {t("blocked_notice")}
+        </div>
       )}
 
       {/* What they bought */}
@@ -132,7 +149,9 @@ export default function CustomerDetails({ customer, summary, orders, pagination 
           sub={
             otherSpent.map((s) => money(s.amount, s.currency)).join(" · ") ||
             (summary.refunded.length
-              ? t("refunded_sum", { amount: summary.refunded.map((r) => money(r.amount, r.currency)).join(" · ") })
+              ? t("refunded_sum", {
+                  amount: summary.refunded.map((r) => money(r.amount, r.currency)).join(" · "),
+                })
               : undefined)
           }
           tone="text-success"
@@ -144,7 +163,11 @@ export default function CustomerDetails({ customer, summary, orders, pagination 
         />
         <Tile
           label={t("average_order")}
-          value={mainSpent && mainSpent.orders ? money(mainSpent.amount / mainSpent.orders, mainSpent.currency) : "—"}
+          value={
+            mainSpent && mainSpent.orders
+              ? money(mainSpent.amount / mainSpent.orders, mainSpent.currency)
+              : "—"
+          }
         />
         <Tile
           label={t("last_order")}
@@ -164,7 +187,11 @@ export default function CustomerDetails({ customer, summary, orders, pagination 
             {customer.phone ? (
               <span className="flex items-center justify-end gap-2">
                 <span dir="ltr">{customer.phone}</span>
-                <Badge variant={customer.isPhoneVerified ? "success" : "neutral"} tone="subtle" shape="rounded">
+                <Badge
+                  variant={customer.isPhoneVerified ? "success" : "neutral"}
+                  tone="subtle"
+                  shape="rounded"
+                >
                   {customer.isPhoneVerified ? t("verified") : t("not_verified")}
                 </Badge>
               </span>
@@ -215,7 +242,10 @@ export default function CustomerDetails({ customer, summary, orders, pagination 
                 onClick={() => router.push(`/orders/${order.id}`)}
               >
                 <TableCell>
-                  <div className="flex items-center justify-center gap-1.5 font-semibold text-strong" dir="ltr">
+                  <div
+                    className="flex items-center justify-center gap-1.5 font-semibold text-strong"
+                    dir="ltr"
+                  >
                     #{order.number}
                     {order.isTest ? (
                       <FlaskConical className="size-3.5 text-warning" aria-label={tOrders("test")} />

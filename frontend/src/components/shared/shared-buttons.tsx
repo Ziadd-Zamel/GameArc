@@ -66,10 +66,7 @@ export function DeleteButton({ onClick, disabled, title, className }: DeleteButt
       title={title}
       size={"icon-md"}
       variant={"ghost"}
-      className={cn(
-        "rounded-md bg-red-weakest hover:bg-red-weak text-error hover:text-error",
-        className,
-      )}
+      className={cn("rounded-md bg-red-weakest hover:bg-red-weak text-error hover:text-error", className)}
     >
       <FiTrash2 className="size-4" />
     </Button>
@@ -127,12 +124,7 @@ type ProductsViewButtonProps = {
   className?: string;
 };
 
-export function ProductsViewButton({
-  onClick,
-  disabled,
-  title,
-  className,
-}: ProductsViewButtonProps) {
+export function ProductsViewButton({ onClick, disabled, title, className }: ProductsViewButtonProps) {
   return (
     <Button
       onClick={onClick}

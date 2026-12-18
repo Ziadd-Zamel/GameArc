@@ -19,8 +19,7 @@ export function useCreateZone() {
   const router = useRouter();
 
   const { isPending, mutate } = useMutation({
-    mutationFn: async (values: ZoneFields) =>
-      await callAction(createZoneService, values),
+    mutationFn: async (values: ZoneFields) => await callAction(createZoneService, values),
 
     onSuccess: () => {
       toast.success(t("created"));
@@ -41,8 +40,7 @@ export function useUpdateZone() {
   const router = useRouter();
 
   const { isPending, mutate } = useMutation({
-    mutationFn: async (values: ZoneFields & { id: string }) =>
-      await callAction(updateZoneService, values),
+    mutationFn: async (values: ZoneFields & { id: string }) => await callAction(updateZoneService, values),
 
     onSuccess: () => {
       toast.success(t("updated"));

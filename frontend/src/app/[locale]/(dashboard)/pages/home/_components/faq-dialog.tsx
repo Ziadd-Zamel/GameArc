@@ -15,21 +15,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  type HomeFaqFields,
-  useHomeFaqSchema,
-} from "@/lib/schemas/home-page.schema";
+import { type HomeFaqFields, useHomeFaqSchema } from "@/lib/schemas/home-page.schema";
 import { useSaveHomeFaq } from "../_hooks/use-home-page";
 
 function TextField({
@@ -64,13 +54,7 @@ function TextField({
                 maxLength={max}
               />
             ) : (
-              <Input
-                {...field}
-                dir={ltr ? "ltr" : "rtl"}
-                inputSize="dashboard"
-                radius="sm"
-                maxLength={max}
-              />
+              <Input {...field} dir={ltr ? "ltr" : "rtl"} inputSize="dashboard" radius="sm" maxLength={max} />
             )}
           </FormControl>
           <FormMessage />
@@ -89,13 +73,7 @@ const defaults = (faq?: HomeFaq): HomeFaqFields => ({
 });
 
 /** Add a question, or change one when `faq` is given */
-export default function FaqDialog({
-  faq,
-  children,
-}: {
-  faq?: HomeFaq;
-  children: React.ReactNode;
-}) {
+export default function FaqDialog({ faq, children }: { faq?: HomeFaq; children: React.ReactNode }) {
   // Translation
   const t = useTranslations("HomePage");
 
@@ -117,10 +95,7 @@ export default function FaqDialog({
 
   // Submit
   const onSubmit = (values: HomeFaqFields) =>
-    saveHomeFaq(
-      { id: faq?.id, ...values },
-      { onSuccess: () => setOpen(false) },
-    );
+    saveHomeFaq({ id: faq?.id, ...values }, { onSuccess: () => setOpen(false) });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -133,34 +108,10 @@ export default function FaqDialog({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-              <TextField
-                control={control}
-                name="questionAr"
-                label={t("question_ar")}
-                max={300}
-              />
-              <TextField
-                control={control}
-                name="questionEn"
-                label={t("question_en")}
-                max={300}
-                ltr
-              />
-              <TextField
-                control={control}
-                name="answerAr"
-                label={t("answer_ar")}
-                max={2000}
-                long
-              />
-              <TextField
-                control={control}
-                name="answerEn"
-                label={t("answer_en")}
-                max={2000}
-                long
-                ltr
-              />
+              <TextField control={control} name="questionAr" label={t("question_ar")} max={300} />
+              <TextField control={control} name="questionEn" label={t("question_en")} max={300} ltr />
+              <TextField control={control} name="answerAr" label={t("answer_ar")} max={2000} long />
+              <TextField control={control} name="answerEn" label={t("answer_en")} max={2000} long ltr />
             </div>
             <FormField
               control={control}
@@ -169,21 +120,13 @@ export default function FaqDialog({
                 <FormItem className="flex items-center justify-between gap-4 rounded-xl bg-surface-neutral p-3">
                   <FormLabel className="text-strong">{t("shown")}</FormLabel>
                   <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
+                    <Switch checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
                 </FormItem>
               )}
             />
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                className="rounded-lg"
-                onClick={() => setOpen(false)}
-              >
+              <Button type="button" variant="outline" className="rounded-lg" onClick={() => setOpen(false)}>
                 {t("cancel")}
               </Button>
               <Button type="submit" className="rounded-lg" disabled={isPending}>

@@ -29,26 +29,20 @@ export default function RegionsRowActionsMenu({ region }: { region: Region }) {
       <ConfirmActionAlert
         title={region.isActive ? t("deactivate_title") : t("activate_title")}
         description={
-          region.isActive
-            ? t("deactivate_description", { name })
-            : t("activate_description", { name })
+          region.isActive ? t("deactivate_description", { name }) : t("activate_description", { name })
         }
         confirmLabel={region.isActive ? t("deactivate") : t("activate")}
         cancelLabel={t("cancel")}
         confirmVariant={region.isActive ? "danger" : "default"}
         isPending={isToggling}
-        onConfirm={() =>
-          setRegionStatus({ id: region.id, isActive: !region.isActive })
-        }
+        onConfirm={() => setRegionStatus({ id: region.id, isActive: !region.isActive })}
       >
         <DropdownMenuItem
           className="flex w-full cursor-pointer items-center gap-3 px-2 py-2.5 text-weak"
           onSelect={(e) => e.preventDefault()}
         >
           <Power className="size-4 shrink-0 text-strong" />
-          <span className="text-sm font-medium">
-            {region.isActive ? t("deactivate") : t("activate")}
-          </span>
+          <span className="text-sm font-medium">{region.isActive ? t("deactivate") : t("activate")}</span>
         </DropdownMenuItem>
       </ConfirmActionAlert>
 

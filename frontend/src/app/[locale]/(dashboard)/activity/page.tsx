@@ -4,7 +4,14 @@ import { ACTIVITY_AREAS, ACTIVITY_LEVELS } from "@/lib/api/activity.api";
 import ActivityPage from "./_components/activity-page";
 
 interface MainPageProps {
-  searchParams: Promise<{ page?: string; per_page?: string; search?: string; area?: string; level?: string; by?: string }>;
+  searchParams: Promise<{
+    page?: string;
+    per_page?: string;
+    search?: string;
+    area?: string;
+    level?: string;
+    by?: string;
+  }>;
 }
 
 export async function generateMetadata(): Promise<Metadata> {

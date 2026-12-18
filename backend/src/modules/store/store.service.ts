@@ -62,7 +62,13 @@ type StoreZone = Prisma.ZoneGetPayload<{ select: typeof zoneSelect }>;
 
 export function zones() {
   return cached('zones', () =>
-    prisma.zone.findMany({ where: { isActive: true }, orderBy: { nameEn: 'asc' }, select: zoneSelect }),
+    // Country selector, bounded even if the zone table grows beyond the ISO country list.
+    prisma.zone.findMany({
+      take: 250,
+      where: { isActive: true },
+      orderBy: { nameEn: 'asc' },
+      select: zoneSelect,
+    }),
   );
 }
 

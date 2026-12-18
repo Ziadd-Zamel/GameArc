@@ -11,12 +11,7 @@ export async function getAvatars({
     query: {
       page,
       limit: per_page,
-      isActive:
-        status === "active"
-          ? "true"
-          : status === "inactive"
-            ? "false"
-            : undefined,
+      isActive: status === "active" ? "true" : status === "inactive" ? "false" : undefined,
     },
   });
 }

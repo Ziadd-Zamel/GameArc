@@ -11,20 +11,13 @@ export const useLowBalanceAlertSchema = () => {
     amount: z
       .string()
       .trim()
-      .refine(
-        (v) =>
-          v === "" ||
-          (/^\d+(\.\d{1,4})?$/.test(v) && Number(v) <= 1_000_000_000),
-        {
-          message: t("alert_invalid"),
-        },
-      ),
+      .refine((v) => v === "" || (/^\d+(\.\d{1,4})?$/.test(v) && Number(v) <= 1_000_000_000), {
+        message: t("alert_invalid"),
+      }),
   });
 };
 
-export type LowBalanceAlertFields = z.infer<
-  ReturnType<typeof useLowBalanceAlertSchema>
->;
+export type LowBalanceAlertFields = z.infer<ReturnType<typeof useLowBalanceAlertSchema>>;
 
 // --- Services (server): every action input is validated again on the server ---
 

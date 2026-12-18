@@ -1,6 +1,7 @@
 /** Customers, sessions and orders (backend auth, users, orders, checkout and payments modules). */
 
-declare type OrderStatus = "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "COMPLETED" | "FAILED" | "REFUNDED" | "CANCELED";
+declare type OrderStatus =
+  "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "COMPLETED" | "FAILED" | "REFUNDED" | "CANCELED";
 
 declare type CustomerZone = StoreZone & { isActive: boolean };
 

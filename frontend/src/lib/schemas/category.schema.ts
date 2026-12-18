@@ -97,9 +97,7 @@ export const CONTENT_FIELDS: (keyof CategoryFields)[] = [
 
 const idField = z.uuid();
 
-const uploadPath = z
-  .string()
-  .regex(/^\/uploads\/categories\/[0-9a-f-]{36}\.(jpg|png|webp)$/);
+const uploadPath = z.string().regex(/^\/uploads\/categories\/[0-9a-f-]{36}\.(jpg|png|webp)$/);
 
 /** Empty SEO text means "use the name / description" */
 const seoText = (max: number) =>
@@ -127,9 +125,7 @@ const categoryFields = z.object({
 
 export const createCategorySchema = categoryFields.strict();
 
-export const updateCategorySchema = categoryFields
-  .extend({ id: idField })
-  .strict();
+export const updateCategorySchema = categoryFields.extend({ id: idField }).strict();
 
 export const categoryIdSchema = z.object({ id: idField }).strict();
 

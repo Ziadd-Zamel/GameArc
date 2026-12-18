@@ -83,7 +83,10 @@ function holdFailureMs(f: ApiFailure) {
   return 0;
 }
 
-async function callRefresh(refreshToken: string, ipHeaders: Record<string, string>): Promise<ApiResult<AuthTokens>> {
+async function callRefresh(
+  refreshToken: string,
+  ipHeaders: Record<string, string>,
+): Promise<ApiResult<AuthTokens>> {
   try {
     const res = await fetch(`${apiBaseUrl()}/auth/refresh`, {
       method: "POST",
@@ -98,7 +101,9 @@ async function callRefresh(refreshToken: string, ipHeaders: Record<string, strin
     return { ok: true, status: res.status, data: { accessToken, refreshToken: next } };
   } catch (error) {
     const timedOut = error instanceof DOMException && error.name === "TimeoutError";
-    return failure(0, timedOut ? "Refresh timed out" : "Can't reach the API", { kind: timedOut ? "timeout" : "network" });
+    return failure(0, timedOut ? "Refresh timed out" : "Can't reach the API", {
+      kind: timedOut ? "timeout" : "network",
+    });
   }
 }
 

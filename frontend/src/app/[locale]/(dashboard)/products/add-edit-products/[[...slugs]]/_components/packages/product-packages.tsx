@@ -4,13 +4,7 @@ import { Plus, Settings2 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import RegionFlag from "../../../../../regions/_components/region-flag";
 import { useProductRegionActions } from "../../../../_hooks/use-product-packages";
 import GroupsDialog from "./groups-dialog";
@@ -48,11 +42,7 @@ export default function ProductPackages({
         <div className="flex flex-wrap items-center gap-2">
           <Select value={regionId} onValueChange={setRegionId}>
             <SelectTrigger size="dashboard" className="w-full sm:w-60">
-              <SelectValue
-                placeholder={
-                  available.length ? t("choose_region") : t("all_regions_added")
-                }
-              />
+              <SelectValue placeholder={available.length ? t("choose_region") : t("all_regions_added")} />
             </SelectTrigger>
             <SelectContent>
               {available.map((r) => (
@@ -70,29 +60,17 @@ export default function ProductPackages({
             size="md"
             className="h-10 rounded-lg"
             disabled={!regionId || add.isPending}
-            onClick={() =>
-              add.mutate(
-                { productId, regionId },
-                { onSuccess: () => setRegionId("") },
-              )
-            }
+            onClick={() => add.mutate({ productId, regionId }, { onSuccess: () => setRegionId("") })}
           >
             <Plus className="size-4" />
             {t("add_region")}
           </Button>
           <GroupsDialog productId={productId} groups={tree.groups}>
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              className="ms-auto h-10 rounded-lg"
-            >
+            <Button type="button" variant="outline" size="md" className="ms-auto h-10 rounded-lg">
               <Settings2 className="size-4" />
               {t("manage_groups")}
               {tree.groups.length > 0 && (
-                <span className="tabular-nums text-weaker">
-                  ({tree.groups.length})
-                </span>
+                <span className="tabular-nums text-weaker">({tree.groups.length})</span>
               )}
             </Button>
           </GroupsDialog>
@@ -102,12 +80,8 @@ export default function ProductPackages({
       {/* Regions */}
       {tree.productRegions.length === 0 ? (
         <div className="rounded-2xl bg-surface-raised px-6 py-10 text-center">
-          <p className="text-base font-semibold text-strong">
-            {t("empty_title")}
-          </p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-weaker">
-            {t("empty_hint")}
-          </p>
+          <p className="text-base font-semibold text-strong">{t("empty_title")}</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-weaker">{t("empty_hint")}</p>
         </div>
       ) : (
         tree.productRegions.map((link) => (

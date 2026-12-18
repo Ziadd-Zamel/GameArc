@@ -1,6 +1,6 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
 import {
   BanIcon,
   CheckCircle2Icon,
@@ -23,8 +23,8 @@ import {
   XCircleIcon,
   ZapIcon,
   type LucideIcon,
-} from "lucide-react"
-import { Slot } from "radix-ui"
+} from "lucide-react";
+import { Slot } from "radix-ui";
 
 /*
  * GameArc badge: the shadcn/ui Badge restyled to the old kit. A passive pill label: never interactive,
@@ -63,16 +63,17 @@ const badgeVariants = cva(
       },
     },
     defaultVariants: { tone: "neutral", variant: "subtle", size: "md" },
-  }
-)
+  },
+);
 
-type Tone = NonNullable<VariantProps<typeof badgeVariants>["tone"]>
-type Look = { tone: Tone; variant?: "subtle" | "solid" | "outline"; Icon?: LucideIcon }
+type Tone = NonNullable<VariantProps<typeof badgeVariants>["tone"]>;
+type Look = { tone: Tone; variant?: "subtle" | "solid" | "outline"; Icon?: LucideIcon };
 
-type OrderStatus = "completed" | "processing" | "pending" | "awaiting" | "failed" | "cancelled" | "refunded" | "expired"
-type Availability = "in-stock" | "available" | "low" | "out" | "unavailable"
-type Promo = "new" | "bestseller" | "popular" | "offer" | "discount"
-type ProductType = "topup" | "giftcard" | "subscription" | "region"
+type OrderStatus =
+  "completed" | "processing" | "pending" | "awaiting" | "failed" | "cancelled" | "refunded" | "expired";
+type Availability = "in-stock" | "available" | "low" | "out" | "unavailable";
+type Promo = "new" | "bestseller" | "popular" | "offer" | "discount";
+type ProductType = "topup" | "giftcard" | "subscription" | "region";
 
 const STATUS: Record<OrderStatus, Look> = {
   completed: { tone: "success", Icon: CheckCircle2Icon },
@@ -83,45 +84,67 @@ const STATUS: Record<OrderStatus, Look> = {
   cancelled: { tone: "neutral", Icon: BanIcon },
   refunded: { tone: "navy", Icon: RotateCcwIcon },
   expired: { tone: "neutral", Icon: TimerOffIcon },
-}
+};
 const AVAILABILITY: Record<Availability, Look> = {
   "in-stock": { tone: "success", Icon: PackageCheckIcon },
   available: { tone: "success", Icon: CheckCircle2Icon },
   low: { tone: "warning", Icon: CircleAlertIcon },
   out: { tone: "error", Icon: PackageXIcon },
   unavailable: { tone: "neutral", Icon: CircleDashedIcon },
-}
+};
 const PROMO: Record<Promo, Look> = {
   new: { tone: "info", variant: "solid", Icon: SparklesIcon },
   bestseller: { tone: "brand", variant: "solid", Icon: StarIcon },
   popular: { tone: "navy", variant: "solid", Icon: FlameIcon },
   offer: { tone: "brand", Icon: TagIcon },
   discount: { tone: "error", variant: "solid" },
-}
+};
 const TYPE: Record<ProductType, Look> = {
   topup: { tone: "neutral", variant: "outline", Icon: ZapIcon },
   giftcard: { tone: "neutral", variant: "outline", Icon: GiftIcon },
   subscription: { tone: "neutral", variant: "outline", Icon: RepeatIcon },
   region: { tone: "neutral", variant: "outline", Icon: GlobeIcon },
-}
+};
 
 type BadgeProps = React.ComponentProps<"span"> &
   VariantProps<typeof badgeVariants> & {
-    asChild?: boolean
+    asChild?: boolean;
     /** A leading icon (an svg). */
-    icon?: React.ReactNode
+    icon?: React.ReactNode;
     /** A small coloured dot before the words, instead of an icon. */
-    dot?: boolean
-    status?: OrderStatus
-    availability?: Availability
-    promo?: Promo
-    type?: ProductType
-  }
+    dot?: boolean;
+    status?: OrderStatus;
+    availability?: Availability;
+    promo?: Promo;
+    type?: ProductType;
+  };
 
-function Badge({ className, tone, variant, size, asChild, icon, dot, status, availability, promo, type, children, ...props }: BadgeProps) {
-  const preset = status ? STATUS[status] : availability ? AVAILABILITY[availability] : promo ? PROMO[promo] : type ? TYPE[type] : undefined
-  const Icon = preset?.Icon
-  const Comp = asChild ? Slot.Root : "span"
+function Badge({
+  className,
+  tone,
+  variant,
+  size,
+  asChild,
+  icon,
+  dot,
+  status,
+  availability,
+  promo,
+  type,
+  children,
+  ...props
+}: BadgeProps) {
+  const preset = status
+    ? STATUS[status]
+    : availability
+      ? AVAILABILITY[availability]
+      : promo
+        ? PROMO[promo]
+        : type
+          ? TYPE[type]
+          : undefined;
+  const Icon = preset?.Icon;
+  const Comp = asChild ? Slot.Root : "span";
   const lead = dot ? (
     <span data-lead data-dot aria-hidden className="size-2 flex-none rounded-full bg-(--b-dot)" />
   ) : icon ? (
@@ -130,17 +153,20 @@ function Badge({ className, tone, variant, size, asChild, icon, dot, status, ava
     </span>
   ) : Icon ? (
     <Icon data-lead aria-hidden />
-  ) : null
+  ) : null;
   return (
     <Comp
       data-slot="badge"
-      className={cn(badgeVariants({ tone: tone ?? preset?.tone, variant: variant ?? preset?.variant, size }), className)}
+      className={cn(
+        badgeVariants({ tone: tone ?? preset?.tone, variant: variant ?? preset?.variant, size }),
+        className,
+      )}
       {...props}
     >
       {lead}
       {children}
     </Comp>
-  )
+  );
 }
 
 /*
@@ -160,8 +186,8 @@ const countVariants = cva(
       },
     },
     defaultVariants: { tone: "navy" },
-  }
-)
+  },
+);
 
 function Count({
   value,
@@ -171,13 +197,18 @@ function Count({
   className,
 }: VariantProps<typeof countVariants> & { value: number; max?: number; label?: string; className?: string }) {
   return (
-    <span data-slot="count" role={label ? "img" : undefined} aria-label={label} className={cn(countVariants({ tone }), className)}>
+    <span
+      data-slot="count"
+      role={label ? "img" : undefined}
+      aria-label={label}
+      className={cn(countVariants({ tone }), className)}
+    >
       <span dir="ltr" aria-hidden={label ? true : undefined}>
         {value > max ? `${max}+` : value}
       </span>
     </span>
-  )
+  );
 }
 
-export { Badge, Count, badgeVariants, countVariants }
-export type { Availability, OrderStatus, ProductType, Promo }
+export { Badge, Count, badgeVariants, countVariants };
+export type { Availability, OrderStatus, ProductType, Promo };

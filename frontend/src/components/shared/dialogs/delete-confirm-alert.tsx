@@ -70,11 +70,7 @@ export function DeleteConfirmAlert({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel
-            size="lg"
-            disabled={isPending}
-            className={cancelClassName}
-          >
+          <AlertDialogCancel size="lg" disabled={isPending} className={cancelClassName}>
             {cancelLabel}
           </AlertDialogCancel>
           <AlertDialogAction

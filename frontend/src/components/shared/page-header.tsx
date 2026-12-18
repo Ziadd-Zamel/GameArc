@@ -47,10 +47,7 @@ export default function DashboardHeader({
             <div key={`${item.label}-${i}`} className="flex items-center gap-1.5">
               {!isFirst && <span className="font-semibold text-weaker">/</span>}
               {item.href && !isLast ? (
-                <Link
-                  href={item.href}
-                  className="flex items-center gap-2 font-semibold text-weaker"
-                >
+                <Link href={item.href} className="flex items-center gap-2 font-semibold text-weaker">
                   {isFirst && (
                     <span className="flex size-6 items-center justify-center rounded-md bg-surface-neutral">
                       <FiArrowRight className="text-weaker ltr:rotate-180" />
@@ -59,11 +56,7 @@ export default function DashboardHeader({
                   {item.label}
                 </Link>
               ) : (
-                <span
-                  className={
-                    isLast ? "font-semibold text-strong" : "font-semibold text-weaker"
-                  }
-                >
+                <span className={isLast ? "font-semibold text-strong" : "font-semibold text-weaker"}>
                   {item.label}
                 </span>
               )}
@@ -122,9 +115,7 @@ export default function DashboardHeader({
     <div
       className={cn(
         "flex w-full flex-col gap-4 sm:flex-row sm:items-center sm:justify-between",
-        variant === "transparent"
-          ? "bg-transparent"
-          : "rounded-xl bg-surface-raised p-3 py-4 sm:py-5",
+        variant === "transparent" ? "bg-transparent" : "rounded-xl bg-surface-raised p-3 py-4 sm:py-5",
         className,
       )}
     >

@@ -75,14 +75,9 @@ export default function PackageList({
   );
   const dndId = useId();
 
-  const name = (item: { nameEn: string; nameAr: string }) =>
-    locale === "ar" ? item.nameAr : item.nameEn;
+  const name = (item: { nameEn: string; nameAr: string }) => (locale === "ar" ? item.nameAr : item.nameEn);
   const term = search.trim().toLowerCase();
-  const shown = term
-    ? order.filter((p) =>
-        `${p.nameEn} ${p.nameAr}`.toLowerCase().includes(term),
-      )
-    : order;
+  const shown = term ? order.filter((p) => `${p.nameEn} ${p.nameAr}`.toLowerCase().includes(term)) : order;
 
   function handleDragEnd({ active, over }: DragEndEvent) {
     if (!over || active.id === over.id) return;
@@ -99,17 +94,10 @@ export default function PackageList({
       <div className="flex items-center justify-between gap-2 px-1">
         <h3 className="text-sm font-bold text-strong">
           {t("packages_title")}
-          <span className="ms-1.5 text-xs font-normal text-weaker">
-            {format.number(packages.length)}
-          </span>
+          <span className="ms-1.5 text-xs font-normal text-weaker">{format.number(packages.length)}</span>
         </h3>
         {!disabled && (
-          <Button
-            type="button"
-            size="sm"
-            className="h-8 rounded-lg"
-            onClick={onAdd}
-          >
+          <Button type="button" size="sm" className="h-8 rounded-lg" onClick={onAdd}>
             <Plus className="size-4" />
             {t("add_package")}
           </Button>
@@ -133,15 +121,11 @@ export default function PackageList({
             <span className="flex size-10 items-center justify-center rounded-lg bg-surface-neutral">
               <Plus className="size-4 text-weaker" />
             </span>
-            <span className="text-sm font-semibold text-strong">
-              {t("new_package")}
-            </span>
+            <span className="text-sm font-semibold text-strong">{t("new_package")}</span>
           </div>
         )}
         {packages.length === 0 && selected !== "new" ? (
-          <p className="px-2 py-8 text-center text-sm text-weaker">
-            {t("no_packages")}
-          </p>
+          <p className="px-2 py-8 text-center text-sm text-weaker">{t("no_packages")}</p>
         ) : (
           <DndContext
             id={dndId}
@@ -149,10 +133,7 @@ export default function PackageList({
             collisionDetection={closestCenter}
             onDragEnd={handleDragEnd}
           >
-            <SortableContext
-              items={shown.map((p) => p.id)}
-              strategy={verticalListSortingStrategy}
-            >
+            <SortableContext items={shown.map((p) => p.id)} strategy={verticalListSortingStrategy}>
               {shown.map((pack) => {
                 const zonePrice = pack.prices[0];
                 const zone = zones.find((z) => z.id === zonePrice?.zoneId);
@@ -178,11 +159,7 @@ export default function PackageList({
                     <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-neutral">
                       {image ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={image}
-                          alt=""
-                          className="size-full object-cover"
-                        />
+                        <img src={image} alt="" className="size-full object-cover" />
                       ) : (
                         <ImageOff className="size-4 text-weakest" />
                       )}
@@ -209,11 +186,7 @@ export default function PackageList({
                         {group && <span>{name(group)}</span>}
                         {!pack.isActive && <span>{t("inactive")}</span>}
                       </span>
-                      {problem && (
-                        <span className="block text-xs font-medium text-error">
-                          {problem}
-                        </span>
-                      )}
+                      {problem && <span className="block text-xs font-medium text-error">{problem}</span>}
                     </span>
                   </PackageItem>
                 );
@@ -241,15 +214,8 @@ function PackageItem({
   onClick: () => void;
   children: React.ReactNode;
 }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id, disabled: !sortable });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortable({ id, disabled: !sortable });
 
   return (
     <div

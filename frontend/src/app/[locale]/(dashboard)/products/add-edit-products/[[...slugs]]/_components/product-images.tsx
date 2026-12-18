@@ -34,33 +34,17 @@ const SLOTS = [
   },
 ] as const;
 
-export default function ProductImages({
-  form,
-  disabled,
-}: {
-  form: ProductForm;
-  disabled?: boolean;
-}) {
+export default function ProductImages({ form, disabled }: { form: ProductForm; disabled?: boolean }) {
   const t = useTranslations("Products");
   const nameEn = useWatch({ control: form.control, name: "nameEn" });
 
-  const slot = ({
-    name,
-    aspect,
-    size,
-    required,
-    width,
-  }: (typeof SLOTS)[number]) => (
+  const slot = ({ name, aspect, size, required, width }: (typeof SLOTS)[number]) => (
     <SectionCard
       key={name}
       title={
         <span className="flex items-center justify-between gap-2">
           {t(`images.${name}.title`)}
-          <Badge
-            variant={required ? "primary" : "neutral"}
-            tone="subtle"
-            shape="rounded"
-          >
+          <Badge variant={required ? "primary" : "neutral"} tone="subtle" shape="rounded">
             {required ? t("required") : t("optional")}
           </Badge>
         </span>
@@ -71,14 +55,11 @@ export default function ProductImages({
         name={name}
         render={({ field, fieldState }) => (
           <FormItem className="w-full">
-            <FormLabel className="sr-only">
-              {t(`images.${name}.title`)}
-            </FormLabel>
+            <FormLabel className="sr-only">{t(`images.${name}.title`)}</FormLabel>
             <div className="space-y-1 text-xs leading-5 text-weaker">
               <p>{t(`images.${name}.where`)}</p>
               <p dir="auto">
-                {t("images.recommended", { size })} ·{" "}
-                {t(`images.${name}.fallback`)}
+                {t("images.recommended", { size })} · {t(`images.${name}.fallback`)}
               </p>
             </div>
             <ImageUploader

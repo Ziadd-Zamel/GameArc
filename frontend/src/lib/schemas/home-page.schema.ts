@@ -1,12 +1,7 @@
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 
-export const HOME_SECTION_KEYS = [
-  "categories",
-  "topups",
-  "popular",
-  "gift-cards",
-] as const;
+export const HOME_SECTION_KEYS = ["categories", "topups", "popular", "gift-cards"] as const;
 
 // --- A section's picks ---
 
@@ -44,15 +39,13 @@ const faqBody = {
   isActive: z.boolean(),
 };
 export const createHomeFaqSchema = z.object(faqBody);
-export const updateHomeFaqSchema = z
-  .object({ id: z.uuid(), ...faqBody })
-  .partial({
-    questionAr: true,
-    questionEn: true,
-    answerAr: true,
-    answerEn: true,
-    isActive: true,
-  });
+export const updateHomeFaqSchema = z.object({ id: z.uuid(), ...faqBody }).partial({
+  questionAr: true,
+  questionEn: true,
+  answerAr: true,
+  answerEn: true,
+  isActive: true,
+});
 export const homeFaqIdSchema = z.object({ id: z.uuid() });
 export const sortHomeFaqsSchema = z.object({
   ids: z.array(z.uuid()).min(1).max(100),

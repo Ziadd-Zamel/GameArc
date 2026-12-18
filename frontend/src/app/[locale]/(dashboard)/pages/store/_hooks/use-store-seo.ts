@@ -12,8 +12,7 @@ export function useSaveStoreSeo() {
   const t = useTranslations("StoreSeo.toasts");
 
   const { isPending, mutate } = useMutation({
-    mutationFn: (values: StoreSeoInput) =>
-      callAction(updateStoreSeoService, values),
+    mutationFn: (values: StoreSeoInput) => callAction(updateStoreSeoService, values),
     onSuccess: () => {
       toast.success(t("saved"));
     },

@@ -5,34 +5,34 @@
  * server prices the order itself.
  */
 export type PurchaseDraft = {
-  slug: string
-  packageId: string
-  quantity: number
-  fields: CheckoutFieldValues
+  slug: string;
+  packageId: string;
+  quantity: number;
+  fields: CheckoutFieldValues;
   /** The listId from GET /orders/servers, when the server was picked from that list */
-  serverListId?: string
-  savedAt: number
-}
+  serverListId?: string;
+  savedAt: number;
+};
 
-export const DRAFT_KEY = "ga_purchase"
-const MAX_AGE_MS = 60 * 60_000
+export const DRAFT_KEY = "ga_purchase";
+const MAX_AGE_MS = 60 * 60_000;
 
 export function saveDraft(draft: Omit<PurchaseDraft, "savedAt">) {
   try {
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, savedAt: Date.now() }))
-    return true
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, savedAt: Date.now() }));
+    return true;
   } catch {
-    return false
+    return false;
   }
 }
 
 /** The saved choice from its stored text, or null when missing, broken or older than an hour */
 export function parseDraft(raw: string | null): PurchaseDraft | null {
-  if (!raw) return null
+  if (!raw) return null;
   try {
-    const d = JSON.parse(raw) as Partial<PurchaseDraft>
-    const fresh = typeof d.savedAt === "number" && Date.now() - d.savedAt < MAX_AGE_MS
-    const fields = d.fields
+    const d = JSON.parse(raw) as Partial<PurchaseDraft>;
+    const fresh = typeof d.savedAt === "number" && Date.now() - d.savedAt < MAX_AGE_MS;
+    const fields = d.fields;
     const valid =
       typeof d.slug === "string" &&
       typeof d.packageId === "string" &&
@@ -41,25 +41,25 @@ export function parseDraft(raw: string | null): PurchaseDraft | null {
       typeof fields === "object" &&
       fields !== null &&
       Object.values(fields).every((v) => typeof v === "string") &&
-      (d.serverListId === undefined || typeof d.serverListId === "string")
-    return fresh && valid ? (d as PurchaseDraft) : null
+      (d.serverListId === undefined || typeof d.serverListId === "string");
+    return fresh && valid ? (d as PurchaseDraft) : null;
   } catch {
-    return null
+    return null;
   }
 }
 
 /** The stored text of the saved choice (null when there is none or storage is blocked) */
 export function readDraftText() {
   try {
-    return sessionStorage.getItem(DRAFT_KEY)
+    return sessionStorage.getItem(DRAFT_KEY);
   } catch {
-    return null
+    return null;
   }
 }
 
 export function clearDraft() {
   try {
-    sessionStorage.removeItem(DRAFT_KEY)
+    sessionStorage.removeItem(DRAFT_KEY);
   } catch {
     // Storage blocked: nothing was kept
   }

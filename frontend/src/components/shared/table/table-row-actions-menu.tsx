@@ -48,10 +48,7 @@ export function TableRowActionsMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align={align}
-        className={cn(
-          "rounded-xl min-w-50 border-none p-3 bg-surface-raised shadow-md",
-          contentClassName,
-        )}
+        className={cn("rounded-xl min-w-50 border-none p-3 bg-surface-raised shadow-md", contentClassName)}
       >
         {children}
       </DropdownMenuContent>

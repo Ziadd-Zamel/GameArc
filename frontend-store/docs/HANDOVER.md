@@ -39,31 +39,31 @@ Last updated 2026-12-15.
 
 All under `/api/v1` (backend `backend/src/routes.ts`). Call them from the server; keep tokens in `HttpOnly`, `Secure`, `SameSite=Lax` cookies (`docs/AUTH_AND_CHECKOUT_API.md` at the repository root). `?zone=EG` prices a read in a country.
 
-| Area | Endpoint | For |
-| --- | --- | --- |
-| Catalogue (public) | `GET /store/zones` | countries the store sells in |
-| | `GET /store/home` | home: slides, categories, featured products, category rows |
-| | `GET /store/shop` | store page: offers, best sellers, newest, SEO texts |
-| | `GET /store/categories` | categories that have products |
-| | `GET /store/categories/:slug` | a category and its products, paged; `kind`; `{redirect}` for old slugs |
-| | `GET /store/products` | every product, paged: search `q`, `kind` (`TOPUP` / `GIFT_CARD`), `limit` ≤ 48 |
-| | `GET /store/products/:slug` | product page: regions and packages; `{redirect}` for old slugs |
-| | `GET /store/pages/:key` | about, terms, privacy, refund, delivery, contact (HTML in both languages) |
-| | `GET /store/sitemap` | sitemap.xml |
-| | `GET /store/avatars` | avatars a customer can pick |
-| | `GET /settings/public` | store name, support and social links, maintenance |
-| Purchase (public, rate limited) | `POST /orders/verify-player` | check a Player ID: `{valid, playerName, message}` |
-| | `GET /orders/servers` | servers for a package (send `listId` with the order) |
-| Sign-up and sign-in | `POST /auth/register/send-otp`, `POST /auth/register` | sign up with an SMS code, signed in at once |
-| | `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/logout-all` | session |
-| | `POST /auth/forgot-password`, `/auth/reset-password` | reset by emailed link |
-| | `POST /auth/email/send-code`, `/auth/email/verify` | verify the account email |
-| | `POST /auth/recover/send-code`, `/auth/recover/verify` | take back an account by email code (e.g. at checkout) |
-| Checkout | `POST /checkout` (header `Idempotency-Key`) | new customer: account + order in one request, returns `paymentUrl` |
-| | `POST /orders` | signed-in customer places an order, returns `paymentUrl` |
-| Orders (signed in) | `GET /orders/me`, `GET /orders/me/:id` | order history and one order (status, gift codes once delivered) |
-| | `POST /orders/me/:id/pay`, `POST /orders/me/:id/cancel` | payment link again; cancel an unpaid order |
-| Account (signed in) | `GET /users/me`, `PATCH /users/me`, `POST /users/me/password` | profile and password |
+| Area                            | Endpoint                                                                | For                                                                            |
+| ------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Catalogue (public)              | `GET /store/zones`                                                      | countries the store sells in                                                   |
+|                                 | `GET /store/home`                                                       | home: slides, categories, featured products, category rows                     |
+|                                 | `GET /store/shop`                                                       | store page: offers, best sellers, newest, SEO texts                            |
+|                                 | `GET /store/categories`                                                 | categories that have products                                                  |
+|                                 | `GET /store/categories/:slug`                                           | a category and its products, paged; `kind`; `{redirect}` for old slugs         |
+|                                 | `GET /store/products`                                                   | every product, paged: search `q`, `kind` (`TOPUP` / `GIFT_CARD`), `limit` ≤ 48 |
+|                                 | `GET /store/products/:slug`                                             | product page: regions and packages; `{redirect}` for old slugs                 |
+|                                 | `GET /store/pages/:key`                                                 | about, terms, privacy, refund, delivery, contact (HTML in both languages)      |
+|                                 | `GET /store/sitemap`                                                    | sitemap.xml                                                                    |
+|                                 | `GET /store/avatars`                                                    | avatars a customer can pick                                                    |
+|                                 | `GET /settings/public`                                                  | store name, support and social links, maintenance                              |
+| Purchase (public, rate limited) | `POST /orders/verify-player`                                            | check a Player ID: `{valid, playerName, message}`                              |
+|                                 | `GET /orders/servers`                                                   | servers for a package (send `listId` with the order)                           |
+| Sign-up and sign-in             | `POST /auth/register/send-otp`, `POST /auth/register`                   | sign up with an SMS code, signed in at once                                    |
+|                                 | `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/logout-all` | session                                                                        |
+|                                 | `POST /auth/forgot-password`, `/auth/reset-password`                    | reset by emailed link                                                          |
+|                                 | `POST /auth/email/send-code`, `/auth/email/verify`                      | verify the account email                                                       |
+|                                 | `POST /auth/recover/send-code`, `/auth/recover/verify`                  | take back an account by email code (e.g. at checkout)                          |
+| Checkout                        | `POST /checkout` (header `Idempotency-Key`)                             | new customer: account + order in one request, returns `paymentUrl`             |
+|                                 | `POST /orders`                                                          | signed-in customer places an order, returns `paymentUrl`                       |
+| Orders (signed in)              | `GET /orders/me`, `GET /orders/me/:id`                                  | order history and one order (status, gift codes once delivered)                |
+|                                 | `POST /orders/me/:id/pay`, `POST /orders/me/:id/cancel`                 | payment link again; cancel an unpaid order                                     |
+| Account (signed in)             | `GET /users/me`, `PATCH /users/me`, `POST /users/me/password`           | profile and password                                                           |
 
 Cashly returns the customer to `{APP_URL}/orders/{orderId}`, so the store needs that page. Not for the store: admin routes, `/auth/admin/login`, and the server-to-server webhooks. The backend has no endpoints for favourites, saved game accounts or a cart.
 

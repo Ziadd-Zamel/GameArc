@@ -30,7 +30,12 @@ export default function ProviderPowerButton({ provider }: { provider: Provider }
       isPending={isPending}
       onConfirm={run}
     >
-      <Button size="lg" variant="outline" className="rounded-lg text-error hover:text-error" disabled={isPending}>
+      <Button
+        size="lg"
+        variant="outline"
+        className="rounded-lg text-error hover:text-error"
+        disabled={isPending}
+      >
         {isPending ? <Loader2 className="size-4 animate-spin" /> : <PowerOff className="size-4" />}
         {t("turn_off")}
       </Button>

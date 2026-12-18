@@ -18,11 +18,7 @@ const KIND_ITEMS = [
   { label: "Products.kinds.GIFT_CARD", value: "GIFT_CARD" },
 ];
 
-export default function ProductsFilters({
-  categories,
-}: {
-  categories: CategoryListItem[];
-}) {
+export default function ProductsFilters({ categories }: { categories: CategoryListItem[] }) {
   const t = useTranslations("Products");
   const locale = useLocale();
 
@@ -38,25 +34,10 @@ export default function ProductsFilters({
 
   return (
     <div className="flex w-full flex-col flex-wrap items-stretch gap-3 py-4 sm:flex-row sm:items-center">
-      <FilterSearch
-        inputPlaceholder="Products.search_placeholder"
-        filterName="search"
-      />
-      <FilterSelect
-        filterItems={categoryItems}
-        filterName="category"
-        placeholder={t("category")}
-      />
-      <FilterSelect
-        filterItems={KIND_ITEMS}
-        filterName="kind"
-        placeholder={t("kind")}
-      />
-      <FilterSelect
-        filterItems={STATUS_ITEMS}
-        filterName="status"
-        placeholder={t("status")}
-      />
+      <FilterSearch inputPlaceholder="Products.search_placeholder" filterName="search" />
+      <FilterSelect filterItems={categoryItems} filterName="category" placeholder={t("category")} />
+      <FilterSelect filterItems={KIND_ITEMS} filterName="kind" placeholder={t("kind")} />
+      <FilterSelect filterItems={STATUS_ITEMS} filterName="status" placeholder={t("status")} />
     </div>
   );
 }

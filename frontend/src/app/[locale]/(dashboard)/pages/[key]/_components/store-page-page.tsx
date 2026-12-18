@@ -3,11 +3,7 @@ import { getStorePage } from "@/lib/api/store-page.api";
 import catchError from "@/lib/utils/catch-error";
 import StorePageForm from "./store-page-form";
 
-export default async function StorePagePage({
-  pageKey,
-}: {
-  pageKey: StorePageKey;
-}) {
+export default async function StorePagePage({ pageKey }: { pageKey: StorePageKey }) {
   // Page content
   const [page, error] = await catchError(() => getStorePage(pageKey));
 

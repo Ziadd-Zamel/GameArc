@@ -191,13 +191,48 @@ export default function SettingsForm({ settings }: { settings: StoreSettings }) 
           {/* Orders */}
           <SectionCard title={t("orders")}>
             <div className="space-y-3">
-              <SwitchField control={control} name="ordersEnabled" label={t("orders_enabled")} hint={t("orders_enabled_hint")} />
-              <SwitchField control={control} name="autoFulfill" label={t("auto_fulfill")} hint={t("auto_fulfill_hint")} />
-              <SwitchField control={control} name="tryNextProvider" label={t("try_next_provider")} hint={t("try_next_provider_hint")} />
+              <SwitchField
+                control={control}
+                name="ordersEnabled"
+                label={t("orders_enabled")}
+                hint={t("orders_enabled_hint")}
+              />
+              <SwitchField
+                control={control}
+                name="autoFulfill"
+                label={t("auto_fulfill")}
+                hint={t("auto_fulfill_hint")}
+              />
+              <SwitchField
+                control={control}
+                name="tryNextProvider"
+                label={t("try_next_provider")}
+                hint={t("try_next_provider_hint")}
+              />
               <div className="grid gap-4 pt-2 sm:grid-cols-3">
-                <TextField control={control} name="maxCostIncreasePct" label={t("max_cost_increase")} hint={t("max_cost_increase_hint")} suffix="%" ltr />
-                <TextField control={control} name="maxOrderQuantity" label={t("max_quantity")} hint={t("max_quantity_hint")} ltr />
-                <TextField control={control} name="defaultMarginPct" label={t("default_margin")} hint={t("default_margin_hint")} suffix="%" ltr />
+                <TextField
+                  control={control}
+                  name="maxCostIncreasePct"
+                  label={t("max_cost_increase")}
+                  hint={t("max_cost_increase_hint")}
+                  suffix="%"
+                  ltr
+                />
+                <TextField
+                  control={control}
+                  name="maxOrderQuantity"
+                  label={t("max_quantity")}
+                  hint={t("max_quantity_hint")}
+                  ltr
+                />
+                <TextField
+                  control={control}
+                  name="defaultMarginPct"
+                  label={t("default_margin")}
+                  hint={t("default_margin_hint")}
+                  suffix="%"
+                  ltr
+                />
               </div>
             </div>
           </SectionCard>
@@ -205,9 +240,27 @@ export default function SettingsForm({ settings }: { settings: StoreSettings }) 
           {/* Support & social */}
           <SectionCard title={t("support")} className="lg:col-span-2">
             <div className="grid gap-x-4 sm:grid-cols-3">
-              <TextField control={control} name="supportEmail" label={t("support_email")} placeholder="support@gamearc.com" ltr />
-              <TextField control={control} name="supportPhone" label={t("support_phone")} placeholder="+201000000000" ltr />
-              <TextField control={control} name="whatsapp" label={t("whatsapp")} placeholder="+201000000000" ltr />
+              <TextField
+                control={control}
+                name="supportEmail"
+                label={t("support_email")}
+                placeholder="support@gamearc.com"
+                ltr
+              />
+              <TextField
+                control={control}
+                name="supportPhone"
+                label={t("support_phone")}
+                placeholder="+201000000000"
+                ltr
+              />
+              <TextField
+                control={control}
+                name="whatsapp"
+                label={t("whatsapp")}
+                placeholder="+201000000000"
+                ltr
+              />
             </div>
             <div className="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
               {(
@@ -221,7 +274,14 @@ export default function SettingsForm({ settings }: { settings: StoreSettings }) 
                   ["discordUrl", "Discord"],
                 ] as const
               ).map(([name, label]) => (
-                <TextField key={name} control={control} name={name} label={label} placeholder="https://" ltr />
+                <TextField
+                  key={name}
+                  control={control}
+                  name={name}
+                  label={label}
+                  placeholder="https://"
+                  ltr
+                />
               ))}
             </div>
           </SectionCard>
@@ -229,7 +289,12 @@ export default function SettingsForm({ settings }: { settings: StoreSettings }) 
           {/* Test mode */}
           <SectionCard title={t("test_mode")}>
             <div className="space-y-3">
-              <SwitchField control={control} name="testMode" label={t("test_mode_label")} hint={t("test_mode_hint")} />
+              <SwitchField
+                control={control}
+                name="testMode"
+                label={t("test_mode_label")}
+                hint={t("test_mode_hint")}
+              />
               <p className="text-xs text-weaker">{t("test_mode_providers")}</p>
             </div>
           </SectionCard>
@@ -237,7 +302,12 @@ export default function SettingsForm({ settings }: { settings: StoreSettings }) 
           {/* Sign-up */}
           <SectionCard title={t("signup")}>
             <div className="space-y-3">
-              <SwitchField control={control} name="requirePhoneOtp" label={t("require_phone_otp_label")} hint={t("require_phone_otp_hint")} />
+              <SwitchField
+                control={control}
+                name="requirePhoneOtp"
+                label={t("require_phone_otp_label")}
+                hint={t("require_phone_otp_hint")}
+              />
               <p className="text-xs text-weaker">{t("require_phone_otp_note")}</p>
             </div>
           </SectionCard>
@@ -245,7 +315,12 @@ export default function SettingsForm({ settings }: { settings: StoreSettings }) 
           {/* Maintenance */}
           <SectionCard title={t("maintenance")}>
             <div className="space-y-3">
-              <SwitchField control={control} name="maintenanceMode" label={t("maintenance_label")} hint={t("maintenance_hint")} />
+              <SwitchField
+                control={control}
+                name="maintenanceMode"
+                label={t("maintenance_label")}
+                hint={t("maintenance_hint")}
+              />
               {maintenance ? (
                 <div className="flex items-center gap-2 text-sm text-warning">
                   <TriangleAlert className="size-4" />
@@ -266,7 +341,13 @@ export default function SettingsForm({ settings }: { settings: StoreSettings }) 
                     <FormItem>
                       <FormLabel>{label}</FormLabel>
                       <FormControl>
-                        <Textarea {...field} dir={dir} textareaSize="dashboard" className="min-h-20" maxLength={500} />
+                        <Textarea
+                          {...field}
+                          dir={dir}
+                          textareaSize="dashboard"
+                          className="min-h-20"
+                          maxLength={500}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

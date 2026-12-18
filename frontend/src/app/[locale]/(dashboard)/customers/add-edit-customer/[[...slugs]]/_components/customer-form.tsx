@@ -9,27 +9,11 @@ import PageHeader from "@/components/shared/page-header";
 import { ZoneFlag, zoneName } from "@/components/shared/zone-with-flag";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRouter } from "@/i18n/navigation";
-import {
-  type CustomerFields,
-  useCustomerSchema,
-} from "@/lib/schemas/customer.schema";
+import { type CustomerFields, useCustomerSchema } from "@/lib/schemas/customer.schema";
 import { useUpdateCustomer } from "../../../_hooks/use-customer";
 import { toLocalPhone } from "../../../_lib/customer-phone";
 
@@ -74,12 +58,7 @@ export default function CustomerForm({ customer }: { customer: Customer }) {
           ]}
           action={
             <>
-              <Button
-                type="submit"
-                disabled={isPending}
-                size="lg"
-                className="rounded-lg"
-              >
+              <Button type="submit" disabled={isPending} size="lg" className="rounded-lg">
                 {isPending && <Loader2 className="size-4 animate-spin" />}
                 {isPending ? t("saving") : t("save")}
               </Button>
@@ -130,13 +109,7 @@ export default function CustomerForm({ customer }: { customer: Customer }) {
                     <FormItem className="w-full sm:w-1/2">
                       <FormLabel>{t("email")}</FormLabel>
                       <FormControl>
-                        <Input
-                          {...field}
-                          type="email"
-                          dir="ltr"
-                          inputSize="dashboard"
-                          radius="sm"
-                        />
+                        <Input {...field} type="email" dir="ltr" inputSize="dashboard" radius="sm" />
                       </FormControl>
                       <div className="min-h-5">
                         <FormMessage />
@@ -153,11 +126,7 @@ export default function CustomerForm({ customer }: { customer: Customer }) {
                       <FormLabel>{t("phone")}</FormLabel>
                       <FormControl>
                         {zone ? (
-                          <PhoneInput
-                            {...field}
-                            zone={zone}
-                            placeholder="1012345678"
-                          />
+                          <PhoneInput {...field} zone={zone} placeholder="1012345678" />
                         ) : (
                           <Input
                             {...field}
@@ -180,9 +149,7 @@ export default function CustomerForm({ customer }: { customer: Customer }) {
               {/* Zone (read-only, like Acwady) and status */}
               <div className="flex flex-col items-start gap-4 sm:flex-row">
                 <div className="w-full space-y-2 sm:w-1/2">
-                  <span className="text-sm font-medium text-strong">
-                    {t("zone")}
-                  </span>
+                  <span className="text-sm font-medium text-strong">{t("zone")}</span>
                   <div className="flex h-10 items-center gap-2 rounded-sm border border-border-default bg-surface-neutral px-3 text-sm text-strong">
                     {zone ? (
                       <>
@@ -202,9 +169,7 @@ export default function CustomerForm({ customer }: { customer: Customer }) {
                     <FormItem className="w-full sm:w-1/2">
                       <FormLabel>{t("status")}</FormLabel>
                       <Select
-                        onValueChange={(value) =>
-                          field.onChange(value === "active")
-                        }
+                        onValueChange={(value) => field.onChange(value === "active")}
                         value={field.value ? "active" : "blocked"}
                       >
                         <FormControl>
@@ -214,9 +179,7 @@ export default function CustomerForm({ customer }: { customer: Customer }) {
                         </FormControl>
                         <SelectContent>
                           <SelectItem value="active">{t("active")}</SelectItem>
-                          <SelectItem value="blocked">
-                            {t("blocked")}
-                          </SelectItem>
+                          <SelectItem value="blocked">{t("blocked")}</SelectItem>
                         </SelectContent>
                       </Select>
                       <div className="min-h-5">

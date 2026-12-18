@@ -40,8 +40,19 @@ export default function BrandLogo({
   // Both are rendered and CSS shows the right one, so there is no flash or hydration mismatch
   return (
     <>
-      <Image src={SITE.brand.positive[variant]} alt="GameArc" {...shared} className={cn(classes, "dark:hidden")} />
-      <Image src={SITE.brand.reversed[variant]} alt="" aria-hidden {...shared} className={cn(classes, "hidden dark:block")} />
+      <Image
+        src={SITE.brand.positive[variant]}
+        alt="GameArc"
+        {...shared}
+        className={cn(classes, "dark:hidden")}
+      />
+      <Image
+        src={SITE.brand.reversed[variant]}
+        alt=""
+        aria-hidden
+        {...shared}
+        className={cn(classes, "hidden dark:block")}
+      />
     </>
   );
 }

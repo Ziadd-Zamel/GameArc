@@ -16,20 +16,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  GROUP_LIMIT,
-  type GroupsFields,
-  useGroupsSchema,
-} from "@/lib/schemas/product-package.schema";
+import { GROUP_LIMIT, type GroupsFields, useGroupsSchema } from "@/lib/schemas/product-package.schema";
 import { uploadProductImage } from "../../../../_hooks/use-product";
 import { useSaveGroups } from "../../../../_hooks/use-product-packages";
 import { SortableItem, SortableList } from "../sortable-list";
@@ -50,13 +39,7 @@ export default function GroupsDialog({
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
         {/* Mounted only while open, so each opening starts from the saved list */}
-        {open && (
-          <GroupsForm
-            productId={productId}
-            groups={groups}
-            onDone={() => setOpen(false)}
-          />
-        )}
+        {open && <GroupsForm productId={productId} groups={groups} onDone={() => setOpen(false)} />}
       </DialogContent>
     </Dialog>
   );
@@ -79,10 +62,7 @@ function GroupsForm({
     defaultValues: {
       groups: groups.map((g) => ({
         ...g,
-        image:
-          g.imagePath && g.imageUrl
-            ? { path: g.imagePath, url: g.imageUrl }
-            : null,
+        image: g.imagePath && g.imageUrl ? { path: g.imagePath, url: g.imageUrl } : null,
       })),
     },
   });
@@ -148,9 +128,7 @@ function GroupsForm({
                     name={`groups.${index}.image`}
                     render={({ field }) => (
                       <FormItem className="shrink-0">
-                        <FormLabel className="text-xs">
-                          {t("group_image")}
-                        </FormLabel>
+                        <FormLabel className="text-xs">{t("group_image")}</FormLabel>
                         <ImageUploader
                           value={field.value}
                           onChange={field.onChange}
@@ -176,9 +154,7 @@ function GroupsForm({
                               <Input
                                 {...field}
                                 dir={name === "nameEn" ? "ltr" : "rtl"}
-                                placeholder={
-                                  name === "nameEn" ? "Royal Pass" : "رويال باس"
-                                }
+                                placeholder={name === "nameEn" ? "Royal Pass" : "رويال باس"}
                                 inputSize="dashboard"
                                 radius="sm"
                               />
@@ -225,27 +201,14 @@ function GroupsForm({
         </div>
 
         {orphaned > 0 && (
-          <p className="text-xs font-medium text-warning">
-            {t("groups_orphaned", { count: orphaned })}
-          </p>
+          <p className="text-xs font-medium text-warning">{t("groups_orphaned", { count: orphaned })}</p>
         )}
 
         <DialogFooter className="gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="lg"
-            className="rounded-lg"
-            onClick={onDone}
-          >
+          <Button type="button" variant="ghost" size="lg" className="rounded-lg" onClick={onDone}>
             {t("cancel")}
           </Button>
-          <Button
-            type="submit"
-            size="lg"
-            className="rounded-lg"
-            disabled={save.isPending}
-          >
+          <Button type="submit" size="lg" className="rounded-lg" disabled={save.isPending}>
             {save.isPending && <Loader2 className="size-4 animate-spin" />}
             {t("save_groups")}
           </Button>

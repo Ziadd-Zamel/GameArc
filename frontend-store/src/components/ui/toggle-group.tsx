@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { cn } from "cn"
-import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui"
+import * as React from "react";
+import { cn } from "cn";
+import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui";
 
 /*
  * GameArc segmented control: the shadcn/ui ToggleGroup restyled to the old kit. One choice among a few
@@ -19,15 +19,18 @@ function ToggleGroup({
   block,
   size = "md",
   ...props
-}: Omit<React.ComponentProps<typeof ToggleGroupPrimitive.Root>, "type" | "value" | "defaultValue" | "onValueChange"> & {
-  value?: string
-  defaultValue?: string
-  onValueChange?: (value: string) => void
-  block?: boolean
-  size?: "sm" | "md"
+}: Omit<
+  React.ComponentProps<typeof ToggleGroupPrimitive.Root>,
+  "type" | "value" | "defaultValue" | "onValueChange"
+> & {
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  block?: boolean;
+  size?: "sm" | "md";
 }) {
-  const [inner, setInner] = React.useState(defaultValue ?? "")
-  const current = value ?? inner
+  const [inner, setInner] = React.useState(defaultValue ?? "");
+  const current = value ?? inner;
   return (
     <ToggleGroupPrimitive.Root
       data-slot="toggle-group"
@@ -35,19 +38,19 @@ function ToggleGroup({
       type="single"
       value={current}
       onValueChange={(v) => {
-        if (!v) return
-        setInner(v)
-        onValueChange?.(v)
+        if (!v) return;
+        setInner(v);
+        onValueChange?.(v);
       }}
       loop
       className={cn(
         "group/seg relative inline-flex max-w-full gap-0.5 rounded-full bg-[#edf2f9] p-1 shadow-[inset_0_0_0_1px_#dfe6f0] dark:bg-sunken dark:shadow-[inset_0_0_0_1px_var(--border-subtle)]",
         block && "flex w-full",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 function ToggleGroupItem({ className, ...props }: React.ComponentProps<typeof ToggleGroupPrimitive.Item>) {
@@ -61,11 +64,11 @@ function ToggleGroupItem({ className, ...props }: React.ComponentProps<typeof To
         "not-disabled:not-data-[state=on]:hover:bg-[rgb(11_31_61/0.05)] not-disabled:not-data-[state=on]:hover:text-fg-strong dark:not-disabled:not-data-[state=on]:hover:bg-hover",
         "data-[state=on]:bg-surface data-[state=on]:text-accent-text data-[state=on]:shadow-[inset_0_0_0_1.5px_var(--accent-solid),0_1px_2px_rgb(11_31_61/0.08)] dark:data-[state=on]:bg-raised",
         "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:text-fg-disabled",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
-export { ToggleGroup, ToggleGroupItem }
+export { ToggleGroup, ToggleGroupItem };

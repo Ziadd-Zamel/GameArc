@@ -20,10 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  type StorePageFields,
-  useStorePageSchema,
-} from "@/lib/schemas/store-page.schema";
+import { type StorePageFields, useStorePageSchema } from "@/lib/schemas/store-page.schema";
 import { useSaveStorePage } from "../_hooks/use-store-page";
 import PageHtmlEditor from "./page-html-editor";
 import PageHtmlPreview from "./page-html-preview";
@@ -74,13 +71,7 @@ function SeoField({
                 maxLength={max}
               />
             ) : (
-              <Input
-                {...field}
-                dir={ltr ? "ltr" : "rtl"}
-                inputSize="dashboard"
-                radius="sm"
-                maxLength={max}
-              />
+              <Input {...field} dir={ltr ? "ltr" : "rtl"} inputSize="dashboard" radius="sm" maxLength={max} />
             )}
           </FormControl>
           <FormDescription>
@@ -114,10 +105,7 @@ export default function StorePageForm({ page }: { page: StorePage }) {
 
   // Submit
   const onSubmit = (values: StorePageFields) =>
-    saveStorePage(
-      { key: page.key, ...values },
-      { onSuccess: () => setEditing(false) },
-    );
+    saveStorePage({ key: page.key, ...values }, { onSuccess: () => setEditing(false) });
 
   const cancel = () => {
     form.reset(toFields(page));
@@ -150,23 +138,13 @@ export default function StorePageForm({ page }: { page: StorePage }) {
                 >
                   {t("cancel")}
                 </Button>
-                <Button
-                  type="submit"
-                  size="lg"
-                  className="rounded-lg"
-                  disabled={isPending}
-                >
+                <Button type="submit" size="lg" className="rounded-lg" disabled={isPending}>
                   {isPending && <Loader2 className="size-4 animate-spin" />}
                   {t("save")}
                 </Button>
               </div>
             ) : (
-              <Button
-                type="button"
-                size="lg"
-                className="rounded-lg"
-                onClick={() => setEditing(true)}
-              >
+              <Button type="button" size="lg" className="rounded-lg" onClick={() => setEditing(true)}>
                 <Pencil className="size-4" />
                 {t("edit")}
               </Button>
@@ -186,12 +164,7 @@ export default function StorePageForm({ page }: { page: StorePage }) {
               const name = lang === "ar" ? "contentAr" : "contentEn";
               return (
                 // forceMount keeps both editors' unsaved text while switching tabs
-                <TabsContent
-                  key={lang}
-                  value={lang}
-                  forceMount
-                  className="data-[state=inactive]:hidden"
-                >
+                <TabsContent key={lang} value={lang} forceMount className="data-[state=inactive]:hidden">
                   {editing ? (
                     <FormField
                       control={control}
@@ -199,11 +172,7 @@ export default function StorePageForm({ page }: { page: StorePage }) {
                       render={({ field }) => (
                         <FormItem>
                           <FormControl>
-                            <PageHtmlEditor
-                              value={field.value}
-                              onChange={field.onChange}
-                              lang={lang}
-                            />
+                            <PageHtmlEditor value={field.value} onChange={field.onChange} lang={lang} />
                           </FormControl>
                           <FormDescription>{t("editor_hint")}</FormDescription>
                           <FormMessage />
@@ -219,10 +188,7 @@ export default function StorePageForm({ page }: { page: StorePage }) {
 
             <TabsContent value="seo" className="space-y-4">
               <p className="text-sm text-weaker">{t("seo_hint")}</p>
-              <fieldset
-                disabled={!editing}
-                className="grid gap-4 lg:grid-cols-2"
-              >
+              <fieldset disabled={!editing} className="grid gap-4 lg:grid-cols-2">
                 <SeoField
                   control={control}
                   name="metaTitleAr"

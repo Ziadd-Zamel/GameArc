@@ -124,7 +124,10 @@ export default function CompareView({ filters, result, regions, zone }: CompareV
         </form>
 
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <Tabs value={filters.kind} onValueChange={(value) => void setQuery({ kind: value === "all" ? null : value })}>
+          <Tabs
+            value={filters.kind}
+            onValueChange={(value) => void setQuery({ kind: value === "all" ? null : value })}
+          >
             <TabsList className={cn(pageTabs.list, "mb-0 bg-surface-neutral")}>
               {KINDS.map((kind) => (
                 <TabsTrigger
@@ -229,7 +232,11 @@ export default function CompareView({ filters, result, regions, zone }: CompareV
                   <Count value={packCount} active={!picked} />
                 </RegionChip>
                 {regions.map((r) => (
-                  <RegionChip key={r.code} active={picked?.code === r.code} onClick={() => pickRegion(r.code)}>
+                  <RegionChip
+                    key={r.code}
+                    active={picked?.code === r.code}
+                    onClick={() => pickRegion(r.code)}
+                  >
                     <RegionFlag region={r.label} className="h-4 w-6 min-w-6 rounded-sm text-[8px]" />
                     <span className="whitespace-nowrap">{r.label.name}</span>
                     <Count value={r.packs.length} active={picked?.code === r.code} />

@@ -1,55 +1,63 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { AlertCircle, AlertTriangle, CheckCircle2, ChevronDown } from "lucide-react"
-import { cn } from "cn"
+import * as React from "react";
+import { AlertCircle, AlertTriangle, CheckCircle2, ChevronDown } from "lucide-react";
+import { cn } from "cn";
 
-import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 
 /** Per-game configuration: validation and lookup come from the game, never from one global rule. */
 type GameIdConfig = {
   /** "numeric" keeps digits only (leading zeros kept); "text" allows letters, digits and symbols. */
-  charset: "numeric" | "text"
-  pattern: RegExp
-  maxLength: number
+  charset: "numeric" | "text";
+  pattern: RegExp;
+  maxLength: number;
   /** Whether the game offers an account lookup. Without it there is no verify button. */
-  lookup: boolean
+  lookup: boolean;
   /** Optional second field (Server / Zone ID). */
-  server?: { pattern: RegExp; maxLength: number }
-}
+  server?: { pattern: RegExp; maxLength: number };
+};
 
 /** "unavailable": the lookup is down or not offered now. "error": the request failed. Neither marks the ID invalid. */
-type LookupResult = { status: "found"; name: string } | { status: "notfound" } | { status: "unavailable" } | { status: "error" }
-type GameIdState = "empty" | "entered" | "invalid" | "ready" | "checking" | "found" | "notfound" | "unavailable" | "error"
-type ResultState = { state: "checking" | "found" | "notfound" | "unavailable" | "error"; name?: string }
-const RESULT_STATES = ["checking", "found", "notfound", "unavailable", "error"]
+type LookupResult =
+  | { status: "found"; name: string }
+  | { status: "notfound" }
+  | { status: "unavailable" }
+  | { status: "error" };
+type GameIdState =
+  "empty" | "entered" | "invalid" | "ready" | "checking" | "found" | "notfound" | "unavailable" | "error";
+type ResultState = { state: "checking" | "found" | "notfound" | "unavailable" | "error"; name?: string };
+const RESULT_STATES = ["checking", "found", "notfound", "unavailable", "error"];
 
 type GameIdTexts = {
-  label: string
-  serverLabel?: string
-  placeholder: string
-  serverPlaceholder?: string
-  helper: React.ReactNode
-  invalid: string
-  required?: string
-  verify: string
-  checking: string
-  found: string
-  notFound: string
-  unavailable: string
-  error?: string
-  retry: string
-  formatOk?: string
-  help: { label: string; title: string; steps: string[] }
-}
+  label: string;
+  serverLabel?: string;
+  placeholder: string;
+  serverPlaceholder?: string;
+  helper: React.ReactNode;
+  invalid: string;
+  required?: string;
+  verify: string;
+  checking: string;
+  found: string;
+  notFound: string;
+  unavailable: string;
+  error?: string;
+  retry: string;
+  formatOk?: string;
+  help: { label: string; title: string; steps: string[] };
+};
 
-const toAsciiDigits = (v: string) => v.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+const toAsciiDigits = (v: string) =>
+  v
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
 const clean = (v: string, charset: GameIdConfig["charset"], max: number) => {
-  const a = toAsciiDigits(v).trim()
-  return (charset === "numeric" ? a.replace(/\D/g, "") : a.replace(/\s/g, "")).slice(0, max)
-}
+  const a = toAsciiDigits(v).trim();
+  return (charset === "numeric" ? a.replace(/\D/g, "") : a.replace(/\s/g, "")).slice(0, max);
+};
 
 /**
  * Game account ID: label + help link · field (and server field) · separate pill verify button ·
@@ -67,102 +75,120 @@ function GameIdField({
   onChange,
   className,
 }: {
-  texts: GameIdTexts
-  config: GameIdConfig
+  texts: GameIdTexts;
+  config: GameIdConfig;
   /** On review pages this is simulated; no provider is contacted. */
-  lookup?: (id: string, server?: string) => Promise<LookupResult>
-  defaultValue?: string
-  defaultServer?: string
+  lookup?: (id: string, server?: string) => Promise<LookupResult>;
+  defaultValue?: string;
+  defaultServer?: string;
   /** Review only: start in this state. */
-  demo?: { state: GameIdState; name?: string }
-  onChange?: (info: { state: GameIdState; value: string; server: string; name?: string }) => void
-  className?: string
+  demo?: { state: GameIdState; name?: string };
+  onChange?: (info: { state: GameIdState; value: string; server: string; name?: string }) => void;
+  className?: string;
 }) {
-  const id = React.useId()
-  const [value, setValue] = React.useState(defaultValue)
-  const [server, setServer] = React.useState(defaultServer)
-  const [touched, setTouched] = React.useState(demo?.state === "invalid")
-  const [askedEmpty, setAskedEmpty] = React.useState(false)
-  const [helpOpen, setHelpOpen] = React.useState(false)
+  const id = React.useId();
+  const [value, setValue] = React.useState(defaultValue);
+  const [server, setServer] = React.useState(defaultServer);
+  const [touched, setTouched] = React.useState(demo?.state === "invalid");
+  const [askedEmpty, setAskedEmpty] = React.useState(false);
+  const [helpOpen, setHelpOpen] = React.useState(false);
   const [result, setResult] = React.useState<ResultState | null>(
-    demo && RESULT_STATES.includes(demo.state) ? { state: demo.state as ResultState["state"], name: demo.name } : null
-  )
-  const run = React.useRef(0)
+    demo && RESULT_STATES.includes(demo.state)
+      ? { state: demo.state as ResultState["state"], name: demo.name }
+      : null,
+  );
+  const run = React.useRef(0);
 
-  const idOk = config.pattern.test(value)
-  const serverOk = !config.server || config.server.pattern.test(server)
-  const formatOk = idOk && serverOk
-  const state: GameIdState = result ? result.state : !value ? (askedEmpty ? "invalid" : "empty") : formatOk ? "ready" : touched ? "invalid" : "entered"
+  const idOk = config.pattern.test(value);
+  const serverOk = !config.server || config.server.pattern.test(server);
+  const formatOk = idOk && serverOk;
+  const state: GameIdState = result
+    ? result.state
+    : !value
+      ? askedEmpty
+        ? "invalid"
+        : "empty"
+      : formatOk
+        ? "ready"
+        : touched
+          ? "invalid"
+          : "entered";
 
   const edit = (fn: () => void) => {
-    fn()
-    setAskedEmpty(false)
-    run.current += 1
-    setResult(null)
-  }
+    fn();
+    setAskedEmpty(false);
+    run.current += 1;
+    setResult(null);
+  };
   const verify = async () => {
     if (!formatOk) {
-      setTouched(true)
-      if (!value) setAskedEmpty(true)
-      return
+      setTouched(true);
+      if (!value) setAskedEmpty(true);
+      return;
     }
-    if (!lookup) return
-    const ticket = ++run.current
-    setResult({ state: "checking" })
-    let r: LookupResult
+    if (!lookup) return;
+    const ticket = ++run.current;
+    setResult({ state: "checking" });
+    let r: LookupResult;
     try {
-      r = await lookup(value, config.server ? server : undefined)
+      r = await lookup(value, config.server ? server : undefined);
     } catch {
-      r = { status: "error" }
+      r = { status: "error" };
     }
-    if (ticket !== run.current) return
-    setResult(r.status === "found" ? { state: "found", name: r.name } : { state: r.status })
-  }
+    if (ticket !== run.current) return;
+    setResult(r.status === "found" ? { state: "found", name: r.name } : { state: r.status });
+  };
 
-  const foundName = result?.name
+  const foundName = result?.name;
   React.useEffect(() => {
-    onChange?.({ state, value, server, name: foundName })
-  }, [onChange, state, value, server, foundName])
+    onChange?.({ state, value, server, name: foundName });
+  }, [onChange, state, value, server, foundName]);
 
-  const invalid = state === "invalid" || state === "notfound"
-  const msgId = `${id}-msg`
-  const helpId = `${id}-help`
+  const invalid = state === "invalid" || state === "notfound";
+  const msgId = `${id}-msg`;
+  const helpId = `${id}-help`;
   /* IDs are typed left to right; while empty the box follows the page, so an Arabic placeholder reads correctly. */
-  const code = "tracking-[0.04em] tabular-nums"
+  const code = "tracking-[0.04em] tabular-nums";
 
-  let message: React.ReactNode = null
+  let message: React.ReactNode = null;
   if (state === "invalid" || state === "notfound") {
     message = (
       <FieldError id={msgId}>
         <AlertCircle aria-hidden />
-        <span>{state === "notfound" ? texts.notFound : !value ? (texts.required ?? texts.invalid) : texts.invalid}</span>
+        <span>
+          {state === "notfound" ? texts.notFound : !value ? (texts.required ?? texts.invalid) : texts.invalid}
+        </span>
       </FieldError>
-    )
+    );
   } else if (state === "unavailable" || state === "error") {
     message = (
       <FieldDescription id={msgId} data-tone="warning" role="status">
         <AlertTriangle aria-hidden />
         <span>
           {state === "error" ? (texts.error ?? texts.unavailable) : texts.unavailable}{" "}
-          <button type="button" className="font-semibold text-accent-text underline underline-offset-3" onClick={() => void verify()}>
+          <button
+            type="button"
+            className="font-semibold text-accent-text underline underline-offset-3"
+            onClick={() => void verify()}
+          >
             {texts.retry}
           </button>
         </span>
       </FieldDescription>
-    )
+    );
   } else if (state === "ready" && !config.lookup && texts.formatOk) {
     message = (
       <FieldDescription id={msgId} data-tone="ok">
         <CheckCircle2 aria-hidden />
         <span>{texts.formatOk}</span>
       </FieldDescription>
-    )
+    );
   } else if (state !== "found") {
     message = (
       <FieldDescription id={msgId} role={state === "checking" ? "status" : undefined}>
         {state === "checking" ? texts.checking : texts.helper}
       </FieldDescription>
-    )
+    );
   }
 
   return (
@@ -179,10 +205,17 @@ function GameIdField({
           className="inline-flex flex-none items-center gap-1 rounded-[4px] py-0.5 text-[13px] font-semibold text-accent-text outline-none hover:underline hover:underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
         >
           {texts.help.label}
-          <ChevronDown aria-hidden className={cn("size-[15px] stroke-[2.25] transition-transform", helpOpen && "rotate-180")} />
+          <ChevronDown
+            aria-hidden
+            className={cn("size-[15px] stroke-[2.25] transition-transform", helpOpen && "rotate-180")}
+          />
         </button>
       </div>
-      <div id={helpId} hidden={!helpOpen} className="mb-1 rounded-[12px] bg-surface px-3.5 py-3 text-[13.5px] leading-[1.7] text-fg-body">
+      <div
+        id={helpId}
+        hidden={!helpOpen}
+        className="mb-1 rounded-[12px] bg-surface px-3.5 py-3 text-[13.5px] leading-[1.7] text-fg-body"
+      >
         <strong className="text-fg-strong">{texts.help.title}</strong>
         <ol className="mt-1 list-decimal ps-5">
           {texts.help.steps.map((s) => (
@@ -210,8 +243,8 @@ function GameIdField({
           onBlur={() => value && setTouched(true)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && config.lookup) {
-              e.preventDefault()
-              void verify()
+              e.preventDefault();
+              void verify();
             }
           }}
         />
@@ -228,8 +261,8 @@ function GameIdField({
             aria-invalid={(touched && !!server && !serverOk) || undefined}
             value={server}
             onChange={(e) => {
-              const max = config.server?.maxLength ?? 8
-              edit(() => setServer(clean(e.target.value, "numeric", max)))
+              const max = config.server?.maxLength ?? 8;
+              edit(() => setServer(clean(e.target.value, "numeric", max)));
             }}
           />
         ) : null}
@@ -248,7 +281,10 @@ function GameIdField({
       </div>
 
       {state === "found" && result?.name ? (
-        <div role="status" className="mt-[3px] flex items-center gap-2.5 rounded-[12px] bg-[#eef8f5] px-3.5 py-2.5 dark:bg-success-subtle">
+        <div
+          role="status"
+          className="mt-[3px] flex items-center gap-2.5 rounded-[12px] bg-[#eef8f5] px-3.5 py-2.5 dark:bg-success-subtle"
+        >
           <CheckCircle2 aria-hidden className="size-[22px] flex-none stroke-[2.25] text-field-ok" />
           <span className="flex min-w-0 flex-col leading-[1.4]">
             <span className="text-[13px] font-semibold text-field-ok">{texts.found}</span>
@@ -260,8 +296,8 @@ function GameIdField({
       ) : null}
       {message}
     </Field>
-  )
+  );
 }
 
-export { GameIdField, toAsciiDigits }
-export type { GameIdConfig, GameIdState, GameIdTexts, LookupResult }
+export { GameIdField, toAsciiDigits };
+export type { GameIdConfig, GameIdState, GameIdTexts, LookupResult };

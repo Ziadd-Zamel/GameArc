@@ -127,11 +127,7 @@ export function ImageUploader({
           )}
         >
           <span className="flex size-11 items-center justify-center rounded-full bg-brand-primary-weakest text-brand-primary">
-            {isUploading ? (
-              <Loader2 className="size-5 animate-spin" />
-            ) : (
-              <ImagePlus className="size-5" />
-            )}
+            {isUploading ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className="size-5" />}
           </span>
           <span className="text-sm font-semibold text-strong group-hover:text-brand-primary">
             {isUploading ? t("uploading") : t("choose")}

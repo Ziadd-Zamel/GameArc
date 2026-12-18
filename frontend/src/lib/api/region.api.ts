@@ -9,23 +9,13 @@ interface RegionsQuery {
   status?: RegionStatus;
 }
 
-export async function getRegions({
-  page = 1,
-  per_page = 100,
-  search,
-  status,
-}: RegionsQuery = {}) {
+export async function getRegions({ page = 1, per_page = 100, search, status }: RegionsQuery = {}) {
   return api.get<Paginated<Region>>("/regions", {
     query: {
       page,
       limit: per_page,
       search,
-      isActive:
-        status === "active"
-          ? "true"
-          : status === "inactive"
-            ? "false"
-            : undefined,
+      isActive: status === "active" ? "true" : status === "inactive" ? "false" : undefined,
     },
   });
 }

@@ -33,11 +33,7 @@ export default function ZonesTable({ zones }: ZonesTableProps) {
 
   return (
     <div className="relative">
-      <PageHeader
-        title={t("title")}
-        linkLabel={t("add_zone")}
-        href={`/zones/add-edit-zones`}
-      />
+      <PageHeader title={t("title")} linkLabel={t("add_zone")} href={`/zones/add-edit-zones`} />
 
       <ZonesFilters />
 
@@ -48,16 +44,12 @@ export default function ZonesTable({ zones }: ZonesTableProps) {
           <TableRow
             key={zone.id}
             className="cursor-pointer"
-            onClick={() =>
-              router.push(`/zones/add-edit-zones/${zone.id}?mode=view`)
-            }
+            onClick={() => router.push(`/zones/add-edit-zones/${zone.id}?mode=view`)}
           >
             <TableCell className="text-start">
               <div className="flex items-center gap-3">
                 <ZoneFlag zone={zone} className="size-8 text-[11px]" />
-                <span className="font-semibold text-strong">
-                  {zoneName(zone, locale)}
-                </span>
+                <span className="font-semibold text-strong">{zoneName(zone, locale)}</span>
               </div>
             </TableCell>
 
@@ -68,17 +60,12 @@ export default function ZonesTable({ zones }: ZonesTableProps) {
             </TableCell>
 
             <TableCell>
-              {locale === "ar" ? zone.currencyAr : zone.currencyEn} (
-              {zone.currencyCode})
+              {locale === "ar" ? zone.currencyAr : zone.currencyEn} ({zone.currencyCode})
             </TableCell>
 
             <TableCell>
               <div className="flex justify-center">
-                <Badge
-                  variant={zone.isActive ? "success" : "error"}
-                  tone="subtle"
-                  shape="rounded"
-                >
+                <Badge variant={zone.isActive ? "success" : "error"} tone="subtle" shape="rounded">
                   {zone.isActive ? t("active") : t("inactive")}
                 </Badge>
               </div>
@@ -86,13 +73,7 @@ export default function ZonesTable({ zones }: ZonesTableProps) {
 
             <TableCell onClick={(e) => e.stopPropagation()}>
               <div className="flex justify-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="icon-md"
-                  className="rounded-lg"
-                  aria-label={t("view")}
-                  asChild
-                >
+                <Button variant="ghost" size="icon-md" className="rounded-lg" aria-label={t("view")} asChild>
                   <Link href={`/zones/add-edit-zones/${zone.id}?mode=view`}>
                     <Eye className="size-4" />
                   </Link>

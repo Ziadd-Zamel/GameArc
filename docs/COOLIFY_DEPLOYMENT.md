@@ -194,6 +194,8 @@ use normal HTTPS. Click **Save**.
 
 ### 5.3 Environment variables **[Coolify]**
 
+Set `NEXT_PUBLIC_STORE_URL` in each Coolify stack to its own storefront origin. Compose passes it to the store as `STORE_URL`. The store needs it at build time for robots and at runtime for canonical links. Rebuild after changing it.
+
 App → **Environment Variables** → **Developer view** (the text box). Paste the template below, replace
 every `<…>`, and click **Save All Environment Variables**. Leave the "Available during build" and
 "Available in the container" ticks as they are.
@@ -235,7 +237,7 @@ R2_ACCESS_KEY_ID=<R2 token access key id>
 R2_SECRET_ACCESS_KEY=<R2 token secret>
 R2_BUCKET=gamearc-images
 R2_PUBLIC_URL=https://images.gamearck.com
-# Empty in production. "dev" in the future development environment (section 11)
+# Empty in production. Dev uses its own folder (section 11).
 R2_KEY_PREFIX=
 
 # --- Email (password resets) ---
@@ -583,53 +585,14 @@ backup (8.5). Never run `prisma migrate reset`, `prisma db push` or the seed aga
 
 ---
 
-## 11. Future development environment (not created yet)
+## 11. Live development environment
 
-Everything above is ready for a second, separate environment. Nothing in the code or in
-`docker-compose.prod.yml` names a domain: each environment gets its addresses from its own Coolify settings.
-Do **not** create it until you decide to.
+Coolify automatically deploys the dev branch to Dev. Production follows main. Dev has its own Postgres database, origins, credentials and application secrets. Keep the stacks separate when rotating configuration.
 
-|                                                                                     | Production                        | Development (future)                                                                                                      |
-| ----------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Git branch                                                                          | `main`                            | `dev` (CI already checks pushes and pull requests to `dev`)                                                               |
-| Coolify environment                                                                 | `production`                      | `dev` (Project GameArc → **+ Add environment**)                                                                           |
-| Store                                                                               | `https://gamearck.com:3002`       | `https://dev.gamearck.com:3002`                                                                                           |
-| Dashboard                                                                           | `https://admin.gamearck.com:3001` | `https://dev-admin.gamearck.com:3001`                                                                                     |
-| API                                                                                 | `https://api.gamearck.com:3000`   | `https://dev.api.gamearck.com:3000`                                                                                       |
-| Database and volume                                                                 | its own                           | its own (a new app has its own volume; never point it at production)                                                      |
-| `JWT_ACCESS_SECRET`, `NEXTAUTH_SECRET`, `CODES_ENCRYPTION_KEY`, `POSTGRES_PASSWORD` | its own                           | **new** values (5.1)                                                                                                      |
-| Cashly and provider keys                                                            | live                              | Cashly sandbox (`CASHLY_SANDBOX=true`), `FOXRELOAD_TEST_MODE=true`, `GAMESDROP_TEST_MODE=true`, providers' test keys only |
-| R2 images                                                                           | bucket root                       | **same** bucket, `R2_KEY_PREFIX=dev`                                                                                      |
+- Set NEXT_PUBLIC_STORE_URL for each storefront and PUBLIC_URL for its API. Cashly payment pages use the local stack’s notification URL. Leave the global webhook unchanged.
+- Dev and Production share the image bucket. R2_KEY_PREFIX isolates new Dev uploads. Copied production paths still resolve to their original objects, and Dev cleanup skips them. Keep the production prefix empty.
+- Dev uses Cashly sandbox credentials and CASHLY_SANDBOX. Production uses live credentials. Keep the webhook signing secret consistent with the associated account.
+- Dev restricts purchases with FOXRELOAD_TEST_MODE and GAMESDROP_TEST_MODE. FoxReload uses mock orders and GamesDrop substitutes its test offer. Catalog, balance and player lookups can still contact suppliers. Only enable test-capable suppliers for test orders.
+- Verify the store’s test-order setting separately. A real order cannot use a mock-only adapter, even on Dev. Production purchases require live supplier configuration.
 
-Development's addresses go in its own variables: `PUBLIC_URL=https://dev.api.gamearck.com`,
-`NEXTAUTH_URL=https://dev-admin.gamearck.com`, `APP_URL` and `NEXT_PUBLIC_STORE_URL=https://dev.gamearck.com`,
-`CORS_ORIGIN=https://dev.gamearck.com`. It needs three more DNS-only `A` records: `dev`, `dev-admin` and
-`dev.api`.
-
-**Cashly on development:** set `CASHLY_SANDBOX=true`, `CASHLY_SECRET_KEY=sk_test_…` and the same
-`CASHLY_WEBHOOK_SECRET` as production (Cashly has one signing secret for test and live). Don't change the
-webhook URL in Cashly's settings: each payment page names its own server (`PUBLIC_URL`), and that takes priority,
-so development's sandbox webhooks reach `dev.api` and production's live ones reach `api`. Each server also
-ignores a webhook or payment of the other mode (`data.mode` TEST / LIVE). Test a payment with Cashly's simulator
-(Test Mode → Developers); the order is delivered as a test order.
-
-**FoxReload on development:** FoxReload has no sandbox; the same API key places mock orders (`isMock: true`:
-nothing is bought, the codes are fake). Set `FOXRELOAD_TEST_MODE=true`. Then every FoxReload order is a mock,
-a real (non-test) order never goes to FoxReload, and an order FoxReload doesn't confirm as a mock is cancelled
-before it is paid. With `CASHLY_SANDBOX=true` the API refuses `FOXRELOAD_TEST_MODE=false`, and with a FoxReload
-key it won't start without the setting. FoxReload caps mock orders (`MOCK_ORDER_LIMIT_REACHED`) until the
-account has a balance.
-
-**GamesDrop on development:** GamesDrop has no sandbox; its test offer group `999` completes at once with a
-`TEST_KEY_…` key. Set `GAMESDROP_TEST_MODE=true`. Catalog sync, balance and player checks stay real (read-only),
-but every order buys offer 999 only, at the price `find-one` gives for it, and a real (non-test) order never goes
-to GamesDrop. An answer that doesn't match (a quote or order for another offer, or a test key on a real order) is
-not delivered. The same startup rules as FoxReload apply. GamesDrop keeps test orders in memory, so a test order
-can be gone after their restart: it then shows as failed.
-
-**Why development can't harm production images:** with `R2_KEY_PREFIX=dev`, every image it uploads goes
-into the bucket's `dev/` folder and is saved as `/uploads/dev/<folder>/<file>`, so the stored path says where the
-image is. Images it holds from a copy of production's data (`/uploads/<folder>/<file>`, the bucket root) still show,
-but development never deletes them: its deletes only name keys inside `dev/`, and production's only keys outside
-it. Uploads never overwrite an existing object in any environment. Use a separate R2 API token for development
-(same bucket), so you can revoke it on its own.
+Use an independently revocable Dev R2 token. New object names are unique. GamesDrop test orders are held in memory and can disappear after a supplier restart. Treat a missing test order as a test failure.

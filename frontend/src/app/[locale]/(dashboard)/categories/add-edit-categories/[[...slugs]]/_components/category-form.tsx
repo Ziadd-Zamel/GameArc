@@ -12,15 +12,8 @@ import { Form } from "@/components/ui/form";
 import { pageTabs } from "@/components/shared/page-tabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRouter } from "@/i18n/navigation";
-import {
-  CONTENT_FIELDS,
-  type CategoryFields,
-  useCategorySchema,
-} from "@/lib/schemas/category.schema";
-import {
-  useCreateCategory,
-  useUpdateCategory,
-} from "../../../_hooks/use-category";
+import { CONTENT_FIELDS, type CategoryFields, useCategorySchema } from "@/lib/schemas/category.schema";
+import { useCreateCategory, useUpdateCategory } from "../../../_hooks/use-category";
 import CategoryContent from "./category-content";
 import CategorySeo from "./category-seo";
 
@@ -76,30 +69,18 @@ export default function CategoryForm({ category }: { category?: Category }) {
 
   // A mistake on the tab that isn't showing: open that tab
   function onInvalid(errors: FieldErrors<CategoryFields>) {
-    const onContent = Object.keys(errors).some((key) =>
-      CONTENT_FIELDS.includes(key as keyof CategoryFields),
-    );
+    const onContent = Object.keys(errors).some((key) => CONTENT_FIELDS.includes(key as keyof CategoryFields));
     setTab(onContent ? "content" : "seo");
   }
 
-  const name = category
-    ? locale === "ar"
-      ? category.nameAr
-      : category.nameEn
-    : null;
+  const name = category ? (locale === "ar" ? category.nameAr : category.nameEn) : null;
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit, onInvalid)}
-        className="space-y-6"
-      >
+      <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-6">
         {/* Header */}
         <PageHeader
-          breadcrumbs={[
-            { label: t("title"), href: `/categories` },
-            { label: name ?? t("add_category") },
-          ]}
+          breadcrumbs={[{ label: t("title"), href: `/categories` }, { label: name ?? t("add_category") }]}
           action={
             isViewMode ? (
               <Button
@@ -117,12 +98,7 @@ export default function CategoryForm({ category }: { category?: Category }) {
               </Button>
             ) : (
               <>
-                <Button
-                  type="submit"
-                  disabled={isPending}
-                  size="lg"
-                  className="rounded-lg"
-                >
+                <Button type="submit" disabled={isPending} size="lg" className="rounded-lg">
                   {isPending && <Loader2 className="size-4 animate-spin" />}
                   {category ? t("save") : t("create")}
                 </Button>
@@ -140,51 +116,23 @@ export default function CategoryForm({ category }: { category?: Category }) {
           }
         />
 
-        <Tabs
-          value={tab}
-          onValueChange={(value) => setTab(value as Tab)}
-          className="w-full"
-        >
+        <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)} className="w-full">
           <TabsList className={pageTabs.list}>
-            <TabsTrigger
-              value="content"
-              className={pageTabs.trigger}
-              indicatorClassName={pageTabs.indicator}
-            >
+            <TabsTrigger value="content" className={pageTabs.trigger} indicatorClassName={pageTabs.indicator}>
               {t("tab_content")}
             </TabsTrigger>
-            <TabsTrigger
-              value="seo"
-              className={pageTabs.trigger}
-              indicatorClassName={pageTabs.indicator}
-            >
+            <TabsTrigger value="seo" className={pageTabs.trigger} indicatorClassName={pageTabs.indicator}>
               {t("tab_seo")}
             </TabsTrigger>
           </TabsList>
 
           {/* forceMount keeps both tabs' fields registered, so a hidden tab's mistakes still show */}
-          <TabsContent
-            value="content"
-            forceMount
-            className="data-[state=inactive]:hidden"
-          >
-            <CategoryContent
-              form={form}
-              isNew={!category}
-              disabled={isViewMode}
-            />
+          <TabsContent value="content" forceMount className="data-[state=inactive]:hidden">
+            <CategoryContent form={form} isNew={!category} disabled={isViewMode} />
           </TabsContent>
 
-          <TabsContent
-            value="seo"
-            forceMount
-            className="data-[state=inactive]:hidden"
-          >
-            <CategorySeo
-              form={form}
-              oldSlugs={category?.oldSlugs ?? []}
-              disabled={isViewMode}
-            />
+          <TabsContent value="seo" forceMount className="data-[state=inactive]:hidden">
+            <CategorySeo form={form} oldSlugs={category?.oldSlugs ?? []} disabled={isViewMode} />
           </TabsContent>
         </Tabs>
       </form>

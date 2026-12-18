@@ -88,12 +88,7 @@ export function SortableRowsContext({
   const id = useId();
 
   return (
-    <DndContext
-      id={id}
-      sensors={sensors}
-      collisionDetection={closestCenter}
-      onDragEnd={onDragEnd}
-    >
+    <DndContext id={id} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         {children}
       </SortableContext>
@@ -118,18 +113,11 @@ export function SortableRow({
   children,
   ...props
 }: SortableRowProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id,
-    disabled,
-  });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortable({
+      id,
+      disabled,
+    });
 
   return (
     <TableRow
@@ -139,10 +127,7 @@ export function SortableRow({
         transform: CSS.Translate.toString(transform),
         transition,
       }}
-      className={cn(
-        isDragging && "relative z-10 bg-surface-neutral shadow-lg",
-        className,
-      )}
+      className={cn(isDragging && "relative z-10 bg-surface-neutral shadow-lg", className)}
       {...props}
     >
       <TableCell className="w-10" onClick={(e) => e.stopPropagation()}>

@@ -27,11 +27,7 @@ type TextFieldName = "nameEn" | "nameAr" | "descriptionEn" | "descriptionAr";
 
 /** Short help under a field, in the dashboard's muted text */
 function Hint({ children }: { children: ReactNode }) {
-  return (
-    <FormDescription className="text-xs leading-5 text-weaker">
-      {children}
-    </FormDescription>
-  );
+  return <FormDescription className="text-xs leading-5 text-weaker">{children}</FormDescription>;
 }
 
 function Message() {
@@ -122,17 +118,11 @@ function SwitchField({
       render={({ field }) => (
         <FormItem className="flex items-center justify-between gap-4 rounded-xl border border-border-default p-3">
           <div className="space-y-0.5">
-            <FormLabel className="text-sm font-semibold text-strong">
-              {label}
-            </FormLabel>
+            <FormLabel className="text-sm font-semibold text-strong">{label}</FormLabel>
             <Hint>{description}</Hint>
           </div>
           <FormControl>
-            <Switch
-              checked={field.value}
-              onCheckedChange={field.onChange}
-              disabled={disabled}
-            />
+            <Switch checked={field.value} onCheckedChange={field.onChange} disabled={disabled} />
           </FormControl>
         </FormItem>
       )}

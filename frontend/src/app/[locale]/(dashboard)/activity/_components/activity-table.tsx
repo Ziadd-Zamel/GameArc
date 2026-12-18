@@ -74,14 +74,14 @@ export default function ActivityTable({ logs, lastDay, pagination, responsePagin
         title={t("title")}
         description={t("description", { count: responsePagination.total })}
         action={
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={lastDay.errors > 0 ? "error" : "neutral"} tone="subtle" shape="rounded">
-            {t("errors_today", { count: lastDay.errors })}
-          </Badge>
-          <Badge variant={lastDay.warnings > 0 ? "warning" : "neutral"} tone="subtle" shape="rounded">
-            {t("warnings_today", { count: lastDay.warnings })}
-          </Badge>
-        </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={lastDay.errors > 0 ? "error" : "neutral"} tone="subtle" shape="rounded">
+              {t("errors_today", { count: lastDay.errors })}
+            </Badge>
+            <Badge variant={lastDay.warnings > 0 ? "warning" : "neutral"} tone="subtle" shape="rounded">
+              {t("warnings_today", { count: lastDay.warnings })}
+            </Badge>
+          </div>
         }
       />
 
@@ -118,7 +118,13 @@ export default function ActivityTable({ logs, lastDay, pagination, responsePagin
                 <TableCell className="whitespace-nowrap">{t(`area.${log.area}`)}</TableCell>
                 <TableCell className="min-w-72 whitespace-normal text-start">
                   <div className="flex flex-col items-start gap-0.5">
-                    <span className={cn("break-words font-medium text-strong", log.level !== "INFO" && level.className)} dir="ltr">
+                    <span
+                      className={cn(
+                        "break-words font-medium text-strong",
+                        log.level !== "INFO" && level.className,
+                      )}
+                      dir="ltr"
+                    >
                       {log.message}
                     </span>
                     {href ? (
@@ -145,7 +151,10 @@ export default function ActivityTable({ logs, lastDay, pagination, responsePagin
                 <TableCell className="w-10">
                   {hasDetails ? (
                     <ChevronDown
-                      className={cn("mx-auto size-4 text-weaker transition-transform", isOpen && "rotate-180")}
+                      className={cn(
+                        "mx-auto size-4 text-weaker transition-transform",
+                        isOpen && "rotate-180",
+                      )}
                       aria-label={t("details")}
                     />
                   ) : null}
@@ -154,10 +163,17 @@ export default function ActivityTable({ logs, lastDay, pagination, responsePagin
               {hasDetails && isOpen ? (
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
                   <TableCell colSpan={COLUMNS.length} className="text-start">
-                    <pre dir="ltr" className="max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs text-weaker">
+                    <pre
+                      dir="ltr"
+                      className="max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs text-weaker"
+                    >
                       {JSON.stringify(log.details, null, 2)}
                     </pre>
-                    {log.ip ? <p className="mt-1 text-xs text-weaker" dir="ltr">IP {log.ip}</p> : null}
+                    {log.ip ? (
+                      <p className="mt-1 text-xs text-weaker" dir="ltr">
+                        IP {log.ip}
+                      </p>
+                    ) : null}
                   </TableCell>
                 </TableRow>
               ) : null}

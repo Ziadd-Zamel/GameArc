@@ -1,4 +1,4 @@
-import PaymentMethods from "./payment-methods"
+import PaymentMethods from "./payment-methods";
 
 /* The closing line: copyright, and the payment methods the store takes. */
 export default function FooterBar({ copyright, paymentLabel }: { copyright: string; paymentLabel: string }) {
@@ -7,5 +7,5 @@ export default function FooterBar({ copyright, paymentLabel }: { copyright: stri
       <p className="text-center text-[14px] text-white/80 md:text-start">{copyright}</p>
       <PaymentMethods label={paymentLabel} />
     </div>
-  )
+  );
 }

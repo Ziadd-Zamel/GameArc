@@ -9,16 +9,16 @@ const FALLBACK = {
   email: { shown: "support@gamearck.com", address: "ziadzamel@gamearck.com" },
   facebook: "https://www.facebook.com/",
   instagram: "https://www.instagram.com/",
-}
+};
 
-export type SocialKey = keyof PublicSettings["social"] | "whatsapp"
-export type SocialLink = { key: SocialKey; label: string; href: string }
+export type SocialKey = keyof PublicSettings["social"] | "whatsapp";
+export type SocialLink = { key: SocialKey; label: string; href: string };
 export type StoreContact = {
-  whatsapp: { shown: string; href: string } | null
-  phone: { shown: string; href: string } | null
-  email: { shown: string; href: string } | null
-  social: SocialLink[]
-}
+  whatsapp: { shown: string; href: string } | null;
+  phone: { shown: string; href: string } | null;
+  email: { shown: string; href: string } | null;
+  social: SocialLink[];
+};
 
 const SOCIAL_LABELS: Record<keyof PublicSettings["social"], string> = {
   facebook: "Facebook",
@@ -28,36 +28,44 @@ const SOCIAL_LABELS: Record<keyof PublicSettings["social"], string> = {
   youtube: "YouTube",
   telegram: "Telegram",
   discord: "Discord",
-}
+};
 
 /** wa.me link, with an optional message already typed in */
 export const whatsappHref = (number: string, text?: string) =>
-  `https://wa.me/${number.replace(/\D/g, "")}${text ? `?text=${encodeURIComponent(text)}` : ""}`
+  `https://wa.me/${number.replace(/\D/g, "")}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
 export function storeContact(settings: PublicSettings | null): StoreContact {
-  const wa = settings?.whatsapp || FALLBACK.whatsapp
+  const wa = settings?.whatsapp || FALLBACK.whatsapp;
   const email = settings?.supportEmail
     ? { shown: settings.supportEmail, address: settings.supportEmail }
-    : FALLBACK.email
-  const phone = settings?.supportPhone
+    : FALLBACK.email;
+  const phone = settings?.supportPhone;
 
   const links: Record<keyof PublicSettings["social"], string | null> = {
-    ...(settings?.social ?? { facebook: null, instagram: null, tiktok: null, x: null, youtube: null, telegram: null, discord: null }),
-  }
-  links.facebook ||= FALLBACK.facebook
-  links.instagram ||= FALLBACK.instagram
+    ...(settings?.social ?? {
+      facebook: null,
+      instagram: null,
+      tiktok: null,
+      x: null,
+      youtube: null,
+      telegram: null,
+      discord: null,
+    }),
+  };
+  links.facebook ||= FALLBACK.facebook;
+  links.instagram ||= FALLBACK.instagram;
 
-  const social: SocialLink[] = (Object.keys(SOCIAL_LABELS) as (keyof PublicSettings["social"])[]).flatMap((k) =>
-    links[k] ? [{ key: k, label: SOCIAL_LABELS[k], href: links[k] as string }] : []
-  )
+  const social: SocialLink[] = (Object.keys(SOCIAL_LABELS) as (keyof PublicSettings["social"])[]).flatMap(
+    (k) => (links[k] ? [{ key: k, label: SOCIAL_LABELS[k], href: links[k] as string }] : []),
+  );
   // WhatsApp sits with the social links too (after Facebook and Instagram)
-  const at = social.filter((s) => s.key === "facebook" || s.key === "instagram").length
-  if (wa) social.splice(at, 0, { key: "whatsapp", label: "WhatsApp", href: whatsappHref(wa) })
+  const at = social.filter((s) => s.key === "facebook" || s.key === "instagram").length;
+  if (wa) social.splice(at, 0, { key: "whatsapp", label: "WhatsApp", href: whatsappHref(wa) });
 
   return {
     whatsapp: wa ? { shown: wa, href: whatsappHref(wa) } : null,
     phone: phone ? { shown: phone, href: `tel:${phone.replace(/\s/g, "")}` } : null,
     email: email ? { shown: email.shown, href: `mailto:${email.address}` } : null,
     social,
-  }
+  };
 }

@@ -39,7 +39,10 @@ export default function UserMenu() {
       >
         {initials(user.name || user.email)}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60 rounded-xl border-border-default bg-surface-raised p-2">
+      <DropdownMenuContent
+        align="end"
+        className="w-60 rounded-xl border-border-default bg-surface-raised p-2"
+      >
         <DropdownMenuLabel className="flex flex-col gap-0.5 px-2 py-1.5">
           <span className="truncate text-sm font-semibold text-strong">{user.name}</span>
           <span className="truncate text-xs font-normal text-weaker">{user.email}</span>

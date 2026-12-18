@@ -20,7 +20,7 @@ interface PageErrorStateProps {
 /** Full-page error for the dashboard's detail/edit pages (missing id, record not found, API down). */
 export function PageErrorState({ title, error, backHref = "/", backLabel }: PageErrorStateProps) {
   const t = useTranslations("States");
-  
+
   return (
     <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-2xl bg-surface-raised px-6 py-16 text-center">
       <span className="mb-1 flex size-16 items-center justify-center rounded-2xl bg-red-weakest text-error">

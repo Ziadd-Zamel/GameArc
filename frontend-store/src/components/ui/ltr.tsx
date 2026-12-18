@@ -1,4 +1,4 @@
-import * as React from "react"
+import * as React from "react";
 
 /*
  * Ltr: keeps Latin text, IDs, codes, emails, phone numbers and prices left-to-right inside Arabic text,
@@ -9,7 +9,7 @@ function Ltr({ children, className }: { children: React.ReactNode; className?: s
     <bdi dir="ltr" className={className}>
       {children}
     </bdi>
-  )
+  );
 }
 
-export { Ltr }
+export { Ltr };

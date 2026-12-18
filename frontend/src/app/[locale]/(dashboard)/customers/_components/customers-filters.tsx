@@ -27,20 +27,9 @@ export function CustomersFilters({ zones }: { zones: Zone[] }) {
 
   return (
     <div className="flex w-full flex-col flex-wrap items-stretch gap-3 py-4 sm:flex-row sm:items-center">
-      <FilterSearch
-        inputPlaceholder="Customers.search_placeholder"
-        filterName="search"
-      />
-      <FilterSelect
-        filterItems={zoneItems}
-        filterName="zone_id"
-        placeholder={t("zone")}
-      />
-      <FilterSelect
-        filterItems={STATUS_ITEMS}
-        filterName="status"
-        placeholder={t("status")}
-      />
+      <FilterSearch inputPlaceholder="Customers.search_placeholder" filterName="search" />
+      <FilterSelect filterItems={zoneItems} filterName="zone_id" placeholder={t("zone")} />
+      <FilterSelect filterItems={STATUS_ITEMS} filterName="status" placeholder={t("status")} />
     </div>
   );
 }

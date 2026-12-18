@@ -15,10 +15,8 @@ import {
 
 const path = (id: string, action: string) => `/orders/${id}/${action}`;
 
-export const markOrderPaidService = adminAction(
-  markPaidSchema,
-  async ({ id, ...body }) =>
-    api.post<OrderDetails>(path(id, "mark-paid"), { json: body }),
+export const markOrderPaidService = adminAction(markPaidSchema, async ({ id, ...body }) =>
+  api.post<OrderDetails>(path(id, "mark-paid"), { json: body }),
 );
 
 export const fulfillOrderService = adminAction(orderIdSchema, async ({ id }) =>
@@ -33,48 +31,36 @@ export const refreshOrderService = adminAction(orderIdSchema, async ({ id }) =>
   api.post<OrderDetails>(path(id, "refresh"), { json: {} }),
 );
 
-export const cancelOrderService = adminAction(
-  orderReasonSchema,
-  async ({ id, reason }) =>
-    api.post<OrderDetails>(path(id, "cancel"), {
-      json: reason ? { reason } : {},
-    }),
+export const cancelOrderService = adminAction(orderReasonSchema, async ({ id, reason }) =>
+  api.post<OrderDetails>(path(id, "cancel"), {
+    json: reason ? { reason } : {},
+  }),
 );
 
-export const refundOrderService = adminAction(
-  orderReasonSchema,
-  async ({ id, reason }) =>
-    api.post<OrderDetails>(path(id, "refund"), {
-      json: reason ? { reason } : {},
-    }),
+export const refundOrderService = adminAction(orderReasonSchema, async ({ id, reason }) =>
+  api.post<OrderDetails>(path(id, "refund"), {
+    json: reason ? { reason } : {},
+  }),
 );
 
-export const setOrderNoteService = adminAction(
-  orderNoteSchema,
-  async ({ id, note }) =>
-    api.patch<OrderDetails>(path(id, "note"), { json: { note } }),
+export const setOrderNoteService = adminAction(orderNoteSchema, async ({ id, note }) =>
+  api.patch<OrderDetails>(path(id, "note"), { json: { note } }),
 );
 
-export const markAttemptFailedService = adminAction(
-  attemptIdSchema,
-  async ({ id, attemptId }) =>
-    api.post<OrderDetails>(`/orders/${id}/attempts/${attemptId}/mark-failed`, {
-      json: {},
-    }),
+export const markAttemptFailedService = adminAction(attemptIdSchema, async ({ id, attemptId }) =>
+  api.post<OrderDetails>(`/orders/${id}/attempts/${attemptId}/mark-failed`, {
+    json: {},
+  }),
 );
 
 /** Empty fields are left out, so the API only checks the ones that were filled */
 const filled = (fields: Partial<Record<OrderFieldKind, string>>) =>
-  Object.fromEntries(
-    Object.entries(fields).filter(([, v]) => v && v.trim() !== ""),
-  );
+  Object.fromEntries(Object.entries(fields).filter(([, v]) => v && v.trim() !== ""));
 
-export const adminPlaceOrderService = adminAction(
-  adminPlaceOrderSchema,
-  async ({ fields, ...body }) =>
-    api.post<OrderListItem & { paymentUrl: string | null }>("/orders/admin", {
-      json: { ...body, quantity: 1, fields: filled(fields) },
-    }),
+export const adminPlaceOrderService = adminAction(adminPlaceOrderSchema, async ({ fields, ...body }) =>
+  api.post<OrderListItem & { paymentUrl: string | null }>("/orders/admin", {
+    json: { ...body, quantity: 1, fields: filled(fields) },
+  }),
 );
 
 export const verifyPlayerService = adminAction(

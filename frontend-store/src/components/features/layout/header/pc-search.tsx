@@ -1,29 +1,29 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useTranslations } from "next-intl"
+import * as React from "react";
+import { useTranslations } from "next-intl";
 
-import { SearchInput } from "@/components/features/search/search-input"
-import { SearchResults } from "@/components/features/search/search-results"
-import { useRouter } from "@/i18n/navigation"
+import { SearchInput } from "@/components/features/search/search-input";
+import { SearchResults } from "@/components/features/search/search-results";
+import { useRouter } from "@/i18n/navigation";
 
 /* Desktop search: the white pill with the lime "Search" button, live results under it. Enter opens /products?q=. */
 export default function PCSearch() {
-  const t = useTranslations("Store.header")
-  const ts = useTranslations("Store.search")
-  const router = useRouter()
-  const [q, setQ] = React.useState("")
-  const [open, setOpen] = React.useState(false)
+  const t = useTranslations("Store.header");
+  const ts = useTranslations("Store.search");
+  const router = useRouter();
+  const [q, setQ] = React.useState("");
+  const [open, setOpen] = React.useState(false);
 
   return (
     <div
       className="relative w-full min-w-0"
       onFocus={() => setOpen(true)}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false)
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
       }}
       onKeyDown={(e) => {
-        if (e.key === "Escape") setOpen(false)
+        if (e.key === "Escape") setOpen(false);
       }}
     >
       <form
@@ -31,11 +31,11 @@ export default function PCSearch() {
         role="search"
         data-field-size="md"
         onSubmit={(e) => {
-          e.preventDefault()
-          const words = q.trim()
-          if (!words) return
-          setOpen(false)
-          router.push({ pathname: "/products", query: { q: words } })
+          e.preventDefault();
+          const words = q.trim();
+          if (!words) return;
+          setOpen(false);
+          router.push({ pathname: "/products", query: { q: words } });
         }}
       >
         <SearchInput
@@ -48,8 +48,8 @@ export default function PCSearch() {
           submitLabel={t("searchBtn")}
           className="bg-white text-navy in-data-[field-size=md]:pe-0 [&_input]:text-navy [&_input]:placeholder:text-[#6b7a90] [&_[data-slot=input-group-addon]]:text-[#6b7a90]"
           onInput={(e) => {
-            setQ(e.currentTarget.value)
-            setOpen(true)
+            setQ(e.currentTarget.value);
+            setOpen(true);
           }}
         />
       </form>
@@ -59,5 +59,5 @@ export default function PCSearch() {
         </div>
       ) : null}
     </div>
-  )
+  );
 }

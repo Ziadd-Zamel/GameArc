@@ -4,18 +4,8 @@ import { Check, ChevronsUpDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils/cn";
 
 type Server = { label: string; value: string };
@@ -53,10 +43,7 @@ export default function ServerPicker({
           <ChevronsUpDown className="size-4 shrink-0 opacity-60" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent
-        className="w-(--radix-popover-trigger-width) p-0"
-        align="start"
-      >
+      <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
         <Command>
           <CommandInput placeholder={t("server_search")} />
           <CommandList>
@@ -70,12 +57,7 @@ export default function ServerPicker({
                   setOpen(false);
                 }}
               >
-                <Check
-                  className={cn(
-                    "size-4",
-                    s.value === value ? "opacity-100" : "opacity-0",
-                  )}
-                />
+                <Check className={cn("size-4", s.value === value ? "opacity-100" : "opacity-0")} />
                 {s.label}
               </CommandItem>
             ))}

@@ -3,11 +3,7 @@
 import { Eye, FolderTree } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import PageHeader from "@/components/shared/page-header";
-import {
-  SortableRow,
-  SortableRowsContext,
-  useSortableRows,
-} from "@/components/shared/table/sortable-rows";
+import { SortableRow, SortableRowsContext, useSortableRows } from "@/components/shared/table/sortable-rows";
 import { TableBuilder } from "@/components/shared/table/table-builder";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,10 +21,8 @@ const CATEGORIES_COLUMNS = [
   { headName: "Categories.actions", className: "w-[100px]" },
 ];
 
-export const categoryName = (
-  category: Pick<CategoryListItem, "nameAr" | "nameEn">,
-  locale: string,
-) => (locale === "ar" ? category.nameAr : category.nameEn);
+export const categoryName = (category: Pick<CategoryListItem, "nameAr" | "nameEn">, locale: string) =>
+  locale === "ar" ? category.nameAr : category.nameEn;
 
 type CategoriesTableProps = {
   categories: CategoryListItem[];
@@ -63,16 +57,11 @@ export default function CategoriesTable({
 
       <CategoriesFilters />
 
-      <SortableRowsContext
-        ids={items.map((c) => c.id)}
-        onDragEnd={handleDragEnd}
-      >
+      <SortableRowsContext ids={items.map((c) => c.id)} onDragEnd={handleDragEnd}>
         <TableBuilder<CategoryListItem>
           tableHeadNames={CATEGORIES_COLUMNS}
           tableData={items}
-          pagination={
-            responsePagination.total > pagination.limit ? pagination : undefined
-          }
+          pagination={responsePagination.total > pagination.limit ? pagination : undefined}
           totalPages={responsePagination.totalPages || 1}
           renderRow={(category) => (
             <SortableRow
@@ -81,11 +70,7 @@ export default function CategoriesTable({
               disabled={!canSort}
               handleLabel={canSort ? t("drag_to_sort") : t("sort_disabled")}
               className="cursor-pointer"
-              onClick={() =>
-                router.push(
-                  `/categories/add-edit-categories/${category.id}?mode=view`,
-                )
-              }
+              onClick={() => router.push(`/categories/add-edit-categories/${category.id}?mode=view`)}
             >
               {/* Picture and name */}
               <TableCell className="text-start">
@@ -102,9 +87,7 @@ export default function CategoriesTable({
                       <FolderTree className="size-5" />
                     </span>
                   )}
-                  <span className="truncate font-semibold text-strong">
-                    {categoryName(category, locale)}
-                  </span>
+                  <span className="truncate font-semibold text-strong">{categoryName(category, locale)}</span>
                 </div>
               </TableCell>
 
@@ -118,11 +101,7 @@ export default function CategoriesTable({
               {/* Status */}
               <TableCell>
                 <div className="flex justify-center">
-                  <Badge
-                    variant={category.isActive ? "success" : "error"}
-                    tone="subtle"
-                    shape="rounded"
-                  >
+                  <Badge variant={category.isActive ? "success" : "error"} tone="subtle" shape="rounded">
                     {category.isActive ? t("active") : t("inactive")}
                   </Badge>
                 </div>
@@ -137,9 +116,7 @@ export default function CategoriesTable({
                     aria-label={t("view")}
                     asChild
                   >
-                    <Link
-                      href={`/categories/add-edit-categories/${category.id}?mode=view`}
-                    >
+                    <Link href={`/categories/add-edit-categories/${category.id}?mode=view`}>
                       <Eye className="size-4" />
                     </Link>
                   </Button>

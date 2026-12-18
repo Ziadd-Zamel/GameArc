@@ -26,10 +26,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Switch } from "@/components/ui/switch";
-import {
-  type AvatarFields,
-  useAvatarSchema,
-} from "@/lib/schemas/avatar.schema";
+import { type AvatarFields, useAvatarSchema } from "@/lib/schemas/avatar.schema";
 import { uploadAvatarImage, useSaveAvatar } from "../_hooks/use-avatars";
 
 const defaults = (avatar?: Avatar): AvatarFields => ({
@@ -38,13 +35,7 @@ const defaults = (avatar?: Avatar): AvatarFields => ({
 });
 
 /** Add an avatar, or change one when `avatar` is given */
-export default function AvatarDialog({
-  avatar,
-  children,
-}: {
-  avatar?: Avatar;
-  children: React.ReactNode;
-}) {
+export default function AvatarDialog({ avatar, children }: { avatar?: Avatar; children: React.ReactNode }) {
   // Translation
   const t = useTranslations("Avatars");
 
@@ -81,9 +72,7 @@ export default function AvatarDialog({
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>
-            {avatar ? t("edit_avatar") : t("add_avatar")}
-          </DialogTitle>
+          <DialogTitle>{avatar ? t("edit_avatar") : t("add_avatar")}</DialogTitle>
           <DialogDescription>{t("dialog_hint")}</DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -115,21 +104,13 @@ export default function AvatarDialog({
                 <FormItem className="flex items-center justify-between gap-4 rounded-xl bg-surface-neutral p-3">
                   <FormLabel className="text-strong">{t("shown")}</FormLabel>
                   <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
+                    <Switch checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
                 </FormItem>
               )}
             />
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                className="rounded-lg"
-                onClick={() => setOpen(false)}
-              >
+              <Button type="button" variant="outline" className="rounded-lg" onClick={() => setOpen(false)}>
                 {t("cancel")}
               </Button>
               <Button type="submit" className="rounded-lg" disabled={isPending}>

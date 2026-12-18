@@ -52,7 +52,11 @@ function buildUrl(endpoint: string, query?: RequestOptions["query"]) {
   return url;
 }
 
-async function request<T>(method: Method, endpoint: string, opts: RequestOptions = {}): Promise<ApiResult<T>> {
+async function request<T>(
+  method: Method,
+  endpoint: string,
+  opts: RequestOptions = {},
+): Promise<ApiResult<T>> {
   const { query, json, body, auth = false, cache, next, timeoutMs = DEFAULT_TIMEOUT_MS } = opts;
 
   const headers = new Headers(opts.headers);
@@ -64,7 +68,8 @@ async function request<T>(method: Method, endpoint: string, opts: RequestOptions
   // reading the request there would make cached pages dynamic. They carry only the store's key (a server setting, so
   // pages stay cached): the API then knows they are the store's own reads and keeps them out of the per-IP limit
   if (!(method === "GET" && next)) {
-    for (const [name, value] of Object.entries(clientIpHeaders(await requestHeaders()))) headers.set(name, value);
+    for (const [name, value] of Object.entries(clientIpHeaders(await requestHeaders())))
+      headers.set(name, value);
   } else if (!auth && process.env.STORE_SERVER_KEY) {
     headers.set("X-Store-Key", process.env.STORE_SERVER_KEY);
   }
@@ -93,7 +98,9 @@ async function request<T>(method: Method, endpoint: string, opts: RequestOptions
       headers,
       body: payloadBody,
       // A cache rule only applies to public reads; signed-in calls and writes always go to the API
-      ...(method === "GET" && next && !headers.has("Authorization") ? { next } : { cache: cache ?? "no-store" }),
+      ...(method === "GET" && next && !headers.has("Authorization")
+        ? { next }
+        : { cache: cache ?? "no-store" }),
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
@@ -119,7 +126,8 @@ async function request<T>(method: Method, endpoint: string, opts: RequestOptions
 }
 
 export const api = {
-  get: <T>(endpoint: string, opts?: Omit<RequestOptions, "json" | "body">) => request<T>("GET", endpoint, opts),
+  get: <T>(endpoint: string, opts?: Omit<RequestOptions, "json" | "body">) =>
+    request<T>("GET", endpoint, opts),
   post: <T = void>(endpoint: string, opts?: RequestOptions) => request<T>("POST", endpoint, opts),
   put: <T = void>(endpoint: string, opts?: RequestOptions) => request<T>("PUT", endpoint, opts),
   patch: <T = void>(endpoint: string, opts?: RequestOptions) => request<T>("PATCH", endpoint, opts),

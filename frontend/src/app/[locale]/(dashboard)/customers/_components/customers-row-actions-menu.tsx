@@ -15,9 +15,7 @@ type CustomersRowActionsMenuProps = {
   customer: Customer;
 };
 
-export default function CustomersRowActionsMenu({
-  customer,
-}: CustomersRowActionsMenuProps) {
+export default function CustomersRowActionsMenu({ customer }: CustomersRowActionsMenuProps) {
   // Translation
   const t = useTranslations("Customers");
 
@@ -30,9 +28,7 @@ export default function CustomersRowActionsMenu({
       {/* Block / unblock */}
       <DropdownMenuItem
         className="flex w-full cursor-pointer items-center gap-3 px-2 py-2.5 text-weak"
-        onSelect={() =>
-          setCustomerStatus({ id: customer.id, isActive: !customer.isActive })
-        }
+        onSelect={() => setCustomerStatus({ id: customer.id, isActive: !customer.isActive })}
         disabled={isToggling}
       >
         {customer.isActive ? (
@@ -40,9 +36,7 @@ export default function CustomersRowActionsMenu({
         ) : (
           <CircleCheck className="size-4 shrink-0 text-strong" />
         )}
-        <span className="text-sm font-medium">
-          {customer.isActive ? t("block") : t("unblock")}
-        </span>
+        <span className="text-sm font-medium">{customer.isActive ? t("block") : t("unblock")}</span>
       </DropdownMenuItem>
 
       <DropdownMenuSeparator className="my-2" />

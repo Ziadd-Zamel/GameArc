@@ -27,12 +27,7 @@ type AvatarsTableProps = {
   totalPages: number;
 };
 
-export default function AvatarsTable({
-  avatars,
-  page,
-  limit,
-  totalPages,
-}: AvatarsTableProps) {
+export default function AvatarsTable({ avatars, page, limit, totalPages }: AvatarsTableProps) {
   // Translation
   const t = useTranslations("Avatars");
 
@@ -85,9 +80,7 @@ export default function AvatarsTable({
                 <Switch
                   checked={avatar.isActive}
                   disabled={toggle.isPending}
-                  onCheckedChange={(isActive) =>
-                    toggle.mutate({ id: avatar.id, isActive })
-                  }
+                  onCheckedChange={(isActive) => toggle.mutate({ id: avatar.id, isActive })}
                   aria-label={t("shown")}
                 />
               </div>
@@ -96,12 +89,7 @@ export default function AvatarsTable({
             <TableCell>
               <div className="flex justify-center gap-1">
                 <AvatarDialog avatar={avatar}>
-                  <Button
-                    variant="ghost"
-                    size="icon-md"
-                    className="rounded-lg"
-                    aria-label={t("edit_avatar")}
-                  >
+                  <Button variant="ghost" size="icon-md" className="rounded-lg" aria-label={t("edit_avatar")}>
                     <Pencil className="size-4" />
                   </Button>
                 </AvatarDialog>

@@ -13,11 +13,7 @@ interface ProductsPageProps {
   categoryId?: string;
 }
 
-export default async function ProductsPage({
-  page,
-  per_page,
-  ...filters
-}: ProductsPageProps) {
+export default async function ProductsPage({ page, per_page, ...filters }: ProductsPageProps) {
   const [[payload, error], [categories]] = await Promise.all([
     catchError(() => getProducts({ page, per_page, ...filters })),
     // For the category filter; the list still works without it

@@ -14,11 +14,7 @@ export async function generateMetadata({
   return { title: slugs?.[0] ? t("edit_title") : t("add_zone") };
 }
 
-export default async function Page({
-  params,
-}: {
-  params: Promise<{ slugs?: string[] }>;
-}) {
+export default async function Page({ params }: { params: Promise<{ slugs?: string[] }> }) {
   // Resolve params: no id = add, an id = view / edit
   const resolvedParams = await params;
   const zoneId = resolvedParams.slugs?.[0];
@@ -29,13 +25,7 @@ export default async function Page({
   const [zone, error] = await catchError(() => getZoneById(zoneId));
   if (error !== null) {
     const t = await getTranslations("Zones");
-    return (
-      <PageErrorState
-        error={error}
-        backHref="/zones"
-        backLabel={t("back_to_list")}
-      />
-    );
+    return <PageErrorState error={error} backHref="/zones" backLabel={t("back_to_list")} />;
   }
 
   return <ZoneForm zone={zone} />;

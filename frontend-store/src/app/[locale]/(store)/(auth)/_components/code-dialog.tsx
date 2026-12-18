@@ -1,10 +1,10 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { MailCheckIcon } from "lucide-react"
-import { useTranslations } from "next-intl"
+import * as React from "react";
+import { MailCheckIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogBody,
@@ -15,9 +15,9 @@ import {
   DialogHeading,
   DialogIcon,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Field, FieldLabel } from "@/components/ui/field"
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp"
+} from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 
 /*
  * Email verification, in a dialog over the sign-up form (the form and everything typed stay behind it).
@@ -42,49 +42,49 @@ export default function CodeDialog({
   onChangeEmail,
   onTyping,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  email: string
-  phone: string
-  smsToo: boolean
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  email: string;
+  phone: string;
+  smsToo: boolean;
   /** Seconds until a new code may be sent */
-  secondsLeft: number
-  verifying: boolean
+  secondsLeft: number;
+  verifying: boolean;
   /** The API refused the code(s): wrong, expired or used */
-  wrong: boolean
-  resending: boolean
-  onSubmit: (emailCode: string, otp: string | undefined) => void
-  onResend: () => void
-  onChangeEmail: () => void
+  wrong: boolean;
+  resending: boolean;
+  onSubmit: (emailCode: string, otp: string | undefined) => void;
+  onResend: () => void;
+  onChangeEmail: () => void;
   /** The customer types again after a refused code (clears the refusal) */
-  onTyping: () => void
+  onTyping: () => void;
 }) {
-  const t = useTranslations("Store.auth")
-  const [emailCode, setEmailCode] = React.useState("")
-  const [otp, setOtp] = React.useState("")
-  const emailRef = React.useRef<HTMLInputElement>(null)
-  const smsRef = React.useRef<HTMLInputElement>(null)
+  const t = useTranslations("Store.auth");
+  const [emailCode, setEmailCode] = React.useState("");
+  const [otp, setOtp] = React.useState("");
+  const emailRef = React.useRef<HTMLInputElement>(null);
+  const smsRef = React.useRef<HTMLInputElement>(null);
 
   // A refused code: empty the boxes and put the cursor back once the field is enabled again
-  const [seenWrong, setSeenWrong] = React.useState(false)
+  const [seenWrong, setSeenWrong] = React.useState(false);
   if (wrong !== seenWrong) {
-    setSeenWrong(wrong)
+    setSeenWrong(wrong);
     if (wrong) {
-      setEmailCode("")
-      setOtp("")
+      setEmailCode("");
+      setOtp("");
     }
   }
   React.useEffect(() => {
-    if (wrong && !verifying) requestAnimationFrame(() => emailRef.current?.focus())
-  }, [wrong, verifying])
+    if (wrong && !verifying) requestAnimationFrame(() => emailRef.current?.focus());
+  }, [wrong, verifying]);
 
-  const ready = emailCode.length === 6 && (!smsToo || otp.length === 6)
+  const ready = emailCode.length === 6 && (!smsToo || otp.length === 6);
   const send = (e = emailCode, s = otp) => {
-    if (verifying || e.length !== 6 || (smsToo && s.length !== 6)) return
-    onSubmit(e, smsToo ? s : undefined)
-  }
+    if (verifying || e.length !== 6 || (smsToo && s.length !== 6)) return;
+    onSubmit(e, smsToo ? s : undefined);
+  };
 
-  const field = { wrong, disabled: verifying, onTyping: () => wrong && onTyping() }
+  const field = { wrong, disabled: verifying, onTyping: () => wrong && onTyping() };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -92,8 +92,8 @@ export default function CodeDialog({
         layout="centered"
         closeLabel={t("code.close")}
         onOpenAutoFocus={(e) => {
-          e.preventDefault()
-          emailRef.current?.focus()
+          e.preventDefault();
+          emailRef.current?.focus();
         }}
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
@@ -142,11 +142,25 @@ export default function CodeDialog({
                       {phone}
                     </bdi>
                   </FieldLabel>
-                  <CodeField {...field} id="code-sms" ref={smsRef} value={otp} onChange={setOtp} onComplete={(v) => send(emailCode, v)} />
+                  <CodeField
+                    {...field}
+                    id="code-sms"
+                    ref={smsRef}
+                    value={otp}
+                    onChange={setOtp}
+                    onComplete={(v) => send(emailCode, v)}
+                  />
                 </Field>
               </>
             ) : (
-              <CodeField {...field} id="code-email" ref={emailRef} value={emailCode} onChange={setEmailCode} onComplete={(v) => send(v, "")} />
+              <CodeField
+                {...field}
+                id="code-email"
+                ref={emailRef}
+                value={emailCode}
+                onChange={setEmailCode}
+                onComplete={(v) => send(v, "")}
+              />
             )}
           </div>
           <p className="text-center text-[13px] leading-5 text-fg-muted">{t("register.checkSpam")}</p>
@@ -155,20 +169,29 @@ export default function CodeDialog({
         <DialogFooter className="flex-col-reverse items-stretch gap-1">
           <div className="grid h-10 place-items-center">
             {secondsLeft > 0 ? (
-              <span className="text-[14px] text-fg-muted tabular-nums">{t("code.resendIn", { s: secondsLeft })}</span>
+              <span className="text-[14px] text-fg-muted tabular-nums">
+                {t("code.resendIn", { s: secondsLeft })}
+              </span>
             ) : (
               <Button type="button" variant="link" loading={resending} onClick={onResend}>
                 {t("register.resend")}
               </Button>
             )}
           </div>
-          <Button type="button" size="lg" className="w-full" loading={verifying} disabled={!ready} onClick={() => send()}>
+          <Button
+            type="button"
+            size="lg"
+            className="w-full"
+            loading={verifying}
+            disabled={!ready}
+            onClick={() => send()}
+          >
             {t("code.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
 /** Six code boxes (the kit's InputOTP): numbers only, the phone's one-time-code suggestion, paste fills all six */
@@ -182,14 +205,14 @@ function CodeField({
   wrong,
   disabled,
 }: {
-  id: string
-  ref: React.Ref<HTMLInputElement>
-  value: string
-  onChange: (v: string) => void
-  onComplete: (v: string) => void
-  onTyping: () => void
-  wrong: boolean
-  disabled: boolean
+  id: string;
+  ref: React.Ref<HTMLInputElement>;
+  value: string;
+  onChange: (v: string) => void;
+  onComplete: (v: string) => void;
+  onTyping: () => void;
+  wrong: boolean;
+  disabled: boolean;
 }) {
   return (
     <InputOTP
@@ -198,8 +221,8 @@ function CodeField({
       maxLength={6}
       value={value}
       onChange={(v: string) => {
-        onChange(v)
-        onTyping()
+        onChange(v);
+        onTyping();
       }}
       onComplete={onComplete}
       inputMode="numeric"
@@ -215,5 +238,5 @@ function CodeField({
         ))}
       </InputOTPGroup>
     </InputOTP>
-  )
+  );
 }

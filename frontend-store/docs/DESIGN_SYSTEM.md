@@ -8,13 +8,13 @@ Last updated 2026-12-15.
 
 ## 1. Where things live
 
-| Layer | Status | Where |
-| --- | --- | --- |
-| Tokens (colours, radii, shadows, type scale, motion), keyframes, base styles | Approved | `src/styles/globals.css` (`@theme inline`, `:root`, `.dark`) |
-| Fonts | Approved | `src/lib/fonts/index.ts`: Noto Kufi Arabic (body, `--font-body`), Changa (headings, `--font-display`) |
-| UI kit: restyled shadcn/ui | Approved | `src/components/ui/` |
-| Store components (catalogue, product, header, inputs) | Approved, ported from the design phase | `src/components/features/` |
-| Store components not ported yet | Approved, waiting to be ported | commit `a64dc65` (COMPONENTS.md §3) |
+| Layer                                                                        | Status                                 | Where                                                                                                 |
+| ---------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Tokens (colours, radii, shadows, type scale, motion), keyframes, base styles | Approved                               | `src/styles/globals.css` (`@theme inline`, `:root`, `.dark`)                                          |
+| Fonts                                                                        | Approved                               | `src/lib/fonts/index.ts`: Noto Kufi Arabic (body, `--font-body`), Changa (headings, `--font-display`) |
+| UI kit: restyled shadcn/ui                                                   | Approved                               | `src/components/ui/`                                                                                  |
+| Store components (catalogue, product, header, inputs)                        | Approved, ported from the design phase | `src/components/features/`                                                                            |
+| Store components not ported yet                                              | Approved, waiting to be ported         | commit `a64dc65` (COMPONENTS.md §3)                                                                   |
 
 The brand source is the claude.ai Design System artifact "GameArc" (rules and tokens). The approved design-phase pages, their simulated data and artwork are in commit `a64dc65`: read them with `git show a64dc65:frontend-store/<path>`. They used hand-written CSS sheets that no longer exist; when porting, match the look in Tailwind.
 
@@ -100,15 +100,15 @@ Phone first, checked at 390px and 1280px. Components lay themselves out by their
 
 All product artwork is supplied by the user as finished images, shown whole, never recreated, cropped, stretched, recoloured, mirrored or overlaid, and the `$00` / `FLAG` placeholders are never shown.
 
-| Asset | Ratio / size | Where |
-| --- | --- | --- |
-| Gift card art | 5:7 | `ProductCard`, gift card amounts |
-| Top-up card art | 3:4 (admin slot 600×800; the user's template is about 0.95:1; the card shows either whole, still to be brought into line) | `ProductCard` |
-| Category art | 4:5 | `CategoryCard` |
-| Shortcut and package art, currency art per game | 1:1 (currency art transparent) | shortcuts, `PackageOptions` |
-| Home banner | desktop about 1600×600, mobile about 800×800 | hero, promo banners |
-| Product page banner | 1920×600 | `ProductHeader` backdrop |
-| Logo | `public/brand/logo-lockup.png` | header, footer |
+| Asset                                           | Ratio / size                                                                                                              | Where                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Gift card art                                   | 5:7                                                                                                                       | `ProductCard`, gift card amounts |
+| Top-up card art                                 | 3:4 (admin slot 600×800; the user's template is about 0.95:1; the card shows either whole, still to be brought into line) | `ProductCard`                    |
+| Category art                                    | 4:5                                                                                                                       | `CategoryCard`                   |
+| Shortcut and package art, currency art per game | 1:1 (currency art transparent)                                                                                            | shortcuts, `PackageOptions`      |
+| Home banner                                     | desktop about 1600×600, mobile about 800×800                                                                              | hero, promo banners              |
+| Product page banner                             | 1920×600                                                                                                                  | `ProductHeader` backdrop         |
+| Logo                                            | `public/brand/logo-lockup.png`                                                                                            | header, footer                   |
 
 Missing art never breaks a layout: cards show `ArtPending`, shortcuts show initials or an icon, package grids drop the art row.
 

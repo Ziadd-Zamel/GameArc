@@ -1,8 +1,8 @@
-import type { Metadata } from "next"
+import type { Metadata } from "next";
 
-import { storeUrl } from "@/config/site"
-import { OG_IMAGE } from "@/lib/meta/get-info-page-metadata"
-import { absoluteUrl, hreflangLanguages, ogLocale } from "@/lib/meta/seo-host"
+import { storeUrl } from "@/config/site";
+import { OG_IMAGE } from "@/lib/meta/get-info-page-metadata";
+import { absoluteUrl, hreflangLanguages, ogLocale } from "@/lib/meta/seo-host";
 
 /*
  * Metadata for the catalogue pages (categories, a category): title and description, canonical + hreflang
@@ -12,18 +12,18 @@ import { absoluteUrl, hreflangLanguages, ogLocale } from "@/lib/meta/seo-host"
  *  - `image` is the page's own artwork when it has one (a category's 4:5 art), else the store logo.
  */
 export function getCatalogueMetadata(input: {
-  locale: string
-  path: string
-  title: string
-  description: string
-  page?: number
-  image?: { url: string; width: number; height: number; alt: string } | null
-  index?: boolean
+  locale: string;
+  path: string;
+  title: string;
+  description: string;
+  page?: number;
+  image?: { url: string; width: number; height: number; alt: string } | null;
+  index?: boolean;
 }): Metadata {
-  const base = absoluteUrl(input.locale, input.path)
-  const canonical = input.page && input.page > 1 ? `${base}?page=${input.page}` : base
-  const index = input.index ?? true
-  const images = input.image ? [input.image] : [{ ...OG_IMAGE, alt: input.title }]
+  const base = absoluteUrl(input.locale, input.path);
+  const canonical = input.page && input.page > 1 ? `${base}?page=${input.page}` : base;
+  const index = input.index ?? true;
+  const images = input.image ? [input.image] : [{ ...OG_IMAGE, alt: input.title }];
 
   return {
     metadataBase: new URL(storeUrl),
@@ -47,7 +47,7 @@ export function getCatalogueMetadata(input: {
       images: [images[0].url],
     },
     robots: { index, follow: true },
-  }
+  };
 }
 
 /** The first paragraph of a long text, cut at a word to about `max` characters (for meta descriptions) */
@@ -56,8 +56,8 @@ export function shortText(text: string | null | undefined, max = 160) {
     (text ?? "")
       .split(/\n\s*\n/)[0]
       ?.replace(/\s+/g, " ")
-      .trim() ?? ""
-  if (first.length <= max) return first
-  const cut = first.slice(0, max - 1)
-  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max * 0.6))}…`
+      .trim() ?? "";
+  if (first.length <= max) return first;
+  const cut = first.slice(0, max - 1);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max * 0.6))}…`;
 }

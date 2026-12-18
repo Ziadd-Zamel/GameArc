@@ -1,59 +1,83 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Command as CommandPrimitive } from "cmdk"
-import { ChevronDown } from "lucide-react"
-import { cn } from "cn"
+import * as React from "react";
+import { Command as CommandPrimitive } from "cmdk";
+import { ChevronDown } from "lucide-react";
+import { cn } from "cn";
 
-import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
-import { fieldShape, fieldStates, fieldText } from "@/components/ui/input"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { fieldShape, fieldStates, fieldText } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-type PickerItem = { value: string; label: string; meta?: string; keywords?: string; disabled?: boolean }
-type PickerGroup = { label?: string; items: PickerItem[] }
+type PickerItem = { value: string; label: string; meta?: string; keywords?: string; disabled?: boolean };
+type PickerGroup = { label?: string; items: PickerItem[] };
 
 /** The suggestion menu's surface. */
 const menuSurface =
-  "relative mt-1.5 rounded-[14px] bg-raised p-1.5 text-fg-strong shadow-[0_0_0_1px_rgb(11_31_61/0.08),0_10px_28px_-10px_rgb(11_31_61/0.22)] dark:shadow-[0_0_0_1px_var(--border-subtle),0_10px_28px_-10px_rgb(0_0_0/0.6)]"
-const popSurface = "absolute inset-x-0 top-[calc(100%+6px)] z-(--z-dropdown) mt-0"
+  "relative mt-1.5 rounded-[14px] bg-raised p-1.5 text-fg-strong shadow-[0_0_0_1px_rgb(11_31_61/0.08),0_10px_28px_-10px_rgb(11_31_61/0.22)] dark:shadow-[0_0_0_1px_var(--border-subtle),0_10px_28px_-10px_rgb(0_0_0/0.6)]";
+const popSurface = "absolute inset-x-0 top-[calc(100%+6px)] z-(--z-dropdown) mt-0";
 
-const norm = (s: string) => s.toLocaleLowerCase().normalize("NFKD").replace(/[ً-ٟ]/g, "")
+const norm = (s: string) => s.toLocaleLowerCase().normalize("NFKD").replace(/[ً-ٟ]/g, "");
 
 /** Marks the part of `text` that matches `q`. */
 function Highlight({ text, q }: { text: string; q: string }) {
-  const i = q ? norm(text).indexOf(norm(q)) : -1
-  if (i < 0) return <>{text}</>
+  const i = q ? norm(text).indexOf(norm(q)) : -1;
+  if (i < 0) return <>{text}</>;
   return (
     <>
       {text.slice(0, i)}
       <mark>{text.slice(i, i + q.length)}</mark>
       {text.slice(i + q.length)}
     </>
-  )
+  );
 }
 
 /** Shown when nothing matches. Our own filtering decides this, not cmdk's. */
 function Empty({ children }: { children: React.ReactNode }) {
   return (
-    <div role="status" className="px-3 py-[18px] text-center text-[14px] leading-[1.6] text-field-muted [&_strong]:block [&_strong]:font-semibold [&_strong]:text-fg-strong">
+    <div
+      role="status"
+      className="px-3 py-[18px] text-center text-[14px] leading-[1.6] text-field-muted [&_strong]:block [&_strong]:font-semibold [&_strong]:text-fg-strong"
+    >
       {children}
     </div>
-  )
+  );
 }
 
 function filterGroups(groups: PickerGroup[], q: string) {
-  if (!q) return groups
-  const n = norm(q)
-  return groups.map((g) => ({ ...g, items: g.items.filter((it) => [it.label, it.value, it.keywords ?? ""].some((t) => norm(t).includes(n))) })).filter((g) => g.items.length)
+  if (!q) return groups;
+  const n = norm(q);
+  return groups
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((it) => [it.label, it.value, it.keywords ?? ""].some((t) => norm(t).includes(n))),
+    }))
+    .filter((g) => g.items.length);
 }
 
-function Options({ groups, q, selected, onPick }: { groups: PickerGroup[]; q: string; selected?: string; onPick: (it: PickerItem) => void }) {
+function Options({
+  groups,
+  q,
+  selected,
+  onPick,
+}: {
+  groups: PickerGroup[];
+  q: string;
+  selected?: string;
+  onPick: (it: PickerItem) => void;
+}) {
   return (
     <>
       {groups.map((g, gi) => (
         <CommandGroup key={g.label ?? gi} heading={g.label}>
           {g.items.map((it) => (
-            <CommandItem key={it.value} value={it.value} disabled={it.disabled} data-checked={selected === it.value} onSelect={() => onPick(it)}>
+            <CommandItem
+              key={it.value}
+              value={it.value}
+              disabled={it.disabled}
+              data-checked={selected === it.value}
+              onSelect={() => onPick(it)}
+            >
               <span className="min-w-0 flex-1">
                 <Highlight text={it.label} q={q} />
               </span>
@@ -63,7 +87,7 @@ function Options({ groups, q, selected, onPick }: { groups: PickerGroup[]; q: st
         </CommandGroup>
       ))}
     </>
-  )
+  );
 }
 
 /* ------------------------------------------------------------------------------------------------ */
@@ -85,26 +109,26 @@ function SearchableSelect({
   className,
   "aria-invalid": ariaInvalid,
 }: {
-  groups: PickerGroup[]
-  placeholder: string
-  searchPlaceholder: string
-  texts: { empty: (q: string) => React.ReactNode; listLabel: string }
-  value?: string
-  defaultValue?: string
-  onValueChange?: (v: string) => void
-  defaultQuery?: string
-  disabled?: boolean
-  id?: string
-  className?: string
-  "aria-invalid"?: boolean
+  groups: PickerGroup[];
+  placeholder: string;
+  searchPlaceholder: string;
+  texts: { empty: (q: string) => React.ReactNode; listLabel: string };
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (v: string) => void;
+  defaultQuery?: string;
+  disabled?: boolean;
+  id?: string;
+  className?: string;
+  "aria-invalid"?: boolean;
 }) {
-  const listId = React.useId()
-  const [open, setOpen] = React.useState(false)
-  const [inner, setInner] = React.useState(defaultValue)
-  const [q, setQ] = React.useState(defaultQuery)
-  const value = controlled ?? inner
-  const current = groups.flatMap((g) => g.items).find((it) => it.value === value)
-  const shown = filterGroups(groups, q)
+  const listId = React.useId();
+  const [open, setOpen] = React.useState(false);
+  const [inner, setInner] = React.useState(defaultValue);
+  const [q, setQ] = React.useState(defaultQuery);
+  const value = controlled ?? inner;
+  const current = groups.flatMap((g) => g.items).find((it) => it.value === value);
+  const shown = filterGroups(groups, q);
 
   const menu = (
     <Command shouldFilter={false} label={texts.listLabel}>
@@ -116,15 +140,15 @@ function SearchableSelect({
           q={q}
           selected={value}
           onPick={(it) => {
-            setInner(it.value)
-            onValueChange?.(it.value)
-            setOpen(false)
-            setQ("")
+            setInner(it.value);
+            onValueChange?.(it.value);
+            setOpen(false);
+            setQ("");
           }}
         />
       </CommandList>
     </Command>
-  )
+  );
 
   const trigger = (
     <button
@@ -137,21 +161,34 @@ function SearchableSelect({
       disabled={disabled}
       data-state={open ? "open" : "closed"}
       data-placeholder={current ? undefined : ""}
-      className={cn(fieldShape, fieldStates, "group/trigger cursor-pointer justify-between text-start font-medium data-placeholder:font-normal data-placeholder:text-field-placeholder", className)}
+      className={cn(
+        fieldShape,
+        fieldStates,
+        "group/trigger cursor-pointer justify-between text-start font-medium data-placeholder:font-normal data-placeholder:text-field-placeholder",
+        className,
+      )}
     >
       <span className="min-w-0 flex-1 truncate">{current?.label ?? placeholder}</span>
-      <ChevronDown aria-hidden className="size-[18px] flex-none stroke-[2.25] text-field-muted transition-transform duration-(--duration-base) group-data-[state=open]/trigger:rotate-180 group-data-[state=open]/trigger:text-royal dark:group-data-[state=open]/trigger:text-focus-ring" />
+      <ChevronDown
+        aria-hidden
+        className="size-[18px] flex-none stroke-[2.25] text-field-muted transition-transform duration-(--duration-base) group-data-[state=open]/trigger:rotate-180 group-data-[state=open]/trigger:text-royal dark:group-data-[state=open]/trigger:text-focus-ring"
+      />
     </button>
-  )
+  );
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent align="start" arrow={false} sideOffset={6} className="w-(--radix-popover-trigger-width) rounded-[14px] p-1.5 [filter:none] shadow-[0_0_0_1px_rgb(11_31_61/0.08),0_10px_28px_-10px_rgb(11_31_61/0.22)] dark:[filter:none] dark:shadow-[0_0_0_1px_var(--border-subtle),0_10px_28px_-10px_rgb(0_0_0/0.6)]">
+      <PopoverContent
+        align="start"
+        arrow={false}
+        sideOffset={6}
+        className="w-(--radix-popover-trigger-width) rounded-[14px] p-1.5 [filter:none] shadow-[0_0_0_1px_rgb(11_31_61/0.08),0_10px_28px_-10px_rgb(11_31_61/0.22)] dark:[filter:none] dark:shadow-[0_0_0_1px_var(--border-subtle),0_10px_28px_-10px_rgb(0_0_0/0.6)]"
+      >
         {menu}
       </PopoverContent>
     </Popover>
-  )
+  );
 }
 
 /* ------------------------------------------------------------------------------------------------ */
@@ -178,28 +215,30 @@ function Combobox({
   "aria-invalid": ariaInvalid,
   "aria-describedby": describedBy,
 }: {
-  groups?: PickerGroup[]
-  suggest?: (q: string) => string[]
-  freeText?: boolean
-  placeholder?: string
-  texts: { empty?: (q: string) => React.ReactNode; listLabel: string }
-  defaultValue?: string
-  onValueChange?: (v: string) => void
-  defaultQuery?: string
-  valueDir?: "ltr" | "auto"
-  inputType?: "text" | "email"
-  disabled?: boolean
-  id?: string
-  className?: string
-  "aria-invalid"?: boolean
-  "aria-describedby"?: string
+  groups?: PickerGroup[];
+  suggest?: (q: string) => string[];
+  freeText?: boolean;
+  placeholder?: string;
+  texts: { empty?: (q: string) => React.ReactNode; listLabel: string };
+  defaultValue?: string;
+  onValueChange?: (v: string) => void;
+  defaultQuery?: string;
+  valueDir?: "ltr" | "auto";
+  inputType?: "text" | "email";
+  disabled?: boolean;
+  id?: string;
+  className?: string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 }) {
-  const [q, setQ] = React.useState(defaultQuery ?? defaultValue)
-  const [open, setOpen] = React.useState(false)
-  const [picked, setPicked] = React.useState(defaultValue)
-  const list: PickerGroup[] = suggest ? [{ items: suggest(q).map((s) => ({ value: s, label: s })) }] : filterGroups(groups, q)
-  const hasItems = list.some((g) => g.items.length)
-  const show = open && (!!q || !freeText) && (hasItems || (!freeText && !!texts.empty))
+  const [q, setQ] = React.useState(defaultQuery ?? defaultValue);
+  const [open, setOpen] = React.useState(false);
+  const [picked, setPicked] = React.useState(defaultValue);
+  const list: PickerGroup[] = suggest
+    ? [{ items: suggest(q).map((s) => ({ value: s, label: s })) }]
+    : filterGroups(groups, q);
+  const hasItems = list.some((g) => g.items.length);
+  const show = open && (!!q || !freeText) && (hasItems || (!freeText && !!texts.empty));
 
   return (
     <Command shouldFilter={false} label={texts.listLabel} className="relative h-auto overflow-visible" loop>
@@ -215,14 +254,14 @@ function Combobox({
         aria-describedby={describedBy}
         data-state={show ? "open" : "closed"}
         onValueChange={(v) => {
-          setQ(v)
-          setOpen(true)
-          if (freeText) onValueChange?.(v)
+          setQ(v);
+          setOpen(true);
+          if (freeText) onValueChange?.(v);
         }}
         onFocus={() => setOpen(true)}
         onBlur={() => {
-          setOpen(false)
-          if (!freeText) setQ(groups.flatMap((g) => g.items).find((it) => it.value === picked)?.label ?? "")
+          setOpen(false);
+          if (!freeText) setQ(groups.flatMap((g) => g.items).find((it) => it.value === picked)?.label ?? "");
         }}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
         className={cn(fieldShape, fieldText, fieldStates, valueDir === "ltr" && "text-left", className)}
@@ -236,18 +275,18 @@ function Combobox({
               q={q}
               selected={picked}
               onPick={(it) => {
-                setPicked(it.value)
-                setQ(it.label)
-                setOpen(false)
-                onValueChange?.(it.value)
+                setPicked(it.value);
+                setQ(it.label);
+                setOpen(false);
+                onValueChange?.(it.value);
               }}
             />
           </CommandList>
         </div>
       ) : null}
     </Command>
-  )
+  );
 }
 
-export { Combobox, SearchableSelect, Highlight }
-export type { PickerGroup, PickerItem }
+export { Combobox, SearchableSelect, Highlight };
+export type { PickerGroup, PickerItem };

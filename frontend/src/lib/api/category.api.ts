@@ -9,23 +9,13 @@ interface CategoriesQuery {
   status?: CategoryStatus;
 }
 
-export async function getCategories({
-  page = 1,
-  per_page = 20,
-  search,
-  status,
-}: CategoriesQuery = {}) {
+export async function getCategories({ page = 1, per_page = 20, search, status }: CategoriesQuery = {}) {
   return api.get<Paginated<CategoryListItem>>("/categories", {
     query: {
       page,
       limit: per_page,
       search,
-      isActive:
-        status === "active"
-          ? "true"
-          : status === "inactive"
-            ? "false"
-            : undefined,
+      isActive: status === "active" ? "true" : status === "inactive" ? "false" : undefined,
     },
   });
 }

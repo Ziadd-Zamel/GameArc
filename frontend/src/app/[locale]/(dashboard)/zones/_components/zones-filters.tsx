@@ -16,15 +16,8 @@ export default function ZonesFilters() {
 
   return (
     <div className="flex w-full flex-col flex-wrap items-stretch gap-3 py-4 sm:flex-row sm:items-center">
-      <FilterSearch
-        inputPlaceholder="Zones.search_placeholder"
-        filterName="search"
-      />
-      <FilterSelect
-        filterItems={STATUS_ITEMS}
-        filterName="status"
-        placeholder={t("status")}
-      />
+      <FilterSearch inputPlaceholder="Zones.search_placeholder" filterName="search" />
+      <FilterSelect filterItems={STATUS_ITEMS} filterName="status" placeholder={t("status")} />
     </div>
   );
 }

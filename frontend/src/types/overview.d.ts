@@ -57,13 +57,7 @@ declare type OverviewPriceRow = {
 
 declare type OverviewNoStockRow = Pick<
   OverviewPriceRow,
-  | "packageId"
-  | "productId"
-  | "productNameEn"
-  | "productNameAr"
-  | "packageNameEn"
-  | "packageNameAr"
-  | "region"
+  "packageId" | "productId" | "productNameEn" | "productNameAr" | "packageNameEn" | "packageNameAr" | "region"
 > & { linked: number };
 
 declare type OverviewData = {
@@ -85,14 +79,6 @@ declare type OverviewData = {
   };
   recent: Pick<
     ActivityLogItem,
-    | "id"
-    | "createdAt"
-    | "area"
-    | "level"
-    | "message"
-    | "actorName"
-    | "actorId"
-    | "targetType"
-    | "targetId"
+    "id" | "createdAt" | "area" | "level" | "message" | "actorName" | "actorId" | "targetType" | "targetId"
   >[];
 };

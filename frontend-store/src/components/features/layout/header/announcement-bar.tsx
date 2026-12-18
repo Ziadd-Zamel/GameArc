@@ -1,10 +1,10 @@
-import { getTranslations } from "next-intl/server"
+import { getTranslations } from "next-intl/server";
 
-import { Link } from "@/i18n/navigation"
+import { Link } from "@/i18n/navigation";
 
 /* The lime announcement strip: the store settings' text and, when it has a link, a white "learn more" pill. */
 export default async function AnnouncementBar({ text, href }: { text: string; href?: string | null }) {
-  const t = await getTranslations("Store.header")
+  const t = await getTranslations("Store.header");
   return (
     <div className="flex w-full items-center justify-center gap-2 overflow-hidden bg-lime px-3 py-1.5 sm:gap-3 sm:py-2">
       <p dir="auto" className="min-w-0 truncate text-center text-[12px] font-bold text-navy sm:text-[14px]">
@@ -19,5 +19,5 @@ export default async function AnnouncementBar({ text, href }: { text: string; hr
         </Link>
       ) : null}
     </div>
-  )
+  );
 }

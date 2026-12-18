@@ -1,13 +1,13 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { House, LayoutGrid, Search, Store, UserRound } from "lucide-react"
-import { useTranslations } from "next-intl"
-import { cn } from "cn"
+import * as React from "react";
+import { House, LayoutGrid, Search, Store, UserRound } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { cn } from "cn";
 
-import { SearchSheet } from "@/components/features/search/search-sheet"
-import { useSession } from "@/hooks/use-session"
-import { Link, usePathname } from "@/i18n/navigation"
+import { SearchSheet } from "@/components/features/search/search-sheet";
+import { useSession } from "@/hooks/use-session";
+import { Link, usePathname } from "@/i18n/navigation";
 
 /*
  * Phones only (below md): the app-style tab bar fixed to the bottom of the screen, within thumb reach on every page:
@@ -20,29 +20,29 @@ const LINKS = [
   { href: "/", key: "home", icon: House },
   { href: "/shop", key: "shop", icon: Store },
   { href: "/categories", key: "categories", icon: LayoutGrid },
-] as const
+] as const;
 
 function isActivePath(pathname: string, href: string) {
-  if (href === "/") return pathname === "/"
-  return pathname === href || pathname.startsWith(`${href}/`)
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 const TAB =
-  "relative flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-[11px] leading-none font-bold no-underline outline-none transition-colors focus-visible:bg-white/10 [-webkit-tap-highlight-color:transparent]"
+  "relative flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-[11px] leading-none font-bold no-underline outline-none transition-colors focus-visible:bg-white/10 [-webkit-tap-highlight-color:transparent]";
 
 function Mark({ active }: { active: boolean }) {
-  return active ? <span aria-hidden className="absolute top-0 h-[3px] w-8 rounded-b-full bg-lime" /> : null
+  return active ? <span aria-hidden className="absolute top-0 h-[3px] w-8 rounded-b-full bg-lime" /> : null;
 }
 
 export default function BottomNav() {
-  const t = useTranslations("Store.nav")
-  const th = useTranslations("Store.header")
-  const pathname = usePathname()
-  const user = useSession().data
-  const [searchOpen, setSearchOpen] = React.useState(false)
+  const t = useTranslations("Store.nav");
+  const th = useTranslations("Store.header");
+  const pathname = usePathname();
+  const user = useSession().data;
+  const [searchOpen, setSearchOpen] = React.useState(false);
 
-  const accountHref = user ? "/account" : "/login"
-  const accountActive = isActivePath(pathname, "/account") || isActivePath(pathname, "/login")
+  const accountHref = user ? "/account" : "/login";
+  const accountActive = isActivePath(pathname, "/account") || isActivePath(pathname, "/login");
 
   return (
     <>
@@ -54,19 +54,28 @@ export default function BottomNav() {
       >
         <ul className="mx-auto flex h-16 max-w-lg items-stretch">
           {LINKS.map(({ href, key, icon: Icon }) => {
-            const active = isActivePath(pathname, href)
+            const active = isActivePath(pathname, href);
             return (
               <li key={href} className="flex flex-1">
-                <Link href={href} aria-current={active ? "page" : undefined} className={cn(TAB, active ? "text-lime" : "text-white/70 hover:text-white")}>
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(TAB, active ? "text-lime" : "text-white/70 hover:text-white")}
+                >
                   <Mark active={active} />
                   <Icon aria-hidden className="size-[22px]" strokeWidth={active ? 2.4 : 2} />
                   {t(key)}
                 </Link>
               </li>
-            )
+            );
           })}
           <li className="flex flex-1">
-            <button type="button" aria-haspopup="dialog" onClick={() => setSearchOpen(true)} className={cn(TAB, "text-white/70 hover:text-white")}>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setSearchOpen(true)}
+              className={cn(TAB, "text-white/70 hover:text-white")}
+            >
               <Search aria-hidden className="size-[22px]" />
               {t("search")}
             </button>
@@ -86,5 +95,5 @@ export default function BottomNav() {
       </nav>
       <SearchSheet open={searchOpen} onOpenChange={setSearchOpen} />
     </>
-  )
+  );
 }

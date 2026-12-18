@@ -1,11 +1,11 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { cn } from "cn"
-import { Dialog as DialogPrimitive } from "radix-ui"
-import { XIcon } from "lucide-react"
+import * as React from "react";
+import { cn } from "cn";
+import { Dialog as DialogPrimitive } from "radix-ui";
+import { XIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 
 /*
  * GameArc dialog: the shadcn/ui Dialog restyled to the old kit. One panel, four layouts:
@@ -17,24 +17,24 @@ import { Button } from "@/components/ui/button"
  * warning, error, destructive, confirm. Below 480px the actions stack full width, primary on top.
  * `fullscreen` fills the screen below 640px. Focus moves in, Tab stays inside, Escape closes.
  */
-type DialogSize = "sm" | "md" | "lg" | "xl"
-type DialogLayout = "standard" | "start" | "centered" | "structured"
-type DialogTone = "info" | "success" | "warning" | "error" | "destructive" | "confirm"
+type DialogSize = "sm" | "md" | "lg" | "xl";
+type DialogLayout = "standard" | "start" | "centered" | "structured";
+type DialogTone = "info" | "success" | "warning" | "error" | "destructive" | "confirm";
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
 }
 
 function DialogTrigger({ ...props }: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
+  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
 }
 
 function DialogPortal({ ...props }: React.ComponentProps<typeof DialogPrimitive.Portal>) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
+  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
 }
 
 function DialogClose({ ...props }: React.ComponentProps<typeof DialogPrimitive.Close>) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
+  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
 function DialogOverlay({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
@@ -43,11 +43,11 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
       data-slot="dialog-overlay"
       className={cn(
         "fixed inset-0 z-(--z-overlay) bg-[rgb(7_16_32/0.5)] backdrop-blur-[3px] data-open:animate-in data-open:fade-in-0 data-open:duration-200 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-150",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 /** The panel's look. */
@@ -61,16 +61,16 @@ const panel = [
   "data-[tone=error]:[--tone-bg:var(--danger-subtle)] data-[tone=error]:[--tone:var(--danger)] data-[tone=destructive]:[--tone-bg:var(--danger-subtle)] data-[tone=destructive]:[--tone:var(--danger)]",
   "data-[tone=confirm]:[--tone-bg:var(--lime)] data-[tone=confirm]:[--tone:var(--navy)]",
   "max-[639px]:data-fullscreen:h-dvh max-[639px]:data-fullscreen:max-h-none max-[639px]:data-fullscreen:w-full max-[639px]:data-fullscreen:rounded-none",
-].join(" ")
+].join(" ");
 
 type PanelProps = {
-  size?: DialogSize
-  layout?: DialogLayout
-  tone?: DialogTone
-  fullscreen?: boolean
+  size?: DialogSize;
+  layout?: DialogLayout;
+  tone?: DialogTone;
+  fullscreen?: boolean;
   /** Shows the close button; its accessible name. */
-  closeLabel?: string
-}
+  closeLabel?: string;
+};
 
 function CloseX({ label }: { label: string }) {
   return (
@@ -85,7 +85,7 @@ function CloseX({ label }: { label: string }) {
         <XIcon aria-hidden />
       </Button>
     </DialogPrimitive.Close>
-  )
+  );
 }
 
 function DialogContent({
@@ -101,7 +101,12 @@ function DialogContent({
   return (
     <DialogPortal>
       <DialogOverlay />
-      <div className={cn("pointer-events-none fixed inset-0 z-(--z-overlay) grid place-items-center p-4", fullscreen && "max-[639px]:p-0")}>
+      <div
+        className={cn(
+          "pointer-events-none fixed inset-0 z-(--z-overlay) grid place-items-center p-4",
+          fullscreen && "max-[639px]:p-0",
+        )}
+      >
         <DialogPrimitive.Content
           data-slot="dialog-content"
           data-size={size}
@@ -111,7 +116,7 @@ function DialogContent({
           className={cn(
             panel,
             "pointer-events-auto data-open:animate-in data-open:fade-in-0 data-open:zoom-in-[0.97] data-open:slide-in-from-bottom-2.5 data-open:duration-220 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-[0.98] data-closed:duration-150",
-            className
+            className,
           )}
           {...props}
         >
@@ -120,7 +125,7 @@ function DialogContent({
         </DialogPrimitive.Content>
       </div>
     </DialogPortal>
-  )
+  );
 }
 
 /** Illustration band above the heading. */
@@ -130,11 +135,11 @@ function DialogMedia({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="dialog-media"
       className={cn(
         "grid h-[168px] place-items-center overflow-hidden bg-[radial-gradient(120%_100%_at_50%_0%,#f1f6ff_0%,var(--accent-subtle)_100%)] *:max-h-[140px] *:w-auto",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 /** Header row: the icon (start and centered layouts) and the heading. */
@@ -146,11 +151,11 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
         "flex items-start gap-4 px-(--dlg-pad) pt-(--dlg-pad) group-has-[[data-slot=dialog-close-x]]/dlg:pe-16 group-has-[[data-slot=dialog-media]]/dlg:pt-5",
         "group-data-[layout=centered]/dlg:flex-col group-data-[layout=centered]/dlg:items-center group-data-[layout=centered]/dlg:gap-[18px] group-data-[layout=centered]/dlg:px-(--dlg-pad)! group-data-[layout=centered]/dlg:pt-[calc(var(--dlg-pad)+8px)] group-data-[layout=centered]/dlg:text-center",
         "group-data-[layout=structured]/dlg:items-center group-data-[layout=structured]/dlg:border-b group-data-[layout=structured]/dlg:border-line-subtle group-data-[layout=structured]/dlg:pt-[18px] group-data-[layout=structured]/dlg:pb-4",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 /** Title and description column. */
@@ -160,11 +165,11 @@ function DialogHeading({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="dialog-heading"
       className={cn(
         "flex min-w-0 flex-1 flex-col gap-1.5 group-data-[layout=centered]/dlg:items-center group-data-[layout=structured]/dlg:gap-0.5",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 /** The tone's icon: a tinted rounded square (start) or a haloed circle (centered). */
@@ -176,11 +181,11 @@ function DialogIcon({ className, ...props }: React.ComponentProps<"span">) {
       className={cn(
         "grid size-11 flex-none place-items-center rounded-[14px] bg-(--tone-bg) text-(--tone) [&>svg]:size-[22px] [&>svg]:stroke-2",
         "group-data-[layout=centered]/dlg:size-[60px] group-data-[layout=centered]/dlg:rounded-full group-data-[layout=centered]/dlg:shadow-[0_0_0_8px_color-mix(in_srgb,var(--tone-bg)_55%,transparent)] group-data-[layout=centered]/dlg:[&>svg]:size-7",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 function DialogTitle({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
@@ -190,24 +195,27 @@ function DialogTitle({ className, ...props }: React.ComponentProps<typeof Dialog
       className={cn(
         "font-sans text-[20px] leading-[1.4] font-bold [overflow-wrap:anywhere] text-fg-strong group-data-[size=sm]/dlg:text-[17px] group-data-[layout=structured]/dlg:text-[17px]",
         "group-data-[layout=start]/dlg:flex group-data-[layout=start]/dlg:min-h-11 group-data-[layout=start]/dlg:items-center",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
-function DialogDescription({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Description>) {
+function DialogDescription({
+  className,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Description>) {
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
         "text-[15px] leading-[1.7] text-fg-body group-data-[size=sm]/dlg:text-[14px] group-data-[size=sm]/dlg:leading-[1.65] group-data-[layout=centered]/dlg:max-w-[38ch] group-data-[layout=structured]/dlg:text-[14px] group-data-[layout=structured]/dlg:leading-[1.55]",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 /** Body. `scroll` keeps the header and footer in place while the body scrolls. */
@@ -220,12 +228,13 @@ function DialogBody({ className, scroll, ...props }: React.ComponentProps<"div">
         "min-h-0 px-(--dlg-pad) pt-4 text-[15px] leading-[1.7] text-fg-body outline-none",
         "group-data-[layout=start]/dlg:ps-[calc(var(--dlg-pad)+60px)] max-[479px]:group-data-[layout=start]/dlg:ps-(--dlg-pad) group-data-[layout=centered]/dlg:text-center group-data-[layout=structured]/dlg:py-5 group-data-[layout=structured]/dlg:text-fg-strong",
         "max-[639px]:group-data-fullscreen/dlg:flex-1 max-[639px]:group-data-fullscreen/dlg:overflow-y-auto",
-        scroll && "flex-[1_1_auto] overflow-y-auto overscroll-contain focus-visible:shadow-[inset_0_0_0_2px_var(--focus-ring)]",
-        className
+        scroll &&
+          "flex-[1_1_auto] overflow-y-auto overscroll-contain focus-visible:shadow-[inset_0_0_0_2px_var(--focus-ring)]",
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 /**
@@ -241,11 +250,11 @@ function DialogFooter({ className, stretch, ...props }: React.ComponentProps<"di
         "group-data-[layout=structured]/dlg:border-t group-data-[layout=structured]/dlg:border-line-subtle group-data-[layout=structured]/dlg:bg-[#fafbfd] group-data-[layout=structured]/dlg:py-3.5 dark:group-data-[layout=structured]/dlg:bg-surface",
         "max-[479px]:flex-col-reverse max-[479px]:items-stretch max-[479px]:*:w-full max-[479px]:[&>[data-push]]:me-0",
         stretch && "*:flex-[1_1_0]",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 export {
@@ -263,4 +272,4 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
-}
+};

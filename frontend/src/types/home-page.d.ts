@@ -1,6 +1,5 @@
 /** The hand-picked sections of the store home page, by the name used in URLs */
-declare type HomeSectionKey =
-  "categories" | "topups" | "popular" | "gift-cards";
+declare type HomeSectionKey = "categories" | "topups" | "popular" | "gift-cards";
 
 /** A picked category or product, as the home page manager shows it */
 declare type HomePick = {

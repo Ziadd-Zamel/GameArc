@@ -53,13 +53,7 @@ function SeoField({
                 maxLength={max}
               />
             ) : (
-              <Input
-                {...field}
-                dir={ltr ? "ltr" : "rtl"}
-                inputSize="dashboard"
-                radius="sm"
-                maxLength={max}
-              />
+              <Input {...field} dir={ltr ? "ltr" : "rtl"} inputSize="dashboard" radius="sm" maxLength={max} />
             )}
           </FormControl>
           <FormDescription>
@@ -94,8 +88,7 @@ export default function SeoForm({
   const control = form.control;
 
   // Submit
-  const onSubmit = (values: SeoFields) =>
-    onSave(values, () => form.reset(values));
+  const onSubmit = (values: SeoFields) => onSave(values, () => form.reset(values));
 
   return (
     <SectionCard title={t("title")}>
@@ -137,11 +130,7 @@ export default function SeoForm({
             />
           </div>
           <div className="flex justify-end">
-            <Button
-              type="submit"
-              className="rounded-lg"
-              disabled={isPending || !form.formState.isDirty}
-            >
+            <Button type="submit" className="rounded-lg" disabled={isPending || !form.formState.isDirty}>
               {isPending && <Loader2 className="size-4 animate-spin" />}
               {t("save")}
             </Button>

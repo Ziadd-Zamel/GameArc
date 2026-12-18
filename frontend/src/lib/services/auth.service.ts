@@ -19,4 +19,3 @@ export async function refreshTokensService(refreshToken: string) {
 export async function logoutService(refreshToken: string) {
   return api.post("/auth/logout", { json: { refreshToken }, auth: false });
 }
-

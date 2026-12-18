@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  ArrowDown,
-  ArrowUp,
-  MessageCircleQuestion,
-  Pencil,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, MessageCircleQuestion, Pencil, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { DeleteConfirmAlert } from "@/components/shared/dialogs/delete-confirm-alert";
 import { SectionCard } from "@/components/shared/section-card";
@@ -77,9 +70,7 @@ export default function FaqsManager({ faqs }: { faqs: HomeFaq[] }) {
                 <Switch
                   checked={faq.isActive}
                   disabled={toggle.isPending}
-                  onCheckedChange={(isActive) =>
-                    toggle.mutate({ id: faq.id, isActive })
-                  }
+                  onCheckedChange={(isActive) => toggle.mutate({ id: faq.id, isActive })}
                   aria-label={t("shown")}
                 />
                 <Button
@@ -103,12 +94,7 @@ export default function FaqsManager({ faqs }: { faqs: HomeFaq[] }) {
                   <ArrowDown className="size-4" />
                 </Button>
                 <FaqDialog faq={faq}>
-                  <Button
-                    variant="ghost"
-                    size="icon-md"
-                    className="rounded-lg"
-                    aria-label={t("edit_faq")}
-                  >
+                  <Button variant="ghost" size="icon-md" className="rounded-lg" aria-label={t("edit_faq")}>
                     <Pencil className="size-4" />
                   </Button>
                 </FaqDialog>

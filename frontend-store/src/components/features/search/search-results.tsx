@@ -1,15 +1,15 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useLocale, useTranslations } from "next-intl"
-import { cn } from "cn"
+import * as React from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { cn } from "cn";
 
-import { Illustration } from "@/components/ui/illustration"
-import { ProductCard, ProductCardSkeleton } from "@/components/features/catalogue/product-card"
-import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product"
-import { useProductSearch } from "@/hooks/use-catalog"
-import { Link } from "@/i18n/navigation"
-import { errorMessage } from "@/lib/errors"
+import { Illustration } from "@/components/ui/illustration";
+import { ProductCard, ProductCardSkeleton } from "@/components/features/catalogue/product-card";
+import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product";
+import { useProductSearch } from "@/hooks/use-catalog";
+import { Link } from "@/i18n/navigation";
+import { errorMessage } from "@/lib/errors";
 
 /*
  * Search results shown as the store's own ProductCards, so search looks like the rest of the catalogue.
@@ -19,16 +19,19 @@ import { errorMessage } from "@/lib/errors"
  *  - nothing found or an error: a message (the store's own wording, never the API's).
  * `columns` sets the grid: "row" (desktop panel: up to 4 across) or "grid" (phone sheet: 2 across, 3 on wider).
  */
-const MIN = 2
+const MIN = 2;
 
 function SearchMessage({ title, hint, problem }: { title: string; hint: string; problem?: boolean }) {
   return (
-    <div role={problem ? "alert" : "status"} className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+    <div
+      role={problem ? "alert" : "status"}
+      className="flex flex-col items-center gap-2 px-6 py-8 text-center"
+    >
       <Illustration name={problem ? "connection" : "search"} size={112} />
       <p className="text-[16px] font-bold text-fg-strong">{title}</p>
       <p className="max-w-[280px] text-[13px] leading-6 text-fg-muted">{hint}</p>
     </div>
-  )
+  );
 }
 
 function SearchResults({
@@ -37,20 +40,30 @@ function SearchResults({
   limit = 8,
   layout = "grid",
 }: {
-  q: string
-  onPick?: () => void
-  limit?: number
-  layout?: "row" | "grid"
+  q: string;
+  onPick?: () => void;
+  limit?: number;
+  layout?: "row" | "grid";
 }) {
-  const t = useTranslations("Store.search")
-  const locale = useLocale()
-  const term = q.trim()
-  const search = useProductSearch(term, { limit, minLength: MIN })
-  const grid = cn("grid gap-x-3 gap-y-5", layout === "row" ? "grid-cols-4" : "grid-cols-2 min-[520px]:grid-cols-3")
-  const sizes = layout === "row" ? "130px" : "(min-width: 520px) 30vw, 45vw"
+  const t = useTranslations("Store.search");
+  const locale = useLocale();
+  const term = q.trim();
+  const search = useProductSearch(term, { limit, minLength: MIN });
+  const grid = cn(
+    "grid gap-x-3 gap-y-5",
+    layout === "row" ? "grid-cols-4" : "grid-cols-2 min-[520px]:grid-cols-3",
+  );
+  const sizes = layout === "row" ? "130px" : "(min-width: 520px) 30vw, 45vw";
 
-  if (term.length < MIN) return <SearchMessage title={t("startTitle")} hint={t("startHint")} />
-  if (search.isError) return <SearchMessage problem title={t("emptyTitle")} hint={errorMessage(search.error, locale === "ar" ? "ar" : "en")} />
+  if (term.length < MIN) return <SearchMessage title={t("startTitle")} hint={t("startHint")} />;
+  if (search.isError)
+    return (
+      <SearchMessage
+        problem
+        title={t("emptyTitle")}
+        hint={errorMessage(search.error, locale === "ar" ? "ar" : "en")}
+      />
+    );
 
   if (!search.data)
     return (
@@ -62,18 +75,21 @@ function SearchResults({
           ))}
         </div>
       </div>
-    )
+    );
 
-  const items = search.data.data
-  if (!items.length) return <SearchMessage title={t("emptyTitle")} hint={t("emptyText")} />
-  const total = search.data.meta.total
-  const shown = layout === "row" ? items.slice(0, 4) : items
+  const items = search.data.data;
+  if (!items.length) return <SearchMessage title={t("emptyTitle")} hint={t("emptyText")} />;
+  const total = search.data.meta.total;
+  const shown = layout === "row" ? items.slice(0, 4) : items;
 
   return (
     <div className="flex flex-col gap-4 p-4">
       <div className="flex items-baseline justify-between gap-3">
         <p role="status" className="min-w-0 truncate text-[14px] font-bold text-fg-strong">
-          {t("resultsFor")} «<bdi>{term}</bdi>» <span className="font-semibold text-fg-muted">(<bdi>{total}</bdi>)</span>
+          {t("resultsFor")} «<bdi>{term}</bdi>»{" "}
+          <span className="font-semibold text-fg-muted">
+            (<bdi>{total}</bdi>)
+          </span>
         </p>
         {total > shown.length ? (
           <Link
@@ -93,7 +109,7 @@ function SearchResults({
         ))}
       </ul>
     </div>
-  )
+  );
 }
 
-export { SearchResults }
+export { SearchResults };

@@ -10,10 +10,7 @@ import StoreSeoForm from "./store-seo-form";
 /** The store page (/store) fills itself (offers, best sellers, newest, every product): only its SEO is set here */
 export default async function StorePageManager() {
   // Translation
-  const [t, locale] = await Promise.all([
-    getTranslations("StoreSeo"),
-    getLocale(),
-  ]);
+  const [t, locale] = await Promise.all([getTranslations("StoreSeo"), getLocale()]);
 
   // Settings
   const [settings, error] = await catchError(() => getSettings());

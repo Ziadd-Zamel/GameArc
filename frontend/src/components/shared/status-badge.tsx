@@ -1,18 +1,7 @@
 import React from "react";
-import {
-  FiCheckCircle,
-  FiAlertCircle,
-  FiClock,
-  FiCircle,
-  FiXCircle,
-} from "react-icons/fi";
+import { FiCheckCircle, FiAlertCircle, FiClock, FiCircle, FiXCircle } from "react-icons/fi";
 
-export type StatusType =
-  | "success"
-  | "error"
-  | "cancelled"
-  | "pending"
-  | "default";
+export type StatusType = "success" | "error" | "cancelled" | "pending" | "default";
 
 interface StatusBadgeProps {
   status: StatusType;
@@ -20,11 +9,7 @@ interface StatusBadgeProps {
   className?: string;
 }
 
-export const StatusBadge: React.FC<StatusBadgeProps> = ({
-  status,
-  label,
-  className = "",
-}) => {
+export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, label, className = "" }) => {
   const statusConfig = {
     success: {
       bgClass: "bg-green-100 dark:bg-green-900",
