@@ -194,6 +194,8 @@ use normal HTTPS. Click **Save**.
 
 ### 5.3 Environment variables **[Coolify]**
 
+Set `NEXT_PUBLIC_STORE_URL` in each Coolify stack to its own storefront origin. Compose passes it to the store as `STORE_URL`. The store needs it at build time for robots and at runtime for canonical links. Rebuild after changing it.
+
 App → **Environment Variables** → **Developer view** (the text box). Paste the template below, replace
 every `<…>`, and click **Save All Environment Variables**. Leave the "Available during build" and
 "Available in the container" ticks as they are.
