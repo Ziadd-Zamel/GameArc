@@ -1222,7 +1222,7 @@
     "paid": "Paid",
     "not_paid": "Not paid yet",
     "cost_after_delivery": "Known after delivery",
-    "profit": "Profit",
+    "profit": "Profit at current rate",
     "margin": "{pct}% margin",
     "provider": "Provider",
     "attempt_count": "{count, plural, =0 {No provider orders} one {# provider order} other {# provider orders}}",

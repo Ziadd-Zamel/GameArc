@@ -89,7 +89,7 @@ const adminInclude = {
 type AdminOrder = Prisma.OrderGetPayload<{ include: typeof adminInclude }>;
 
 function adminView(o: AdminOrder, rates: ExchangeRates | null) {
-  // What the providers charged, in the order's currency, and what is left of the sale
+  // Orders store USD cost without a historical exchange rate, so profit uses the current rate.
   const rate = o.currency === 'USD' ? 1 : (rates?.rates[o.currency] ?? null);
   const cost = o.costUsd !== null && rate !== null ? Math.round(Number(o.costUsd) * rate * 100) / 100 : null;
   const total = Number(o.totalPrice);
@@ -99,6 +99,7 @@ function adminView(o: AdminOrder, rates: ExchangeRates | null) {
     productImageUrl: uploadUrl(o.product?.cardImagePath ?? o.product?.imagePath ?? null),
     cost,
     profit,
+    profitBasis: 'CURRENT_RATE' as const,
     marginPct: profit !== null && total > 0 ? Math.round((profit / total) * 1000) / 10 : null,
     codes: o.deliveredCodes.map(openCode),
     /** The Cashly payment page: its id (client secret), pay link (kept after payment, for support) and last status check */

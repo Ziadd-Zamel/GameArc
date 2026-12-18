@@ -85,6 +85,7 @@ declare type OrderDetails = Omit<OrderListItem, "user"> & {
   productImageUrl: string | null;
   /** What the providers charged, in the order's currency */
   cost: number | null;
+  profitBasis: "CURRENT_RATE";
   profit: number | null;
   marginPct: number | null;
 };
