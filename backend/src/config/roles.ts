@@ -42,3 +42,5 @@ const rolePermissions: Record<Role, ReadonlySet<Permission>> = {
 };
 
 export const can = (role: Role, permission: Permission) => rolePermissions[role].has(permission);
+
+export const isCustomer = (user: { role: Role }) => user.role === 'USER';

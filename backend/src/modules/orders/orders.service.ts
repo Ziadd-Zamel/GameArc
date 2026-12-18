@@ -1,3 +1,4 @@
+import { isCustomer } from '../../config/roles';
 import { logOrder } from './orders.activity';
 import { canPayOnline, createPayment, ownOrdersWhere } from '../payments/payments.service';
 import { type Order, Prisma } from '@prisma/client';
@@ -332,7 +333,7 @@ export async function place(
       where: { id: pickedZoneId },
       select: { id: true, isActive: true, currencyCode: true },
     });
-    if (!zoneId && user.role === 'USER' && user.zone?.isActive) {
+    if (!zoneId && isCustomer(user) && user.zone?.isActive) {
       await prisma.user.update({ where: { id: userId }, data: { zoneId: user.zone.id } });
     }
   }

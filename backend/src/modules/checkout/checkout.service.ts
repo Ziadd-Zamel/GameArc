@@ -1,3 +1,4 @@
+import { isCustomer } from '../../config/roles';
 import type { CheckoutSession, Order, Prisma, Role } from '@prisma/client';
 import { recordActivity } from '../../lib/activity';
 import { logger } from '../../lib/logger';
@@ -181,7 +182,7 @@ async function replay(
   const reused = ApiError.conflict('This Idempotency-Key was already used. Send a new one');
   const { user, ...order } = found;
   // Customers only, like the store's login: a staff account is never signed in through the store
-  if (user.role !== 'USER' || user.email !== email || !(await verifyPassword(password, user.password))) {
+  if (!isCustomer(user) || user.email !== email || !(await verifyPassword(password, user.password))) {
     throw reused;
   }
   if (!user.isActive) throw ApiError.forbidden('Account is disabled');
