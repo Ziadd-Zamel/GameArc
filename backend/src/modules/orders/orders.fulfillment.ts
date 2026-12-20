@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { recordActivity } from '../../lib/activity';
 import { logOrder } from './orders.activity';
 import { canAfford, isNoFunds, markEmpty, spend } from '../providers/providers.balance';
@@ -155,31 +156,33 @@ function isDue(a: OrderAttempt) {
 }
 
 async function saveResult(attempt: OrderAttempt, res: OrderResult): Promise<OrderAttempt> {
-  const updated = await prisma.orderAttempt.update({
-    where: { id: attempt.id },
-    data: {
-      status: res.state,
-      providerOrderId: res.providerOrderId ?? attempt.providerOrderId,
-      price: res.price ?? attempt.price,
-      currency: res.currency ?? attempt.currency,
-      error: res.error,
-      checkedAt: new Date(),
-    },
-  });
-  // Only gift cards deliver codes. A top-up is credited to the player; in test mode GamesDrop answers every
-  // order with the key of its test gift card, which means nothing for a top-up
-  if (
-    res.state === 'COMPLETED' &&
-    attempt.status !== 'COMPLETED' &&
-    attempt.giftCardId !== null &&
-    res.codes.length > 0
-  ) {
-    await prisma.order.update({
-      where: { id: attempt.orderId },
-      data: { deliveredCodes: { push: res.codes.map(sealCode) } },
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.orderAttempt.updateMany({
+      where: { id: attempt.id, status: { in: IN_FLIGHT } },
+      data: {
+        status: res.state,
+        providerOrderId: res.providerOrderId ?? attempt.providerOrderId,
+        price: res.price ?? attempt.price,
+        currency: res.currency ?? attempt.currency,
+        error: res.error,
+        checkedAt: new Date(),
+      },
     });
-  }
-  return updated;
+    // Only gift cards deliver codes. A top-up is credited to the player; in test mode GamesDrop answers every
+    // order with the key of its test gift card, which means nothing for a top-up
+    if (
+      updated.count === 1 &&
+      res.state === 'COMPLETED' &&
+      attempt.giftCardId !== null &&
+      res.codes.length > 0
+    ) {
+      await tx.order.update({
+        where: { id: attempt.orderId },
+        data: { deliveredCodes: { push: res.codes.map(sealCode) } },
+      });
+    }
+    return tx.orderAttempt.findUniqueOrThrow({ where: { id: attempt.id } });
+  });
 }
 
 async function checkAttempt(attempt: OrderAttempt, isTest: boolean): Promise<OrderAttempt> {
@@ -192,16 +195,10 @@ async function checkAttempt(attempt: OrderAttempt, isTest: boolean): Promise<Ord
     const res = await adapter.checkOrder(provider.config, {
       kind: attempt.topupId ? 'topup' : 'giftCard',
       transactionId: attempt.transactionId,
+      sku: attempt.providerSku,
       providerOrderId: attempt.providerOrderId,
       testMode: isTest,
     });
-    // Still unknown after a check: keep it unknown, not "processing"
-    if (attempt.status === 'UNKNOWN' && res.state === 'UNKNOWN') {
-      return prisma.orderAttempt.update({
-        where: { id: attempt.id },
-        data: { checkedAt: new Date(), error: res.error },
-      });
-    }
     return await saveResult(attempt, res);
   } catch (err) {
     logger.warn({ attemptId: attempt.id, err: (err as Error).message }, 'Provider order check failed');
@@ -300,7 +297,8 @@ async function work(orderId: string) {
             giftCardId: offer.kind === 'GIFT_CARD' ? offer.id : null,
             providerSku: offer.sku.slice(0, 120),
             itemName: offer.name.slice(0, 255),
-            transactionId: `GA${order.number}-${attempts.length + 1}`,
+            transactionId:
+              offer.provider.slug === 'g2bulk' ? randomUUID() : `GA${order.number}-${attempts.length + 1}`,
             status: 'UNKNOWN',
           },
         });

@@ -51,6 +51,8 @@ const NOISE = new Set([
   'other',
   'store',
   'network',
+  'giftcard',
+  'giftcards',
 ]);
 
 const CURRENCY_SIGNS: Record<string, string> = { $: 'usd', '€': 'eur', '£': 'gbp', '¥': 'jpy', '₺': 'try' };
@@ -160,6 +162,10 @@ const VARIANTS = new Set([
   'vip',
 ]);
 
+/** A word's entry in one of the lists below. Never an inherited one: "constructor" is a word in some names */
+const lookup = (list: Record<string, string>, word: string) =>
+  Object.hasOwn(list, word) ? list[word] : undefined;
+
 /** Other ways providers write a currency, a brand or a region */
 const ALIASES: Record<string, string> = {
   tl: 'try',
@@ -199,6 +205,8 @@ const COUNTRY_BY_NAME = (() => {
   const map = new Map<string, string>();
   const names = new Intl.DisplayNames(['en'], { type: 'region' });
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  // Retired codes the runtime still names: "DD" is "Germany", "FX" is "France", "UK" is "United Kingdom"
+  const retired = new Set(['AN', 'BU', 'CS', 'DD', 'FX', 'NT', 'QU', 'SU', 'TP', 'UK', 'YD', 'YU', 'ZR']);
   for (const a of letters) {
     for (const b of letters) {
       const code = a + b;
@@ -208,8 +216,8 @@ const COUNTRY_BY_NAME = (() => {
       } catch {
         continue;
       }
-      if (!name || name === code) continue;
-      map.set(clean(name), code);
+      if (!name || name === code || retired.has(code)) continue;
+      if (!map.has(clean(name))) map.set(clean(name), code);
     }
   }
   const aliases: Record<string, string> = {
@@ -229,6 +237,7 @@ const COUNTRY_BY_NAME = (() => {
     türkiye: 'TR',
     turkiye: 'TR',
     'hong kong': 'HK',
+    hongkong: 'HK',
     korea: 'KR',
     'south korea': 'KR',
     russia: 'RU',
@@ -288,6 +297,10 @@ const CODE_STOPWORDS = new Set([
   'MP',
   'SC',
   'HT',
+  // "Racing Master NA" is North America, not Namibia
+  'NA',
+  // "Grand Theft Auto VI" is a sequel number, not the Virgin Islands
+  'VI',
 ]);
 const KNOWN_CODES = new Set([...COUNTRY_BY_NAME.values()].filter((code) => code.length === 2));
 
@@ -295,13 +308,15 @@ const KNOWN_CODES = new Set([...COUNTRY_BY_NAME.values()].filter((code) => code.
 const CODE_LIST = /\b[A-Z]{2}(?:\/[A-Z]{2})+\b/;
 
 /** "OUTSIDE EUROPE", "except US": a place that is excluded, not where it works */
-const EXCLUDED_PLACE = /\b(?:outside|except|excluding|not\s+for)\s+\p{L}+(?:\s+\p{L}+)?/giu;
+const EXCLUDED_PLACE =
+  /\b(?:(?:outside|except|excluding|not\s+for)\s+\p{L}+(?:\s+\p{L}+)?|captain\s+america|america\s+chavez|miss\s+america)\b/giu;
 
-function countryInText(raw: string): string | null {
+function countryInText(raw: string, allowShortCodes = true): string | null {
   if (!raw) return null;
   const text = raw.replace(EXCLUDED_PLACE, ' ');
   const list = text.match(CODE_LIST);
-  if (list) return list[0];
+  // "SG/MY" and "MY/SG" are one market
+  if (list && allowShortCodes) return list[0].split('/').sort().join('/');
 
   // Country names, longest first ("saudi arabia" before "arabia")
   const tokens = clean(text).split(/\s+/).filter(Boolean);
@@ -311,6 +326,7 @@ function countryInText(raw: string): string | null {
       if (code) return code;
     }
   }
+  if (!allowShortCodes) return null;
 
   // Upper-case country codes, unless the whole name shouts ("FIRST PURCHASE PACK")
   const letters = text.replace(/[^A-Za-z]/g, '');
@@ -323,8 +339,36 @@ function countryInText(raw: string): string | null {
   return null;
 }
 
+/** Compare supplier-labelled regions without treating currency or a bare game name as compatibility evidence. */
+export function g2bulkComparisonRegion(name: string, family: string | null, sku?: string): string {
+  // The Wuthering Waves API lists America, Europe, Asia, SEA and TW/HK/MO servers.
+  if (sku?.startsWith('wuwa:') && gameWordsOf(family) === 'wuthering waves') return 'GLB';
+  // G2Bulk publishes this particular variant as “Valorant SG”.
+  if (family?.trim().toLowerCase() === 'valorant sg') return 'SG';
+  // Short codes are trusted only in the category or game title ("Roblox US Giftcards", "Freefire SG"):
+  // item names are full of upper-case abbreviations.
+  const marketOf = (raw: string, shortCodes: boolean) => {
+    const label = raw.replace(EXCLUDED_PLACE, ' ');
+    const country = countryInText(label, shortCodes);
+    if (country) return country;
+    const market = label
+      .match(/\b(global|worldwide|middle east|mena|europe|euro area|eurozone|eu|latam|cis)\b/i)?.[0]
+      ?.toLowerCase();
+    if (market === 'middle east') return 'MENA';
+    if (market === 'euro area' || market === 'eurozone') return 'EU';
+    return (market && AREA_WORDS[market]) || null;
+  };
+  const itemMarket = marketOf(name, false);
+  const familyMarket = marketOf(family ?? '', true);
+  if (itemMarket && familyMarket && itemMarket !== familyMarket) return 'UNKNOWN';
+  return itemMarket ?? familyMarket ?? 'UNKNOWN';
+}
+
 function areaInText(text: string): string | null {
-  for (const w of words(text.replace(EXCLUDED_PLACE, ' '))) if (AREA_WORDS[w]) return AREA_WORDS[w];
+  for (const w of words(text.replace(EXCLUDED_PLACE, ' '))) {
+    const area = lookup(AREA_WORDS, w);
+    if (area) return area;
+  }
   return null;
 }
 
@@ -345,8 +389,10 @@ export function regionOf(item: {
   const fromText = countryInText(item.name) ?? countryInText(item.family ?? '');
   if (fromText) return fromText;
 
-  const currency = [...words(item.name), ...words(item.family ?? '')].find((w) => CURRENCY_COUNTRY[w]);
-  if (currency) return CURRENCY_COUNTRY[currency] as string;
+  const currency = [...words(item.name), ...words(item.family ?? '')].find((w) =>
+    lookup(CURRENCY_COUNTRY, w),
+  );
+  if (currency) return lookup(CURRENCY_COUNTRY, currency)!;
 
   const stored = item.regionCode?.toUpperCase() ?? null;
   if (
@@ -396,7 +442,7 @@ function words(text: string) {
   return clean(text)
     .split(/\s+/)
     .filter(Boolean)
-    .flatMap((w) => (ALIASES[w] ?? w).split(' '));
+    .flatMap((w) => (lookup(ALIASES, w) ?? w).split(' '));
 }
 
 const isNumber = (word: string) => /^\d+(\.\d+)?$/.test(word);
@@ -405,7 +451,11 @@ const normNumber = (word: string) => String(Number(word));
 /** Words that only say where: country names, codes and areas */
 function isPlaceWord(w: string) {
   if (UNITS.has(w)) return false;
-  return COUNTRY_BY_NAME.has(w) || w in AREA_WORDS || (w.length === 2 && KNOWN_CODES.has(w.toUpperCase()));
+  return (
+    COUNTRY_BY_NAME.has(w) ||
+    Object.hasOwn(AREA_WORDS, w) ||
+    (w.length === 2 && KNOWN_CODES.has(w.toUpperCase()))
+  );
 }
 
 /**
@@ -489,6 +539,29 @@ function overlap(a: string[], b: string[]) {
   return shared / new Set([...a, ...b]).size;
 }
 
+/** Words many brands share: "EA Play" and "Google Play" are not one brand, nor "Steam Wallet" and "Apple Wallet" */
+const GENERIC_BRAND_WORDS = new Set([
+  'play',
+  'store',
+  'wallet',
+  'game',
+  'pass',
+  'online',
+  'live',
+  'cash',
+  'shop',
+  'pay',
+  'point',
+]);
+
+/** Two games or brands are the same when they share a distinctive word, or are only generic words and equal */
+export function sameBrand(a: string[], b: string[]) {
+  const own = (list: string[]) => list.filter((w) => !GENERIC_BRAND_WORDS.has(w));
+  const [x, y] = [own(a), own(b)];
+  if (x.length && y.length) return x.some((w) => y.includes(w));
+  return [...a].sort().join(' ') === [...b].sort().join(' ');
+}
+
 /** Both sides name some of these, and none in common: not the same pack */
 function clash(a: Set<string>, b: Set<string>, kind: Set<string>) {
   const inA = [...a].filter((w) => kind.has(w));
@@ -501,9 +574,9 @@ function clash(a: Set<string>, b: Set<string>, kind: Set<string>) {
  * The game is checked apart from the pack's own words, so "Freefire ID 12 Diamonds" (GamesDrop)
  * and "12 Diamonds (Indonesia)" (FoxReload, game "Free Fire") compare on "diamonds" alone.
  */
-function packScore(a: PackKey, b: PackKey): number | null {
+export function packScore(a: PackKey, b: PackKey): number | null {
   // Different games: PUBG's 60 UC is not Free Fire's 60 Diamonds
-  if (a.game.length > 0 && b.game.length > 0 && !a.game.some((w) => b.game.includes(w))) return null;
+  if (a.game.length > 0 && b.game.length > 0 && !sameBrand(a.game, b.game)) return null;
 
   const games = new Set([...a.game, ...b.game]);
   let own = [a.words.filter((w) => !games.has(w)), b.words.filter((w) => !games.has(w))];
@@ -575,4 +648,57 @@ export function groupItems<T>(items: T[], keyOf: (item: T) => PackKey): { key: P
     groups.push(created);
   }
   return groups;
+}
+
+/**
+ * Show a region-unconfirmed offer (top-up or gift card) beside its one counterpart with a confirmed region,
+ * without assigning it that region: the offer keeps region UNKNOWN, so it is flagged and never counted as a
+ * confirmed price. It must match like any pack (same kind and numbers, a shared game or brand, no unit,
+ * currency or edition clash). A match with more than one confirmed pack is ambiguous and stays apart.
+ */
+export function attachUnconfirmed<T>(
+  groups: { key: PackKey; items: T[] }[],
+  isCandidate: (item: T) => boolean,
+) {
+  const shapeOf = (key: PackKey) => `${key.bucket.split('|')[0]}|${key.numbers}`;
+  const known = new Map<string, typeof groups>();
+  for (const group of groups) {
+    if (group.key.region === 'UNKNOWN' || !group.key.game.length) continue;
+    const shape = shapeOf(group.key);
+    known.set(shape, [...(known.get(shape) ?? []), group]);
+  }
+  const attached = new Set<(typeof groups)[number]>();
+  for (const group of groups) {
+    if (group.key.region !== 'UNKNOWN' || !group.key.game.length || !group.items.every(isCandidate)) continue;
+    const matches = (known.get(shapeOf(group.key)) ?? []).filter(
+      ({ key }) => packScore(key, group.key) !== null,
+    );
+    if (matches.length !== 1) continue;
+    matches[0]!.items.push(...group.items);
+    attached.add(group);
+  }
+  return groups.filter((group) => !attached.has(group));
+}
+
+/**
+ * A search as a test on item texts. Words match whole, so "steam" never finds "Steampunk". The last word may
+ * be a prefix while it is being typed ("pub"), but only when no candidate has it as a whole word.
+ */
+export function searchMatcher(search: string, texts: string[]) {
+  const wanted = searchWordsOf(search);
+  const tokens = new Map(texts.map((text) => [text, searchTokensOf(text)]));
+  const last = wanted.at(-1);
+  const prefixLast =
+    last !== undefined &&
+    // A lone "ml" must not find "Html5"; after a whole word ("marvel ri") two letters are enough
+    (wanted.length > 1 ? /^[^\d]{2,}$/ : /^[^\d]{3,}$/).test(last) &&
+    ![...tokens.values()].some((t) => t.has(last));
+  return (text: string) => {
+    const own = tokens.get(text) ?? searchTokensOf(text);
+    return wanted.every(
+      (word, i) =>
+        own.has(word) ||
+        (prefixLast && i === wanted.length - 1 && [...own].some((token) => token.startsWith(word))),
+    );
+  };
 }

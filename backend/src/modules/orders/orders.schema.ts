@@ -40,6 +40,7 @@ export const verifyPlayerBody = z
   .object({
     packageId: z.string().uuid(),
     fields: checkoutFields,
+    serverListId: z.string().uuid().optional(),
   })
   .strict();
 export type VerifyPlayerBody = z.infer<typeof verifyPlayerBody>;

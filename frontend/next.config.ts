@@ -10,6 +10,7 @@ const imagesOrigin = process.env.IMAGES_URL ? new URL(process.env.IMAGES_URL).or
 const providerImageHosts = [
   "https://cdn.marix.cc", // FoxReload
   "https://api.galaxylink.gg", // GalaxyLink (category pictures under /uploads)
+  "https://cdn.g2bulk.com", // G2Bulk
 ];
 
 // The dashboard only talks to our own API, so the CSP can stay tight.

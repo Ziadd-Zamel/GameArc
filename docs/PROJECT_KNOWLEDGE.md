@@ -8,13 +8,13 @@ GameArc sells to Egyptian players in Arabic and English. A top-up credits the ac
 
 Customers pay the configured Egyptian zone price in EGP. Cashly handles online collection. Wholesale suppliers are settled mainly in USDT according to the brief. Software compares offers in USD and shows estimated gross profit after converting cost into the sale currency. The sale price is configured independently. Neither settlement nor accounting net profit is established by that calculation (backend/src/modules/products/packages.service.ts:344–358, backend/src/modules/orders/orders.service.ts:90–101, backend/src/modules/payments/payments.service.ts:184–225).
 
-The brief identifies GalaxyLink, FoxReload and GamesDrop as primary and FazerCards as retiring. ResellCodes is also registered. Registration alone does not establish availability. Credentials, stock, settings, buyer inputs and purchase mode constrain the choice. A paid order can wait for manual release, and an uncertain purchase blocks another attempt (backend/src/modules/providers/adapters/index.ts:8–19, backend/src/modules/orders/orders.offers.ts:43–63, backend/src/modules/orders/orders.fulfillment.ts:244–285, backend/src/modules/payments/payments.service.ts:335).
+FoxReload, GalaxyLink and GamesDrop support ordering. G2Bulk supports account and inventory discovery. Credentials, stock, settings, buyer inputs and purchase mode constrain routing. A paid order can wait for manual release, and an uncertain purchase blocks another attempt.
 
 Local development, Coolify Dev from `dev` and Production from `main` are the operating environments. Dev automatically deploys pushes to dev. Deployments share image storage with separate write paths. Payment modes must remain separate (docs/COOLIFY_DEPLOYMENT.md:588–599). See §9 for configuration details.
 
 ### Current supplier plan
 
-GalaxyLink, FoxReload and GamesDrop are active. FazerCards is being removed. MooGold (Platinum reseller) is planned next. G2Bulk is under consideration for top-ups only. These are owner-provided business decisions (fix brief, item 11). The adapter registry at backend/src/modules/providers/adapters/index.ts:9–19 still includes ResellCodes and FazerCards.
+Provider activation and credentials are environment-specific. G2Bulk is provisioned inactive.
 
 ## 2. Architecture
 
@@ -294,14 +294,6 @@ Request | Access | Purpose | Handler → operation | Validation / middleware | R
 `GET /api/v1/providers/:id/balance` | providers:read | Our live account balance at the provider | providers.controller.ts:19 balance → providersService.getBalance | idParams | 38
 `POST /api/v1/providers/:id/sync` | providers:write | sync | providers.controller.ts:23 sync → providersService.startSync | idParams | 49
 
-### providers/providers.webhooks.ts
-
-Related tests · backend/test/checkout.test.ts:4, backend/test/foxreload-test-mode.test.ts:3, backend/test/fulfillment.test.ts:2, backend/test/gamesdrop-test-mode.test.ts:3, backend/test/pricing.test.ts:2
-
-Request | Access | Purpose | Handler → operation | Validation / middleware | Route line
----|---|---|---|---|---
-`POST /api/v1/webhooks/fazercards` | Signature | checkProviderOrderNow | inline → checkProviderOrderNow | JSON | 42
-
 ### regions/regions.routes.ts
 
 Related tests · direct path match not verified
@@ -440,8 +432,6 @@ providers/adapters/index.ts:9–19 resolves by slug. providers/adapters/utils.ts
 | galaxylink.ts:217,363–416 | Checks live price and stock, guards increases, places then checks | noTestMode |
 | foxreload.ts:60,134,330–357,434 | placeOrder chooses mock purchasing for tests, checkOrder tracks results | FOXRELOAD_TEST_MODE controls testOnly() and rejects live input when restricted |
 | gamesdrop.ts:48,178,386–415,468 | Gets a quote for the selected offer, then orders and checks | GAMESDROP_TEST_MODE controls testOnly(). Test purchases substitute offer 999 |
-| fazercards.ts:120,396–406 | placeOrder and checkOrder. Signed callback wakes a fresh check (providers/providers.webhooks.ts:32–47,93) | noTestMode |
-| resellcodes.ts:176,383–393 | placeOrder and checkOrder | noTestMode |
 
 See backend/src/config/env.ts:198–210,265–271 for credential and sandbox checks. Supplier test mode does not imply offline catalog, balance or player lookups (docs/COOLIFY_DEPLOYMENT.md:588–599).
 
@@ -591,9 +581,6 @@ GALAXYLINK_CLIENT_ID | GalaxyLink identity | 119 | 93
 GALAXYLINK_API_KEY | GalaxyLink access | 120 | 94
 GAMESDROP_SHOP_TOKEN | GamesDrop shop access | 121 | 95
 GAMESDROP_TEST_MODE | Test offer restriction | 127 | 97
-FAZERCARDS_API_KEY | FazerCards access | 128 | 98
-FAZERCARDS_WEBHOOK_SECRET | Callback verification | 130 | 99
-RESELLCODES_API_KEY | ResellCodes access | 132 | 100
 CASHLY_SECRET_KEY | Cashly API access | 139 | 86
 CASHLY_WEBHOOK_SECRET | Cashly event verification | 140 | 87
 CASHLY_BASE_URL | Payment API origin | 141 | —
@@ -664,5 +651,4 @@ The local git log --oneline -200 includes scoped imperative fixes and tests alon
 ## 10. Open questions
 
 - Which external clients use combined checkout and how many old payment sessions remain? See §9. Not verified.
-- Should ResellCodes remain registered? The owner reserved the decision. See backend/src/modules/providers/adapters/index.ts:8–19.
 - Are Dev and Production Coolify settings, bucket permissions and branch protections configured as intended? See docs/COOLIFY_DEPLOYMENT.md:588–599. Not verified.

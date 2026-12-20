@@ -18,14 +18,16 @@ export default function SyncProviderButton({
 
   const running = provider.syncStatus === "RUNNING";
 
+  const canSync = provider.slug === "g2bulk" || (provider.isConfigured && provider.isActive);
+
   return (
     <Button
       type="button"
       variant="default"
       size={size}
       className="rounded-lg"
-      disabled={isPending || running || !provider.isConfigured || !provider.isActive}
-      title={!provider.isConfigured ? t("not_configured_hint") : undefined}
+      disabled={isPending || running || !canSync}
+      title={!canSync && !provider.isConfigured ? t("not_configured_hint") : undefined}
       onClick={() => syncProvider(provider.id)}
     >
       <RefreshCw className={isPending || running ? "size-4 animate-spin" : "size-4"} />

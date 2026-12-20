@@ -106,6 +106,8 @@ export const envSchema = z
     EMAIL_FROM: z.string().default('App <no-reply@example.com>'),
 
     /** Wholesale provider secrets. A provider without its secret can't sync (the dashboard says so). */
+    G2BULK_API_KEY: optionalString,
+    G2BULK_WEBHOOK_SECRET: optionalString,
     FOXRELOAD_API_KEY: optionalString,
     FOXRELOAD_DEFAULT_LANGUAGE: z.enum(['en', 'ru']).default('en'),
     FOXRELOAD_DEFAULT_CURRENCY: z.enum(['usd', 'rub']).default('usd'),
@@ -125,11 +127,6 @@ export const envSchema = z
      * GamesDrop (local, development). "false": real purchases (production only). Same rules as FOXRELOAD_TEST_MODE.
      */
     GAMESDROP_TEST_MODE: optionalString.pipe(z.enum(['true', 'false']).optional()),
-    FAZERCARDS_API_KEY: optionalString,
-    /** From the FazerCards panel (Settings → Webhook): signs the order updates it sends us */
-    FAZERCARDS_WEBHOOK_SECRET: optionalString,
-    /** ReSellCodes key: Dashboard → API (rsc_live_…) */
-    RESELLCODES_API_KEY: optionalString,
 
     /**
      * Cashly: customers pay by e-wallet / InstaPay, confirmed from the payment SMS. Both set = on.

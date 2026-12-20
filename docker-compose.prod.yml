@@ -87,6 +87,8 @@ services:
       CASHLY_WEBHOOK_SECRET: ${CASHLY_WEBHOOK_SECRET:-}
       CASHLY_SANDBOX: ${CASHLY_SANDBOX:-}
       # Empty = that provider is off
+      G2BULK_API_KEY: ${G2BULK_API_KEY:-}
+      G2BULK_WEBHOOK_SECRET: ${G2BULK_WEBHOOK_SECRET:-}
       FOXRELOAD_API_KEY: ${FOXRELOAD_API_KEY:-}
       # Required with a FoxReload key: false = real purchases (production), true = mock orders (development)
       FOXRELOAD_TEST_MODE: ${FOXRELOAD_TEST_MODE:-}
@@ -95,9 +97,6 @@ services:
       GAMESDROP_SHOP_TOKEN: ${GAMESDROP_SHOP_TOKEN:-}
       # Required with a GamesDrop token: false = real purchases (production), true = test offer 999 only (development)
       GAMESDROP_TEST_MODE: ${GAMESDROP_TEST_MODE:-}
-      FAZERCARDS_API_KEY: ${FAZERCARDS_API_KEY:-}
-      FAZERCARDS_WEBHOOK_SECRET: ${FAZERCARDS_WEBHOOK_SECRET:-}
-      RESELLCODES_API_KEY: ${RESELLCODES_API_KEY:-}
       # 0 = no background catalog syncs, only "Sync now" in the dashboard
       PROVIDER_SYNC_INTERVAL_MINUTES: ${PROVIDER_SYNC_INTERVAL_MINUTES:-0}
       PROVIDER_LOOKUP_DAILY_LIMIT: ${PROVIDER_LOOKUP_DAILY_LIMIT:-3000}

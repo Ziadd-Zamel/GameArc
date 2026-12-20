@@ -19,7 +19,10 @@ import { fakeAdapter } from './helpers/fake-provider';
 import { http } from './helpers/http';
 
 const adapters = vi.hoisted(() => new Map<string, ProviderAdapter>());
-vi.mock('../src/modules/providers/adapters', () => ({ getAdapter: (slug: string) => adapters.get(slug) }));
+vi.mock('../src/modules/providers/adapters', () => ({
+  getAdapter: (slug: string) => adapters.get(slug),
+  supportedProviderSlugs: ['fake', 'fake-cheap', 'fake-dear'],
+}));
 
 const mail = vi.hoisted(() => ({ sent: [] as { to: string; text: string }[] }));
 vi.mock('../src/lib/mailer', () => ({

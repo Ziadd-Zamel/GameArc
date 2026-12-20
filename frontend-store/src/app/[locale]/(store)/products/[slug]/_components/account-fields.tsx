@@ -93,7 +93,12 @@ export function AccountFields({
     try {
       const res = await verify.mutateAsync({
         packageId,
-        fields: { PLAYER_ID: id, ...(server ? { SERVER_ID: server } : {}) },
+        ...(value.serverListId ? { serverListId: value.serverListId } : {}),
+        fields: {
+          PLAYER_ID: id,
+          ...(server ? { SERVER_ID: server } : {}),
+          ...(value.fields.USERNAME?.trim() ? { USERNAME: value.fields.USERNAME.trim() } : {}),
+        },
       });
       if (res.valid === true) return { status: "found", name: res.playerName ?? "" };
       if (res.valid === false) return { status: "notfound" };

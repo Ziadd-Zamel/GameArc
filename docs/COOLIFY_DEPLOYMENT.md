@@ -263,9 +263,8 @@ GALAXYLINK_API_KEY=
 GAMESDROP_SHOP_TOKEN=
 # Required with a GamesDrop token. Production: false (real purchases). Development: true (test offer 999 only)
 GAMESDROP_TEST_MODE=false
-FAZERCARDS_API_KEY=
-FAZERCARDS_WEBHOOK_SECRET=
-RESELLCODES_API_KEY=
+G2BULK_API_KEY=
+G2BULK_WEBHOOK_SECRET=
 
 # --- Background catalog sync, minutes. 0 = off (only "Sync now" in the dashboard) ---
 PROVIDER_SYNC_INTERVAL_MINUTES=0
@@ -304,9 +303,8 @@ Every variable:
 | `GALAXYLINK_CLIENT_ID` / `GALAXYLINK_API_KEY` | no             | provider panel                                  | No test mode: every order is real                                                                                    |
 | `GAMESDROP_SHOP_TOKEN`                        | no             | provider panel                                  | Test orders: use offer 999 only                                                                                      |
 | `GAMESDROP_TEST_MODE`                         | with GamesDrop | `false` in production; `true` for development   | `true` = orders buy test offer 999 only, real orders skip GamesDrop; sync stays real. Required when the token is set |
-| `FAZERCARDS_API_KEY`                          | no             | provider panel                                  | No test mode: every order is real                                                                                    |
-| `FAZERCARDS_WEBHOOK_SECRET`                   | no             | FazerCards → Settings → Webhook                 | Webhook URL: `https://api.gamearck.com/api/v1/webhooks/fazercards`                                                   |
-| `RESELLCODES_API_KEY`                         | no             | ReSellCodes → API                               |                                                                                                                      |
+| `G2BULK_API_KEY` | no | G2Bulk API Access | Server-only. Required for authenticated G2Bulk operations. |
+| `G2BULK_WEBHOOK_SECRET` | no | G2Bulk Webhooks | Optional signing secret for callbacks at `/api/v1/webhooks/g2bulk`. |
 | `PROVIDER_SYNC_INTERVAL_MINUTES`              | no             | default `0` (off)                               | e.g. `360` for every 6 h, once you want automatic syncs                                                              |
 | `PROVIDER_LOOKUP_DAILY_LIMIT`                 | no             | default `3000`                                  | Player-ID checks per day, all customers                                                                              |
 | `LOG_LEVEL`                                   | no             | default `info`                                  |                                                                                                                      |
@@ -420,8 +418,7 @@ Run these from **[Windows]** (`curl.exe`, not PowerShell's `curl` alias).
 
 9. **[Coolify]** All services are running and healthy; `migrate` exited with code 0.
 10. Run the backup once by hand (section 8) and see the file in the backups bucket.
-11. Only when you turn payments/providers on: set the webhook URLs from section 5.3 in Cashly's and
-    FazerCards' panels and use their "send test webhook" button; the dashboard's activity log shows it.
+11. When enabling payments, configure the Cashly webhook and verify its delivery.
 
 ---
 

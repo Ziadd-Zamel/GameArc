@@ -17,7 +17,7 @@ declare type CompareOffer = {
   currency: string | null;
   /** The price in USD, comparable across currencies; null when it can't be converted */
   priceUsd: number | null;
-  inStock: boolean;
+  inStock: boolean | null;
   stockQuantity: number | null;
   regionCode: string | null;
   regionName: string | null;

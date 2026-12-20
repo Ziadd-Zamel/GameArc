@@ -13,7 +13,7 @@ declare type PackageOffer = {
   price: string | null;
   currency: string | null;
   priceUsd: number | null;
-  inStock: boolean;
+  inStock: boolean | null;
   stockQuantity: number | null;
   /** Where it works: GLB, US, MY/SG… */
   region: string;

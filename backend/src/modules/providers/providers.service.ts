@@ -2,7 +2,7 @@ import { saveBalance } from './providers.balance';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/api-error';
-import { getAdapter } from './adapters';
+import { getAdapter, supportedProviderSlugs } from './adapters';
 import { ProviderError, isObject } from './adapters/utils';
 import type { UpdateProviderBody } from './providers.schema';
 import { adoptBackgroundSync, claimSync, runSync } from './providers.sync';
@@ -64,6 +64,7 @@ function toPublic({ _count, syncManual, ...p }: ProviderRow, packagesCount = 0) 
 export async function list() {
   // Only the small fixed adapter registry supplies providers for this dashboard.
   const providers = await prisma.provider.findMany({
+    where: { slug: { in: supportedProviderSlugs } },
     take: 100,
     select: providerSelect,
     orderBy: { name: 'asc' },
@@ -74,14 +75,14 @@ export async function list() {
 
 export async function getById(id: string) {
   const provider = await prisma.provider.findUnique({ where: { id }, select: providerSelect });
-  if (!provider) throw ApiError.notFound('Provider not found');
+  if (!provider || !getAdapter(provider.slug)) throw ApiError.notFound('Provider not found');
   const packages = await linkedPackageCounts([provider.id]);
   return toPublic(provider, packages.get(provider.id) ?? 0);
 }
 
 export async function update(id: string, body: UpdateProviderBody) {
-  const exists = await prisma.provider.findUnique({ where: { id }, select: { id: true } });
-  if (!exists) throw ApiError.notFound('Provider not found');
+  const exists = await prisma.provider.findUnique({ where: { id }, select: { slug: true } });
+  if (!exists || !getAdapter(exists.slug)) throw ApiError.notFound('Provider not found');
   const provider = await prisma.provider.update({
     where: { id },
     data: { lowBalanceAlert: body.lowBalanceAlert, isActive: body.isActive },
@@ -97,7 +98,7 @@ export async function getBalance(id: string) {
     where: { id },
     select: { slug: true, apiBaseUrl: true, settings: true },
   });
-  if (!provider) throw ApiError.notFound('Provider not found');
+  if (!provider || !getAdapter(provider.slug)) throw ApiError.notFound('Provider not found');
   const adapter = getAdapter(provider.slug);
   if (!adapter?.fetchBalance) throw ApiError.badRequest("This provider's API doesn't report a balance");
   if (!adapter.isConfigured()) throw ApiError.badRequest("This provider's API keys aren't set on the server");
@@ -121,9 +122,11 @@ export async function startSync(id: string) {
     where: { id },
     select: { slug: true, isActive: true },
   });
-  if (!provider) throw ApiError.notFound('Provider not found');
-  if (!provider.isActive) throw ApiError.badRequest('This provider is turned off');
-  if (!getAdapter(provider.slug)?.isConfigured()) {
+  if (!provider || !getAdapter(provider.slug)) throw ApiError.notFound('Provider not found');
+  if (!provider.isActive && provider.slug !== 'g2bulk')
+    throw ApiError.badRequest('This provider is turned off');
+  const adapter = getAdapter(provider.slug);
+  if (!adapter || (provider.slug !== 'g2bulk' && !adapter.isConfigured())) {
     throw ApiError.badRequest("This provider's API keys aren't set on the server");
   }
   // A background sync already running is taken over (shown from now on) rather than started twice

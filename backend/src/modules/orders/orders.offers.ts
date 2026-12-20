@@ -25,6 +25,32 @@ export function eligibleOffers(offers: SellOffer[], isTest: boolean, serverProvi
   );
 }
 
+export async function hasPayableOffer(
+  offers: SellOffer[],
+  checkout: Record<string, unknown>,
+  quantity: number,
+  maxIncreasePct: number,
+) {
+  for (const offer of offers) {
+    try {
+      await offer.adapter.quoteOrder?.(
+        {
+          kind: offer.kind === 'TOPUP' ? 'topup' : 'giftCard',
+          sku: offer.sku,
+          fields: adapterFields(checkout),
+          expectedPrice: offer.price,
+          maxIncreasePct,
+        },
+        quantity,
+      );
+      return true;
+    } catch {
+      // A failed live quote is not a basis for taking payment. Try another eligible supplier.
+    }
+  }
+  return false;
+}
+
 export async function providerConfigs(ids: string[]) {
   const rows = await prisma.provider.findMany({
     where: { id: { in: ids } },

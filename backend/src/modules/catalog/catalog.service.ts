@@ -105,7 +105,7 @@ export async function listTopupRegions(query: ListTopupRegionsQuery) {
       WHERE "providerId" = ${query.providerId} AND "parentId" = ${query.gameId} AND "providerSku" IS NOT NULL
     ) r
     GROUP BY r."key"
-    HAVING bool_or(r."inStock")
+    HAVING bool_or(r."inStock" IS DISTINCT FROM false)
     ORDER BY count(*) DESC, r."key" ASC`;
   return { data: rows };
 }
@@ -186,7 +186,9 @@ export async function listGames(query: ListGroupsQuery) {
   const from = Prisma.sql`
     FROM "topups" g JOIN "topups" p ON p."parentId" = g."id"
     WHERE g."providerId" = ${query.providerId} AND g."providerSku" IS NULL ${search} ${popular}`;
-  const having = hideSoldOut(query, Prisma.sql`p."inStock"`);
+  // G2Bulk doesn't report top-up stock (null): only a package marked sold out counts as unavailable
+  const available = Prisma.sql`p."inStock" IS DISTINCT FROM false`;
+  const having = hideSoldOut(query, available);
 
   const [items, [count]] = await prisma.$transaction([
     prisma.$queryRaw<(GroupRow & { id: string; name: string; imageUrl: string | null })[]>`
@@ -194,7 +196,7 @@ export async function listGames(query: ListGroupsQuery) {
         ('popular' = ANY(g."tags")) AS "popular",
         ('fire' = ANY(g."tags")) AS "trending",
         count(*)::int AS "total",
-        count(*) FILTER (WHERE p."inStock")::int AS "inStock"
+        count(*) FILTER (WHERE ${available})::int AS "inStock"
       ${from}
       GROUP BY g."id" ${having}
       ORDER BY g."name" ASC

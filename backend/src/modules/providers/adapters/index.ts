@@ -1,19 +1,19 @@
-import { fazercards } from './fazercards';
+import { g2bulk } from './g2bulk';
 import { foxreload } from './foxreload';
 import { galaxylink } from './galaxylink';
 import { gamesdrop } from './gamesdrop';
-import { resellcodes } from './resellcodes';
 import type { ProviderAdapter } from './types';
 
 /** The providers are fixed; a provider row's slug picks its adapter. */
 const adapters: Record<string, ProviderAdapter> = {
-  fazercards,
+  g2bulk,
   foxreload,
   galaxylink,
   gamesdrop,
-  resellcodes,
 };
 
 export function getAdapter(slug: string): ProviderAdapter | undefined {
-  return adapters[slug];
+  return Object.hasOwn(adapters, slug) ? adapters[slug] : undefined;
 }
+
+export const supportedProviderSlugs = Object.keys(adapters);

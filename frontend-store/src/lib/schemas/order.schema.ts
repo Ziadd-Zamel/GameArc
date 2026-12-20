@@ -46,7 +46,9 @@ export const checkoutSchema = z
   })
   .strict();
 
-export const verifyPlayerSchema = z.object({ packageId: uuidField, fields: checkoutFieldsSchema }).strict();
+export const verifyPlayerSchema = z
+  .object({ packageId: uuidField, fields: checkoutFieldsSchema, serverListId: uuidField.optional() })
+  .strict();
 
 export const serversSchema = z.object({ packageId: uuidField }).strict();
 

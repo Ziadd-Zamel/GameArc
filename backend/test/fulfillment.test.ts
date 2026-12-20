@@ -16,7 +16,10 @@ import { fakeAdapter, result } from './helpers/fake-provider';
 
 // The real adapters call the suppliers' APIs: replaced by fakes the tests control
 const adapters = vi.hoisted(() => new Map<string, ProviderAdapter>());
-vi.mock('../src/modules/providers/adapters', () => ({ getAdapter: (slug: string) => adapters.get(slug) }));
+vi.mock('../src/modules/providers/adapters', () => ({
+  getAdapter: (slug: string) => adapters.get(slug),
+  supportedProviderSlugs: ['fake', 'fake-cheap', 'fake-dear'],
+}));
 
 let cheap: ReturnType<typeof fakeAdapter>;
 let dear: ReturnType<typeof fakeAdapter>;

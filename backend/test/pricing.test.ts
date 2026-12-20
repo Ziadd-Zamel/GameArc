@@ -14,7 +14,10 @@ import { http } from './helpers/http';
 
 // A supplier that has the item in stock (the real adapters would call the suppliers' APIs)
 const adapters = vi.hoisted(() => new Map<string, ProviderAdapter>());
-vi.mock('../src/modules/providers/adapters', () => ({ getAdapter: (slug: string) => adapters.get(slug) }));
+vi.mock('../src/modules/providers/adapters', () => ({
+  getAdapter: (slug: string) => adapters.get(slug),
+  supportedProviderSlugs: ['fake', 'fake-cheap', 'fake-dear'],
+}));
 
 let eg: { id: string };
 let sa: { id: string };

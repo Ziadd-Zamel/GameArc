@@ -85,7 +85,9 @@ export default function ProviderDetails({
         action={
           <div className="flex flex-wrap items-center gap-2">
             <ProviderPowerButton provider={provider} />
-            {provider.isActive ? <SyncProviderButton provider={provider} size="lg" /> : null}
+            {provider.isActive || provider.slug === "g2bulk" ? (
+              <SyncProviderButton provider={provider} size="lg" />
+            ) : null}
           </div>
         }
       />
