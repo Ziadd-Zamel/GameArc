@@ -43,7 +43,7 @@ export default async function ComparePage({ search, kind, inStockOnly, multiOnly
         return { ...r, label: { regionCode: null, name, flag: null } };
       }
       const { name, flag } = label(r.code, r.code);
-      return { ...r, label: { regionCode: r.code, name, flag } };
+      return { ...r, label: { regionCode: r.code === "UNKNOWN" ? null : r.code, name, flag } };
     });
 
   return <CompareView filters={filters} result={result} regions={regions} zone={zone} />;

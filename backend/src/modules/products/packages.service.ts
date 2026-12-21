@@ -1,10 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/api-error';
-import { searchWhere, toUsd } from '../catalog/catalog.compare';
-import { regionOf } from '../catalog/catalog.match';
+import { availableTopup, searchWhere, toUsd } from '../catalog/catalog.compare';
+import { g2bulkComparisonRegion, regionOf, searchMatcher } from '../catalog/catalog.match';
 import { type ExchangeRates, getRates } from '../exchange-rates/exchange-rates.service';
 import { removeUpload, uploadUrl } from '../uploads/uploads.service';
+import { getAdapter, supportedProviderSlugs } from '../providers/adapters';
 import type {
   CreatePackageBody,
   OfferSearchQuery,
@@ -51,6 +52,7 @@ export const giftCardSelect = {
   regionCode: true,
   regionName: true,
   platform: true,
+  tags: true,
   lastSyncedAt: true,
   provider: providerSelect,
 } satisfies Prisma.GiftCardSelect;
@@ -72,7 +74,7 @@ export type OfferView = {
   price: string | null;
   currency: string | null;
   priceUsd: number | null;
-  inStock: boolean;
+  inStock: boolean | null;
   stockQuantity: number | null;
   /** Where it works, read from its name and region (GLB, US, MY/SG…) */
   region: string;
@@ -93,9 +95,12 @@ export function fromTopup(r: TopupRow, rates: ExchangeRates | null): OfferView {
     price: r.providerPrice?.toString() ?? null,
     currency: r.providerCurrency,
     priceUsd: toUsd(r.providerPrice, r.providerCurrency, rates),
-    inStock: r.inStock ?? false,
+    inStock: r.inStock,
     stockQuantity: r.stockQuantity,
-    region: regionOf({ name: r.name, family, regionCode: r.regionCode, regionName: r.regionName }),
+    region:
+      r.provider?.slug === 'g2bulk'
+        ? g2bulkComparisonRegion(r.name, family, r.providerSku ?? undefined)
+        : regionOf({ name: r.name, family, regionCode: r.regionCode, regionName: r.regionName }),
     regionName: r.regionName,
     lastSyncedAt: r.lastSyncedAt,
   };
@@ -115,19 +120,26 @@ export function fromGiftCard(r: GiftCardRow, rates: ExchangeRates | null): Offer
     priceUsd: toUsd(r.providerPrice, r.providerCurrency, rates),
     inStock: r.inStock,
     stockQuantity: r.stockQuantity,
-    region: regionOf({
-      name: r.name,
-      family: r.platform,
-      regionCode: r.regionCode,
-      regionName: r.regionName,
-    }),
+    region:
+      r.provider.slug === 'g2bulk'
+        ? g2bulkComparisonRegion(r.name, r.tags[0] ?? r.platform)
+        : regionOf({
+            name: r.name,
+            family: r.platform,
+            regionCode: r.regionCode,
+            regionName: r.regionName,
+          }),
     regionName: r.regionName,
     lastSyncedAt: r.lastSyncedAt,
   };
 }
 
 /** Can fulfil an order now: in stock, at an active provider, with a price we can compare */
-export const usable = (o: OfferView) => o.inStock && o.provider.isActive && o.priceUsd !== null;
+export const usable = (o: OfferView) =>
+  o.provider.isActive &&
+  o.priceUsd !== null &&
+  Boolean(getAdapter(o.provider.slug)?.placeOrder) &&
+  (o.inStock === true || (o.inStock === null && o.kind === 'TOPUP' && o.provider.slug === 'g2bulk'));
 
 /** The item an order would go to: the cheapest usable one */
 function bestOf(offers: OfferView[]) {
@@ -381,10 +393,13 @@ export async function searchOffers(productId: string, query: OfferSearchQuery) {
             where: {
               providerSku: { not: null },
               providerId: { not: null },
-              ...(query.inStock && { inStock: true }),
-              ...searchWhere(query.search, (w) => ({
-                parent: { name: { contains: w, mode: 'insensitive' } },
-              })),
+              provider: { slug: { in: supportedProviderSlugs } },
+              AND: [
+                ...(query.inStock ? [availableTopup] : []),
+                searchWhere(query.search, (w) => ({
+                  parent: { name: { contains: w, mode: 'insensitive' } },
+                })),
+              ],
             },
             select: topupSelect,
             orderBy,
@@ -394,6 +409,7 @@ export async function searchOffers(productId: string, query: OfferSearchQuery) {
       : (
           await prisma.giftCard.findMany({
             where: {
+              provider: { slug: { in: supportedProviderSlugs } },
               ...(query.inStock && { inStock: true }),
               ...searchWhere(query.search, (w) => ({ platform: { contains: w, mode: 'insensitive' } })),
             },
@@ -405,7 +421,12 @@ export async function searchOffers(productId: string, query: OfferSearchQuery) {
 
   const inRegion = (o: OfferView) =>
     query.regionCode ? o.region.split('/').includes(query.regionCode) : false;
+  // The database matched parts of words; keep whole-word matches ("ml" is not "Html5 Games"), or the SKU typed
+  const textOf = (o: OfferView) => `${o.name} ${o.family ?? ''}`;
+  const matches = searchMatcher(query.search, offers.map(textOf));
+  const sku = query.search.trim().toLowerCase();
   const items = offers
+    .filter((o) => !sku || o.sku.toLowerCase() === sku || matches(textOf(o)))
     .map((o) => ({ ...o, inRegion: inRegion(o) }))
     .sort(
       (a, b) =>
@@ -474,15 +495,16 @@ async function assertLinks(kind: 'TOPUP' | 'GIFT_CARD', prices?: { zoneId: strin
     if (found !== zoneIds.length) throw ApiError.badRequest('Some zones no longer exist');
   }
   if (offerIds?.length) {
+    const provider = { slug: { in: supportedProviderSlugs.filter((slug) => getAdapter(slug)?.placeOrder) } };
     const found =
       kind === 'TOPUP'
-        ? await prisma.topup.count({ where: { id: { in: offerIds }, providerSku: { not: null } } })
-        : await prisma.giftCard.count({ where: { id: { in: offerIds } } });
+        ? await prisma.topup.count({ where: { id: { in: offerIds }, providerSku: { not: null }, provider } })
+        : await prisma.giftCard.count({ where: { id: { in: offerIds }, provider } });
     if (found !== offerIds.length) {
       throw ApiError.badRequest(
         kind === 'TOPUP'
-          ? 'Only top-up packages can be linked to a top-up product'
-          : 'Only gift cards can be linked to a gift card product',
+          ? 'Only top-up packages from supported ordering providers can be linked'
+          : 'Only gift cards from supported ordering providers can be linked',
       );
     }
   }

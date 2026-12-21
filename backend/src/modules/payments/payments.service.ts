@@ -5,6 +5,7 @@ import { logger } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/api-error';
 import { wakeFulfillment } from '../orders/orders.fulfillment';
+import { eligibleOffers, hasPayableOffer, sellOffers } from '../orders/orders.offers';
 import { getSettings } from '../settings/settings.service';
 import {
   cashlyConfigured,
@@ -78,6 +79,17 @@ export async function pageStillOpen(token: string | null) {
  */
 export async function createPayment(order: Order): Promise<Order> {
   if (order.paymentUrl || order.status !== 'PENDING_PAYMENT' || !canPayOnline(order)) return order;
+  const checkout = (order.checkoutData ?? {}) as Record<string, unknown>;
+  if (checkout.liveSupplierQuote === 'required') {
+    const providerId = typeof checkout.serverProviderId === 'string' ? checkout.serverProviderId : null;
+    const offers = order.packageId
+      ? eligibleOffers(await sellOffers(order.packageId), order.isTest, providerId)
+      : [];
+    const settings = await getSettings();
+    if (!(await hasPayableOffer(offers, checkout, order.quantity, Number(settings.maxCostIncreasePct)))) {
+      throw ApiError.conflict('Out of stock right now');
+    }
+  }
   const amount = payableAmount(order.totalPrice);
   try {
     const page = await newPaymentPage({ kind: 'order', id: order.id }, amount);

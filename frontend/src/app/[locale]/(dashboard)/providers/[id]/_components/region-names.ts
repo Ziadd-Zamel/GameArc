@@ -19,6 +19,7 @@ const AREAS = new Set([
   "AMER",
   "SEA",
   "OTH",
+  "UNKNOWN",
 ]);
 
 const flags = FLAGS as unknown as Record<string, string | undefined>;

@@ -10,7 +10,7 @@ import {
   topupSelect,
   usable,
 } from '../products/packages.service';
-import { getAdapter } from '../providers/adapters';
+import { getAdapter, supportedProviderSlugs } from '../providers/adapters';
 import { getBalance } from '../providers/providers.service';
 import { getSettings } from '../settings/settings.service';
 
@@ -249,6 +249,7 @@ async function refreshBalances() {
 async function providers() {
   await refreshBalances().catch(() => undefined);
   const rows = await prisma.provider.findMany({
+    where: { slug: { in: supportedProviderSlugs } },
     orderBy: { name: 'asc' },
     select: {
       id: true,

@@ -120,7 +120,12 @@ function PackRow({
   const t = useTranslations("Compare");
   const format = useFormatter();
   const compared = pack.providerIds.length > 1;
-  const best = pack.offers[0];
+  const best = pack.offers.find(
+    (offer) =>
+      columns.some((p) => p.id === offer.providerId && p.isActive) &&
+      offer.inStock &&
+      offer.priceUsd !== null,
+  );
   const gap =
     compared && pack.bestPriceUsd && pack.highestPriceUsd && pack.highestPriceUsd > pack.bestPriceUsd
       ? (pack.highestPriceUsd - pack.bestPriceUsd) / pack.highestPriceUsd
@@ -175,13 +180,20 @@ function PackRow({
             compared && offer.priceUsd !== null && pack.bestPriceUsd
               ? offer.priceUsd / pack.bestPriceUsd - 1
               : null;
+          const lowerQuote =
+            provider.isActive &&
+            offer.region !== "UNKNOWN" &&
+            offer.inStock === null &&
+            diff !== null &&
+            diff < -0.00005;
           return (
             <td key={provider.id} className={cell}>
               <div
                 className={cn(
                   "flex flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-center",
                   isBest && "bg-brand-secondary-weakest ring-1 ring-brand-secondary-strong",
-                  !offer.inStock && "opacity-60",
+                  lowerQuote && "bg-brand-secondary-weakest",
+                  offer.inStock === false && "opacity-60",
                 )}
               >
                 <OfferPrice offer={offer} zone={zone} />
@@ -191,7 +203,20 @@ function PackRow({
                       <Trophy className="size-3" />
                       {t("cheapest")}
                     </span>
-                  ) : !offer.inStock ? (
+                  ) : offer.region === "UNKNOWN" ? (
+                    <span className="font-medium text-weaker">{t("region_unconfirmed")}</span>
+                  ) : offer.inStock === null ? (
+                    <span className={cn("text-weaker", lowerQuote && "font-semibold text-strong")}>
+                      {lowerQuote
+                        ? t("lower_live_quote", {
+                            saving: format.number(Math.abs(diff ?? 0), {
+                              style: "percent",
+                              maximumFractionDigits: 2,
+                            }),
+                          })
+                        : t("stock_unreported")}
+                    </span>
+                  ) : offer.inStock === false ? (
                     <span className="font-semibold text-error">{t("out_of_stock")}</span>
                   ) : diff !== null && diff >= 0.0005 ? (
                     <span dir="ltr" className="font-semibold text-error">

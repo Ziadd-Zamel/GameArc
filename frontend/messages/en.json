@@ -279,6 +279,7 @@
     "status_hint": "Inactive zones are hidden from the apps. Their customers keep their accounts."
   },
   "Providers": {
+    "stock_unreported": "Available to order",
     "title": "Providers",
     "description": "Wholesale providers and what they sell. Sync pulls their top-ups and gift cards to browse; your own products link to them.",
     "provider": "Provider",
@@ -352,6 +353,7 @@
     "pick_region": "{count, plural, one {# region} other {# regions}}: pick one to see its cards",
     "all_regions": "All regions",
     "areas": {
+      "UNKNOWN": "Region unverified",
       "WW": "Worldwide",
       "GLB": "Global",
       "ROW": "Rest of the world",
@@ -865,6 +867,7 @@
     "package_active": "Active",
     "package_active_hint": "Inactive packages are hidden from the store.",
     "providers": "Provider items",
+    "live_supplier_check": "Checked at checkout",
     "providers_hint": "Link the same pack from every provider that has it. Each order goes to the cheapest one in stock; the others are backups.",
     "no_providers_linked": "No provider item linked yet. Search below and link one or more.",
     "none_in_stock": "None of the linked items can be bought now, so the package can't be sold.",
@@ -961,6 +964,7 @@
     "package_image_fallback": "Empty: the group’s picture, then the region’s, then the product’s."
   },
   "Compare": {
+    "stock_unreported": "Available to order",
     "title": "Compare providers",
     "description": "Search once and see the same pack at every provider, region by region: price, stock and who is cheapest.",
     "search_label": "Search every provider",
@@ -984,6 +988,8 @@
     "no_results_description": "No provider has a product matching this search. Try fewer words or another spelling.",
     "no_results_multi": "Nothing matching this search is sold by more than one provider. Turn off \"At 2+ providers\" to see everything.",
     "cheapest": "Cheapest",
+    "region_unconfirmed": "Region unconfirmed",
+    "lower_live_quote": "{saving} lower · checked at checkout",
     "sku": "SKU",
     "copy_sku": "Copy SKU",
     "needs_player_id": "Player ID",

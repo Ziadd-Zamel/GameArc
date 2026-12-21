@@ -9,7 +9,7 @@ import { paginated, toSkipTake } from '../../utils/pagination';
 import { type ExchangeRates, getRates } from '../exchange-rates/exchange-rates.service';
 import { getSettings } from '../settings/settings.service';
 import { uploadUrl } from '../uploads/uploads.service';
-import { adapterFields, eligibleOffers, sellOffers } from './orders.offers';
+import { adapterFields, eligibleOffers, hasPayableOffer, sellOffers } from './orders.offers';
 import type {
   CheckoutFields,
   ListOrdersQuery,
@@ -219,9 +219,11 @@ async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
     if (!source) throw ApiError.badRequest('That server list is out of date, pick the server again');
     checkoutData.serverProviderId = source.provider.id;
   }
-  if (!eligibleOffers(offers, settings.testMode, checkoutData.serverProviderId).length) {
+  const eligible = eligibleOffers(offers, settings.testMode, checkoutData.serverProviderId);
+  if (!(await hasPayableOffer(eligible, checkoutData, body.quantity, Number(settings.maxCostIncreasePct)))) {
     throw ApiError.conflict('Out of stock right now');
   }
+  if (eligible.some((offer) => offer.adapter.quoteOrder)) checkoutData.liveSupplierQuote = 'required';
   return { settings, pack, product, region, unitPrice, checkoutData };
 }
 
@@ -495,7 +497,7 @@ async function assertLookupAllowed(packageId: string, staff: boolean) {
 
 export async function verifyPlayer(body: VerifyPlayerBody, staff = false): Promise<PlayerCheck> {
   await assertLookupAllowed(body.packageId, staff);
-  const cacheKey = JSON.stringify([body.packageId, Object.entries(body.fields).sort()]);
+  const cacheKey = JSON.stringify([body.packageId, body.serverListId, Object.entries(body.fields).sort()]);
   const hit = playerChecks.get(cacheKey);
   if (hit && Date.now() - hit.at < PLAYER_CHECK_CACHE_MS) return hit.answer;
   const answer = await checkPlayer(body);
@@ -509,34 +511,59 @@ export async function verifyPlayer(body: VerifyPlayerBody, staff = false): Promi
 
 async function checkPlayer(body: VerifyPlayerBody): Promise<PlayerCheck> {
   const settings = await getSettings();
-  const offers = (await sellOffers(body.packageId)).filter(
+  const linked = await sellOffers(body.packageId);
+  const source = body.serverListId ? linked.find((offer) => offer.id === body.serverListId) : undefined;
+  if (body.serverListId && !source) return { valid: null, playerName: null, message: null };
+  const offers = eligibleOffers(linked, settings.testMode, source?.provider.id).filter(
     (o) => o.kind === 'TOPUP' && o.adapter.verifyPlayer,
   );
   const fields = adapterFields(body.fields);
   let message: string | null = null;
+  let invalid = false;
+  let uncertain = false;
+  const checked = new Set<string>();
 
   for (const offer of offers) {
-    // Providers without a test mode can't take test orders, so their checks would describe one that won't deliver
-    if (settings.testMode && offer.adapter.noTestMode) continue;
-    if (!takeLookup()) break;
+    if (checked.has(offer.provider.id)) continue;
+    if (!takeLookup()) {
+      uncertain = true;
+      break;
+    }
+    checked.add(offer.provider.id);
+    let deadline: ReturnType<typeof setTimeout> | undefined;
     try {
-      const check = await offer.adapter.verifyPlayer!(offer.config, {
-        kind: 'topup',
-        sku: offer.sku,
-        fields,
-        testMode: settings.testMode,
-      });
+      const check = await Promise.race([
+        offer.adapter.verifyPlayer!(offer.config, {
+          kind: 'topup',
+          sku: offer.sku,
+          fields,
+          testMode: settings.testMode,
+        }),
+        new Promise<null>((resolve) => {
+          deadline = setTimeout(() => resolve(null), 6_000);
+        }),
+      ]);
+      if (check === null) {
+        uncertain = true;
+        continue;
+      }
       if (check.valid === true) return { valid: true, playerName: check.playerName, message: null };
-      if (check.valid === false) {
-        // GamesDrop's INVALID can also mean its check is down: ask the next one before saying no
+      if (check.valid === false && offer.provider.slug !== 'gamesdrop') {
+        invalid = true;
         message = check.message ?? message;
-        if (offer.provider.slug !== 'gamesdrop') return { valid: false, playerName: null, message };
+      } else {
+        uncertain = true;
       }
     } catch (err) {
+      uncertain = true;
       logger.warn({ provider: offer.provider.slug, err: (err as Error).message }, 'Player check failed');
+    } finally {
+      clearTimeout(deadline);
     }
   }
-  return { valid: message ? false : null, playerName: null, message };
+  return invalid && !uncertain
+    ? { valid: false, playerName: null, message }
+    : { valid: null, playerName: null, message: null };
 }
 
 /** Server lists hardly change: an hour saves provider calls (the check is public) */
@@ -549,7 +576,10 @@ const serversCache = new Map<string, { at: number; servers: { label: string; val
  */
 export async function servers(packageId: string, staff = false) {
   await assertLookupAllowed(packageId, staff);
-  const offers = (await sellOffers(packageId)).filter((o) => o.kind === 'TOPUP' && o.adapter.fetchServers);
+  const [linked, settings] = await Promise.all([sellOffers(packageId), getSettings()]);
+  const offers = eligibleOffers(linked, settings.testMode).filter(
+    (o) => o.kind === 'TOPUP' && o.adapter.fetchServers,
+  );
   for (const offer of offers) {
     const cached = serversCache.get(offer.id);
     if (cached && Date.now() - cached.at < SERVERS_CACHE_MS)

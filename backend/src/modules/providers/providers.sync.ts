@@ -1,4 +1,5 @@
 import { recordActivity } from '../../lib/activity';
+import { linkG2BulkOffers } from './providers.links';
 import { createHash } from 'node:crypto';
 import { Prisma, SyncStatus } from '@prisma/client';
 import { logger } from '../../lib/logger';
@@ -107,7 +108,7 @@ export async function runSync(providerId: string): Promise<void> {
     await prisma.$transaction([
       prisma.$executeRaw`
         UPDATE "topups" SET "inStock" = false, "updatedAt" = (now() AT TIME ZONE 'UTC')
-        WHERE "providerId" = ${providerId} AND "providerSku" IS NOT NULL AND "inStock"
+        WHERE "providerId" = ${providerId} AND "providerSku" IS NOT NULL AND "inStock" IS DISTINCT FROM false
           AND NOT ("providerSku" = ANY(${[...seenTopups]}::text[]))`,
       prisma.$executeRaw`
         UPDATE "gift_cards" SET "inStock" = false, "updatedAt" = (now() AT TIME ZONE 'UTC')
@@ -116,7 +117,14 @@ export async function runSync(providerId: string): Promise<void> {
       // Games left without packages (e.g. renamed by the provider) are dropped
       prisma.topup.deleteMany({ where: { providerId, providerSku: null, packages: { none: {} } } }),
     ]);
-    await fillMissingImages();
+    if (provider.slug === 'g2bulk') {
+      // Linking is a follow-up: a failure there must not undo a good catalogue sync
+      await linkG2BulkOffers(providerId).catch((err: unknown) =>
+        logger.error({ err, providerId }, 'G2Bulk package linking failed'),
+      );
+    } else {
+      await fillMissingImages();
+    }
 
     await prisma.provider.update({
       where: { id: providerId },
@@ -220,11 +228,12 @@ async function ensureGames(
   gameIds: Map<string, string>,
 ) {
   for (const item of items) {
-    if (gameIds.has(item.gameName)) continue;
-    const slug = uniqueSlug(providerSlug, item.gameName, `game:${item.gameName}`);
+    const gameKey = item.gameKey ?? item.gameName;
+    if (gameIds.has(gameKey)) continue;
+    const slug = uniqueSlug(providerSlug, item.gameKey ?? item.gameName, `game:${gameKey}`);
     const existing = await prisma.topup.findUnique({
       where: { slug },
-      select: { id: true, imageUrl: true, tags: true },
+      select: { id: true, name: true, imageUrl: true, tags: true },
     });
     if (!existing) {
       const game = await prisma.topup.create({
@@ -238,19 +247,25 @@ async function ensureGames(
         },
         select: { id: true },
       });
-      gameIds.set(item.gameName, game.id);
+      gameIds.set(gameKey, game.id);
       continue;
     }
     // Written only when the provider changed something (a picture it sends wins over a borrowed one)
     const imageChanged = item.gameImageUrl !== null && item.gameImageUrl !== existing.imageUrl;
     const tagsChanged = item.gameTags.join('\u0000') !== existing.tags.join('\u0000');
-    if (imageChanged || tagsChanged) {
+    const nameChanged = item.gameKey !== undefined && item.gameName.slice(0, 255) !== existing.name;
+    if (imageChanged || tagsChanged || nameChanged) {
       await prisma.topup.update({
         where: { id: existing.id },
-        data: { imageUrl: item.gameImageUrl ?? undefined, tags: item.gameTags, lastSyncedAt: new Date() },
+        data: {
+          name: nameChanged ? item.gameName.slice(0, 255) : undefined,
+          imageUrl: item.gameImageUrl ?? undefined,
+          tags: item.gameTags,
+          lastSyncedAt: new Date(),
+        },
       });
     }
-    gameIds.set(item.gameName, existing.id);
+    gameIds.set(gameKey, existing.id);
   }
 }
 
@@ -265,7 +280,7 @@ async function upsertTopups(
   if (items.length === 0) return;
   const rows = items.map(
     (t) => Prisma.sql`(
-      gen_random_uuid()::text, ${gameIds.get(t.gameName) ?? null}, ${uniqueSlug(providerSlug, t.name, t.sku)},
+      gen_random_uuid()::text, ${gameIds.get(t.gameKey ?? t.gameName) ?? null}, ${uniqueSlug(providerSlug, t.name, t.sku)},
       ${t.name.slice(0, 255)}, ${providerId}, ${t.sku.slice(0, 120)}, ${t.price}::decimal, ${t.currency},
       ${t.inStock}, ${t.stockQuantity}, ${t.needsPlayerId}, ${t.needsServerId},
       ${t.regionName}, ${t.regionCode},

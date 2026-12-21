@@ -90,13 +90,22 @@ export function ItemImage({ src, alt, className }: { src: string | null; alt: st
   );
 }
 
-/** "In stock · 1M" (provider quantities can be huge placeholders like 1000000) */
+/**
+ * "In stock · 1M" (provider quantities can be huge placeholders like 1000000).
+ * No stock reported (G2Bulk top-ups) means listed in the provider's latest catalogue: sync marks
+ * everything it no longer lists sold out, so what's left can be ordered.
+ */
 export function StockBadge({ inStock, quantity }: { inStock: boolean | null; quantity: number | null }) {
   const t = useTranslations("Providers");
   const format = useFormatter();
   return (
-    <Badge variant={inStock ? "success" : "error"} tone="subtle" shape="rounded" className="shrink-0">
-      {inStock ? t("in_stock") : t("out_of_stock")}
+    <Badge
+      variant={inStock === false ? "error" : "success"}
+      tone="subtle"
+      shape="rounded"
+      className="shrink-0"
+    >
+      {inStock ? t("in_stock") : t(inStock === null ? "stock_unreported" : "out_of_stock")}
       {inStock && quantity !== null ? ` · ${format.number(quantity, { notation: "compact" })}` : ""}
     </Badge>
   );

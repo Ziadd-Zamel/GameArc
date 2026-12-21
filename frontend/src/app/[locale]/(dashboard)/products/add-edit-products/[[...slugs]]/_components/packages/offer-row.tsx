@@ -92,13 +92,17 @@ export default function OfferRow({
           </div>
         )}
         <div className="flex items-center justify-end gap-1.5">
-          {best ? (
-            <Badge variant="primary" tone="subtle" shape="rounded">
-              {t("used_for_orders")}
-            </Badge>
-          ) : !offer.provider.isActive ? (
+          {!offer.provider.isActive ? (
             <Badge variant="neutral" tone="subtle" shape="rounded">
               {t("provider_off")}
+            </Badge>
+          ) : offer.inStock === null ? (
+            <Badge variant="neutral" tone="subtle" shape="rounded">
+              {t("live_supplier_check")}
+            </Badge>
+          ) : best ? (
+            <Badge variant="primary" tone="subtle" shape="rounded">
+              {t("used_for_orders")}
             </Badge>
           ) : (
             <Badge variant={offer.inStock ? "success" : "error"} tone="subtle" shape="rounded">

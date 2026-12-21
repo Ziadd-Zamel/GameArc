@@ -1,12 +1,16 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { type ExchangeRates, getRates } from '../exchange-rates/exchange-rates.service';
+import { supportedProviderSlugs } from '../providers/adapters';
 import {
+  attachUnconfirmed,
   gameWordsOf,
+  g2bulkComparisonRegion,
   groupItems,
   numbersOf,
   packKeyOf,
   regionOf,
+  searchMatcher,
   searchTokensOf,
   searchWordsOf,
 } from './catalog.match';
@@ -58,13 +62,14 @@ type Offer = {
   name: string;
   /** The game (top-ups) or brand/platform (gift cards) the provider files it under */
   family: string | null;
+  categoryLabel?: string;
   imageUrl: string | null;
   providerSku: string;
   price: string | null;
   currency: string | null;
   /** The price in USD, to compare across currencies; null when it can't be converted */
   priceUsd: number | null;
-  inStock: boolean;
+  inStock: boolean | null;
   stockQuantity: number | null;
   regionCode: string | null;
   regionName: string | null;
@@ -85,13 +90,22 @@ export function toUsd(amount: Prisma.Decimal | null, currency: string | null, ra
   return rate ? Number(amount) / rate : null;
 }
 
+/** In stock, or a G2Bulk top-up: G2Bulk publishes no stock for direct top-ups, it is checked live at checkout */
+export const availableTopup = {
+  OR: [
+    { inStock: true },
+    { inStock: null, providerPrice: { gt: 0 }, provider: { slug: 'g2bulk', isActive: true } },
+  ],
+} satisfies Prisma.TopupWhereInput;
+
 async function findTopups(search: string, inStock: boolean, rates: ExchangeRates | null) {
   const where: Prisma.TopupWhereInput = {
     providerSku: { not: null },
-    // A turned-off provider is left out of comparing
-    provider: { isActive: true },
-    ...(inStock && { inStock: true }),
-    ...searchWhere(search, (w) => ({ parent: { name: contains(w) } }), { numbersLater: true }),
+    provider: comparisonProviders,
+    AND: [
+      ...(inStock ? [availableTopup] : []),
+      searchWhere(search, (w) => ({ parent: { name: contains(w) } }), { numbersLater: true }),
+    ],
   };
   const rows = await prisma.topup.findMany({
     where,
@@ -127,7 +141,7 @@ async function findTopups(search: string, inStock: boolean, rates: ExchangeRates
     price: r.providerPrice?.toString() ?? null,
     currency: r.providerCurrency,
     priceUsd: toUsd(r.providerPrice, r.providerCurrency, rates),
-    inStock: r.inStock ?? false,
+    inStock: r.inStock,
     stockQuantity: r.stockQuantity,
     // A package with no region is sold everywhere
     regionCode: r.regionCode,
@@ -142,7 +156,7 @@ async function findTopups(search: string, inStock: boolean, rates: ExchangeRates
 
 async function findGiftCards(search: string, inStock: boolean, rates: ExchangeRates | null) {
   const where: Prisma.GiftCardWhereInput = {
-    provider: { isActive: true },
+    provider: comparisonProviders,
     ...(inStock && { inStock: true }),
     ...searchWhere(search, (w) => ({ platform: contains(w) })),
   };
@@ -155,6 +169,7 @@ async function findGiftCards(search: string, inStock: boolean, rates: ExchangeRa
       providerId: true,
       providerSku: true,
       platform: true,
+      tags: true,
       providerPrice: true,
       providerCurrency: true,
       inStock: true,
@@ -175,6 +190,7 @@ async function findGiftCards(search: string, inStock: boolean, rates: ExchangeRa
     providerId: r.providerId,
     name: r.name,
     family: r.platform,
+    categoryLabel: r.tags[0],
     imageUrl: r.imageUrl,
     providerSku: r.providerSku,
     price: r.providerPrice?.toString() ?? null,
@@ -210,7 +226,9 @@ function titleOf(offers: (Offer & { region: string })[]) {
     const note = name.slice(bare.length).replace(/[()]/g, '').trim();
     // Keep a note that isn't a place: "Prime (1 Month)"
     const keep = note && regionOf({ name: note }) === 'GLB' && !/^(global|manual|worldwide)$/i.test(note);
-    return { name: keep ? name : bare || name, game: gameWordsOf(o.family) };
+    const title = keep ? name : bare || name;
+    const game = gameWordsOf(o.family);
+    return { name: game === 'wuthering waves' && /^\d+$/.test(title) ? `${title} Lunite` : title, game };
   });
   const startsWithGame = (n: { name: string; game: string }) =>
     n.game !== '' && gameWordsOf(n.name).startsWith(n.game.split(' ')[0] as string);
@@ -223,6 +241,10 @@ const amountOf = (numbers: string) => Math.max(0, ...numbers.split(' ').filter(B
 
 /** Areas a region can't be told from: listed after real countries */
 const ANYWHERE = new Set(['GLB', 'ROW']);
+const comparisonProviders = {
+  slug: { in: supportedProviderSlugs },
+  OR: [{ isActive: true }, { slug: 'g2bulk' }],
+} satisfies Prisma.ProviderWhereInput;
 
 export async function compareOffers(query: CompareQuery) {
   // Without rates, USD prices still compare; other currencies just don't get a USD price
@@ -230,7 +252,7 @@ export async function compareOffers(query: CompareQuery) {
 
   const [providers, topups, giftCards] = await Promise.all([
     prisma.provider.findMany({
-      where: { isActive: true },
+      where: comparisonProviders,
       select: { id: true, slug: true, name: true, isActive: true, lastSyncedAt: true },
       orderBy: { name: 'asc' },
     }),
@@ -238,6 +260,10 @@ export async function compareOffers(query: CompareQuery) {
     query.kind === 'topups' ? [] : findGiftCards(query.search, query.inStock, rates),
   ]);
 
+  const previewId = providers.find((provider) => provider.slug === 'g2bulk')?.id;
+  const activeProviders = new Set(
+    providers.filter((provider) => provider.isActive).map((provider) => provider.id),
+  );
   const truncated = topups.length > ROW_LIMIT || giftCards.length > ROW_LIMIT;
 
   // The database matched parts of words; a number must match whole: "20" is not "2014"
@@ -246,15 +272,18 @@ export async function compareOffers(query: CompareQuery) {
   const exactNumbers = [...numbers].sort().join(' ');
   const pastedSku = query.search.trim().toLowerCase();
   const relevance = new Map<Offer, number>();
-  const offers = [...topups.slice(0, ROW_LIMIT), ...giftCards.slice(0, ROW_LIMIT)]
+  const rows = [...topups.slice(0, ROW_LIMIT), ...giftCards.slice(0, ROW_LIMIT)];
+  const textOf = (o: Offer) => `${o.name} ${o.family ?? ''}`;
+  const matches = searchMatcher(query.search, rows.map(textOf));
+  const offers = rows
     .filter((o) => {
       if (o.providerSku.toLowerCase() === pastedSku) {
         relevance.set(o, 2);
         return true;
       }
-      const tokens = searchTokensOf(`${o.name} ${o.family ?? ''}`);
-      if (!numbers.every((n) => tokens.has(n))) return false;
-      // Whole words found, out of all typed: "steam 20" ranks "Steam Wallet 20 USD" over "Steampunk 20"
+      if (!matches(textOf(o))) return false;
+      // Whole words found, out of all typed: "steam 20" ranks "Steam Wallet 20 USD" over "Steam Deck 20"
+      const tokens = searchTokensOf(textOf(o));
       const found = wanted.filter((w) => tokens.has(w)).length / Math.max(wanted.length, 1);
       // …and an item whose number is exactly the one typed over "Duke Nukem 3D 20th Anniversary"
       const exact = numbers.length > 0 && numbersOf(o.name) === exactNumbers ? 0.5 : 0;
@@ -262,7 +291,13 @@ export async function compareOffers(query: CompareQuery) {
       return true;
     })
     // Where each can really be used, read from its name, game/brand, currency and stored region
-    .map((o) => ({ ...o, region: regionOf(o) }));
+    .map((o) => ({
+      ...o,
+      region:
+        o.providerId === previewId
+          ? g2bulkComparisonRegion(o.name, o.categoryLabel ?? o.family, o.providerSku)
+          : regionOf(o),
+    }));
 
   // How often each game/brand is named, so a pack is filed under the name most providers use
   const gameCount = new Map<string, number>();
@@ -281,11 +316,20 @@ export async function compareOffers(query: CompareQuery) {
       (a, b) => b[1] - a[1] || a[0].length - b[0].length,
     )[0]?.[0] ?? null;
 
-  const packs = groupItems(offers, (o) => packKeyOf(o)).map(({ key, items }) => {
-    const sorted = [...items].sort(byPrice);
-    const priced = sorted.filter((o) => o.priceUsd !== null);
+  const groups = attachUnconfirmed(groupItems(offers, packKeyOf), (offer) => offer.providerId === previewId);
+  const packs = groups.map(({ key, items }) => {
+    // Eligible: could take an order for this pack now. A region-unconfirmed offer is shown for review only
+    const eligible = (o: (typeof offers)[number]) =>
+      o.region === key.region &&
+      o.priceUsd !== null &&
+      activeProviders.has(o.providerId) &&
+      (o.inStock === true || (o.inStock === null && o.kind === 'topup' && o.providerId === previewId));
+    const sorted = [...items]
+      .sort(byPrice)
+      .map((o) => ({ ...o, regionConfirmed: o.region === key.region, eligible: eligible(o) }));
+    const priced = sorted.filter((o) => o.priceUsd !== null && o.regionConfirmed);
     // The best price is one that can be bought now; out of stock everywhere, the cheapest listed
-    const buyable = priced.filter((o) => o.inStock);
+    const buyable = priced.filter((o) => o.inStock && o.eligible);
     const prices = priced.map((o) => o.priceUsd as number);
     const first = sorted[0] as (typeof sorted)[number];
 
@@ -308,7 +352,7 @@ export async function compareOffers(query: CompareQuery) {
       providerIds: [...new Set(sorted.map((o) => o.providerId))],
       bestPriceUsd: (buyable[0] ?? priced[0])?.priceUsd ?? null,
       highestPriceUsd: prices.length > 0 ? Math.max(...prices) : null,
-      inStock: sorted.some((o) => o.inStock),
+      inStock: sorted.some((o) => o.eligible),
       relevance: Math.max(...sorted.map((o) => relevance.get(o) ?? 0)),
       offers: sorted,
     };

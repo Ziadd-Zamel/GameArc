@@ -4,16 +4,18 @@ export type TopupItem = {
   name: string;
   /** The game (parent row) this package belongs to, e.g. "PUBG Mobile" */
   gameName: string;
+  /** Stable provider game identifier when the catalogue supplies one. */
+  gameKey?: string;
   gameImageUrl: string | null;
   /** The game's tags at the provider, e.g. "popular", "fire" (trending) */
   gameTags: string[];
   /** Decimal as a string, e.g. "1.2500", or null when the provider gave none */
   price: string | null;
   currency: string | null;
-  inStock: boolean;
+  inStock: boolean | null;
   stockQuantity: number | null;
-  needsPlayerId: boolean;
-  needsServerId: boolean;
+  needsPlayerId: boolean | null;
+  needsServerId: boolean | null;
   /** Where it works, as the provider names it ("Global", "Indonesia"); null when the provider doesn't say */
   regionName: string | null;
   /** ISO country / area code for regionName when there is one (see regionCodeFor) */
@@ -129,6 +131,7 @@ export type CheckOrderInput = {
   kind: 'topup' | 'giftCard';
   transactionId: string;
   providerOrderId: string | null;
+  sku?: string;
   testMode: boolean;
 };
 
@@ -143,6 +146,11 @@ export type ServerOption = { label: string; value: string };
 
 /** What a provider adapter can do with orders. Each is left out when the provider's API doesn't offer it. */
 export interface OrderAdapter {
+  /** Refresh provider price and availability before a customer payment. Throws when the offer is unavailable. */
+  quoteOrder?(
+    input: Pick<PlaceOrderInput, 'kind' | 'sku' | 'fields' | 'expectedPrice' | 'maxIncreasePct'>,
+    quantity: number,
+  ): Promise<void>;
   placeOrder(config: ProviderConfig, input: PlaceOrderInput): Promise<OrderResult>;
   checkOrder(config: ProviderConfig, input: CheckOrderInput): Promise<OrderResult>;
   verifyPlayer?(

@@ -1,5 +1,8 @@
 /** Can fulfil an order now: in stock, at an active provider, with a price we can compare */
-export const usable = (o: PackageOffer) => o.inStock && o.provider.isActive && o.priceUsd !== null;
+export const usable = (o: PackageOffer) =>
+  (o.inStock === true || (o.inStock === null && o.provider.slug === "g2bulk")) &&
+  o.provider.isActive &&
+  o.priceUsd !== null;
 
 /** The item an order goes to: the cheapest usable one */
 export function bestOffer(offers: PackageOffer[]) {

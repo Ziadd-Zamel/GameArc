@@ -257,7 +257,7 @@ enum SyncStatus {
 /// The 3 fixed wholesale providers (seeded). Their API secrets live in env vars only, never here.
 model Provider {
   id               String         @id @default(uuid())
-  /// fazercards | foxreload | galaxylink | gamesdrop: picks the adapter in providers/adapters
+  /// foxreload | galaxylink | gamesdrop | g2bulk: picks the adapter in providers/adapters
   slug             String         @unique @db.VarChar(50)
   name             String         @db.VarChar(100)
   apiBaseUrl       String         @db.VarChar(255)
