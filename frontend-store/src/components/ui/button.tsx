@@ -63,6 +63,9 @@ const buttonVariants = cva(
           "is-hover:decoration-current is-pressed:translate-y-0 is-pressed:text-fg-strong",
           "disabled:bg-transparent dark:disabled:bg-transparent pointer-coarse:before:hidden",
         ],
+        /* On the navy bands */
+        glass:
+          "bg-white/10 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] is-hover:bg-white/20 is-pressed:bg-white/25",
         destructive: [
           "bg-danger text-on-danger is-hover:bg-danger-hover",
           "is-pressed:bg-[color-mix(in_srgb,var(--danger-hover),black_14%)]",

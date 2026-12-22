@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { GiftIcon, InfoIcon, ZapIcon } from "lucide-react";
+import { ClockIcon, GiftIcon, InfoIcon, KeyRoundIcon, ZapIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "cn";
 
@@ -71,38 +71,66 @@ function Banner({ art, priority, className }: { art: Artwork; priority?: boolean
 }
 
 const chip =
-  "inline-flex h-[26px] items-center gap-[5px] rounded-full bg-hover px-2.5 text-[12px] font-bold text-fg-body [&_svg]:size-[13px] [&_svg]:stroke-[2.4]";
+  "inline-flex h-[26px] items-center whitespace-nowrap gap-[5px] rounded-full bg-hover px-2.5 text-[12px] font-bold text-fg-body [&_svg]:size-[13px] [&_svg]:stroke-[2.4]";
 const onDark =
   "group-data-[tone=banner]/ph:bg-white/14 group-data-[tone=banner]/ph:text-white group-data-[tone=banner]/ph:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)] group-data-[tone=banner]/ph:backdrop-blur-[8px]";
 
 /** The product's facts as chips. Put inside a ProductHeader for the white-on-banner look. */
 function ProductChips({
   kind,
+  login,
   regions,
   category,
+  variant = "chips",
   className,
 }: {
   kind: ProductKind;
+  /** A login top-up (the product asks for the game account password): said plainly, never "direct" */
+  login?: boolean;
   regions: Region[];
   category?: { name: string; href: string };
+  /** chips: the pills; eyebrow: one lime line of facts split by dots, for the dark phone hero card */
+  variant?: "chips" | "eyebrow";
   className?: string;
 }) {
   const t = useTranslations("Store");
   const gift = kind === "GIFT_CARD";
+  if (variant === "eyebrow")
+    return (
+      <ul
+        className={cn(
+          "flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-bold text-lime [&_svg:not([data-flag])]:text-lime [&_svg]:size-[13px] [&_svg]:stroke-[2.4] [&>li+li]:before:me-2 [&>li+li]:before:size-[3px] [&>li+li]:before:rounded-full [&>li+li]:before:bg-white/35 [&>li+li]:before:content-['']",
+          className,
+        )}
+      >
+        <li className="inline-flex items-center gap-[5px]">
+          {gift ? <GiftIcon aria-hidden /> : login ? <KeyRoundIcon aria-hidden /> : <ZapIcon aria-hidden />}
+          {gift ? t("gift") : login ? t("loginShort") : t("topup")}
+        </li>
+        {regions.length ? (
+          <li className="inline-flex items-center gap-[5px] text-white/80">
+            <span className="sr-only">{t("region")}: </span>
+            <RegionList regions={regions} variant="summary" />
+          </li>
+        ) : null}
+      </ul>
+    );
   return (
     <ul className={cn("flex flex-wrap justify-start gap-1.5", className)}>
       <li className={cn(chip, "bg-royal text-white")}>
-        {gift ? <GiftIcon aria-hidden /> : <ZapIcon aria-hidden />}
-        {gift ? t("gift") : t("topup")}
+        {gift ? <GiftIcon aria-hidden /> : login ? <KeyRoundIcon aria-hidden /> : <ZapIcon aria-hidden />}
+        {gift ? t("gift") : login ? t("loginShort") : t("topup")}
       </li>
+      {login && !gift ? (
+        <li className={cn(chip, onDark)}>
+          <ClockIcon aria-hidden />
+          {t("loginTime")}
+        </li>
+      ) : null}
       {regions.length ? (
         <li className={cn(chip, onDark)}>
           <span className="sr-only">{t("region")}: </span>
-          <RegionList
-            regions={regions}
-            variant="summary"
-            className="[&_[data-flag]]:h-[11px] [&_[data-flag]]:w-[15px]"
-          />
+          <RegionList regions={regions} variant="summary" />
         </li>
       ) : null}
       {category ? (

@@ -3,7 +3,7 @@ declare type OrderStatus =
 
 declare type OrderAttemptStatus = "PROCESSING" | "COMPLETED" | "FAILED" | "REJECTED" | "UNKNOWN";
 
-declare type OrderFieldKind = "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE";
+declare type OrderFieldKind = "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD";
 
 /** A row of the orders list */
 declare type OrderListItem = {
@@ -11,6 +11,8 @@ declare type OrderListItem = {
   number: number;
   status: OrderStatus;
   kind: "TOPUP" | "GIFT_CARD";
+  /** The provider signs in to the game account (email and password): takes up to an hour */
+  loginTopup: boolean;
   productId: string | null;
   productNameEn: string;
   productNameAr: string;

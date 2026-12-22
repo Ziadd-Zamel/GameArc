@@ -3,8 +3,8 @@ import { cn } from "cn";
 
 /*
  * The ways to pay, as the official logos (public/payments/: Vodafone Cash, InstaPay, Orange Cash). Each file is the
- * logo on its own white rounded tile (160 × 117), shown whole and never recoloured. Used in the footer bar and on the
- * home page. `names` gives the alt text in the page's language (the brand names in English otherwise).
+ * logo on its own white rounded tile (160 × 117), shown whole and never recoloured. Used in the footer bar and at the
+ * checkout. `names` gives the alt text in the page's language (the brand names in English otherwise).
  */
 const METHODS = [
   { key: "vodafone", src: "/payments/vodafone-cash.svg", name: "Vodafone Cash" },

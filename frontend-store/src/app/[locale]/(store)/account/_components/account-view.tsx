@@ -17,7 +17,7 @@ import CatalogueState from "@/components/features/catalogue/catalogue-state";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Nav, NavLink } from "@/components/ui/nav";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLogout, useMyOrders, useSession } from "@/hooks";
 import { Link, useRouter } from "@/i18n/navigation";
 
@@ -30,7 +30,7 @@ import { ProfileSection, SecuritySection } from "./settings-sections";
  *  - A navy profile band: initial, name, email (verified or not), member since, and three counts from the API (all
  *    orders, awaiting payment, completed); each count opens the orders on that status.
  *  - Sections from the address (?tab=orders|profile|security, ?status= for the orders filter), so back and reload keep
- *    them. Phones: the sections as a row of links over the content (the footer's help box follows). From lg: a side menu (sections,
+ *    them. Phones: the sections as equal tabs over the content (the footer's help box follows). From lg: a side menu (sections,
  *    sign out, help) beside the content.
  * Competitor study (Egyptian EGP stores): orders are the heart of the account, codes live inside the order, and help is
  * reachable from it. No wallet, points or saved player IDs: the API has none, so nothing is shown for them.
@@ -61,16 +61,9 @@ export default function AccountView({ whatsapp }: { whatsapp: string | null }) {
     return (
       <div className="flex w-full flex-1 flex-col bg-page">
         <div className="bg-navy dark:bg-surface">
-          <div className="container-page mx-auto flex max-w-[1120px] flex-col gap-5 py-7 lg:py-10">
-            <Skeleton className="h-16 w-64 rounded-[18px] opacity-20" />
-            <Skeleton className="h-[76px] rounded-[18px] opacity-20" />
-          </div>
+          <div className="h-[212px]" />
         </div>
-        <div className="container-page mx-auto flex w-full max-w-[1120px] flex-col gap-3 py-6">
-          <Skeleton className="h-11 rounded-full" />
-          <Skeleton className="h-28 rounded-[18px]" />
-          <Skeleton className="h-28 rounded-[18px]" />
-        </div>
+        <div aria-busy className="min-h-[60vh]" />
       </div>
     );
 
@@ -120,31 +113,27 @@ export default function AccountView({ whatsapp }: { whatsapp: string | null }) {
 
         <div className="flex min-w-0 flex-col gap-5">
           {/* Sections as a row (phones and tablets) */}
-          <Nav
-            aria-label={t("sections")}
-            className="rounded-full bg-surface p-1 shadow-[inset_0_0_0_1px_var(--card-edge)] lg:hidden"
-          >
-            {sections.map((s) => (
-              <NavLink
-                key={s.key}
-                asChild
-                current={tab === s.key}
-                className="justify-center px-3 max-sm:[&_svg]:hidden"
-              >
-                <Link href={s.href} scroll={false}>
-                  {s.icon}
-                  <span>{s.label}</span>
-                </Link>
-              </NavLink>
-            ))}
-          </Nav>
+          <Tabs value={tab} activationMode="manual" className="lg:hidden">
+            <TabsList aria-label={t("sections")}>
+              {sections.map((s) => (
+                <TabsTrigger
+                  key={s.key}
+                  value={s.key}
+                  asChild
+                  className="flex-1 gap-1.5 px-2 no-underline max-[374px]:[&>svg]:hidden"
+                >
+                  <Link href={s.href} scroll={false}>
+                    {s.icon}
+                    {s.label}
+                  </Link>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
 
-          {tab === "orders" ? <OrdersSection key={status} status={status} /> : null}
+          {tab === "orders" ? <OrdersSection status={status} /> : null}
           {tab === "profile" ? <ProfileSection user={user} /> : null}
           {tab === "security" ? <SecuritySection /> : null}
-
-          {/* Phones and tablets: sign out at the end (from lg it is in the side menu) */}
-          <SignOutButton className="self-center lg:hidden" />
         </div>
       </div>
     </div>
@@ -208,6 +197,8 @@ function ProfileBand({ user, status }: { user: Customer; status: Filter | null }
               </span>
             </div>
           </div>
+          {/* Phones and tablets (from lg it is in the side menu) */}
+          <SignOutButton onNavy className="ms-auto self-start lg:hidden" />
         </div>
 
         <OrderCounts status={status} />
@@ -267,19 +258,21 @@ function OrderCounts({ status }: { status: Filter | null }) {
 
 /* ------------------------------------------------ Small parts ------------------------------------------------ */
 
-function SignOutButton({ className }: { className?: string }) {
+/** `onNavy`: in the profile band, an icon on phones and with its words from sm */
+function SignOutButton({ className, onNavy }: { className?: string; onNavy?: boolean }) {
   const t = useTranslations("Store.account.security");
   const router = useRouter();
   const logout = useLogout();
   return (
     <Button
-      variant="ghost"
-      className={cn("text-danger-text", className)}
+      variant={onNavy ? "glass" : "ghost"}
+      size={onNavy ? "icon" : "default"}
+      className={cn(onNavy ? "flex-none gap-2 sm:w-auto sm:px-4" : "text-danger-text", className)}
       onClick={() => logout.mutate(undefined, { onSettled: () => router.replace("/") })}
       loading={logout.isPending}
     >
       <LogOutIcon aria-hidden />
-      {t("logout")}
+      <span className={cn(onNavy && "max-sm:sr-only")}>{t("logout")}</span>
     </Button>
   );
 }

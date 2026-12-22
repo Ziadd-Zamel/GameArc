@@ -7,7 +7,8 @@ import { env } from '../config/env';
  *
  * The key is CODES_ENCRYPTION_KEY (required in production). Losing it loses every stored code: back it up
  * apart from the database. In development without one, a key is derived from JWT_ACCESS_SECRET.
- * Codes stored before encryption (plain text) still read back as they are.
+ * Codes stored before encryption (plain text) still read back as they are. Game account passwords for login
+ * top-ups are kept the same way while their order runs (see sealSecrets in orders.offers).
  */
 const PREFIX = 'enc:v1:';
 
@@ -26,6 +27,11 @@ export const isSealed = (stored: string) => stored.startsWith(PREFIX);
 
 /** The code as delivered. A value that can't be opened (wrong key) is never shown as if it were a code */
 export function openCode(stored: string): string {
+  return openSealed(stored) ?? '[code unreadable: check CODES_ENCRYPTION_KEY]';
+}
+
+/** The plain value, or null when it can't be opened (wrong key). Plain values read back as they are */
+export function openSealed(stored: string): string | null {
   if (!isSealed(stored)) return stored;
   try {
     const [iv, tag, data] = stored.slice(PREFIX.length).split(':') as [string, string, string];
@@ -35,6 +41,6 @@ export function openCode(stored: string): string {
       'utf8',
     );
   } catch {
-    return '[code unreadable: check CODES_ENCRYPTION_KEY]';
+    return null;
   }
 }

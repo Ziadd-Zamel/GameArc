@@ -62,4 +62,7 @@ function normalizePhone(value: string) {
   return value.replace(/[\s-]/g, "").replace(/^(\+20|0020)/, "0");
 }
 
-export { PhoneInput, EgyptFlag, normalizePhone };
+/** A saved number as the field shows it: "+201012345678" → "01012345678". */
+const localPhone = (p: string | null) => (p ? p.replace(/^\+?20(?=1\d{9}$)/, "0") : "");
+
+export { PhoneInput, EgyptFlag, localPhone, normalizePhone };

@@ -14,7 +14,6 @@ import { getCatalogueMetadata, shortText } from "@/lib/meta/get-catalogue-metada
 import { JsonLd } from "@/lib/meta/json-ld/json-ld";
 import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
 import { absoluteUrl } from "@/lib/meta/seo-host";
-import { sampleCategoryPage } from "@/lib/dev/sample-data";
 import catchError from "@/lib/utils/catch-error";
 import { isRedirect } from "@/lib/utils/is-redirect";
 
@@ -123,9 +122,6 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   // A page number past the end
   if (data.meta.totalPages > 0 && page > data.meta.totalPages) notFound();
 
-  // Local design work only: sample items fill the unfiltered short list (never in production)
-  const listing = kind ? data : sampleCategoryPage(data);
-
   // Category texts and products, in the page's language
   const category = data.category;
   const name = category.name ?? "";
@@ -133,11 +129,11 @@ export default async function CategoryPage({ params, searchParams }: Props) {
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean);
-  const products = listing.data.map((p) => toCatalogueProduct(p, locale));
+  const products = data.data.map((p) => toCatalogueProduct(p, locale));
   const path = `/categories/${category.slug}`;
 
   // The type filter only when the category sells both types (or one is already chosen)
-  const kinds = new Set(listing.data.map((p) => p.kind));
+  const kinds = new Set(data.data.map((p) => p.kind));
   const showFilter = kind !== null || kinds.size > 1;
 
   // Structured data

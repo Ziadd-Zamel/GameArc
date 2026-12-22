@@ -33,6 +33,7 @@ export default function CodeDialog({
   email,
   phone,
   smsToo,
+  confirmLabel,
   secondsLeft,
   verifying,
   wrong,
@@ -47,6 +48,8 @@ export default function CodeDialog({
   email: string;
   phone: string;
   smsToo: boolean;
+  /** The button's words when they are not "Confirm and create account" (the checkout) */
+  confirmLabel?: string;
   /** Seconds until a new code may be sent */
   secondsLeft: number;
   verifying: boolean;
@@ -186,7 +189,7 @@ export default function CodeDialog({
             disabled={!ready}
             onClick={() => send()}
           >
-            {t("code.confirm")}
+            {confirmLabel ?? t("code.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

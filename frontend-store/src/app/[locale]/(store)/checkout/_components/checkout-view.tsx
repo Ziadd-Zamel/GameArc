@@ -1,19 +1,44 @@
 "use client";
 
 import * as React from "react";
-import { LockIcon, UserRoundIcon } from "lucide-react";
+import { LockIcon, MailIcon, PencilIcon, UserRoundIcon } from "lucide-react";
+import { cn } from "cn";
 import { useTranslations } from "next-intl";
 
+import { IconInput } from "@/components/features/auth/icon-input";
+import { localPhone, PhoneInput } from "@/components/features/auth/phone-input";
 import CatalogueState from "@/components/features/catalogue/catalogue-state";
+import { CardHeader, DetailsIcon, OrderIcon, PaymentIcon } from "@/components/features/order/card-header";
+import { OrderRow } from "@/components/features/order/order-row";
+import PaymentLogos from "@/components/features/payment/payment-logos";
 import { Amount } from "@/components/features/catalogue/price";
 import { ArtFrame, ArtPending } from "@/components/features/catalogue/product-art";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useErrorMessage, useErrorToast, useLogout, usePlaceOrder, useSession } from "@/hooks";
+import {
+  useCancelOrder,
+  useErrorMessage,
+  useErrorToast,
+  useMyOrder,
+  usePayOrder,
+  usePlaceOrder,
+  useSession,
+} from "@/hooks";
+import { isServiceError } from "@/lib/errors/service-error";
+import { toMoney } from "@/lib/utils/localize";
 import { Link, useRouter } from "@/i18n/navigation";
-import { parseDraft, readDraftText, type PurchaseDraft } from "@/lib/purchase/draft";
+import {
+  forgetPassword,
+  parseDraft,
+  readDraftText,
+  subscribeDraft,
+  checkoutHref,
+  setDraftOrder,
+  withPassword,
+  type PurchaseDraft,
+} from "@/lib/purchase/draft";
 
 import LoginForm from "../../(auth)/_components/login-form";
 import RegisterForm from "../../(auth)/_components/register-form";
@@ -21,21 +46,23 @@ import type { ProductView } from "../../products/[slug]/_components/to-product-v
 
 /*
  * The checkout (Acwady's flow, GameArc's look):
- *  - Your order: the artwork, product, package × quantity and the account it goes to, with a link back to change it.
- *  - Your account: signed in → who is buying and a sign-out link; signed out → "New account" / "Log in" tabs with the
+ *  - Your order (beside, on the end side, from lg; first on phones): the artwork, product, package × quantity, the
+ *    account it is delivered to, one "Edit" back to the product, the total and the ways to pay.
+ *  - Your account: signed in → their details as filled, disabled fields; signed out → "New account" / "Log in" tabs with the
  *    store's own forms (sign-up asks for the emailed code). Either form brings the customer back here, signed in.
- *  - Payment summary (beside, on wide screens): packages × quantity, total, Pay now. Paying places the order
- *    (POST /orders, one idempotency key per attempt) and goes to Cashly; without a payment link, to the order's page.
+ *  - One button for the whole page: signed out it sends the open form ("Continue to pay"), signed in it pays. Below lg
+ *    it comes with the total right after the form, part of the page; from lg it is in the order card beside.
+ *    Paying places the order (POST /orders, one idempotency key per attempt) and goes to Cashly. A customer who comes
+ *    back without paying continues here: the button pays that same order. Once it is paid, its own page takes over.
  * Prices are today's from the API; the server prices the order again itself.
  */
-const card = "rounded-[20px] bg-surface p-[clamp(16px,2.4vw,22px)] shadow-sm";
-const h2 = "mb-3.5 font-heading text-[18px] font-bold text-fg-strong";
 
-// The saved choice lives in sessionStorage: read it after hydration (undefined until then)
-const subscribe = () => () => {};
+const card = "rounded-[20px] bg-surface p-[clamp(16px,2.4vw,22px)] shadow-sm";
+
+// The saved choice lives in localStorage: read it after hydration (undefined until then)
 function useDraft(): PurchaseDraft | null | undefined {
-  const raw = React.useSyncExternalStore(subscribe, readDraftText, () => undefined);
-  return React.useMemo(() => (raw === undefined ? undefined : parseDraft(raw)), [raw]);
+  const raw = React.useSyncExternalStore(subscribeDraft, readDraftText, () => undefined);
+  return React.useMemo(() => (raw === undefined ? undefined : withPassword(parseDraft(raw))), [raw]);
 }
 
 export default function CheckoutView({
@@ -48,22 +75,58 @@ export default function CheckoutView({
   // Translation
   const t = useTranslations("Store.checkout");
   const tp = useTranslations("Store.product");
+  const ta = useTranslations("Store.auth");
 
   // Who is buying, and what
   const session = useSession();
   const user = session.data ?? null;
   const draft = useDraft();
   const router = useRouter();
+  const [tab, setTab] = React.useState("register");
+  const [formPending, setFormPending] = React.useState(false);
   const placeOrder = usePlaceOrder();
-  const logout = useLogout();
-  const { message } = useErrorMessage(placeOrder.error);
+  const payOrder = usePayOrder();
+  const cancelOrder = useCancelOrder();
+  const payError = payOrder.error ?? placeOrder.error;
+  const { message } = useErrorMessage(payError);
   // The API's answer is a toast, never a box in the summary
-  useErrorToast(placeOrder.error, message);
+  useErrorToast(payError, message);
+
+  // The unpaid order this choice already made, if any
+  const orderId = draft?.orderId;
+  const existing = useMyOrder(user ? orderId : null);
+  const { refetch: refetchOrder } = existing;
+  const orderStatus = existing.data?.status;
+  const orderGone = isServiceError(existing.error) && existing.error.kind === "not_found";
+  const { newAttempt } = placeOrder;
+  React.useEffect(() => {
+    if (!orderId) return;
+    // Cancelled (or left too long): the next press makes a new order
+    if (orderStatus === "CANCELED" || orderGone) {
+      newAttempt();
+      setDraftOrder(null);
+    } else if (orderStatus && orderStatus !== "PENDING_PAYMENT") router.replace(`/orders/${orderId}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- newAttempt is a new function on every render
+  }, [orderId, orderStatus, orderGone, router]);
+
+  // Back from Cashly with the browser's back button: the page returns as it was left, with the button still busy
+  const { reset: resetPlace } = placeOrder;
+  const { reset: resetPay } = payOrder;
+  React.useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      resetPlace();
+      resetPay();
+      void refetchOrder();
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [resetPlace, resetPay, refetchOrder]);
 
   const line = findLine(view, draft);
 
   // Still reading the saved choice
-  if (draft === undefined) return <CheckoutSkeleton title={t("title")} />;
+  if (draft === undefined) return <CheckoutOpening title={t("title")} />;
 
   if (!view || !line || !draft) {
     return (
@@ -85,15 +148,40 @@ export default function CheckoutView({
   }
 
   const { pkg, region } = line;
-  const total = pkg.price * draft.quantity;
-  const here = `/checkout?product=${encodeURIComponent(view.slug)}`;
-  const gift = view.kind === "GIFT_CARD";
+  const unpaid = existing.data?.status === "PENDING_PAYMENT" ? existing.data : null;
+  // An order already made keeps its price
+  const total = (unpaid && toMoney(unpaid.totalPrice)) ?? pkg.price * draft.quantity;
+  const here = checkoutHref(view.slug);
   const accountRows = view.fields
-    .map((f) => ({ label: f.label || tp(`fields.${f.kind}`), value: draft.fields[f.kind] }))
+    .map((f) => ({
+      label: f.label || tp(`fields.${f.kind}`),
+      // A game password is never shown back, not even to the customer who typed it
+      value: f.kind === "PASSWORD" && draft.fields.PASSWORD ? "••••••••" : draft.fields[f.kind],
+    }))
     .filter((r): r is { label: string; value: string } => Boolean(r.value));
 
-  const pay = () => {
-    if (!user || !ordersEnabled || !pkg.inStock) return;
+  // The password lives in memory only: after a reload or in a new tab it has to be typed again (an order already made
+  // has it, encrypted on the server)
+  const passwordGone = !orderId && view.fields.some((f) => f.kind === "PASSWORD") && !draft.fields.PASSWORD;
+
+  const blocked = !ordersEnabled
+    ? t("closed")
+    : !pkg.inStock && !orderId
+      ? t("unavailable")
+      : passwordGone
+        ? t("passwordAgain")
+        : null;
+
+  const pay = async () => {
+    if (!user || blocked) return;
+    placeOrder.reset();
+    if (orderId) {
+      // Paid or cancelled meanwhile: the order's new status decides (see the effect above)
+      payOrder.mutate(orderId, { onError: () => void refetchOrder() });
+      return;
+    }
+    // Changed after leaving Cashly: the first order goes. Already paid or cancelled: nothing to do
+    if (draft.replaces) await cancelOrder.mutateAsync(draft.replaces).catch(() => undefined);
     placeOrder.mutate(
       {
         packageId: pkg.id,
@@ -102,172 +190,223 @@ export default function CheckoutView({
         ...(draft.serverListId ? { serverListId: draft.serverListId } : {}),
       },
       {
-        // The order page clears the saved choice (Cashly sends the customer back there)
+        // The order page clears the saved choice once it is paid
         onSuccess: (order) => {
-          if (!order.paymentUrl) router.push(`/orders/${order.id}`);
+          forgetPassword();
+          setDraftOrder(order.id);
+          if (order.paymentUrl) return;
+          if (order.status !== "PENDING_PAYMENT") return router.push(`/orders/${order.id}`);
+          // Cashly gave no payment page: stay here, the next press asks for it again
+          placeOrder.reset();
+          toast.error(t("payFailed"));
         },
       },
     );
   };
 
-  const blocked = !ordersEnabled ? t("closed") : !pkg.inStock ? t("unavailable") : null;
+  // The page's one button: it sends the open form when signed out, and pays when signed in
+  const paying =
+    cancelOrder.isPending ||
+    placeOrder.isPending ||
+    placeOrder.isSuccess ||
+    payOrder.isPending ||
+    payOrder.isSuccess;
+  const action = (className?: string) => (
+    <Button
+      size="lg"
+      className={className}
+      {...(user ? { type: "button", onClick: pay } : { type: "submit", form: `checkout-${tab}` })}
+      disabled={session.isPending || Boolean(blocked) || (Boolean(user && orderId) && existing.isPending)}
+      loading={paying || formPending}
+    >
+      {paying ? t("paying") : user ? t("pay") : t("continue")}
+    </Button>
+  );
+
+  const guest = !session.isPending && !user;
+  const methods = (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[14px] text-fg-muted">{t("methods")}</span>
+        <PaymentLogos logoClassName="h-8" />
+      </div>
+      <p className="flex items-center justify-center gap-1.5 text-[13px] text-fg-muted">
+        <LockIcon aria-hidden className="size-3.5" />
+        {t("payNote")}
+      </p>
+    </>
+  );
 
   return (
-    <div className="flex w-full flex-1 flex-col bg-page">
-      <div className="container-page grid gap-4 py-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6 lg:py-10">
+    <div className="flex w-full flex-1 flex-col bg-page [&_input]:scroll-mb-24">
+      <div className="container-page grid gap-4 py-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-6 lg:py-10">
         <h1 className="font-heading text-[24px] font-extrabold text-fg-strong lg:col-span-2 lg:text-[32px]">
           {t("title")}
         </h1>
 
-        <div className="flex min-w-0 flex-col gap-4">
-          {/* Your order */}
-          <section aria-labelledby="co-order" className={card}>
-            <div className="flex items-center justify-between gap-3">
-              <h2 id="co-order" className={h2}>
-                {t("yourOrder")}
-              </h2>
-              <Link
-                href={`/products/${view.slug}`}
-                className="mb-3.5 text-[14px] font-bold text-accent-text hover:underline"
-              >
-                {t("change")}
-              </Link>
-            </div>
-            <div className="flex items-start gap-3.5">
-              <span className="w-16 flex-none overflow-hidden rounded-[12px]">
-                {view.art ? (
-                  <ArtFrame art={view.art} ratio={gift ? "5/7" : "3/4"} sizes="64px" />
-                ) : (
-                  <ArtPending ratio={gift ? "5/7" : "3/4"} name={view.name} />
-                )}
-              </span>
-              <div className="flex min-w-0 flex-col gap-1 text-[14px]">
-                <strong dir="auto" className="text-[16px] text-fg-strong">
-                  {view.name}
-                </strong>
-                <span dir="auto" className="font-bold text-fg-body">
-                  {pkg.name}
-                  {draft.quantity > 1 ? (
-                    <>
-                      {" "}
-                      <bdi dir="ltr">× {draft.quantity}</bdi>
-                    </>
-                  ) : null}
-                </span>
-                {region ? <span className="text-fg-muted">{region}</span> : null}
-                {accountRows.map((r) => (
-                  <span key={r.label} className="text-fg-muted">
-                    {r.label}:{" "}
-                    <bdi dir="ltr" className="font-bold text-fg-strong">
-                      {r.value}
-                    </bdi>
-                  </span>
-                ))}
-              </div>
-            </div>
-          </section>
+        {blocked ? (
+          <Alert
+            tone="warning"
+            title={blocked}
+            className="lg:col-span-2"
+            actions={
+              passwordGone ? (
+                <Link href={`/products/${view.slug}`} className={buttonVariants({ size: "sm" })}>
+                  {t("change")}
+                </Link>
+              ) : undefined
+            }
+          />
+        ) : null}
 
+        {/* On phones the order comes first, then the account, then the total with the button */}
+        <div className="flex min-w-0 flex-col gap-4 max-lg:order-1">
           {/* Your account */}
-          <section aria-labelledby="co-account" className={card}>
-            <h2 id="co-account" className={h2}>
-              {t("account")}
-            </h2>
+          <section aria-labelledby="co-account" className={cn(card, "flex flex-col gap-4")}>
+            <CardHeader
+              id="co-account"
+              icon={DetailsIcon}
+              title={guest ? t(tab === "login" ? "loginTitle" : "guestTitle") : t("account")}
+              text={guest ? t(tab === "login" ? "loginText" : "guestText") : undefined}
+            />
             {session.isPending ? (
-              <Skeleton className="h-14 w-full rounded-[14px]" />
+              <div aria-busy className="h-[204px]" />
             ) : user ? (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    aria-hidden
-                    className="grid size-11 flex-none place-items-center rounded-full bg-accent-subtle text-accent-text"
-                  >
-                    <UserRoundIcon className="size-5" />
-                  </span>
-                  <div className="flex min-w-0 flex-col text-[14px]">
-                    <span className="text-fg-muted">{t("signedInAs")}</span>
-                    <strong dir="auto" className="truncate text-fg-strong">
-                      {user.name || user.email}
-                    </strong>
-                    {user.name ? (
-                      <bdi dir="ltr" className="truncate text-[13px] text-fg-muted">
-                        {user.email}
-                      </bdi>
-                    ) : null}
-                  </div>
+              // The same fields as the form, already filled in. Name and phone are changed on the account page
+              <div className="mx-auto w-full max-w-[480px]">
+                <div className="flex flex-col gap-4 rounded-[18px] bg-field-panel p-4 sm:p-5">
+                  {user.name ? (
+                    <IconInput
+                      icon={UserRoundIcon}
+                      aria-label={ta("fields.name")}
+                      dir="auto"
+                      className="rtl:text-right"
+                      value={user.name}
+                      disabled
+                    />
+                  ) : null}
+                  <IconInput
+                    icon={MailIcon}
+                    aria-label={ta("fields.email")}
+                    dir="ltr"
+                    className="rtl:text-right"
+                    value={user.email}
+                    disabled
+                  />
+                  {user.phone ? (
+                    <PhoneInput
+                      aria-label={ta("fields.phone")}
+                      dialLabel={ta("fields.dial")}
+                      value={localPhone(user.phone)}
+                      disabled
+                    />
+                  ) : null}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => logout.mutate()}
-                  disabled={logout.isPending}
-                  className="cursor-pointer text-[14px] font-bold text-accent-text hover:underline disabled:opacity-60"
-                >
-                  {t("notYou")}
-                </button>
               </div>
             ) : (
-              <div className="flex flex-col gap-4">
-                <div>
-                  <p className="font-bold text-fg-strong">{t("guestTitle")}</p>
-                  <p className="text-[14px] text-fg-muted">{t("guestText")}</p>
-                </div>
-                <Tabs defaultValue="register">
+              <div className="mx-auto flex w-full max-w-[480px] flex-col gap-4">
+                <Tabs value={tab} onValueChange={setTab}>
                   <TabsList aria-label={t("tabsLabel")}>
-                    <TabsTrigger value="register">{t("tabs.register")}</TabsTrigger>
-                    <TabsTrigger value="login">{t("tabs.login")}</TabsTrigger>
+                    <TabsTrigger value="register" className="flex-1">
+                      {t("tabs.register")}
+                    </TabsTrigger>
+                    <TabsTrigger value="login" className="flex-1">
+                      {t("tabs.login")}
+                    </TabsTrigger>
                   </TabsList>
                   <TabsContent value="register" className="pt-4">
                     <div className="rounded-[18px] bg-field-panel p-4 sm:p-5">
-                      <RegisterForm next={here} />
+                      <RegisterForm
+                        next={here}
+                        checkout={{ formId: "checkout-register", onPending: setFormPending }}
+                      />
                     </div>
                   </TabsContent>
                   <TabsContent value="login" className="pt-4">
                     <div className="rounded-[18px] bg-field-panel p-4 sm:p-5">
-                      <LoginForm next={here} />
+                      <LoginForm
+                        next={here}
+                        checkout={{ formId: "checkout-login", onPending: setFormPending }}
+                      />
                     </div>
                   </TabsContent>
                 </Tabs>
               </div>
             )}
           </section>
+
+          <section aria-labelledby="co-pay" className={cn(card, "flex flex-col gap-4 lg:hidden")}>
+            <CardHeader id="co-pay" icon={PaymentIcon} title={t("payment")} />
+            <div className="flex items-baseline justify-between gap-3 font-bold text-fg-strong">
+              <span>{t("total")}</span>
+              <Amount value={total} size="xl" />
+            </div>
+            {action("w-full")}
+            {methods}
+          </section>
         </div>
 
-        {/* Payment summary */}
-        <aside
-          aria-labelledby="co-summary"
-          className="flex flex-col gap-3.5 rounded-[20px] bg-surface p-5 shadow-md lg:sticky lg:top-4"
-        >
-          <h2 id="co-summary" className="font-heading text-[18px] font-bold text-fg-strong">
-            {t("summary")}
-          </h2>
-          <dl className="flex flex-col gap-[9px] text-[14px]">
-            <div className="flex justify-between gap-3">
-              <dt className="text-fg-muted">{t("subtotal", { n: draft.quantity })}</dt>
-              <dd>
-                <Amount value={total} size="sm" />
-              </dd>
+        {/* Your order, with the price and the button from lg (below it they are in the payment card) */}
+        <aside aria-labelledby="co-order" className={cn(card, "flex flex-col gap-4 lg:sticky lg:top-4")}>
+          <CardHeader id="co-order" icon={OrderIcon} title={t("yourOrder")} />
+
+          <div className="flex flex-col">
+            <div className="flex items-center gap-3.5 pb-4">
+              <span className="w-16 flex-none overflow-hidden rounded-[12px]">
+                {view.thumb ? (
+                  // Shown whole: some gift cards only have their upright card picture
+                  <ArtFrame art={view.thumb} ratio="1/1" fit="contain" sizes="64px" />
+                ) : (
+                  <ArtPending ratio="1/1" name={view.name} />
+                )}
+              </span>
+              <strong className="min-w-0 flex-1 text-[17px] text-fg-strong">
+                <bdi>{view.name}</bdi>
+              </strong>
+              {/* The one way to change the order: the product page opens with this choice filled in */}
+              <Link
+                href={`/products/${view.slug}`}
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }), "flex-none")}
+              >
+                <PencilIcon aria-hidden />
+                {t("change")}
+              </Link>
             </div>
-          </dl>
-          <div className="flex items-baseline justify-between gap-3 border-t border-divider pt-3.5 font-bold text-fg-strong">
-            <span>{t("total")}</span>
-            <Amount value={total} size="xl" />
+
+            <dl>
+              <OrderRow label={t("package")}>
+                <bdi>{pkg.name}</bdi>
+                {draft.quantity > 1 ? (
+                  <>
+                    {" "}
+                    <bdi dir="ltr">× {draft.quantity}</bdi>
+                  </>
+                ) : null}
+                {region ? (
+                  <span className="block text-[14px] font-normal text-fg-muted">{region}</span>
+                ) : null}
+              </OrderRow>
+
+              {/* The account it is delivered to: large enough to check at a glance before paying */}
+              {accountRows.map((r) => (
+                <OrderRow key={r.label} label={r.label}>
+                  <bdi dir="ltr" className="text-[18px] tracking-[0.04em] break-all tabular-nums">
+                    {r.value}
+                  </bdi>
+                </OrderRow>
+              ))}
+            </dl>
+            {accountRows.length > 0 ? <p className="text-[13px] text-fg-muted">{t("checkAccount")}</p> : null}
           </div>
-          {blocked ? <Alert tone="warning" title={blocked} /> : null}
-          <Button
-            size="lg"
-            className="w-full"
-            onClick={pay}
-            disabled={!user || Boolean(blocked)}
-            loading={placeOrder.isPending || placeOrder.isSuccess}
-          >
-            {placeOrder.isPending || placeOrder.isSuccess ? t("paying") : t("pay")}
-          </Button>
-          {!user && !session.isPending ? (
-            <p className="text-center text-[13px] text-fg-muted">{t("payFirst")}</p>
-          ) : null}
-          <p className="flex items-center justify-center gap-1.5 text-[13px] text-fg-muted">
-            <LockIcon aria-hidden className="size-3.5" />
-            {t("payNote")}
-          </p>
+
+          <div className="hidden flex-col gap-3.5 lg:flex">
+            <div className="flex items-baseline justify-between gap-3 border-t border-divider pt-3.5 font-bold text-fg-strong">
+              <span>{t("total")}</span>
+              <Amount value={total} size="xl" />
+            </div>
+            {action("w-full")}
+            {methods}
+          </div>
         </aside>
       </div>
     </div>
@@ -284,18 +423,15 @@ function findLine(view: ProductView | null, draft: PurchaseDraft | null | undefi
   return null;
 }
 
-function CheckoutSkeleton({ title }: { title: string }) {
+/** The page before the saved choice is read: its title only, never grey boxes */
+function CheckoutOpening({ title }: { title: string }) {
   return (
     <div className="flex w-full flex-1 flex-col bg-page">
-      <div className="container-page grid gap-4 py-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6 lg:py-10">
+      <div className="container-page grid gap-4 py-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-6 lg:py-10">
         <h1 className="font-heading text-[24px] font-extrabold text-fg-strong lg:col-span-2 lg:text-[32px]">
           {title}
         </h1>
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-36 rounded-[20px]" />
-          <Skeleton className="h-64 rounded-[20px]" />
-        </div>
-        <Skeleton className="h-60 rounded-[20px]" />
+        <div aria-busy className="min-h-[60vh]" />
       </div>
     </div>
   );

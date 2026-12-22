@@ -62,7 +62,12 @@
     "page_contact": "تواصل معنا",
     "page_avatars": "الصور الرمزية",
     "page_home": "الصفحة الرئيسية",
-    "page_store": "صفحة المتجر"
+    "page_store": "صفحة المتجر",
+    "analytics": "التحليلات",
+    "analytics_overview": "نظرة عامة",
+    "analytics_products": "المنتجات",
+    "analytics_visitors": "الزيارات",
+    "analytics_pixels": "البكسلات"
   },
   "Header": {
     "toggle_theme": "تبديل الوضع الداكن",
@@ -70,7 +75,8 @@
     "light_mode": "الوضع الفاتح",
     "dark_mode": "الوضع الداكن",
     "sign_out": "تسجيل الخروج",
-    "admin": "مدير النظام"
+    "admin": "مدير النظام",
+    "change_password": "تغيير كلمة المرور"
   },
   "Auth": {
     "title": "تسجيل الدخول إلى لوحة التحكم",
@@ -164,7 +170,9 @@
     "retry": "إعادة المحاولة",
     "page_error_title": "تعذّر فتح هذه الصفحة",
     "page_error_description": "السجل غير موجود، أو تعذّر الوصول إلى الخادم.",
-    "back": "رجوع"
+    "back": "رجوع",
+    "crash_title": "حدث خطأ غير متوقع",
+    "crash_description": "تعذّر عرض هذه الصفحة. حاول مرة أخرى."
   },
   "Customers": {
     "title": "العملاء",
@@ -712,21 +720,24 @@
         "SERVER_ID": "رقم السيرفر",
         "USERNAME": "اسم المستخدم",
         "EMAIL": "البريد الإلكتروني",
-        "PHONE": "رقم الهاتف"
+        "PHONE": "رقم الهاتف",
+        "PASSWORD": "كلمة مرور الحساب"
       },
       "kinds_en": {
         "PLAYER_ID": "Player ID",
         "SERVER_ID": "Server ID",
         "USERNAME": "Username",
         "EMAIL": "Email",
-        "PHONE": "Phone number"
+        "PHONE": "Phone number",
+        "PASSWORD": "Account password"
       },
       "kinds_ar": {
         "PLAYER_ID": "رقم اللاعب (ID)",
         "SERVER_ID": "رقم السيرفر",
         "USERNAME": "اسم المستخدم",
         "EMAIL": "البريد الإلكتروني",
-        "PHONE": "رقم الهاتف"
+        "PHONE": "رقم الهاتف",
+        "PASSWORD": "كلمة مرور الحساب"
       },
       "missing_title": "طلبات هذا المنتج ستفشل",
       "missing_hint": "باقات المزوّدين المرتبطة تحتاج {fields}، لكن صفحة الطلب لا تطلبه.",
@@ -1185,7 +1196,8 @@
       "SERVER_ID": "السيرفر",
       "USERNAME": "اسم المستخدم",
       "EMAIL": "البريد",
-      "PHONE": "الهاتف"
+      "PHONE": "الهاتف",
+      "PASSWORD": "كلمة المرور"
     },
     "status": {
       "PENDING_PAYMENT": "بانتظار الدفع",
@@ -1245,7 +1257,9 @@
     "payment_amount": "المبلغ المطلوب (جنيه صحيح)",
     "payment_link": "صفحة الدفع",
     "open_payment_link": "فتح صفحة الدفع",
-    "payment_checked_at": "آخر تحقق مع كاشلي"
+    "payment_checked_at": "آخر تحقق مع كاشلي",
+    "kind_login_topup": "شحن بتسجيل الدخول",
+    "login_topup_hint": "المزوّد يدخل على حساب اللاعب، وقد يستغرق الشحن حتى ساعة."
   },
   "StoreContent": {
     "save": "حفظ",
@@ -1473,6 +1487,263 @@
       "added": "تمت إضافة الصورة",
       "saved": "تم حفظ الصورة",
       "deleted": "تم حذف الصورة"
+    }
+  },
+  "Analytics": {
+    "overview_title": "التحليلات",
+    "products_title": "تحليلات المنتجات",
+    "product_title": "تحليلات المنتج",
+    "visitors_title": "الزيارات",
+    "session_title": "زيارة",
+    "pixels_title": "بكسلات التتبع",
+    "range_label": "الفترة",
+    "range": {
+      "today": "اليوم",
+      "7d": "آخر 7 أيام",
+      "30d": "آخر 30 يومًا",
+      "90d": "آخر 90 يومًا",
+      "custom": "فترة مخصصة"
+    },
+    "range_one_day": "{day} (بتوقيت القاهرة)",
+    "range_between": "من {from} إلى {to} (بتوقيت القاهرة)",
+    "duration_sec": "{s} ث",
+    "duration_min": "{m} د {s} ث",
+    "duration_hour": "{h} س {m} د",
+    "source_direct": "مباشر",
+    "device": {
+      "mobile": "موبايل",
+      "tablet": "تابلت",
+      "desktop": "كمبيوتر",
+      "unknown": "غير معروف"
+    },
+    "visitors": "الزوار",
+    "sessions": "الزيارات",
+    "page_views": "مشاهدات الصفحات",
+    "product_views": "مشاهدات المنتجات",
+    "checkouts": "بدء الدفع",
+    "purchases": "المشتريات",
+    "revenue": "الإيرادات",
+    "conversion_rate": "نسبة التحويل",
+    "conversion_hint": "الزوار الذين اشتروا",
+    "views": "المشاهدات",
+    "selects": "اختيار باقة",
+    "daily_title": "يومًا بيوم",
+    "metric": {
+      "traffic": "الزيارات",
+      "purchases": "المشتريات",
+      "revenue": "الإيرادات"
+    },
+    "whole_range": "كل الفترة",
+    "chart_empty": "لم يُسجَّل شيء في هذه الفترة بعد.",
+    "funnel_title": "من الزيارة إلى الشراء",
+    "funnel": {
+      "visitors": "زاروا المتجر",
+      "productViewers": "فتحوا منتجًا",
+      "packageSelectors": "اختاروا باقة",
+      "checkoutStarters": "بدأوا الدفع",
+      "buyers": "اشتروا"
+    },
+    "funnel_drop": "خرج {pct}",
+    "funnel_no_drop": "لم يصل أحد إلى الخطوة السابقة",
+    "sources_title": "مصادر الزيارات",
+    "sources_empty": "لا توجد مصادر بعد.",
+    "source": "المصدر",
+    "devices_title": "الأجهزة",
+    "devices_empty": "لم تُسجَّل أجهزة بعد.",
+    "top_pages_title": "أكثر الصفحات زيارة",
+    "top_pages_empty": "لم تُفتح أي صفحة بعد.",
+    "page": "الصفحة",
+    "no_visits_title": "لا توجد زيارات بعد",
+    "no_visits_description": "ستظهر هنا بمجرد أن يتصفح العملاء المتجر. جرّب فترة أطول إن كنت تتوقع زيارات.",
+    "products_link_hint": "المشاهدات واختيار الباقات والمبيعات لكل منتج",
+    "visitors_link_hint": "كل زيارة خطوة بخطوة",
+    "product": "المنتج",
+    "kind": {
+      "TOPUP": "شحن",
+      "GIFT_CARD": "بطاقة هدايا"
+    },
+    "sort_label": "الترتيب",
+    "sort": {
+      "views": "الأكثر مشاهدة",
+      "purchases": "الأكثر شراءً",
+      "revenue": "الأعلى إيرادًا",
+      "conversion": "الأعلى تحويلًا"
+    },
+    "search_products": "ابحث عن منتج…",
+    "products_empty_title": "لا توجد زيارات للمنتجات بعد",
+    "products_empty_description": "ستظهر المنتجات هنا بمجرد أن يفتحها العملاء في المتجر.",
+    "products_no_match": "لا توجد منتجات مطابقة",
+    "products_no_match_hint": "جرّب اسمًا آخر أو امسح البحث.",
+    "see_visits": "زيارات هذا المنتج",
+    "open_product": "فتح المنتج",
+    "packages_title": "الباقات",
+    "packages_empty": "لم تُختر أي باقة في هذه الفترة.",
+    "package": "الباقة",
+    "time": "الوقت",
+    "duration": "المدة",
+    "device_label": "الجهاز",
+    "landing_page": "صفحة الدخول",
+    "products_seen": "المنتجات التي شاهدها",
+    "outcome": "النتيجة",
+    "outcomes": {
+      "all": "كل الزيارات",
+      "checkout": "وصل إلى الدفع",
+      "purchase": "اشترى",
+      "bounce": "غادر فورًا"
+    },
+    "all_products": "كل المنتجات",
+    "sessions_count": "{count, plural, =0 {لا توجد زيارات} one {زيارة واحدة} two {زيارتان} few {# زيارات} many {# زيارة} other {# زيارة}}",
+    "sessions_empty_title": "لا توجد زيارات بعد",
+    "sessions_empty_description": "لا توجد زيارات بعد — ستظهر هنا بمجرد أن يتصفح العملاء المتجر.",
+    "sessions_no_match": "لا توجد زيارات مطابقة",
+    "sessions_no_match_hint": "جرّب نتيجة أو منتجًا آخر، أو فترة أطول.",
+    "returning": "زائر عائد",
+    "new_visitor": "زائر جديد",
+    "pages_count": "{count, plural, =0 {لا صفحات} one {صفحة واحدة} two {صفحتان} few {# صفحات} many {# صفحة} other {# صفحة}}",
+    "more_products": "+{count} أخرى",
+    "badge": {
+      "purchased": "اشترى",
+      "checkout": "بدأ الدفع",
+      "bounce": "غادر فورًا",
+      "browsed": "تصفّح"
+    },
+    "session_of": "زيارة {time}",
+    "visitor_visits": "زيارات هذا الزائر",
+    "visit_details": "عن هذه الزيارة",
+    "started_at": "البداية",
+    "ended_at": "آخر نشاط",
+    "privacy_note": "الزوار مجهولون: لا نحفظ أسماء أو أرقام هواتف أو بريدًا إلكترونيًا أو معرّفات لاعبين أو عناوين IP.",
+    "timeline_title": "ماذا فعل",
+    "timeline_empty": "لم تُسجَّل خطوات لهذه الزيارة.",
+    "after_start": "بعد {time}",
+    "event": {
+      "page_view_product": "فتح صفحة <product></product>",
+      "page_view_home": "فتح الصفحة الرئيسية",
+      "page_view_path": "فتح الصفحة <path></path>",
+      "view_item": "شاهد <product></product>",
+      "view_item_unknown": "شاهد منتجًا",
+      "select_package": "اختار باقة <package></package>",
+      "select_package_unknown": "اختار باقة",
+      "begin_checkout": "بدأ الدفع",
+      "purchase": "اشترى – طلب <order></order>",
+      "purchase_unknown": "اشترى"
+    },
+    "pixel": "البكسل",
+    "pixel_id": "المعرّف",
+    "scope": "يعمل على",
+    "server_token": "أحداث الخادم",
+    "active": "مفعّل",
+    "actions": "الإجراءات",
+    "add_pixel": "إضافة بكسل",
+    "edit_pixel": "تعديل البكسل",
+    "pixels_description": "وسوم Google Tag Manager وGoogle Analytics وMeta وTikTok وGoogle Ads وSnapchat للمتجر.",
+    "pixels_read_only": "يمكنك عرض البكسلات لكن لا يمكنك تعديلها.",
+    "pixels_empty_title": "لا توجد بكسلات بعد",
+    "pixels_empty_description": "أضف بكسل Meta أو TikTok أو وسم Google لقياس إعلاناتك. يعمل كل واحد على كل الصفحات أو على صفحات تختارها.",
+    "pixels_consent_note": "تعمل البكسلات دائمًا، وتُحمَّل بعد اكتمال تحميل الصفحة، ولا تبدأ في صفحات الدخول والحساب والدفع والطلبات. تُرسَل المشتريات أيضًا من الخادم (Meta وTikTok وGA4) عند حفظ رمز الخادم، وتُحتسب مرة واحدة.",
+    "platform": {
+      "GTM": "Google Tag Manager",
+      "GA4": "Google Analytics 4",
+      "META": "Meta (فيسبوك)",
+      "TIKTOK": "تيك توك",
+      "GOOGLE_ADS": "Google Ads",
+      "SNAP": "سناب شات"
+    },
+    "scope_all": "كل الصفحات",
+    "scope_pages": "صفحات محددة",
+    "scope_all_hint": "يُحمَّل في كل صفحات المتجر",
+    "scope_pages_hint": "فقط على المنتجات أو الفئات أو المسارات التي تختارها",
+    "scope_pages_count": "{count, plural, one {صفحة واحدة} two {صفحتان} few {# صفحات} many {# صفحة} other {# صفحة}}",
+    "token_not_used": "غير مستخدم",
+    "token_set": "الرمز محفوظ",
+    "token_not_set": "بدون رمز",
+    "delete_pixel_title": "حذف هذا البكسل؟",
+    "delete_pixel_description": "سيتوقف «{name}» عن العمل في المتجر. لا يمكن التراجع عن ذلك.",
+    "delete": "حذف",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "pixel_dialog_hint": "اختر المنصة، والصق المعرّف، ثم حدد أين يعمل.",
+    "platform_label": "المنصة",
+    "pixel_name": "الاسم",
+    "pixel_name_placeholder": "مثال: بكسل Meta الرئيسي",
+    "pixel_id_label": {
+      "GTM": "معرّف الحاوية",
+      "GA4": "معرّف القياس",
+      "META": "معرّف البكسل",
+      "TIKTOK": "كود البكسل",
+      "GOOGLE_ADS": "معرّف التحويل",
+      "SNAP": "معرّف البكسل"
+    },
+    "pixel_id_hint": {
+      "GTM": "يبدأ بـ GTM-. في Tag Manager: المشرف ← إعدادات الحاوية.",
+      "GA4": "يبدأ بـ G-. في Analytics: المشرف ← مصادر البيانات ← مصدر الويب.",
+      "META": "أرقام فقط. في Events Manager: مصادر البيانات ← البكسل.",
+      "TIKTOK": "حروف إنجليزية كبيرة وأرقام. في إعلانات TikTok: الأصول ← الأحداث ← أحداث الويب.",
+      "GOOGLE_ADS": "يبدأ بـ AW-. في Google Ads: الأهداف ← التحويلات ← إعداد العلامة.",
+      "SNAP": "معرّف UUID للبكسل. في Snapchat Ads Manager: Events Manager."
+    },
+    "conversion_label": "تسمية تحويل الشراء",
+    "conversion_label_hint": "الجزء بعد الشرطة في AW-123456789/label. تُسجَّل به المشتريات.",
+    "server_token_label": {
+      "GA4": "المفتاح السري لـ Measurement Protocol",
+      "META": "رمز وصول Conversions API",
+      "TIKTOK": "رمز وصول Events API"
+    },
+    "server_token_hint": {
+      "GA4": "اختياري. يتيح للخادم إرسال المشتريات. المشرف ← مصادر البيانات ← Measurement Protocol API secrets.",
+      "META": "اختياري. يتيح للخادم إرسال المشتريات حتى مع مانع الإعلانات. Events Manager ← الإعدادات ← Conversions API.",
+      "TIKTOK": "اختياري. يتيح للخادم إرسال المشتريات. Events Manager ← البكسل ← الإعدادات ← إنشاء رمز وصول."
+    },
+    "token_placeholder": "الصق الرمز",
+    "token_keep_placeholder": "اتركه فارغًا للإبقاء على الرمز المحفوظ",
+    "token_will_remove": "سيُحذف",
+    "token_remove": "حذف",
+    "undo": "تراجع",
+    "test_event_code": "كود أحداث الاختبار",
+    "test_event_code_hint": "أثناء الاختبار في Events Manager فقط. امسحه عند الانتهاء، وإلا ستظل الأحداث مُعلَّمة كاختبار.",
+    "pages": "الصفحات",
+    "paths_none": "لم تختر أي صفحة بعد.",
+    "paths_search": "ابحث في المنتجات والفئات…",
+    "paths_no_match": "لا نتائج.",
+    "products_group": "المنتجات",
+    "categories_group": "الفئات",
+    "remove_path": "إزالة",
+    "custom_path": "أي مسار",
+    "add_path": "إضافة",
+    "custom_path_hint": "أي مسار في المتجر، مثل /checkout. أضف * في آخره ليشمل كل ما تحته، مثل /products/*.",
+    "path_invalid": "المسار يبدأ بـ / وبدون مسافات، ويُسمح بـ * في آخره فقط.",
+    "active_hint": "البكسل المتوقف يبقى محفوظًا لكنه لا يُحمَّل",
+    "pixel_validation": {
+      "name_required": "أدخل الاسم",
+      "name_max": "الاسم طويل جدًا",
+      "pixel_id_required": "أدخل المعرّف",
+      "pixel_id_format": "المعرّف غير صحيح. يجب أن يكون بهذا الشكل {example}",
+      "paths_required": "اختر صفحة واحدة على الأقل",
+      "token_short": "الرمز قصير جدًا"
+    },
+    "pixel_toasts": {
+      "added": "تمت إضافة البكسل",
+      "saved": "تم حفظ البكسل",
+      "deleted": "تم حذف البكسل",
+      "turned_on": "تم تفعيل البكسل",
+      "turned_off": "تم إيقاف البكسل"
+    }
+  },
+  "ChangePassword": {
+    "title": "تغيير كلمة المرور",
+    "currentPassword": "كلمة المرور الحالية",
+    "newPassword": "كلمة المرور الجديدة",
+    "confirmPassword": "تأكيد كلمة المرور الجديدة",
+    "hint": "بعد التغيير ستسجّل الدخول من جديد على كل أجهزتك.",
+    "submit": "تغيير كلمة المرور",
+    "changed": "تم تغيير كلمة المرور",
+    "errors": {
+      "current_required": "أدخل كلمة المرور الحالية",
+      "current_wrong": "كلمة المرور الحالية غير صحيحة",
+      "min": "8 أحرف على الأقل",
+      "max": "128 حرفًا على الأكثر",
+      "mismatch": "كلمتا المرور غير متطابقتين",
+      "same": "اختر كلمة مرور مختلفة عن الحالية"
     }
   }
 }

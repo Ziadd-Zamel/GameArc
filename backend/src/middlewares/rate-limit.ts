@@ -12,7 +12,13 @@ const base: Partial<Options> = {
 };
 
 /** Whole API: generous, stops floods. The store's own cached catalog reads are not a shopper (security.ts) */
-export const apiLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 300, skip: isStoreServerRead });
+export const apiLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 1000,
+  limit: 300,
+  // Visitor events have their own limits: on a shared mobile IP they must never use up a buyer's allowance
+  skip: (req) => isStoreServerRead(req) || (req.method === 'POST' && req.path === '/store/events'),
+});
 
 /** All /auth routes. */
 export const authLimiter = rateLimit({ ...base, windowMs: 15 * 60 * 1000, limit: 50 });
@@ -72,3 +78,11 @@ export const loginEmailLimiter = rateLimit({
   skip: (req) => typeof req.body?.email !== 'string',
   keyGenerator: (req) => `email:${String(req.body.email).trim().toLowerCase().slice(0, 254)}`,
 });
+
+/**
+ * Anonymous visitor events from the store (POST /store/events): per shopper IP (the store's server forwards it).
+ * The store batches events, so a real shopper sends a few requests a minute; floods are cut off
+ */
+export const eventsLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 60 });
+/** And per day, so no one can fill the table (generous: mobile networks share IPs) */
+export const eventsDailyLimiter = rateLimit({ ...base, windowMs: 24 * 60 * 60 * 1000, limit: 5000 });

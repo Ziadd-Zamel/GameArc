@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { storeUrl } from "@/config/site";
 import { getStorePage } from "@/lib/api/store-page.api";
@@ -12,15 +12,17 @@ import { absoluteUrl, hreflangLanguages, ogLocale } from "@/lib/meta/seo-host";
  * A page with no text (or an API failure) is never indexed, so search engines don't keep an empty page.
  */
 
-/** Link-preview image until a dedicated 1200×630 share image exists */
+/** The store's default link-preview image: the logo on the brand navy, 1200×630 (public/brand/og-default.png) */
 export const OG_IMAGE = {
-  url: "/brand/logo-stacked.png",
-  width: 496,
-  height: 280,
+  url: "/brand/og-default.png",
+  width: 1200,
+  height: 630,
   type: "image/png",
 } as const;
 
 export async function getInfoPageMetadata(key: StorePageKey, locale: string): Promise<Metadata> {
+  // The locale for this render (lets the API client read it without the request, so the page can be cached)
+  setRequestLocale(locale);
   // Translation
   const t = await getTranslations({ locale, namespace: "Store.footer" });
   const tm = await getTranslations({ locale, namespace: "Metadata" });

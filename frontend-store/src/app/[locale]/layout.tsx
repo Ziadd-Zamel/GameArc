@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import { cn } from "cn";
-import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -13,6 +11,13 @@ import { Direction } from "radix-ui";
 import { fontVariables } from "@/lib/fonts";
 import { OG_IMAGE } from "@/lib/meta/get-info-page-metadata";
 import { ogLocale } from "@/lib/meta/seo-host";
+
+/*
+ * The light/dark choice (ThemeSwitch) lives in the "theme" cookie. It is read in the browser by this tiny script,
+ * before the first paint (no flash), instead of on the server: reading a cookie here would make every page dynamic,
+ * and the catalogue pages are cached (ISR). The class differs from the server HTML, hence suppressHydrationWarning.
+ */
+const THEME_SCRIPT = `try{if(/(?:^|; )theme=dark(?:;|$)/.test(document.cookie))document.documentElement.classList.add("dark")}catch(e){}`;
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -53,12 +58,18 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  // The light/dark choice (ThemeSwitch) lives in a cookie, so the server renders the right theme on every load
-  const dark = (await cookies()).get("theme")?.value === "dark";
   const t = await getTranslations("Store.toaster");
 
   return (
-    <html lang={locale} dir={isRtl(locale) ? "rtl" : "ltr"} className={cn(fontVariables, dark && "dark")}>
+    <html
+      lang={locale}
+      dir={isRtl(locale) ? "rtl" : "ltr"}
+      className={fontVariables}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="flex min-h-screen flex-col bg-page font-sans">
         <Direction.DirectionProvider dir={isRtl(locale) ? "rtl" : "ltr"}>
           <NextIntlClientProvider>

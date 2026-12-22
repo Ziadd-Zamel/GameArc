@@ -17,6 +17,8 @@ export const checkoutFieldsSchema = z
       .string()
       .trim()
       .regex(/^\+[1-9]\d{7,14}$/, "Phone must be in international format"),
+    /** A game account password, for login top-ups only: sent as typed, never trimmed */
+    PASSWORD: z.string().min(1).max(128),
   })
   .partial()
   .strict();

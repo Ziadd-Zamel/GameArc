@@ -1,12 +1,21 @@
 {
   "Metadata": {
-    "title": "GameArc",
-    "description": "Game top-ups and gift cards in Egypt."
+    "title": "Game top-ups and gift cards in Egypt · GameArc",
+    "description": "Game top-ups and digital gift cards in Egypt, priced in Egyptian pounds.",
+    "pageSuffix": " – Page {n}",
+    "notFoundTitle": "Page not found · GameArc"
   },
   "NotFound": {
     "title": "Page not found",
-    "description": "The page you are looking for does not exist.",
-    "back_home": "Back to the store"
+    "description": "The link may be wrong, or the product is no longer available.",
+    "shop": "Browse the store",
+    "home": "Home"
+  },
+  "PageError": {
+    "title": "This page could not load",
+    "description": "Something went wrong. Please try again in a moment.",
+    "retry": "Try again",
+    "home": "Home"
   },
   "Store": {
     "from": "From",
@@ -68,6 +77,8 @@
     "info": "Product information",
     "about": "About the game",
     "howTo": "How to top up",
+    "aboutCard": "About the card",
+    "howToRedeem": "How to redeem",
     "faq": "Questions",
     "readMore": "Read more",
     "readLess": "Show less",
@@ -84,7 +95,7 @@
       "account": "My account",
       "home": "GameArc home",
       "more": "Learn more",
-      "announcement": "Instant, automatic top-ups · E-wallets and InstaPay",
+      "announcement": "Game top-ups and gift cards in EGP · E-wallets and InstaPay",
       "darkMode": "Dark mode",
       "lightMode": "Light mode",
       "close": "Close",
@@ -179,7 +190,7 @@
         "label": "Offers",
         "slide": "Slide {n} of {total}",
         "fallback": {
-          "gacha": "Your favourite characters in one place: every gacha game top-up at GameArc, Genshin Impact, Wuthering Waves and Honkai: Star Rail",
+          "silverPalace": "New on GameArc: Silver Palace, your adventure starts here. Silver Palace top-up is available now",
           "topup": "Top up your games the easiest, fastest way: safe, fast, trusted",
           "giftCards": "Gift cards for the top platforms: iTunes, PlayStation, Google Play, Steam"
         }
@@ -190,7 +201,7 @@
       },
       "topups": {
         "title": "Game top-ups",
-        "subtitle": "Enter your player ID, pick a pack and pay in EGP"
+        "subtitle": "Pick your game and pack, enter your details and pay in EGP"
       },
       "popular": {
         "title": "Most popular",
@@ -223,12 +234,12 @@
             "text": "From the categories or search, then choose the pack that suits you."
           },
           "details": {
-            "title": "Enter your player ID",
-            "text": "Your Player ID (and server if the game has one). For many games we show your name before you pay."
+            "title": "Enter your account details",
+            "text": "Usually your Player ID (and server if the game has one); for many games we show your name before you pay. Login top-ups ask for the account email and password instead."
           },
           "pay": {
             "title": "Pay in EGP",
-            "text": "Top-ups go straight to your game account; codes show on your order page."
+            "text": "Direct top-ups go straight to your game account, login top-ups within 1 hour; codes show on your order page."
           }
         },
         "points": {
@@ -237,8 +248,8 @@
             "text": "Every price and payment in EGP."
           },
           "noPassword": {
-            "title": "No password",
-            "text": "We only need your player ID, never your password."
+            "title": "Top up by player ID",
+            "text": "Direct top-ups need no password."
           },
           "codes": {
             "title": "Codes in your order",
@@ -248,12 +259,6 @@
             "title": "WhatsApp support",
             "text": "Our support team helps with any order."
           }
-        },
-        "payWith": "Pay with",
-        "payments": {
-          "vodafone": "Vodafone Cash",
-          "instapay": "InstaPay",
-          "orange": "Orange Cash"
         }
       }
     },
@@ -313,7 +318,8 @@
     },
     "cardDelivery": {
       "playerId": "To your player ID",
-      "code": "Digital code"
+      "code": "Digital code",
+      "login": "Login · up to 1 hour"
     },
     "rank": "Number {n}",
     "auth": {
@@ -333,7 +339,7 @@
       },
       "errors": {
         "wrongLogin": "Wrong email or password",
-        "blocked": "This account has been suspended, contact support for help",
+        "blocked": "Account suspended, contact support",
         "emailRequired": "Enter your email",
         "email": "That email doesn't look right, write it like name@example.com",
         "passwordRequired": "Enter your password",
@@ -369,9 +375,7 @@
         "changeDetails": "Edit details",
         "resend": "Send the code again",
         "resendIn": "You can send again in {s}s",
-        "existsTitle": "An account already uses these details",
-        "existsText": "This email or mobile number is already registered. Log in, or reset your password if you forgot it.",
-        "existsLogin": "Log in",
+        "existsTitle": "You already have an account, log in",
         "existsForgot": "Forgot password",
         "heading": "Create your account",
         "emailSent": "We sent a 6-digit code to",
@@ -384,7 +388,6 @@
         "submit": "Send the link",
         "sentTitle": "Check your email",
         "sentText": "If an account uses this email, we sent a reset link to",
-        "sentHint": "No email? Check your spam folder.",
         "otherEmail": "Use another email",
         "resend": "Send the link again",
         "backToLogin": "Back to log in",
@@ -401,7 +404,6 @@
         "badLinkText": "Open the link from the email as it is, or ask for a new one.",
         "expiredText": "This link was already used or has expired. Ask for a new one.",
         "doneTitle": "Your password was changed",
-        "doneText": "Log in with your new password. You were logged out on every device to keep your account safe.",
         "toLogin": "Log in"
       },
       "switchLabel": "Log in or create an account",
@@ -416,13 +418,14 @@
         "close": "Close",
         "resendIn": "New code in {s}s",
         "confirm": "Confirm and create account",
-        "wrong": "Wrong or expired code"
+        "wrong": "Wrong or expired code",
+        "confirmCheckout": "Confirm and continue"
       },
       "toast": {
         "created": "Your account is ready",
-        "createdText": "Your email is confirmed and you're logged in.",
         "codeResent": "We sent a new code",
-        "signedIn": "You're logged in"
+        "signedIn": "You're logged in",
+        "confirmed": "Your details are confirmed"
       },
       "brand": {
         "eyebrow": "Your GameArc account",
@@ -442,7 +445,8 @@
         "phone": "01012345678",
         "loginPassword": "••••••••",
         "newPassword": "8+ characters, letters and numbers",
-        "confirm": "Type it again"
+        "confirm": "Type it again",
+        "newPasswordShort": "Password (8+ characters)"
       }
     },
     "product": {
@@ -482,7 +486,8 @@
         "SERVER_ID": "Server",
         "USERNAME": "Username",
         "EMAIL": "Account email",
-        "PHONE": "Account mobile number"
+        "PHONE": "Account mobile number",
+        "PASSWORD": "Account password"
       },
       "server": {
         "choose": "Choose the server",
@@ -506,36 +511,59 @@
           "title": "How to find your Player ID",
           "steps": ["Open the game and sign in", "Tap your profile picture", "Copy the number next to ID"]
         }
-      }
+      },
+      "login": {
+        "title": "Top-up by account login",
+        "body": "Our supplier signs in to your game account to buy the package. Use a password that belongs only to this game, stay logged out of the game until your order is complete, and change your password afterwards. Delivery takes up to 1 hour. Your password is stored encrypted, never shown, and removed once the order is finished, or at most 3 days after you place it.",
+        "points": {
+          "how": "Our supplier signs in to your account to buy the package.",
+          "password": "Use a password for this game only; change it after.",
+          "time": "Stay logged out; delivered within 1 hour at most.",
+          "safe": "Encrypted, never shown, deleted within 3 days at most."
+        }
+      },
+      "regionStep": "Choose a region",
+      "metaTitleTopup": "{name} top-up in Egypt (EGP) · GameArc",
+      "metaTitleGift": "{name} gift card – digital code in EGP · GameArc",
+      "metaFrom": "From EGP {price}."
     },
     "checkout": {
       "metaTitle": "Checkout · GameArc",
       "title": "Checkout",
-      "yourOrder": "Your order",
-      "change": "Change",
-      "account": "Your account",
-      "signedInAs": "Buying as",
-      "notYou": "Not your account? Sign out",
+      "yourOrder": "Order details",
+      "package": "Package",
+      "payment": "Payment",
+      "change": "Edit",
+      "account": "Your details",
       "signOut": "Sign out",
-      "guestTitle": "Your order is ready",
-      "guestText": "Create an account or log in to pay, and follow your order by email",
+      "guestTitle": "Complete your details to order",
+      "guestText": "We need them to confirm the payment and send your order details",
       "tabs": {
-        "register": "New account",
-        "login": "Log in"
+        "register": "Order details",
+        "login": "I have an account"
       },
       "tabsLabel": "How to continue",
-      "summary": "Payment summary",
-      "subtotal": "Packages ({n})",
       "total": "Total",
       "pay": "Pay now",
-      "payFirst": "Log in first to pay",
       "payNote": "You pay on Cashly's secure payment page",
       "paying": "Getting the payment ready",
       "unavailable": "This package is no longer available, go back and choose another",
       "emptyTitle": "Nothing to check out",
       "emptyText": "Choose a product and a package first, then tap Buy now",
       "browse": "Browse the store",
-      "closed": "Orders are paused right now, try again shortly"
+      "closed": "Orders are paused right now, try again shortly",
+      "passwordAgain": "For your safety, your game password isn't kept after the page reloads. Enter it again on the product page.",
+      "continue": "Continue to pay",
+      "methods": "Ways to pay",
+      "checkAccount": "Check it: your top-up goes straight there",
+      "loginTitle": "Log in to complete your order",
+      "loginText": "Use your account to continue to payment",
+      "resume": {
+        "title": "Your order is waiting",
+        "action": "Continue",
+        "close": "Hide"
+      },
+      "payFailed": "The payment page couldn't be opened, try again"
     },
     "order": {
       "metaTitle": "Order {n} · GameArc",
@@ -553,31 +581,44 @@
         "REFUNDED": "Refunded",
         "CANCELED": "Cancelled"
       },
-      "statusText": {
-        "PENDING_PAYMENT": "We haven't received the payment yet. If you just paid, wait a moment, or finish paying",
-        "PAID": "Payment received, your order starts now",
-        "PROCESSING": "We're working on your order, this page updates on its own",
-        "COMPLETED": "Your order is complete",
-        "FAILED": "Your order couldn't be completed, contact support with the order number",
-        "REFUNDED": "This order was refunded",
-        "CANCELED": "This order was cancelled"
-      },
-      "product": "Product",
-      "pkg": "Package",
-      "quantity": "Quantity",
       "total": "Total",
-      "date": "Date",
+      "date": "Ordered on",
       "player": "Player name",
       "codes": "Card codes",
       "copy": "Copy",
       "copied": "Copied",
       "codesNote": "Keep these codes to yourself and never share them",
-      "pay": "Finish paying",
-      "cancel": "Cancel order",
-      "cancelled": "Order cancelled",
       "myOrders": "All my orders",
-      "support": "Contact support",
-      "login": "Log in to see your order"
+      "login": "Log in to see your order",
+      "stateTitle": {
+        "PENDING_PAYMENT": "Waiting for payment",
+        "PAID": "Payment received",
+        "PROCESSING": "{type, select, gift {Preparing your card codes} login {Topping up your account by login} other {Topping up your account}}",
+        "COMPLETED": "{type, select, gift {Your order is complete} other {Your account was topped up}}",
+        "FAILED": "Your order couldn't be completed",
+        "REFUNDED": "This order was refunded",
+        "CANCELED": "This order was cancelled"
+      },
+      "stateText": {
+        "PENDING_PAYMENT": "We haven't received the payment yet. This page updates on its own when it arrives",
+        "PAID": "{type, select, gift {We're preparing your card codes now, they will show on this page} login {The top-up starts now. Stay out of the game until it's done, within 1 hour at most} other {Your top-up starts now}}",
+        "PROCESSING": "{type, select, gift {The codes show on this page as soon as they are ready} login {Stay out of the game until the top-up is done, within 1 hour at most} other {This page updates on its own when the top-up is done}}",
+        "COMPLETED": "{type, select, gift {Your card codes are on this page} login {You can enter the game now. We advise you to change its password} other {Open the game to see what you bought}}",
+        "FAILED": "Message us on WhatsApp, your order number is already in the message"
+      },
+      "summary": "Order details",
+      "method": "Delivery",
+      "methods": {
+        "topup": "Direct to the account",
+        "login": "By login · within 1 hour",
+        "gift": "Digital code"
+      },
+      "codesSoon": "The codes show here once the order is paid and ready",
+      "productCard": "Product details",
+      "number": "Order number",
+      "state": "Status",
+      "whatsapp": "Message us on WhatsApp",
+      "whatsappText": "Hello, I need help with order {n}"
     },
     "account": {
       "metaTitle": "My account · GameArc",
@@ -659,6 +700,21 @@
     "toaster": {
       "label": "Notifications",
       "close": "Close notification"
+    },
+    "loginTopup": "Login top-up · up to 1 hour",
+    "loginShort": "Login top-up",
+    "loginTime": "Up to 1 hour",
+    "regionShort": {
+      "US": "USA",
+      "GB": "UK",
+      "CIS": "CIS",
+      "ZA": "South Africa",
+      "GLB": "Global",
+      "GLOBAL": "Global",
+      "MENA": "MENA",
+      "LATAM": "LATAM",
+      "NA": "N. America",
+      "EU": "Europe"
     }
   }
 }

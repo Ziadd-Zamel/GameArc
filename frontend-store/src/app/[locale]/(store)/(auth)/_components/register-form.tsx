@@ -3,6 +3,9 @@
 import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { MailIcon, UserRoundIcon } from "lucide-react";
+
+import { IconInput } from "@/components/features/auth/icon-input";
 import { PasswordInput } from "@/components/features/auth/password-input";
 import { PhoneInput } from "@/components/features/auth/phone-input";
 import { Button } from "@/components/ui/button";
@@ -10,10 +13,11 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { toast } from "@/components/ui/sonner";
 import { useErrorMessage, useErrorToast, useRegister, useSendRegisterOtp } from "@/hooks";
+import { resumeHref } from "@/lib/purchase/draft";
 import { Link, useRouter } from "@/i18n/navigation";
 import { isServiceError } from "@/lib/errors/service-error";
 
-import { checkEmail, checkName, checkPassword, checkPhone, type CheckKey } from "./checks";
+import { checkEmail, checkName, checkPassword, checkPhone, focusFirstInvalid, type CheckKey } from "./checks";
 import CodeDialog from "./code-dialog";
 
 /*
@@ -41,7 +45,15 @@ function useSecondsLeft(until: number) {
   return Math.max(0, Math.ceil((until - now) / 1000));
 }
 
-export default function RegisterForm({ next }: { next: string | null }) {
+export default function RegisterForm({
+  next,
+  checkout,
+}: {
+  next: string | null;
+  /** On the checkout its one button (outside the form) submits this form, so the form draws none of its own.
+   *  There the fields have an icon and a placeholder; their labels are for screen readers only. */
+  checkout?: { formId: string; onPending: (pending: boolean) => void };
+}) {
   // Translation
   const t = useTranslations("Store.auth");
   const locale = useLocale() as Locale;
@@ -84,7 +96,7 @@ export default function RegisterForm({ next }: { next: string | null }) {
   };
 
   // Step 1: check, then ask the API to email the code (and text one when the store wants it)
-  const submitDetails = (e: React.FormEvent) => {
+  const submitDetails = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const found: Errors = {
       name: checkName(details.name),
@@ -93,7 +105,10 @@ export default function RegisterForm({ next }: { next: string | null }) {
       password: checkPassword(details.password),
     };
     setErrors(found);
-    if (Object.values(found).some(Boolean)) return;
+    if (Object.values(found).some(Boolean)) {
+      focusFirstInvalid(e.currentTarget);
+      return;
+    }
     register.reset();
     // Closed the dialog and pressed Continue again with nothing changed: the code already sent still works, and asking
     // for another before the resend time would only be refused (one code per email a minute)
@@ -121,8 +136,8 @@ export default function RegisterForm({ next }: { next: string | null }) {
       {
         onSuccess: () => {
           setCodeOpen(false);
-          toast.success(t("toast.created"), { description: t("toast.createdText") });
-          router.replace(next ?? "/");
+          toast.success(t(checkout ? "toast.confirmed" : "toast.created"));
+          router.replace(next ?? resumeHref() ?? "/");
         },
         onError: (err) => {
           if (!isServiceError(err) || err.kind !== "validation") setCodeOpen(false);
@@ -152,10 +167,17 @@ export default function RegisterForm({ next }: { next: string | null }) {
     requestAnimationFrame(() => emailRef.current?.focus());
   };
 
+  const onPending = checkout?.onPending;
+  const pending = sendOtp.isPending;
+  React.useEffect(() => {
+    onPending?.(pending);
+    // Switching to the other form: the button is free again
+    return () => onPending?.(false);
+  }, [onPending, pending]);
+
   // The API's answer, as a toast. A refused code while the dialog is open is a wrong (or expired) code
   const wrongCode = codeOpen && Boolean(register.error) && kind === "validation";
   const exists = errorCode === "ACCOUNT_EXISTS";
-  const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
   const toastText = !error
     ? null
     : wrongCode
@@ -165,60 +187,67 @@ export default function RegisterForm({ next }: { next: string | null }) {
         : kind === "rate_limited"
           ? (retry ?? message)
           : message;
-  useErrorToast(
-    error,
-    toastText,
-    exists
-      ? {
-          description: t("register.existsText"),
-          action: { label: t("register.existsLogin"), onClick: () => router.push(loginHref) },
-        }
-      : undefined,
-  );
+  useErrorToast(error, toastText);
   // The browser's checks are lines under their fields; a field the API refused is only marked red (its words are the toast)
   const fieldError = (key: keyof Details) => (errors[key] ? t(`errors.${errors[key]}`) : null);
   const invalid = (key: keyof Details) => Boolean(errors[key] || field(key)) || undefined;
 
+  const labelClass = checkout ? "sr-only" : undefined;
+  const nameProps = {
+    id: "register-name",
+    autoComplete: "name",
+    autoCapitalize: "words",
+    enterKeyHint: "next",
+    value: details.name,
+    onChange: set("name"),
+    "aria-invalid": invalid("name"),
+  } as const;
+  const emailProps = {
+    id: "register-email",
+    ref: emailRef,
+    type: "email",
+    inputMode: "email",
+    autoComplete: "email",
+    autoCapitalize: "none",
+    spellCheck: false,
+    enterKeyHint: "next",
+    dir: "ltr",
+    value: details.email,
+    onChange: set("email"),
+    "aria-invalid": invalid("email"),
+  } as const;
+
   return (
-    <form noValidate onSubmit={submitDetails} className="flex flex-col gap-5">
+    <form id={checkout?.formId} noValidate onSubmit={submitDetails} className="flex flex-col gap-5">
       <FieldGroup className="gap-4">
         <Field data-invalid={invalid("name")}>
-          <FieldLabel htmlFor="register-name">{t("fields.name")}</FieldLabel>
-          <Input
-            id="register-name"
-            autoComplete="name"
-            autoCapitalize="words"
-            enterKeyHint="next"
-            placeholder={t("placeholders.name")}
-            value={details.name}
-            onChange={set("name")}
-            aria-invalid={invalid("name")}
-          />
+          <FieldLabel htmlFor="register-name" className={labelClass}>
+            {t("fields.name")}
+          </FieldLabel>
+          {checkout ? (
+            <IconInput icon={UserRoundIcon} placeholder={t("fields.name")} {...nameProps} />
+          ) : (
+            <Input placeholder={t("placeholders.name")} {...nameProps} />
+          )}
           {fieldError("name") ? <FieldError>{fieldError("name")}</FieldError> : null}
         </Field>
 
         <Field data-invalid={invalid("email")}>
-          <FieldLabel htmlFor="register-email">{t("fields.email")}</FieldLabel>
-          <Input
-            id="register-email"
-            ref={emailRef}
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            enterKeyHint="next"
-            dir="ltr"
-            placeholder={t("placeholders.email")}
-            value={details.email}
-            onChange={set("email")}
-            aria-invalid={invalid("email")}
-          />
+          <FieldLabel htmlFor="register-email" className={labelClass}>
+            {t("fields.email")}
+          </FieldLabel>
+          {checkout ? (
+            <IconInput icon={MailIcon} placeholder={t("fields.email")} {...emailProps} />
+          ) : (
+            <Input placeholder={t("placeholders.email")} {...emailProps} />
+          )}
           {fieldError("email") ? <FieldError>{fieldError("email")}</FieldError> : null}
         </Field>
 
         <Field data-invalid={invalid("phone")}>
-          <FieldLabel htmlFor="register-phone">{t("fields.phone")}</FieldLabel>
+          <FieldLabel htmlFor="register-phone" className={labelClass}>
+            {t("fields.phone")}
+          </FieldLabel>
           <PhoneInput
             id="register-phone"
             dialLabel={t("fields.dial")}
@@ -233,12 +262,14 @@ export default function RegisterForm({ next }: { next: string | null }) {
         </Field>
 
         <Field data-invalid={invalid("password")}>
-          <FieldLabel htmlFor="register-password">{t("fields.password")}</FieldLabel>
+          <FieldLabel htmlFor="register-password" className={labelClass}>
+            {t("fields.password")}
+          </FieldLabel>
           <PasswordInput
             id="register-password"
             autoComplete="new-password"
             enterKeyHint="done"
-            placeholder={t("placeholders.newPassword")}
+            placeholder={t(checkout ? "placeholders.newPasswordShort" : "placeholders.newPassword")}
             value={details.password}
             onChange={set("password")}
             aria-invalid={invalid("password")}
@@ -248,24 +279,28 @@ export default function RegisterForm({ next }: { next: string | null }) {
         </Field>
       </FieldGroup>
 
-      <p className="text-[12.5px] leading-6 text-fg-muted sm:text-[13px]">
-        {t.rich("register.agree", {
-          terms: (chunks) => (
-            <Link href="/terms" className="font-bold text-accent-text no-underline hover:underline">
-              {chunks}
-            </Link>
-          ),
-          privacy: (chunks) => (
-            <Link href="/privacy" className="font-bold text-accent-text no-underline hover:underline">
-              {chunks}
-            </Link>
-          ),
-        })}
-      </p>
+      {checkout ? null : (
+        <p className="text-[12.5px] leading-6 text-fg-muted sm:text-[13px]">
+          {t.rich("register.agree", {
+            terms: (chunks) => (
+              <Link href="/terms" className="font-bold text-accent-text no-underline hover:underline">
+                {chunks}
+              </Link>
+            ),
+            privacy: (chunks) => (
+              <Link href="/privacy" className="font-bold text-accent-text no-underline hover:underline">
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+      )}
 
-      <Button type="submit" size="lg" className="w-full" loading={sendOtp.isPending}>
-        {t("register.submit")}
-      </Button>
+      {checkout ? null : (
+        <Button type="submit" size="lg" className="w-full" loading={sendOtp.isPending}>
+          {t("register.submit")}
+        </Button>
+      )}
 
       <CodeDialog
         open={codeOpen}
@@ -276,6 +311,7 @@ export default function RegisterForm({ next }: { next: string | null }) {
         email={details.email.trim()}
         phone={details.phone}
         smsToo={smsToo}
+        confirmLabel={checkout ? t("code.confirmCheckout") : undefined}
         secondsLeft={secondsLeft}
         verifying={register.isPending}
         wrong={wrongCode}

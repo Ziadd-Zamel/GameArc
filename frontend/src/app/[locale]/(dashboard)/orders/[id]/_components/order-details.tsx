@@ -46,6 +46,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils/cn";
 import ProviderAvatar from "../../../compare/_components/provider-avatar";
+import { OrderKindBadge } from "../../_components/order-kind-badge";
 import { AttemptStatusBadge, OrderStatusBadge } from "../../_components/order-status-badge";
 import { useOrderActions } from "../../_hooks/use-order-actions";
 
@@ -310,6 +311,7 @@ function Hero({ order }: { order: OrderDetails }) {
               {locale === "ar" ? order.productNameAr : order.productNameEn}
             </h1>
             <OrderStatusBadge status={order.status} />
+            <OrderKindBadge order={order} />
             {order.isTest && (
               <span className="flex items-center gap-1 rounded-full bg-warning-weakest px-2.5 py-0.5 text-xs font-semibold text-warning">
                 <FlaskConical className="size-3.5" />
@@ -320,12 +322,9 @@ function Hero({ order }: { order: OrderDetails }) {
           <p className="text-sm text-weak">
             {locale === "ar" ? order.packageNameAr : order.packageNameEn}
             {order.quantity > 1 ? ` × ${order.quantity}` : ""}
-            <span className="text-weaker"> · {order.regionCode} · </span>
-            <span className="inline-flex items-center gap-1 text-weaker">
-              <KindIcon className="size-3.5" />
-              {order.kind === "TOPUP" ? t("kind_topup") : t("kind_gift_card")}
-            </span>
+            <span className="text-weaker"> · {order.regionCode}</span>
           </p>
+          {order.loginTopup && live && <p className="text-xs text-warning">{t("login_topup_hint")}</p>}
           {live && (
             <p className="flex items-center gap-1.5 text-xs text-brand-primary">
               <Loader2 className="size-3.5 animate-spin" />

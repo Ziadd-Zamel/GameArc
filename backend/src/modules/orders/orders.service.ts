@@ -9,7 +9,15 @@ import { paginated, toSkipTake } from '../../utils/pagination';
 import { type ExchangeRates, getRates } from '../exchange-rates/exchange-rates.service';
 import { getSettings } from '../settings/settings.service';
 import { uploadUrl } from '../uploads/uploads.service';
-import { adapterFields, eligibleOffers, hasPayableOffer, sellOffers } from './orders.offers';
+import {
+  adapterFields,
+  eligibleOffers,
+  forgetPasswords,
+  hasPayableOffer,
+  LOGIN_TOPUP,
+  sealSecrets,
+  sellOffers,
+} from './orders.offers';
 import type {
   CheckoutFields,
   ListOrdersQuery,
@@ -25,7 +33,9 @@ import { env } from '../../config/env';
 
 /** A customer may leave at most this many orders unpaid at once */
 const MAX_UNPAID = 5;
-const FIELD_KINDS = ['PLAYER_ID', 'SERVER_ID', 'USERNAME', 'EMAIL', 'PHONE'] as const;
+const FIELD_KINDS = ['PLAYER_ID', 'SERVER_ID', 'USERNAME', 'EMAIL', 'PHONE', 'PASSWORD'] as const;
+/** Shown in place of a password: views say one was given, never what it is */
+const HIDDEN = '********';
 
 // ── Views ───────────────────────────────────────────────────────────────
 
@@ -37,7 +47,7 @@ function fieldsOf(data: Prisma.JsonValue): CheckoutFields {
   if (data && typeof data === 'object' && !Array.isArray(data)) {
     for (const kind of FIELD_KINDS) {
       const v = (data as Record<string, unknown>)[kind];
-      if (typeof v === 'string') out[kind] = v;
+      if (typeof v === 'string') out[kind] = kind === 'PASSWORD' ? HIDDEN : v;
     }
   }
   return out;
@@ -50,6 +60,8 @@ export function customerView(o: Order) {
     number: o.number,
     status: o.status,
     kind: o.kind,
+    /** The supplier signs in to the game account; still true after the password is wiped */
+    loginTopup: (o.checkoutData as Record<string, unknown> | null)?.[LOGIN_TOPUP] === 'required',
     productId: o.productId,
     productNameEn: o.productNameEn,
     productNameAr: o.productNameAr,
@@ -79,7 +91,7 @@ export function customerView(o: Order) {
 
 const adminInclude = {
   user: { select: { id: true, email: true, name: true, phone: true } },
-  product: { select: { imagePath: true, cardImagePath: true, slug: true } },
+  product: { select: { imagePath: true, slug: true } },
   zone: { select: { id: true, code: true, nameEn: true, nameAr: true } },
   attempts: {
     orderBy: { createdAt: 'asc' },
@@ -96,7 +108,7 @@ function adminView(o: AdminOrder, rates: ExchangeRates | null) {
   const profit = cost !== null ? Math.round((total - cost) * 100) / 100 : null;
   return {
     ...customerView(o),
-    productImageUrl: uploadUrl(o.product?.cardImagePath ?? o.product?.imagePath ?? null),
+    productImageUrl: uploadUrl(o.product?.imagePath ?? null),
     cost,
     profit,
     profitBasis: 'CURRENT_RATE' as const,
@@ -188,6 +200,10 @@ function checkFields(
     else if (required) missing.push(kind);
   }
   if (missing.length > 0) throw ApiError.badRequest('Fill in the required fields', { missing });
+  // A password is taken only by a product set up for login top-ups: never stored or sent for any other
+  if (fields.PASSWORD && !wanted.some((f) => f.kind === 'PASSWORD')) {
+    throw ApiError.badRequest('This product does not take an account password');
+  }
   return out;
 }
 
@@ -211,6 +227,8 @@ async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
   if (!unitPrice) throw ApiError.badRequest('This package is not sold in your country');
 
   const checkoutData: Record<string, string> = checkFields(product.checkoutFields, body.fields);
+  // Kept after the password is wiped, so fulfilment never sends a login order without it
+  if (checkoutData.PASSWORD) checkoutData[LOGIN_TOPUP] = 'required';
   const offers = await sellOffers(pack.id);
   if (offers.length === 0) throw ApiError.conflict('Out of stock right now');
   if (body.serverListId) {
@@ -257,7 +275,7 @@ export async function orderDraft(
     unitPrice,
     totalPrice: unitPrice.mul(body.quantity),
     currency: zone.currencyCode,
-    checkoutData,
+    checkoutData: sealSecrets(checkoutData),
     isTest: settings.testMode,
   } satisfies Omit<Prisma.OrderUncheckedCreateInput, 'userId'>;
 }
@@ -349,7 +367,9 @@ export async function place(
 
   let order: Order;
   try {
-    order = await prisma.order.create({ data: { ...draft, userId, idempotencyKey } });
+    order = await prisma.order.create({
+      data: { ...draft, userId, idempotencyKey, ...(body.tracking && { tracking: body.tracking }) },
+    });
   } catch (err) {
     // A parallel copy of the same request made it first: answer with that one
     const again =
@@ -370,7 +390,7 @@ export async function place(
   if (draft.isTest && !canPayOnline(order))
     return markPaid(order.id, { paymentMethod: 'TEST' }).then(customerView);
   // The payment page (Cashly: e-wallet / InstaPay). Without one the order still waits for an admin's mark paid
-  return customerView(await createPayment(order));
+  return customerView(await createPayment(order, { justQuoted: true }));
 }
 
 /** The order an Idempotency-Key already made: only its own customer gets it back (with its payment page) */
@@ -388,7 +408,6 @@ const myOrderInclude = {
     select: {
       slug: true,
       imagePath: true,
-      cardImagePath: true,
       isActive: true,
       category: { select: { isActive: true } },
     },
@@ -398,7 +417,10 @@ const myOrderInclude = {
 function myOrderView({ product, ...o }: Prisma.OrderGetPayload<{ include: typeof myOrderInclude }>) {
   return {
     ...customerView(o),
-    productImageUrl: product ? uploadUrl(product.cardImagePath ?? product.imagePath) : null,
+    /** What the store's checkout needs to continue an unpaid order */
+    packageId: o.packageId,
+    // The square picture: orders show it as a small thumbnail (the tall one is for the product page)
+    productImageUrl: product ? uploadUrl(product.imagePath) : null,
     productSlug: product?.isActive && product.category.isActive ? product.slug : null,
   };
 }
@@ -436,6 +458,7 @@ export async function cancelMine(userId: string, id: string) {
     data: { status: 'CANCELED' },
   });
   if (count === 0) throw ApiError.conflict('Only unpaid orders can be canceled');
+  await forgetPasswords(id);
   const order = await getMine(userId, id);
   logOrder(order, 'order.cancelled', `Customer cancelled order #${order.number}`);
   return order;
@@ -569,6 +592,9 @@ async function checkPlayer(body: VerifyPlayerBody): Promise<PlayerCheck> {
 /** Server lists hardly change: an hour saves provider calls (the check is public) */
 const SERVERS_CACHE_MS = 60 * 60 * 1000;
 const serversCache = new Map<string, { at: number; servers: { label: string; value: string }[] }>();
+/** A provider whose list just failed is skipped for a few minutes, so pages don't wait on it each time */
+const SERVERS_FAILED_MS = 10 * 60 * 1000;
+const serversFailed = new Map<string, number>();
 
 /**
  * The servers to pick from, from the provider the order will most likely go to. Send its `listId`
@@ -577,13 +603,17 @@ const serversCache = new Map<string, { at: number; servers: { label: string; val
 export async function servers(packageId: string, staff = false) {
   await assertLookupAllowed(packageId, staff);
   const [linked, settings] = await Promise.all([sellOffers(packageId), getSettings()]);
-  const offers = eligibleOffers(linked, settings.testMode).filter(
+  // Listing servers only reads public data, so a provider test mode leaves out still lists them, after the others:
+  // the buyer gets a list to pick from instead of typing a server name
+  const eligible = eligibleOffers(linked, settings.testMode);
+  const offers = [...eligible, ...linked.filter((o) => !eligible.includes(o))].filter(
     (o) => o.kind === 'TOPUP' && o.adapter.fetchServers,
   );
   for (const offer of offers) {
     const cached = serversCache.get(offer.id);
     if (cached && Date.now() - cached.at < SERVERS_CACHE_MS)
       return { listId: offer.id, servers: cached.servers };
+    if (Date.now() - (serversFailed.get(offer.id) ?? 0) < SERVERS_FAILED_MS) continue;
     try {
       const list = await offer.adapter.fetchServers!(offer.config, { sku: offer.sku });
       // One server is no choice (e.g. a provider that only delivers to one LifeAfter server): the buyer types theirs
@@ -591,6 +621,7 @@ export async function servers(packageId: string, staff = false) {
       serversCache.set(offer.id, { at: Date.now(), servers: list });
       return { listId: offer.id, servers: list };
     } catch (err) {
+      serversFailed.set(offer.id, Date.now());
       logger.warn({ provider: offer.provider.slug, err: (err as Error).message }, 'Server list failed');
     }
   }
@@ -706,6 +737,7 @@ export async function cancel(id: string, reason?: string) {
     data: { status: 'CANCELED', ...(reason && { failureReason: reason }) },
   });
   if (count === 0) throw ApiError.conflict('This order can no longer be canceled');
+  await forgetPasswords(id);
   const order = await getById(id);
   logOrder(order, 'order.cancelled', `Cancelled order #${order.number}${reason ? `: ${reason}` : ''}`);
   return order;
@@ -719,6 +751,7 @@ export async function refund(id: string, reason?: string) {
   });
   if (count === 0)
     throw ApiError.conflict('Only paid orders that failed, were canceled or completed can be refunded');
+  await forgetPasswords(id);
   const order = await getById(id);
   logOrder(
     order,

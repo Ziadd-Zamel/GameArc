@@ -18,9 +18,9 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils/cn";
 import { DASHBOARD_PATH } from "@/config/routes";
 
-function isActive(pathname: string, href?: string) {
+function isActive(pathname: string, href?: string, exact?: boolean) {
   if (!href) return false;
-  if (href === DASHBOARD_PATH) return pathname === DASHBOARD_PATH;
+  if (href === DASHBOARD_PATH || exact) return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -42,7 +42,7 @@ function Leaf({ item, nested }: { item: NavLeaf & { icon?: NavItem["icon"] }; ne
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { isMobile, setOpenMobile } = useSidebar();
-  const active = isActive(pathname, item.href);
+  const active = isActive(pathname, item.href, item.exact);
   const label = t(item.name);
   const Icon = item.icon;
 

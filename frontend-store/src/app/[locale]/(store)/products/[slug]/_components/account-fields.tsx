@@ -8,6 +8,7 @@ import {
   type GameIdState,
   type LookupResult,
 } from "@/components/features/product/game-id-input";
+import { Alert } from "@/components/ui/alert";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -18,6 +19,8 @@ import { useServers, useVerifyPlayer } from "@/hooks";
  *  - PLAYER_ID: the GameIdField, with a check against the game (POST /orders/verify-player) when a package exists.
  *  - SERVER_ID: a list when the game gives one (GET /orders/servers, its listId goes with the order), else typed.
  *  - USERNAME, EMAIL, PHONE: plain fields.
+ *  - PASSWORD: only on login top-ups (the supplier signs in to the account). A hidden field, never trimmed, with a
+ *    notice on how it is used. The API never shows it back and deletes it once the order is done.
  * Rules mirror the API's (lib/schemas/order.schema.ts). The page asks `check()` before buying.
  */
 export type AccountValues = { fields: CheckoutFieldValues; serverListId?: string; idState: GameIdState };
@@ -35,7 +38,8 @@ export function checkAccount(
 ): Partial<Record<CheckoutFieldKind, ErrorKey>> {
   const out: Partial<Record<CheckoutFieldKind, ErrorKey>> = {};
   for (const f of fields) {
-    const value = v.fields[f.kind]?.trim() ?? "";
+    const raw = v.fields[f.kind] ?? "";
+    const value = f.kind === "PASSWORD" ? raw : raw.trim();
     if (!value) {
       if (f.required) out[f.kind] = "required";
       continue;
@@ -54,6 +58,7 @@ export function checkAccount(
 export function AccountFields({
   fields,
   packageId,
+  initialServers,
   value,
   onChange,
   errors,
@@ -61,6 +66,8 @@ export function AccountFields({
   fields: StoreCheckoutField[];
   /** The package to check the Player ID and load servers with (the chosen one, or the first that can be bought) */
   packageId: string | null;
+  /** The server list loaded with the page: shown at once, kept while another package's list loads */
+  initialServers?: ServerList | null;
   value: AccountValues;
   onChange: (v: AccountValues) => void;
   errors: Partial<Record<CheckoutFieldKind, ErrorKey>>;
@@ -68,7 +75,8 @@ export function AccountFields({
   const t = useTranslations("Store.product");
   const verify = useVerifyPlayer();
   const servers = useServers(fields.some((f) => f.kind === "SERVER_ID") ? packageId : null);
-  const list = servers.data?.servers ?? [];
+  const known = servers.data?.servers.length ? servers.data : (initialServers ?? null);
+  const list = known?.servers ?? [];
 
   const set = (kind: CheckoutFieldKind, v: string, extra?: Partial<AccountValues>) =>
     onChange({ ...value, ...extra, fields: { ...value.fields, [kind]: v } });
@@ -110,6 +118,24 @@ export function AccountFields({
 
   return (
     <div className="flex flex-col gap-4">
+      {fields.some((f) => f.kind === "PASSWORD") ? (
+        <Alert
+          tone="warning"
+          title={t("login.title")}
+          className="gap-x-2 px-3 py-2.5 sm:gap-x-3 sm:px-[18px] sm:py-4 max-sm:[&_[data-slot=alert-title]]:text-[14px] max-sm:[&_[data-slot=alert-title]]:leading-5"
+        >
+          <ul className="mt-0.5 flex flex-col gap-0.5 text-[12.5px] leading-[1.55] sm:mt-1 sm:gap-1.5 sm:text-[13.5px]">
+            {(["how", "password", "time", "safe"] as const).map((k) => (
+              <li
+                key={k}
+                className="flex gap-2 before:mt-[8px] before:size-1 before:flex-none before:rounded-full before:bg-current before:opacity-50 before:content-['']"
+              >
+                {t(`login.points.${k}`)}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      ) : null}
       {fields.map((f) => {
         const id = `acc-${f.kind}`;
         const err = errorOf(f.kind);
@@ -138,9 +164,7 @@ export function AccountFields({
               <FieldLabel htmlFor={id}>{labelOf(f)}</FieldLabel>
               <Select
                 value={value.fields.SERVER_ID ?? ""}
-                onValueChange={(v) =>
-                  set("SERVER_ID", v, { serverListId: servers.data?.listId ?? undefined })
-                }
+                onValueChange={(v) => set("SERVER_ID", v, { serverListId: known?.listId ?? undefined })}
               >
                 <SelectTrigger id={id} aria-invalid={Boolean(err) || undefined} className="w-full">
                   <SelectValue placeholder={t("server.choose")} />
@@ -162,10 +186,19 @@ export function AccountFields({
             <Input
               id={id}
               dir={f.kind === "USERNAME" ? "auto" : "ltr"}
-              type={f.kind === "EMAIL" ? "email" : f.kind === "PHONE" ? "tel" : "text"}
+              type={
+                f.kind === "EMAIL"
+                  ? "email"
+                  : f.kind === "PHONE"
+                    ? "tel"
+                    : f.kind === "PASSWORD"
+                      ? "password"
+                      : "text"
+              }
+              autoComplete={f.kind === "PASSWORD" ? "off" : undefined}
               inputMode={f.kind === "EMAIL" ? "email" : f.kind === "PHONE" ? "tel" : undefined}
               placeholder={f.placeholder || (f.kind === "SERVER_ID" ? t("server.type") : undefined)}
-              maxLength={64}
+              maxLength={f.kind === "PASSWORD" ? 128 : 64}
               value={value.fields[f.kind] ?? ""}
               onChange={(e) =>
                 set(f.kind, e.target.value, f.kind === "SERVER_ID" ? { serverListId: undefined } : undefined)

@@ -226,6 +226,18 @@
   --animate-indeterminate: indeterminate 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
   /* Home hero backdrop: each column of game cards rises and falls slowly */
   --animate-wall-rise: wall-rise 50s linear infinite alternate;
+  /* Special package badges: a light sweeps across now and then (flips in RTL via --flip) */
+  --animate-shine: shine 3.6s ease-in-out infinite;
+  @keyframes shine {
+    0%,
+    55% {
+      translate: calc(var(--flip, 1) * -120%) 0;
+    }
+    85%,
+    100% {
+      translate: calc(var(--flip, 1) * 320%) 0;
+    }
+  }
   @keyframes wall-rise {
     from {
       transform: translateY(-6%);

@@ -15,3 +15,15 @@ export function getMyOrders(query: { page?: number; limit?: number; status?: Ord
 export function getMyOrder(id: string) {
   return api.get<MyOrder>(`/orders/me/${encodeURIComponent(id)}`, { auth: "required" });
 }
+
+/**
+ * A game's server list for its product page, read on the server so the page shows the select from the start.
+ * Cached an hour (server lists hardly change), which also keeps the store's server far under the lookup limit.
+ */
+export function getServerList(packageId: string) {
+  return api.get<ServerList>("/orders/servers", {
+    query: { packageId },
+    timeoutMs: 8_000,
+    next: { revalidate: 3600, tags: ["store", "servers"] },
+  });
+}

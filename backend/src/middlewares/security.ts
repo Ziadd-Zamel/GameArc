@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { Request, RequestHandler } from 'express';
 import { env } from '../config/env';
+import { ApiError } from '../utils/api-error';
 
 /** API responses carry personal data and tokens: browsers and proxies must not cache them. */
 export const noStore: RequestHandler = (_req, res, next) => {
@@ -30,6 +31,14 @@ const storeServerRequests = new WeakSet<Request>();
  * would all fall on the store's one IP, and a cold cache (a deploy, a crawler) could pass the general limit and fail
  * pages for everyone. Only reads (GET) skip it: anything a shopper sends carries their IP and is counted as theirs.
  */
+/** Requests with the store's key, a shopper's IP or not */
+const fromStore = new WeakSet<Request>();
+
+/** Only the store's own server (when the key is set: always in production). The browser never calls these */
+export const storeOnly: RequestHandler = (req, _res, next) => {
+  next(storeKeyHash && !fromStore.has(req) ? ApiError.forbidden() : undefined);
+};
+
 export const isStoreServerRead = (req: Request) => req.method === 'GET' && storeServerRequests.has(req);
 
 /**
@@ -46,6 +55,7 @@ export const storeClientIp: RequestHandler = (req, _res, next) => {
     typeof key === 'string' &&
     timingSafeEqual(createHash('sha256').update(key).digest(), storeKeyHash)
   ) {
+    fromStore.add(req);
     if (typeof ip === 'string' && isIP(ip)) {
       Object.defineProperty(req, 'ip', { value: ip, configurable: true, enumerable: true });
     } else if (ip === undefined) {

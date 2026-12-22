@@ -27,6 +27,8 @@ export type CatalogueProduct = {
   art: Artwork | null;
   category?: { slug: string; name: string };
   regions: Region[];
+  /** Top-up delivered by signing in to the game account. */
+  login?: boolean;
   /** Lowest price that can be bought now; null = nothing can be bought right now. */
   fromPrice: number | null;
   /** Only when a real compare-at price is higher than fromPrice. */

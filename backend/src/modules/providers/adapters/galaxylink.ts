@@ -38,16 +38,19 @@ import {
  * Catalog: GET /products/categories?type=… then GET /products/list?type=…&category=… (both paged, rows ≤ 500).
  * - `topup` → top-ups. The category is the game; its `forms` say which player fields an order needs.
  * - `voucher` → gift cards (a code is delivered). The category is the brand.
- * Left out: `key` (single-game Steam keys, like GamesDrop's CD keys), and `topup-login` / `roblox-login`
- * (they need the buyer's account login and password). Steam Top-Up, eSIM, OpenRouter and Steam Gifts
- * are separate services outside Products List.
+ * - `topup-login` → top-ups bought with the buyer's game account login (an operator signs in and tops up).
+ *   They are ordered through POST /orders/topup/login with the fields the category's `forms` ask for.
+ * Left out: `key` (single-game Steam keys, like GamesDrop's CD keys) and `roblox-login`. Steam Top-Up, eSIM,
+ * OpenRouter and Steam Gifts are separate services outside Products List.
+ * A login order the operator needs a confirmation code for (client_code_state = 1) waits at GalaxyLink:
+ * there is no way yet for the customer to send it, so support sends it from the GalaxyLink panel.
  * Prices are USD strings (the balance is charged in USD). Products have no image: the category's is used.
  */
 const NAME = 'GalaxyLink';
 const PAGE_SIZE = 500;
 const MAX_PAGES = 200;
 const CURRENCY = 'USD';
-const TYPES = ['topup', 'voucher'] as const;
+const TYPES = ['topup', 'topup-login', 'voucher'] as const;
 
 /** No published rate limit: keep calls spaced, and wait out a -9 when it comes anyway */
 const throttle = createThrottle(300);
@@ -248,7 +251,7 @@ export const galaxylink: ProviderAdapter = {
             logSample(NAME, type, rows[0]);
             sampled = true;
           }
-          // Order fields are set per category: ["user_id", "server_id"]
+          // Order fields are set per category: ["user_id", "server_id"], or for logins ["login", "password", …]
           const forms = Array.isArray(body.forms) ? body.forms.map(String) : [];
 
           const batch: CatalogBatch = { topups: [], giftCards: [] };
@@ -260,7 +263,7 @@ export const galaxylink: ProviderAdapter = {
             const stockQuantity = int(p.stock_quantity);
             const inStock = price !== null && int(p.in_stock) === 1;
 
-            if (type === 'topup') {
+            if (type !== 'voucher') {
               batch.topups.push({
                 sku,
                 name: name.slice(0, 255),
@@ -271,7 +274,7 @@ export const galaxylink: ProviderAdapter = {
                 currency: CURRENCY,
                 inStock,
                 stockQuantity,
-                needsPlayerId: forms.includes('user_id'),
+                needsPlayerId: forms.includes('user_id') || forms.includes('login'),
                 needsServerId: forms.includes('server_id'),
                 regionName: split.regionName,
                 regionCode: split.code,
@@ -304,6 +307,7 @@ export const galaxylink: ProviderAdapter = {
 // ── Orders ──────────────────────────────────────────────────────────────
 // POST /products/batch {codes} (live price, stock, category) → POST /orders/topup | /orders/voucher
 // {product_code, quantity, partner_order_id, user_id?, server_id?} → GET /orders/info until final.
+// Login top-ups: POST /orders/topup/login {…, login?, password?, user_id?, server_id?}, read with type=topup-login.
 // GalaxyLink has no test mode, so test-mode orders never reach it.
 
 /** Codes that mean the order was refused before anything was charged */
@@ -312,14 +316,29 @@ const ORDER_EXISTS = -22;
 const ORDER_NOT_FOUND = -44;
 const VALIDATION_NOT_SET = -71;
 
-type LiveProduct = { price: string | null; inStock: boolean; category: string | null };
+type LiveProduct = {
+  price: string | null;
+  inStock: boolean;
+  category: string | null;
+  /** `topup-login` products are ordered with the buyer's account login */
+  login: boolean;
+  forms: string[];
+};
 
 async function liveProduct(base: string, sku: string): Promise<LiveProduct | null> {
   const body = await call(base, '/products/batch', { body: { codes: [sku] }, read: true });
   const row = pickArray(body, ['products', 'items', 'list']).find((p) => str(p.code) === sku);
   if (!row) return null;
   const category = isObject(row.category) ? str(row.category.code) : str(row.category, row.category_code);
-  return { price: decimal(row.price), inStock: int(row.in_stock) === 1 || row.in_stock === true, category };
+  const forms =
+    isObject(row.category) && Array.isArray(row.category.forms) ? row.category.forms.map(String) : [];
+  return {
+    price: decimal(row.price),
+    inStock: int(row.in_stock) === 1 || row.in_stock === true,
+    category,
+    login: str(row.type) === 'topup-login',
+    forms,
+  };
 }
 
 const orderType = (kind: 'topup' | 'giftCard') => (kind === 'topup' ? 'topup' : 'voucher');
@@ -344,19 +363,63 @@ function fromInfo(body: Record<string, unknown>): OrderResult {
   return result('PROCESSING', extra);
 }
 
-async function infoByPartnerId(base: string, kind: 'topup' | 'giftCard', transactionId: string) {
-  try {
-    return fromInfo(
-      await call(base, '/orders/info', {
-        params: { type: orderType(kind), partner_order_id: transactionId },
-      }),
-    );
-  } catch (err) {
-    // Never created under our id: nothing was bought
-    if (err instanceof GalaxyLinkError && err.code === ORDER_NOT_FOUND)
-      return result('REJECTED', { error: 'GalaxyLink has no such order' });
-    throw err;
+const notFound = (err: unknown) => err instanceof GalaxyLinkError && err.code === ORDER_NOT_FOUND;
+
+/** Login top-ups are kept apart (type topup-login): a top-up not found as one is looked up as the other */
+async function infoByPartnerId(
+  base: string,
+  kind: 'topup' | 'giftCard',
+  transactionId: string,
+  login?: boolean,
+) {
+  const types =
+    kind === 'giftCard'
+      ? ['voucher']
+      : login === undefined
+        ? ['topup', 'topup-login']
+        : [login ? 'topup-login' : 'topup'];
+  for (const type of types) {
+    try {
+      return fromInfo(
+        await call(base, '/orders/info', { params: { type, partner_order_id: transactionId } }),
+      );
+    } catch (err) {
+      if (!notFound(err)) throw err;
+    }
   }
+  // Never created under our id: nothing was bought
+  return result('REJECTED', { error: 'GalaxyLink has no such order' });
+}
+
+/**
+ * The body of a login top-up, from the fields its category asks for. The login is the account email (or, when
+ * the product asks for a username instead, that). Missing fields refuse the order before anything is bought.
+ */
+function loginOrderFields(forms: string[], fields: OrderFields): Record<string, string> | string {
+  const out: Record<string, string> = {};
+  const login = fields.email ?? fields.username;
+  if (forms.includes('login')) {
+    if (!login) return 'the account login (email) is required';
+    out.login = login;
+  }
+  if (forms.includes('password')) {
+    if (!fields.password) return 'the account password is required';
+    out.password = fields.password;
+  }
+  if (forms.includes('user_id')) {
+    if (!fields.playerId) return 'the player ID is required';
+    out.user_id = fields.playerId;
+  }
+  if (forms.includes('server_id') && fields.serverId) out.server_id = fields.serverId;
+  // Forms not listed (an older answer): send what we have; GalaxyLink needs a user_id or a login at least
+  if (forms.length === 0) {
+    if (fields.playerId) out.user_id = fields.playerId;
+    if (login) out.login = login;
+    if (fields.password) out.password = fields.password;
+    if (fields.serverId) out.server_id = fields.serverId;
+  }
+  if (!out.user_id && !out.login) return 'a player ID or account login is required';
+  return out;
 }
 
 Object.assign(galaxylink, {
@@ -385,14 +448,19 @@ Object.assign(galaxylink, {
       quantity: 1,
       partner_order_id: input.transactionId,
     };
-    if (input.kind === 'topup') {
+    if (input.kind === 'topup' && live.login) {
+      const fields = loginOrderFields(live.forms, input.fields);
+      if (typeof fields === 'string') return result('REJECTED', { error: `GalaxyLink: ${fields}` });
+      Object.assign(body, fields);
+    } else if (input.kind === 'topup') {
       if (!input.fields.playerId) return result('REJECTED', { error: 'GalaxyLink: player ID is required' });
       body.user_id = input.fields.playerId;
       if (input.fields.serverId) body.server_id = input.fields.serverId;
     }
 
     try {
-      const answer = await call(base, `/orders/${orderType(input.kind)}`, { body });
+      const path = live.login ? '/orders/topup/login' : `/orders/${orderType(input.kind)}`;
+      const answer = await call(base, path, { body });
       const created = fromInfo({ order: { ...answer, status: str(answer.status) ?? 'pending' } });
       // Vouchers may come back with their codes right away
       return created.state === 'PROCESSING' ? { ...created, price: created.price ?? live.price } : created;
@@ -401,7 +469,7 @@ Object.assign(galaxylink, {
         if (err.code === ORDER_EXISTS) {
           // Sent before (a retry): read what happened to the first one
           try {
-            return await infoByPartnerId(base, input.kind, input.transactionId);
+            return await infoByPartnerId(base, input.kind, input.transactionId, live.login);
           } catch (inner) {
             return writeFailure(inner);
           }
@@ -421,7 +489,8 @@ Object.assign(galaxylink, {
     const base = apiBaseUrl.replace(/\/+$/, '');
     if (!input.fields.playerId) return { valid: false, playerName: null, message: 'Player ID is required' };
     const live = await liveProduct(base, input.sku);
-    if (!live?.category) return { valid: null, playerName: null, message: null };
+    // Login top-ups are checked by the operator who signs in
+    if (!live?.category || live.login) return { valid: null, playerName: null, message: null };
     try {
       const body = await call(base, '/games/validate', {
         body: {

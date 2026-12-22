@@ -39,9 +39,10 @@ export function toCatalogueProduct(p: StoreProductCard, locale: string): Catalog
     name,
     href: `/products/${p.slug}`,
     art: p.imageUrl
-      ? { src: p.imageUrl, alt: p.imageAlt ?? name, width: gift ? 500 : 600, height: gift ? 700 : 800 }
+      ? { src: p.imageUrl, alt: p.imageAlt ?? name, width: gift ? 500 : 1024, height: gift ? 700 : 1024 }
       : null,
     category: { slug: p.category.slug, name: p.category.name },
+    login: p.loginTopup,
     regions: p.regionCodes.map((code) => ({ code, name: regionName(code, ar) })),
     fromPrice: from,
     compareAtPrice: from != null && was != null && was > from ? was : null,

@@ -12,8 +12,20 @@ import { getRates } from '../exchange-rates/exchange-rates.service';
 import { getAdapter } from '../providers/adapters';
 import type { OrderResult } from '../providers/adapters/types';
 import { getSettings } from '../settings/settings.service';
-import { adapterFields, eligibleOffers, providerConfigs, sellOffers } from './orders.offers';
+import {
+  LOGIN_MISSING,
+  adapterFields,
+  eligibleOffers,
+  forgetOldPasswords,
+  forgetPasswords,
+  hidePassword,
+  loginMissing,
+  providerConfigs,
+  sellOffers,
+} from './orders.offers';
 import { cleanupCheckouts } from '../checkout/checkout.service';
+import { pruneOldEvents } from '../analytics/events.service';
+import { forgetOldTracking, reportPaidOrders } from '../analytics/purchases.service';
 import { sealCode } from '../../lib/code-vault';
 
 /**
@@ -28,6 +40,7 @@ import { sealCode } from '../../lib/code-vault';
 const TICK_MS = 3_000;
 const PAY_WINDOW_MS = 24 * 60 * 60 * 1000;
 let lastCheckoutCleanup = 0;
+let lastPurchaseReport = 0;
 const FIRST_CHECK_AFTER_MS = 10_000;
 const BATCH = 25;
 
@@ -110,6 +123,7 @@ async function tick() {
     data: { status: 'CANCELED', failureReason: NOT_PAID_IN_TIME },
   });
   if (expired.count > 0) {
+    await forgetPasswords();
     recordActivity({
       area: 'ORDER',
       action: 'order.expired',
@@ -120,6 +134,15 @@ async function tick() {
   if (Date.now() - lastCheckoutCleanup > 60 * 60 * 1000) {
     lastCheckoutCleanup = Date.now();
     await cleanupCheckouts().catch((err: unknown) => logger.error({ err }, 'Checkout cleanup failed'));
+    await forgetOldPasswords().catch((err: unknown) => logger.error({ err }, 'Password cleanup failed'));
+    await pruneOldEvents().catch((err: unknown) => logger.error({ err }, 'Visitor events cleanup failed'));
+    await forgetOldTracking().catch((err: unknown) => logger.error({ err }, 'Order tracking cleanup failed'));
+  }
+  // Paid orders to the visitor analytics and the ad platforms (paced: twice a minute is plenty). Not awaited: a slow
+  // ad platform never holds up deliveries
+  if (Date.now() - lastPurchaseReport > 30 * 1000) {
+    lastPurchaseReport = Date.now();
+    void reportPaidOrders().catch((err: unknown) => logger.error({ err }, 'Purchase report failed'));
   }
   // Backup to Cashly's webhook: ask about open payment pages (paced inside)
   await checkUnpaidInvoices().catch((err) => logger.error({ err }, 'Cashly payment check failed'));
@@ -245,9 +268,15 @@ async function work(orderId: string) {
 
   // 2. Buy what is still missing (never while a provider order has no clear answer)
   let need = order.quantity - completed - inFlight;
+  const data = (order.checkoutData ?? {}) as Record<string, unknown>;
+  // A login order without its password is held for support: never sent with incomplete login details
+  if (need > 0 && loginMissing(data)) {
+    need = 0;
+    lastError = LOGIN_MISSING;
+  }
   if (need > 0 && count(['UNKNOWN']) === 0) {
     const settings = await getSettings();
-    const data = (order.checkoutData ?? {}) as Record<string, unknown>;
+    const fields = adapterFields(data);
     const serverProviderId = typeof data.serverProviderId === 'string' ? data.serverProviderId : null;
     const since = order.retriedAt?.getTime() ?? 0;
     const key = (providerId: string, sku: string) => `${providerId}:${sku}`;
@@ -308,7 +337,7 @@ async function work(orderId: string) {
             kind: offer.kind === 'TOPUP' ? 'topup' : 'giftCard',
             sku: offer.sku,
             transactionId: attempt.transactionId,
-            fields: adapterFields(data),
+            fields,
             expectedPrice: offer.price,
             maxIncreasePct: Number(settings.maxCostIncreasePct),
             testMode: order.isTest,
@@ -323,6 +352,7 @@ async function work(orderId: string) {
             error: (err as Error).message.slice(0, 500),
           };
         }
+        res = { ...res, error: hidePassword(res.error, fields.password) };
         const saved = await saveResult(attempt, res);
         attempts.push(saved);
         logOrder(
@@ -401,6 +431,7 @@ async function complete(orderId: string, attempts: OrderAttempt[]) {
     data: { status: 'COMPLETED', completedAt: new Date(), costUsd: await costOf(attempts) },
   });
   logger.info({ orderId }, 'Order completed');
+  if (count > 0) await forgetPasswords(orderId);
   const done = count > 0 ? await prisma.order.findUnique({ where: { id: orderId } }) : null;
   if (done) {
     logOrder(

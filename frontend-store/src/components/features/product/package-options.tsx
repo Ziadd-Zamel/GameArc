@@ -21,7 +21,9 @@ import { cn } from "cn";
 
 import type { Artwork, PackageOption } from "@/components/features/types";
 import { Amount, DiscountTag, Price, PriceLoading } from "@/components/features/catalogue/price";
+import { ChoiceChips } from "@/components/features/product/choice-chips";
 import { Skeleton } from "@/components/ui/skeleton";
+import { track } from "@/lib/tracking/client";
 import { isRtl } from "@/i18n/routing";
 
 /*
@@ -747,33 +749,38 @@ function AmountPackages({
   value?: string;
   onValueChange?: (id: string) => void;
   columns?: "wide";
-  tiles?: "row" | "stack";
+  /** stack: amount over price; row: picture beside the amount; voucher: a gift card's value on a card stage */
+  tiles?: "row" | "stack" | "voucher";
 }) {
   const t = useTranslations("Store");
   const dir = useDir();
-  const [gid, setGid] = React.useState(groups[0]?.id);
-  const group = groups.find((g) => g.id === gid) ?? groups[0];
-  if (!group) return null;
+  // Opens on the group holding the chosen pack (e.g. the cheapest, chosen for the buyer)
+  const [gid, setGid] = React.useState(
+    () => groups.find((g) => g.options.some((o) => o.id === value))?.id ?? groups[0]?.id,
+  );
+  const found = groups.find((g) => g.id === gid) ?? groups[0];
+  if (!found) return null;
+  // Always smallest to largest: by price, then by the first number in the name
+  const size = (o: PackageOption) => Number(/[\d,.]+/.exec(o.name)?.[0]?.replace(/,/g, "") ?? 0);
+  const group = {
+    ...found,
+    options: [...found.options].sort((a, b) => a.price - b.price || size(a) - size(b)),
+  };
   const stack = tiles === "stack";
   return (
     <div className="@container/picker flex flex-col gap-3.5">
       {groups.length > 1 ? (
-        <div role="group" aria-label={t("packageGroups")} className="flex flex-wrap gap-2">
-          {groups.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              aria-pressed={g.id === group.id}
-              onClick={() => setGid(g.id)}
-              className="inline-flex h-[38px] cursor-pointer items-center gap-2 rounded-full bg-hover ps-4 pe-1.5 text-[14px] font-bold text-fg-body outline-none transition-colors duration-150 hover:bg-accent-subtle hover:text-accent-text focus-visible:shadow-[0_0_0_3px_var(--focus-ring)] aria-pressed:bg-accent-solid aria-pressed:text-white"
-            >
-              {g.title}
-              <span className="inline-grid h-[26px] min-w-[26px] place-items-center rounded-full bg-white/85 px-1.5 text-[12px] text-navy">
-                {g.options.length}
-              </span>
-            </button>
-          ))}
-        </div>
+        <ChoiceChips
+          label={t("packageGroups")}
+          value={group.id}
+          onValueChange={setGid}
+          choices={groups.map((g) => ({
+            id: g.id,
+            label: g.title ?? "",
+            art: g.options[0]?.art ?? null,
+            count: g.options.length,
+          }))}
+        />
       ) : null}
       <RadioPrimitive.Root
         value={value ?? ""}
@@ -782,93 +789,259 @@ function AmountPackages({
         dir={dir}
         loop
         className={cn(
-          "grid grid-cols-2 gap-x-2.5 gap-y-3.5 pt-2 @min-[440px]/picker:grid-cols-3",
+          "grid grid-cols-2 gap-x-2 gap-y-3 pt-2 @min-[440px]/picker:grid-cols-3 @min-[440px]/picker:gap-x-2.5 @min-[440px]/picker:gap-y-3.5",
           columns === "wide" && "@min-[700px]/picker:grid-cols-4",
         )}
       >
-        {group.options.map((p) => {
-          const badge = p.badge === "POPULAR" ? t("badge.POPULAR") : p.bestValue ? t("bestValue") : null;
-          const off = isOff(p);
-          return (
-            <RadioPrimitive.Item
-              key={p.id}
-              value={p.id}
-              disabled={off}
-              className={cn(
-                "group/pack relative grid cursor-pointer content-start gap-x-2.5 gap-y-0.5 rounded-[16px] border-[1.5px] border-line-subtle bg-surface text-start text-fg-strong outline-none transition-[border-color,box-shadow,scale] duration-150",
-                "not-data-disabled:hover:border-[#b9c7da] not-data-disabled:hover:shadow-sm not-data-disabled:active:scale-[0.98] focus-visible:shadow-[0_0_0_3px_var(--focus-ring)]",
-                "data-[state=checked]:border-accent-solid data-[state=checked]:bg-accent-subtle data-[state=checked]:shadow-[inset_0_0_0_1px_var(--accent-solid)]",
-                "data-disabled:cursor-not-allowed data-disabled:bg-hover",
-                stack
-                  ? "grid-cols-[minmax(0,1fr)] justify-items-center gap-y-1 px-2.5 pt-[22px] pb-3 text-center [grid-template-areas:'title''sub''bonus''price']"
-                  : "min-h-[104px] grid-cols-[auto_minmax(0,1fr)] px-3 pt-3.5 pb-3 [grid-template-areas:'art_title''art_sub''art_bonus''price_price'] @max-[439px]/picker:min-h-0 @max-[439px]/picker:grid-cols-[minmax(0,1fr)] @max-[439px]/picker:gap-y-[3px] @max-[439px]/picker:px-2.5 @max-[439px]/picker:pb-2.5 @max-[439px]/picker:[grid-template-areas:'art''title''sub''bonus''price']",
-              )}
-            >
-              {badge && !off ? (
-                <span className="absolute -top-2.5 start-2.5 h-5 rounded-full bg-lime px-2 text-[11px] leading-5 font-extrabold whitespace-nowrap text-navy shadow-[0_1px_3px_rgb(4_12_32/0.18)]">
-                  {badge}
-                </span>
-              ) : null}
-              <RadioPrimitive.Indicator className="absolute end-2.5 top-2.5 inline-grid size-5 place-items-center rounded-full bg-accent-solid text-white [&>svg]:size-[13px] [&>svg]:stroke-3">
-                <CheckIcon aria-hidden />
-              </RadioPrimitive.Indicator>
-              {p.art && !stack ? (
-                <Image
-                  src={p.art.src}
-                  alt=""
-                  width={44}
-                  height={44}
-                  className="size-10 rounded-[10px] object-cover shadow-[0_1px_3px_rgb(4_12_32/0.25)] [grid-area:art] group-data-disabled/pack:opacity-55 @max-[439px]/picker:mb-1 @max-[439px]/picker:size-[30px] @max-[439px]/picker:rounded-[8px]"
-                />
-              ) : null}
-              <span
-                dir="auto"
-                className={cn(
-                  "font-heading text-[17px] leading-[1.25] font-extrabold [grid-area:title] group-data-disabled/pack:opacity-55",
-                  stack
-                    ? "text-[19px] whitespace-nowrap"
-                    : "pe-[18px] [overflow-wrap:anywhere] @max-[439px]/picker:pe-0 @max-[439px]/picker:text-[16px] @max-[439px]/picker:whitespace-nowrap @max-[439px]/picker:[overflow-wrap:normal]",
-                )}
-              >
-                {p.name}
-              </span>
-              {p.duration ? (
-                <span className="text-[13px] font-bold text-fg-body [grid-area:sub] group-data-disabled/pack:opacity-55">
-                  {p.duration}
-                </span>
-              ) : null}
-              {p.bonusText ? (
-                <span className="text-[12px] font-bold text-accent-text [grid-area:bonus] group-data-disabled/pack:opacity-55">
-                  {p.bonusText}
-                </span>
-              ) : null}
-              <span
-                className={cn(
-                  "mt-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-t border-dashed border-line-subtle pt-2.5 [grid-area:price] group-data-[state=checked]/pack:border-[rgb(46_111_214/0.25)] @max-[439px]/picker:mt-2 @max-[439px]/picker:pt-2",
-                  stack && "mt-2 flex-col items-center gap-0 justify-self-stretch",
-                )}
-              >
-                {off ? (
-                  <span className="text-[13px] font-bold text-fg-muted">
-                    {p.unavailable ? t("unavailable") : t("outOfStock")}
+        {tiles === "voucher"
+          ? group.options.map((p) => <VoucherTile key={p.id} option={p} />)
+          : group.options.map((p) => {
+              const off = isOff(p);
+              // A special pack stands out: "popular" glows warm orange, "best value" lime; the chosen state still wins
+              const special = off ? null : p.badge === "POPULAR" ? "hot" : p.bestValue ? "value" : null;
+              const badge =
+                special === "hot" ? t("badge.POPULAR") : special === "value" ? t("bestValue") : null;
+              return (
+                <RadioPrimitive.Item
+                  key={p.id}
+                  value={p.id}
+                  disabled={off}
+                  className={cn(
+                    "group/pack relative grid cursor-pointer content-start gap-x-2.5 gap-y-0.5 rounded-[16px] border-[1.5px] border-line-subtle bg-surface text-start text-fg-strong outline-none transition-[border-color,box-shadow,scale] duration-150",
+                    "not-data-disabled:hover:border-[#b9c7da] not-data-disabled:hover:shadow-sm not-data-disabled:active:scale-[0.98] focus-visible:shadow-[0_0_0_3px_var(--focus-ring)]",
+                    "data-[state=checked]:border-accent-solid data-[state=checked]:bg-accent-subtle data-[state=checked]:shadow-[inset_0_0_0_1px_var(--accent-solid)]",
+                    "data-disabled:cursor-not-allowed data-disabled:bg-hover",
+                    special === "hot" &&
+                      "not-data-[state=checked]:border-[#ff8a3d] not-data-[state=checked]:bg-[linear-gradient(180deg,rgb(255_138_61/0.13),transparent_60%)] not-data-[state=checked]:shadow-[0_10px_26px_-14px_rgb(255_106_26/0.7)]",
+                    special === "value" &&
+                      "not-data-[state=checked]:border-[#9fd12a] not-data-[state=checked]:bg-[linear-gradient(180deg,rgb(182_230_62/0.18),transparent_60%)] not-data-[state=checked]:shadow-[0_10px_26px_-14px_rgb(132_176_20/0.75)]",
+                    stack
+                      ? "grid-cols-[minmax(0,1fr)] content-between justify-items-center gap-y-0.5 px-2 pt-3 pb-2.5 text-center [grid-template-areas:'art''title''sub''bonus''price'] @min-[440px]/picker:gap-y-1 @min-[440px]/picker:px-2.5 @min-[440px]/picker:pt-5 @min-[440px]/picker:pb-3.5"
+                      : "min-h-[104px] grid-cols-[auto_minmax(0,1fr)] px-3 pt-3.5 pb-3 [grid-template-areas:'art_title''art_sub''art_bonus''price_price'] @max-[439px]/picker:min-h-0 @max-[439px]/picker:grid-cols-[minmax(0,1fr)] @max-[439px]/picker:gap-y-[3px] @max-[439px]/picker:px-2.5 @max-[439px]/picker:pb-2.5 @max-[439px]/picker:[grid-template-areas:'art''title''sub''bonus''price']",
+                  )}
+                >
+                  {badge ? (
+                    <span
+                      className={cn(
+                        "absolute -top-3 start-1/2 inline-flex h-6 -translate-x-1/2 items-center gap-1 overflow-hidden rounded-full px-2.5 text-[11.5px] font-extrabold whitespace-nowrap shadow-[0_4px_10px_-3px_rgb(4_12_32/0.35)] rtl:translate-x-1/2 [&>svg]:size-3.5 [&>svg]:flex-none",
+                        "before:absolute before:inset-y-0 before:start-0 before:w-1/3 before:animate-shine before:bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.75),transparent)] before:content-[''] rtl:[--flip:-1] motion-reduce:before:hidden",
+                        special === "hot"
+                          ? "bg-[linear-gradient(90deg,#ffa53d,#ff5f2e)] text-white"
+                          : "bg-[linear-gradient(90deg,#c8f25a,#9fd12a)] text-navy",
+                      )}
+                    >
+                      {special === "hot" ? <FlameIcon aria-hidden /> : <StarIcon aria-hidden />}
+                      {badge}
+                    </span>
+                  ) : null}
+                  <RadioPrimitive.Indicator className="absolute end-2.5 top-2.5 inline-grid size-5 place-items-center rounded-full bg-accent-solid text-white [&>svg]:size-[13px] [&>svg]:stroke-3">
+                    <CheckIcon aria-hidden />
+                  </RadioPrimitive.Indicator>
+                  {p.art && stack ? (
+                    <span
+                      className={cn(
+                        "relative mb-1 block size-14 transition-transform @min-[440px]/picker:mb-2 @min-[440px]/picker:size-[76px] duration-200 [grid-area:art] group-hover/pack:-translate-y-0.5 group-hover/pack:scale-105 group-data-[state=checked]/pack:scale-105 group-data-disabled/pack:opacity-55 @min-[700px]/picker:size-[84px]",
+                        special &&
+                          "before:absolute before:inset-[8%] before:-z-0 before:rounded-full before:blur-xl before:content-['']",
+                        special === "hot" && "before:bg-[rgb(255_138_61/0.45)]",
+                        special === "value" && "before:bg-[rgb(182_230_62/0.5)]",
+                      )}
+                    >
+                      <Image
+                        src={p.art.src}
+                        alt=""
+                        width={168}
+                        height={168}
+                        className="absolute inset-0 size-full rounded-[14px] object-contain drop-shadow-[0_6px_10px_rgb(4_12_32/0.22)]"
+                      />
+                    </span>
+                  ) : null}
+                  {p.art && !stack ? (
+                    <Image
+                      src={p.art.src}
+                      alt=""
+                      width={44}
+                      height={44}
+                      className="size-10 rounded-[10px] object-cover shadow-[0_1px_3px_rgb(4_12_32/0.25)] [grid-area:art] group-data-disabled/pack:opacity-55 @max-[439px]/picker:mb-1 @max-[439px]/picker:size-[30px] @max-[439px]/picker:rounded-[8px]"
+                    />
+                  ) : null}
+                  <span
+                    dir="auto"
+                    className={cn(
+                      "font-heading text-[17px] leading-[1.25] font-extrabold [grid-area:title] group-data-disabled/pack:opacity-55",
+                      stack
+                        ? "line-clamp-2 text-[13.5px] leading-[1.3] [overflow-wrap:anywhere] @min-[440px]/picker:text-[16px]"
+                        : "pe-[18px] [overflow-wrap:anywhere] @max-[439px]/picker:pe-0 @max-[439px]/picker:text-[16px] @max-[439px]/picker:whitespace-nowrap @max-[439px]/picker:[overflow-wrap:normal]",
+                    )}
+                  >
+                    {p.name}
                   </span>
-                ) : (
-                  <>
-                    <Amount value={p.price} size="md" className="font-heading font-extrabold" />
-                    {p.compareAtPrice && p.compareAtPrice > p.price ? (
-                      <s>
-                        <span className="sr-only">{t("was")} </span>
-                        <Amount value={p.compareAtPrice} size="xs" muted />
-                      </s>
-                    ) : null}
-                  </>
-                )}
-              </span>
-            </RadioPrimitive.Item>
-          );
-        })}
+                  {p.duration ? (
+                    <span className="text-[13px] font-bold text-fg-body [grid-area:sub] group-data-disabled/pack:opacity-55">
+                      {p.duration}
+                    </span>
+                  ) : null}
+                  {p.bonusText ? (
+                    <span className="text-[12px] font-bold text-accent-text [grid-area:bonus] group-data-disabled/pack:opacity-55">
+                      {p.bonusText}
+                    </span>
+                  ) : null}
+                  <span
+                    className={cn(
+                      "mt-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-t border-dashed border-line-subtle pt-2.5 [grid-area:price] group-data-[state=checked]/pack:border-[rgb(46_111_214/0.25)] @max-[439px]/picker:mt-2 @max-[439px]/picker:pt-2",
+                      stack &&
+                        "mt-1 flex-col items-center gap-0 justify-self-stretch border-t-0 pt-0 @min-[440px]/picker:mt-2.5 max-[439px]:[&_[data-slot=amount]]:text-[15px]",
+                    )}
+                  >
+                    {off ? (
+                      <span className="text-[13px] font-bold text-fg-muted">
+                        {p.unavailable ? t("unavailable") : t("outOfStock")}
+                      </span>
+                    ) : (
+                      <>
+                        <Amount value={p.price} size="md" className="font-heading font-extrabold" />
+                        {p.compareAtPrice && p.compareAtPrice > p.price ? (
+                          <s>
+                            <span className="sr-only">{t("was")} </span>
+                            <Amount value={p.compareAtPrice} size="xs" muted />
+                          </s>
+                        ) : null}
+                      </>
+                    )}
+                  </span>
+                </RadioPrimitive.Item>
+              );
+            })}
       </RadioPrimitive.Root>
     </div>
+  );
+}
+
+/**
+ * A package as a small card: its artwork on a stage, the name under it and a full-width price band that turns royal
+ * when chosen. One badge at most, as on the other tiles.
+ * look "card": a gift card on a dark stage tinted by a blurred copy of itself.
+ * look "item": a top-up's item art (gems, coins, a pass) floating on a soft light stage with a glow behind it.
+ */
+function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look?: "card" | "item" }) {
+  const item = look === "item";
+  const t = useTranslations("Store");
+  const off = isOff(p);
+  const special = off ? null : p.badge === "POPULAR" ? "hot" : p.bestValue ? "value" : null;
+  const badge = special === "hot" ? t("badge.POPULAR") : special === "value" ? t("bestValue") : null;
+  return (
+    <RadioPrimitive.Item
+      value={p.id}
+      disabled={off}
+      className={cn(
+        "group/pack relative flex cursor-pointer flex-col overflow-hidden rounded-[16px] bg-surface p-1 pb-0 text-center @min-[440px]/picker:rounded-[18px] @min-[440px]/picker:p-1.5 @min-[440px]/picker:pb-0 text-fg-strong shadow-[0_0_0_1px_rgb(11_31_61/0.11),0_1px_2px_rgb(11_31_61/0.05)] outline-none transition-[box-shadow,translate] duration-150",
+        "not-data-disabled:hover:-translate-y-0.5 not-data-disabled:hover:shadow-[0_0_0_1px_var(--border-control),0_12px_24px_-14px_rgb(11_31_61/0.45)] focus-visible:shadow-[0_0_0_3px_var(--focus-ring)]",
+        "data-[state=checked]:shadow-[0_0_0_2px_var(--accent-solid),0_14px_28px_-16px_rgb(46_111_214/0.7)]",
+        "data-disabled:cursor-not-allowed",
+        !special && "dark:not-data-[state=checked]:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]",
+        special === "hot" &&
+          "not-data-[state=checked]:shadow-[0_0_0_1.5px_#ff8a3d,0_12px_26px_-16px_rgb(255_106_26/0.8)]",
+        special === "value" &&
+          "not-data-[state=checked]:shadow-[0_0_0_1.5px_#9fd12a,0_12px_26px_-16px_rgb(132_176_20/0.8)]",
+      )}
+    >
+      <span
+        className={cn(
+          "relative isolate grid h-[88px] place-items-center @min-[440px]/picker:h-[118px] overflow-hidden rounded-[13px] group-data-disabled/pack:opacity-55",
+          item
+            ? "bg-[radial-gradient(60%_70%_at_50%_55%,rgb(46_111_214/0.16),transparent_70%),linear-gradient(180deg,var(--bg-hover),var(--bg-raised))] group-data-[state=checked]/pack:bg-[radial-gradient(60%_70%_at_50%_55%,rgb(46_111_214/0.3),transparent_70%),linear-gradient(180deg,var(--bg-hover),var(--bg-raised))] dark:bg-[radial-gradient(60%_70%_at_50%_55%,rgb(46_111_214/0.35),transparent_70%),linear-gradient(180deg,rgb(255_255_255/0.06),rgb(255_255_255/0.02))]"
+            : "bg-navy after:absolute after:inset-0 after:-z-10 after:bg-[radial-gradient(70%_80%_at_50%_50%,transparent_40%,rgb(4_12_32/0.45))] after:content-['']",
+          item &&
+            special === "hot" &&
+            "bg-[radial-gradient(60%_70%_at_50%_55%,rgb(255_138_61/0.3),transparent_70%),linear-gradient(180deg,var(--bg-hover),var(--bg-raised))]",
+          item &&
+            special === "value" &&
+            "bg-[radial-gradient(60%_70%_at_50%_55%,rgb(182_230_62/0.38),transparent_70%),linear-gradient(180deg,var(--bg-hover),var(--bg-raised))]",
+        )}
+      >
+        {p.art && !item ? (
+          <Image
+            src={p.art.src}
+            alt=""
+            aria-hidden
+            width={160}
+            height={213}
+            className="absolute inset-0 -z-20 size-full scale-[1.6] object-cover blur-[14px] saturate-[1.2] group-data-disabled/pack:grayscale"
+          />
+        ) : null}
+        {p.art ? (
+          <Image
+            src={p.art.src}
+            alt=""
+            width={160}
+            height={213}
+            className={cn(
+              "object-contain transition-transform duration-200 group-hover/pack:scale-[1.04] group-data-[state=checked]/pack:scale-[1.06] group-data-disabled/pack:grayscale",
+              item
+                ? "size-[62px] rounded-[12px] drop-shadow-[0_8px_10px_rgb(4_12_32/0.25)] @min-[440px]/picker:size-[84px]"
+                : "h-[70px] w-auto rounded-[6px] drop-shadow-[0_8px_12px_rgb(0_0_0/0.45)] @min-[440px]/picker:h-[94px] @min-[440px]/picker:rounded-[8px]",
+            )}
+          />
+        ) : null}
+        {badge ? (
+          <span
+            className={cn(
+              "absolute start-2 top-2 inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-[11px] font-extrabold whitespace-nowrap [&>svg]:size-3 [&>svg]:flex-none",
+              special === "hot"
+                ? "bg-[linear-gradient(90deg,#ffa53d,#ff5f2e)] text-white"
+                : "bg-lime text-navy",
+            )}
+          >
+            {special === "hot" ? <FlameIcon aria-hidden /> : <StarIcon aria-hidden />}
+            {badge}
+          </span>
+        ) : null}
+        {off ? (
+          <span className="absolute inset-x-2 top-1/2 inline-flex -translate-y-1/2 -rotate-6 items-center justify-center gap-1 rounded-[8px] border border-dashed border-white/55 bg-[rgb(11_31_61/0.82)] py-1 text-[11.5px] font-extrabold whitespace-nowrap text-white shadow-[0_6px_14px_-6px_rgb(0_0_0/0.6)] backdrop-blur-[2px] [&>svg]:size-3.5 [&>svg]:flex-none">
+            <PackageXIcon aria-hidden />
+            {p.unavailable ? t("unavailable") : t("outOfStock")}
+          </span>
+        ) : null}
+        <RadioPrimitive.Indicator className="absolute end-2 top-2 inline-grid size-[22px] place-items-center rounded-full bg-lime text-navy shadow-[0_2px_6px_rgb(0_0_0/0.35)] [&>svg]:size-[13px] [&>svg]:stroke-3">
+          <CheckIcon aria-hidden />
+        </RadioPrimitive.Indicator>
+      </span>
+      <span
+        dir="auto"
+        className="px-1 pt-1.5 pb-1.5 font-heading text-[13px] leading-[1.3] text-balance @min-[440px]/picker:pt-2.5 @min-[440px]/picker:pb-2 @min-[440px]/picker:text-[17px] font-extrabold [overflow-wrap:anywhere] group-data-disabled/pack:opacity-55"
+      >
+        {p.name}
+      </span>
+      {p.duration || p.bonusText ? (
+        <span className="-mt-1 flex flex-col items-center px-1 pb-1.5 text-[11.5px] leading-[1.35] font-bold group-data-disabled/pack:opacity-55 @min-[440px]/picker:text-[12.5px]">
+          {p.duration ? <span className="text-fg-body">{p.duration}</span> : null}
+          {p.bonusText ? <span className="text-accent-text">{p.bonusText}</span> : null}
+        </span>
+      ) : null}
+      <span
+        className={cn(
+          "-mx-1 mt-auto flex min-h-9 flex-wrap @min-[440px]/picker:-mx-1.5 max-[439px]:[&_[data-slot=amount]]:text-[15px] @min-[440px]/picker:min-h-11 items-center justify-center gap-x-2 border-t border-line-subtle bg-hover px-2 py-1.5 transition-colors duration-150",
+          "group-data-[state=checked]/pack:border-transparent group-data-[state=checked]/pack:bg-accent-solid group-data-[state=checked]/pack:[&_*]:text-white",
+          off && "bg-[repeating-linear-gradient(-45deg,var(--bg-hover)_0_6px,var(--bg-raised)_6px_12px)]",
+        )}
+      >
+        {off ? (
+          <span aria-hidden className="text-[15px] font-bold text-fg-muted">
+            —
+          </span>
+        ) : (
+          <>
+            <Amount value={p.price} size="md" className="font-heading font-extrabold" />
+            {p.compareAtPrice && p.compareAtPrice > p.price ? (
+              <s>
+                <span className="sr-only">{t("was")} </span>
+                <Amount value={p.compareAtPrice} size="xs" muted />
+              </s>
+            ) : null}
+          </>
+        )}
+      </span>
+    </RadioPrimitive.Item>
   );
 }
 
@@ -886,6 +1059,7 @@ function PackageOptions({
   force,
   currencyArt,
   wide,
+  voucher,
 }: {
   variant?: PackageOptionsVariant;
   /** The group's accessible name (and visible heading on "card"). */
@@ -902,17 +1076,24 @@ function PackageOptions({
   currencyArt?: CurrencyArt;
   /** amount, amount-row: the wider grid. */
   wide?: boolean;
+  /** amount: gift card packages as card tiles */
+  voucher?: boolean;
 }) {
   const list = packages ?? groups?.flatMap((g) => g.options) ?? [];
   const grouped = groups ?? [{ id: "all", options: list }];
+  const onPick = (id: string) => {
+    onValueChange?.(id);
+    const o = list.find((x) => x.id === id);
+    track({ type: "SELECT_PACKAGE", packageId: id, name: o?.name, value: o?.price });
+  };
   if (variant === "amount" || variant === "amount-row")
     return (
       <AmountPackages
         groups={grouped}
         value={value}
-        onValueChange={onValueChange}
+        onValueChange={onPick}
         columns={wide ? "wide" : undefined}
-        tiles={variant === "amount" ? "stack" : "row"}
+        tiles={voucher ? "voucher" : variant === "amount" ? "stack" : "row"}
       />
     );
   if (variant === "tile" || variant === "row" || variant === "chip")
@@ -923,7 +1104,7 @@ function PackageOptions({
         groups={grouped}
         value={value}
         defaultValue={defaultValue}
-        onValueChange={onValueChange}
+        onValueChange={onPick}
         loading={loading}
         force={force}
       />
@@ -934,7 +1115,7 @@ function PackageOptions({
       packages={list}
       currencyArt={currencyArt}
       value={value}
-      onValueChange={onValueChange}
+      onValueChange={onPick}
       loading={loading}
       force={force}
     />

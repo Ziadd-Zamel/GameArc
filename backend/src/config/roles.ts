@@ -17,6 +17,7 @@ export const PERMISSIONS = [
   'settings:write',
   'activity:read',
   'overview:read',
+  'analytics:read',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -38,6 +39,7 @@ const rolePermissions: Record<Role, ReadonlySet<Permission>> = {
     'settings:write',
     'activity:read',
     'overview:read',
+    'analytics:read',
   ]),
 };
 

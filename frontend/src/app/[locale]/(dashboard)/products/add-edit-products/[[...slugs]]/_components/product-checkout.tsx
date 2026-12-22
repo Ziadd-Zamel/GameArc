@@ -19,6 +19,7 @@ const EXAMPLES: Record<CheckoutFieldKind, string> = {
   USERNAME: "player_one",
   EMAIL: "name@example.com",
   PHONE: "01012345678",
+  PASSWORD: "",
 };
 
 const newField = (kind: CheckoutFieldKind) => ({

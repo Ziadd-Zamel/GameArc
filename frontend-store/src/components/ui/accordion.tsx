@@ -174,6 +174,10 @@ function AccordionTrigger({
   );
 }
 
+/**
+ * An answer. `forceMount` keeps a closed answer in the page so its text is in the server HTML (for search engines):
+ * closed, it folds to no height and is invisible (so out of the reading and tab order), after the closing animation.
+ */
 function AccordionContent({
   className,
   children,
@@ -182,7 +186,11 @@ function AccordionContent({
   return (
     <AccordionPrimitive.Content
       data-slot="accordion-content"
-      className="overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down motion-reduce:animate-none"
+      className={cn(
+        "overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down motion-reduce:animate-none",
+        props.forceMount &&
+          "data-[state=closed]:invisible data-[state=closed]:h-0 data-[state=closed]:transition-[visibility] data-[state=closed]:duration-200 motion-reduce:transition-none",
+      )}
       {...props}
     >
       <div

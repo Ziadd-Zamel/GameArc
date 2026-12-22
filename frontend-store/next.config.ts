@@ -9,14 +9,24 @@ import createNextIntlPlugin from "next-intl/plugin";
 const isProd = process.env.NODE_ENV === "production";
 const imagesUrl = process.env.IMAGES_URL ? new URL(process.env.IMAGES_URL) : null;
 
+/*
+ * The ad and analytics pixels the dashboard can switch on (src/lib/tracking/client.ts): only these platforms' own
+ * addresses, and the browser contacts them only after the shopper accepts ad cookies.
+ */
+const pixelScripts =
+  "https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://connect.facebook.net https://analytics.tiktok.com https://sc-static.net";
+const pixelHosts =
+  "https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://www.google.com.eg https://www.googleadservices.com https://*.doubleclick.net https://www.facebook.com https://connect.facebook.net https://analytics.tiktok.com https://*.snapchat.com";
+
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
+  `script-src 'self' 'unsafe-inline' ${pixelScripts}${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob:${imagesUrl ? ` ${imagesUrl.origin}` : ""}`,
+  `img-src 'self' data: blob: ${pixelHosts}${imagesUrl ? ` ${imagesUrl.origin}` : ""}`,
   "font-src 'self' data:",
   // The store calls the API from its own server, never from the browser
-  `connect-src 'self'${isProd ? "" : " ws: wss:"}`,
+  `connect-src 'self' ${pixelHosts}${isProd ? "" : " ws: wss:"}`,
+  "frame-src https://www.googletagmanager.com https://td.doubleclick.net https://*.snapchat.com",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",

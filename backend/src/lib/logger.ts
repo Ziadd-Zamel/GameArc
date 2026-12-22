@@ -25,6 +25,12 @@ export const logger = pino({
       '*["X-API-Key"]',
       '*["X-Access-Token"]',
       '*.Authorization',
+      // Game account passwords for login top-ups, wherever checkout fields are logged
+      '*.PASSWORD',
+      '*.fields.PASSWORD',
+      '*.checkoutData.PASSWORD',
+      // Ad platform server tokens (tracking pixels)
+      '*.serverToken',
     ],
     censor: '[REDACTED]',
   },

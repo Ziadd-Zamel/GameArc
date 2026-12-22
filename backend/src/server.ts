@@ -4,6 +4,7 @@ import { env } from './config/env';
 import { logger } from './lib/logger';
 import { prisma } from './lib/prisma';
 import { startFulfillment } from './modules/orders/orders.fulfillment';
+import { startAlerts } from './modules/alerts/alerts.service';
 import { startAuthCleanup } from './modules/auth/auth.cleanup';
 import { refreshRates } from './modules/exchange-rates/exchange-rates.service';
 import { startSyncScheduler } from './modules/providers/providers.scheduler';
@@ -72,6 +73,8 @@ if (cluster.isPrimary) {
   startFulfillment();
   // Deletes expired tokens, codes and dead sessions
   startAuthCleanup();
+  // Emails the owner about failed orders, payment problems and low balances
+  startAlerts();
 }
 
 if (env.CLUSTER_WORKERS > 1 && cluster.isPrimary) startPrimary();

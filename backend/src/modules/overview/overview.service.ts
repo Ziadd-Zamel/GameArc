@@ -246,7 +246,7 @@ async function refreshBalances() {
   await Promise.race([refreshing, new Promise((r) => setTimeout(r, BALANCE_WAIT_MS).unref())]);
 }
 
-async function providers() {
+export async function providers() {
   await refreshBalances().catch(() => undefined);
   const rows = await prisma.provider.findMany({
     where: { slug: { in: supportedProviderSlugs } },

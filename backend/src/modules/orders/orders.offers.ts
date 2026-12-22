@@ -1,3 +1,5 @@
+import { Prisma } from '@prisma/client';
+import { openSealed, sealCode } from '../../lib/code-vault';
 import { prisma } from '../../lib/prisma';
 import { getRates } from '../exchange-rates/exchange-rates.service';
 import {
@@ -106,5 +108,64 @@ export function adapterFields(data: Record<string, unknown>) {
     username: get('USERNAME'),
     email: get('EMAIL'),
     phone: get('PHONE'),
+    password: secret(get('PASSWORD')),
   };
+}
+
+/** A stored secret opened for the provider; one that can't be opened is left out, so the order is refused */
+const secret = (stored: string | undefined) => (stored ? (openSealed(stored) ?? undefined) : undefined);
+
+/**
+ * The checkout fields as they are stored: a game account password is encrypted (AES-256-GCM, the code vault's
+ * key), so a copy of the database or a backup can't read it. It is opened only to send it to the provider.
+ */
+export function sealSecrets<T extends Record<string, string>>(data: T): T {
+  return data.PASSWORD ? { ...data, PASSWORD: sealCode(data.PASSWORD) } : data;
+}
+
+/** Marks an order whose delivery needs the customer's game login; it stays after the password is wiped */
+export const LOGIN_TOPUP = 'loginTopup';
+
+/** The longest a game account password is kept, whatever the order's status (a failed order can be retried) */
+export const PASSWORD_RETENTION_MS = 72 * 60 * 60 * 1000;
+
+/**
+ * Why a login order is held: its password is gone (wiped after the retention time, or after a cancelled order was
+ * revived by a late payment) or can't be decrypted. Nothing is sent to any provider; support contacts the customer
+ * or refunds the order.
+ */
+export const LOGIN_MISSING =
+  'Account password not available (deleted or unreadable). Nothing was sent to a provider: contact the customer about new login details, or refund the order';
+
+/** True when this order needs a game login and has no usable password left */
+export function loginMissing(data: Record<string, unknown>) {
+  return data[LOGIN_TOPUP] === 'required' && !adapterFields(data).password;
+}
+
+/**
+ * Wipes the game account password from orders that are done with it (completed, cancelled, refunded), and from every
+ * order and guest checkout older than PASSWORD_RETENTION_MS. A failed order keeps it until then, so it can be retried.
+ */
+export async function forgetPasswords(orderId?: string) {
+  await prisma.$executeRaw`
+    UPDATE "orders" SET "checkoutData" = "checkoutData" - 'PASSWORD'
+    WHERE "status" IN ('COMPLETED', 'CANCELED', 'REFUNDED') AND "checkoutData" ? 'PASSWORD'
+    ${orderId ? Prisma.sql`AND "id" = ${orderId}` : Prisma.empty}`;
+}
+
+/** The retention limit, for orders in any status and for guest checkouts (paid ones held for support included) */
+export async function forgetOldPasswords() {
+  const before = new Date(Date.now() - PASSWORD_RETENTION_MS);
+  const orders = await prisma.$executeRaw`
+    UPDATE "orders" SET "checkoutData" = "checkoutData" - 'PASSWORD'
+    WHERE "checkoutData" ? 'PASSWORD' AND ("createdAt" < ${before} OR "status" IN ('COMPLETED', 'CANCELED', 'REFUNDED'))`;
+  const checkouts = await prisma.$executeRaw`
+    UPDATE "checkout_sessions" SET "orderDraft" = "orderDraft" #- '{checkoutData,PASSWORD}'
+    WHERE "orderDraft" -> 'checkoutData' ? 'PASSWORD' AND ("createdAt" < ${before} OR "orderId" IS NOT NULL)`;
+  return orders + checkouts;
+}
+
+/** A provider's error text with the password taken out, in case a provider ever echoes it back */
+export function hidePassword(text: string | null, password: string | undefined) {
+  return text && password ? text.split(password).join('********') : text;
 }

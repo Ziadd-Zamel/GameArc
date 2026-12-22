@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  ChartNoAxesCombined,
   FileText,
   FolderTree,
   Globe,
@@ -17,9 +18,11 @@ import { DASHBOARD_PATH } from "@/config/routes";
 /**
  * Sidebar items. `name` is a key in the "Sidebar" messages.
  * Items without `href` are modules not built yet: they show with a "Soon" badge.
- * Add `permission` once the API exposes per-module permissions.
+ * Add `permission` once the API exposes per-module permissions (every admin has all of them today,
+ * e.g. analytics:read for Analytics).
+ * `exact` marks a leaf that is only active on its own path, not on the paths under it.
  */
-export type NavLeaf = { name: string; href?: string };
+export type NavLeaf = { name: string; href?: string; exact?: boolean };
 export type NavItem = NavLeaf & { icon: LucideIcon; children?: NavLeaf[] };
 
 export const NAV_ITEMS: NavItem[] = [
@@ -46,6 +49,16 @@ export const NAV_ITEMS: NavItem[] = [
     ),
   },
   { name: "orders", href: `/orders`, icon: ShoppingBag },
+  {
+    name: "analytics",
+    icon: ChartNoAxesCombined,
+    children: [
+      { name: "analytics_overview", href: `/analytics`, exact: true },
+      { name: "analytics_products", href: `/analytics/products` },
+      { name: "analytics_visitors", href: `/analytics/visitors` },
+      { name: "analytics_pixels", href: `/analytics/pixels` },
+    ],
+  },
   { name: "customers", href: `/customers`, icon: Users },
   { name: "zones", href: `/zones`, icon: Globe },
   { name: "wallets", icon: Wallet },

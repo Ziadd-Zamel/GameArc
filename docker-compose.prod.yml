@@ -81,6 +81,8 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_FROM: ${EMAIL_FROM:?}
+      # Empty = no problem alerts by email
+      ALERT_EMAIL: ${ALERT_EMAIL:-}
       SMS_PROVIDER: ${SMS_PROVIDER:-off}
       # Empty = Cashly off (orders wait to be marked paid by hand)
       CASHLY_SECRET_KEY: ${CASHLY_SECRET_KEY:-}

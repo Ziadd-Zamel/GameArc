@@ -4,19 +4,16 @@ import {
   HeadsetIcon,
   KeyRoundIcon,
   LockKeyholeIcon,
-  ReceiptIcon,
   UserRoundCheckIcon,
   WalletIcon,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { cn } from "cn";
 
-import PaymentLogos from "@/components/features/payment/payment-logos";
-
 /*
- * Home: how buying works, in three numbered steps, then four short points about buying here and the ways to pay.
+ * Home: how buying works, in three numbered steps, then four short points about buying here.
  * Every line restates what the store already says (its FAQ answers, the gift card delivery text, the home description
- * from the dashboard): nothing new is promised. The ways to pay are the official logos.
+ * from the dashboard): nothing new is promised.
  *  - Phones: the steps one under another, joined by a line; from md three columns joined across.
  *  - The points: two columns on phones, four from lg.
  */
@@ -112,21 +109,6 @@ export default async function HomeHow() {
             </li>
           ))}
         </ul>
-
-        {/* Ways to pay */}
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[14px] font-bold text-fg-strong">
-            <ReceiptIcon aria-hidden className="size-4 text-accent-text" />
-            {t("payWith")}
-          </span>
-          <PaymentLogos
-            names={{
-              vodafone: t("payments.vodafone"),
-              instapay: t("payments.instapay"),
-              orange: t("payments.orange"),
-            }}
-          />
-        </div>
       </div>
     </section>
   );

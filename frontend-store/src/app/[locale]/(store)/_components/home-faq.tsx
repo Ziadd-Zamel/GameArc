@@ -61,7 +61,8 @@ export default async function HomeFaq({ faqs, locale }: { faqs: StoreFaq[]; loca
               <AccordionTrigger>
                 <span dir="auto">{item.question}</span>
               </AccordionTrigger>
-              <AccordionContent>
+              {/* Every answer is in the HTML (closed ones hidden), matching the FAQPage data */}
+              <AccordionContent forceMount>
                 <div dir="auto" className="flex flex-col gap-3 text-[15px] leading-7 text-fg-body">
                   {item.answer
                     .split(/\n\s*\n/)

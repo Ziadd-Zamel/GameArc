@@ -9,41 +9,41 @@ type Words = Record<Locale, string>;
 
 const BY_CODE: Record<string, Words> = {
   ACCOUNT_EXISTS: {
-    ar: "يوجد حساب بهذا البريد الإلكتروني أو رقم الهاتف. سجّل الدخول للمتابعة.",
-    en: "An account with this email or phone already exists. Log in to continue.",
+    ar: "لديك حساب بالفعل، سجّل دخولك",
+    en: "You already have an account, log in",
   },
 };
 
 const BY_KIND: Record<ApiErrorKind, Words> = {
   validation: {
-    ar: "راجع البيانات المُدخلة وحاول مرة أخرى.",
-    en: "Check the details you entered and try again.",
+    ar: "راجع البيانات وحاول مرة أخرى",
+    en: "Check your details and try again",
   },
   unauthorized: {
-    ar: "انتهت جلستك. سجّل الدخول مرة أخرى.",
-    en: "Your session has ended. Please log in again.",
+    ar: "انتهت جلستك، سجّل دخولك",
+    en: "Session ended, please log in",
   },
-  forbidden: { ar: "لا يمكنك تنفيذ هذا الإجراء.", en: "You can't do this." },
-  not_found: { ar: "لم نعثر على ما تبحث عنه.", en: "We couldn't find what you're looking for." },
-  conflict: { ar: "لا يمكن تنفيذ هذا الإجراء الآن.", en: "This can't be done right now." },
+  forbidden: { ar: "لا يمكنك تنفيذ هذا الإجراء", en: "You can't do this" },
+  not_found: { ar: "لم نعثر على ما تبحث عنه", en: "We couldn't find that" },
+  conflict: { ar: "لا يمكن تنفيذ هذا الآن", en: "This can't be done right now" },
   rate_limited: {
-    ar: "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.",
-    en: "Too many attempts. Wait a moment and try again.",
+    ar: "محاولات كثيرة، انتظر قليلًا",
+    en: "Too many attempts, wait a moment",
   },
   unavailable: {
-    ar: "الخدمة غير متاحة الآن. حاول بعد قليل.",
-    en: "The service is unavailable right now. Try again shortly.",
+    ar: "الخدمة غير متاحة الآن",
+    en: "Service unavailable right now",
   },
-  server: { ar: "حدث خطأ غير متوقع. حاول مرة أخرى.", en: "Something went wrong. Please try again." },
+  server: { ar: "حدث خطأ، حاول مرة أخرى", en: "Something went wrong, try again" },
   timeout: {
-    ar: "استغرق الطلب وقتًا طويلًا. حاول مرة أخرى.",
-    en: "The request took too long. Please try again.",
+    ar: "استغرق الطلب وقتًا، حاول مجددًا",
+    en: "It took too long, try again",
   },
   network: {
-    ar: "تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.",
-    en: "Couldn't connect. Check your connection and try again.",
+    ar: "تعذّر الاتصال، راجع الإنترنت",
+    en: "No connection, check your internet",
   },
-  unknown: { ar: "حدث خطأ غير متوقع. حاول مرة أخرى.", en: "Something went wrong. Please try again." },
+  unknown: { ar: "حدث خطأ، حاول مرة أخرى", en: "Something went wrong, try again" },
 };
 
 /** Words for one failure. Accepts a ServiceError, an ApiFailure or anything thrown */
