@@ -29,9 +29,31 @@ function About({
 }: {
   text: string;
   heading?: boolean;
-  variant?: "plain" | "rich" | "intro";
+  variant?: "plain" | "rich" | "intro" | "article";
 }) {
   const t = useTranslations("Store");
+  if (variant === "article") {
+    // The product page: the first paragraph is the lead, the rest reads in full (nothing folded)
+    // Some imported descriptions still carry HTML tags: show their words only (never the markup)
+    const plain = text.replace(/<\/?[a-z][^>]*>/gi, "").trim();
+    const [lead, ...rest] = plain.split(/\n{2,}/);
+    return (
+      <section aria-label={t("about")} className="flex flex-col gap-4">
+        <p dir="auto" className="text-[16px] leading-[1.85] font-semibold text-fg-strong sm:text-[17px]">
+          {lead}
+        </p>
+        {rest.map((p, i) => (
+          <p
+            key={i}
+            dir="auto"
+            className="text-[15px] leading-[1.9] whitespace-pre-line text-fg-body sm:text-[16px]"
+          >
+            {p}
+          </p>
+        ))}
+      </section>
+    );
+  }
   if (variant === "intro")
     return (
       <p dir="auto" className="text-[16px] leading-[1.8] text-fg-body">
@@ -153,7 +175,8 @@ function Faq({
         {faqs.map((f, i) => (
           <AccordionItem key={i} value={`q${i}`}>
             <AccordionTrigger>{f.q}</AccordionTrigger>
-            <AccordionContent>
+            {/* Closed answers stay in the HTML, for search engines (the product FAQPage lists them) */}
+            <AccordionContent forceMount>
               <p dir="auto">{f.a}</p>
             </AccordionContent>
           </AccordionItem>
@@ -196,6 +219,7 @@ function ProductInfo({
   faqs,
   layout = "tabs",
   fold = 320,
+  kind,
 }: {
   about?: string;
   steps?: string[];
@@ -203,20 +227,42 @@ function ProductInfo({
   layout?: "tabs" | "stacked";
   /** Characters after which the description folds. */
   fold?: number;
+  /** A gift card's tabs speak of the card and redeeming it, not the game and topping up */
+  kind?: "TOPUP" | "GIFT_CARD";
 }) {
   const t = useTranslations("Store");
+  const gift = kind === "GIFT_CARD";
   const parts = [
-    about ? { value: "about", label: t("about"), content: <FoldedAbout text={about} fold={fold} /> } : null,
+    about
+      ? {
+          value: "about",
+          label: gift ? t("aboutCard") : t("about"),
+          content:
+            layout === "tabs" ? (
+              <About text={about} variant="article" />
+            ) : (
+              <FoldedAbout text={about} fold={fold} />
+            ),
+        }
+      : null,
     steps?.length
-      ? { value: "how", label: t("howTo"), content: <HowTo steps={steps} heading={false} /> }
+      ? {
+          value: "how",
+          label: gift ? t("howToRedeem") : t("howTo"),
+          content: <HowTo steps={steps} heading={false} />,
+        }
       : null,
     faqs?.length ? { value: "faq", label: t("faq"), content: <Faq faqs={faqs} heading={false} /> } : null,
   ].filter((p) => p !== null);
   if (!parts.length) return null;
   if (layout === "tabs")
     return (
-      <Tabs defaultValue={parts[0].value}>
-        <TabsList aria-label={t("info")} moreLabels={{ start: t("infoMore.start"), end: t("infoMore.end") }}>
+      <Tabs defaultValue={parts[0].value} variant="underline">
+        <TabsList
+          aria-label={t("info")}
+          className="justify-center gap-3! sm:gap-10!"
+          moreLabels={{ start: t("infoMore.start"), end: t("infoMore.end") }}
+        >
           {parts.map((p) => (
             <TabsTrigger key={p.value} value={p.value}>
               {p.label}
@@ -224,7 +270,8 @@ function ProductInfo({
           ))}
         </TabsList>
         {parts.map((p) => (
-          <TabsContent key={p.value} value={p.value} className="pt-5">
+          // Every panel is in the HTML (closed ones hidden), so search engines read the steps and the FAQ too
+          <TabsContent key={p.value} value={p.value} forceMount className="pt-6">
             {p.content}
           </TabsContent>
         ))}

@@ -14,6 +14,96 @@ exports[`modules/activity/activity.schema.ts > empty input: same defaults and mi
 }
 `;
 
+exports[`modules/analytics/analytics.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "createPixelBody": {
+    "asExported": {
+      "missing": [
+        "name",
+        "pixelId",
+        "platform",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "missing": [
+        "name",
+        "pixelId",
+        "platform",
+      ],
+      "ok": false,
+    },
+  },
+  "productsStatsQuery": {
+    "asExported": {
+      "data": {
+        "sort": "views",
+      },
+      "ok": true,
+    },
+  },
+  "rangeQuery": {
+    "asExported": {
+      "data": {},
+      "ok": true,
+    },
+  },
+  "sessionParams": {
+    "asExported": {
+      "missing": [
+        "sessionId",
+      ],
+      "ok": false,
+    },
+  },
+  "sessionsQuery": {
+    "asExported": {
+      "data": {
+        "outcome": "all",
+        "page": 1,
+        "pageSize": 25,
+      },
+      "ok": true,
+    },
+  },
+  "trackingContext": {
+    "asExported": {
+      "data": {},
+      "ok": true,
+    },
+  },
+  "updatePixelBody": {
+    "asExported": {
+      "data": {},
+      "ok": true,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+  "visitorEventInput": {
+    "asExported": {
+      "missing": [
+        "path",
+        "type",
+      ],
+      "ok": false,
+    },
+  },
+  "visitorEventsBody": {
+    "asExported": {
+      "missing": [
+        "events",
+        "sessionId",
+        "visitorId",
+      ],
+      "ok": false,
+    },
+  },
+}
+`;
+
 exports[`modules/auth/auth.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
 {
   "emailCodeField": {

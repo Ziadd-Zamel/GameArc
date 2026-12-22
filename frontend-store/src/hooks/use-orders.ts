@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
 import type {
   CheckoutInput,
@@ -63,7 +63,7 @@ export function useCheckout({ redirectToPayment = true }: RedirectOption = {}) {
   return { ...mutation, newAttempt: attempt.next };
 }
 
-/** A signed-in customer places an order and (by default) goes to Cashly. No paymentUrl → usePayOrder later */
+/** A signed-in customer places an order and (by default) goes to Cashly. Not paid: usePayOrder with the same order */
 export function usePlaceOrder({ redirectToPayment = true }: RedirectOption = {}) {
   const qc = useQueryClient();
   const attempt = usePurchaseAttempt();
@@ -103,6 +103,8 @@ export function useMyOrders(query: MyOrdersInput = {}) {
   return useQuery({
     queryKey: queryKeys.orders.list(query),
     queryFn: () => callAction(getMyOrdersService, query),
+    // Another filter or page: the shown orders stay until the new ones arrive
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -114,11 +116,18 @@ const MOVING: OrderStatus[] = ["PENDING_PAYMENT", "PAID", "PROCESSING"];
  * until the order is completed, failed, refunded or cancelled. Gift codes appear in data.codes once delivered.
  */
 export function useMyOrder(id: string | null | undefined, { poll = false, intervalMs = 5000 } = {}) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: queryKeys.orders.one(id ?? ""),
     queryFn: () => callAction(getMyOrderService, { id: id! }),
     enabled: !!id,
     staleTime: 0,
+    // Opened from the list: that copy shows at once (the API sends the same order in both) while the fresh one loads
+    placeholderData: () =>
+      qc
+        .getQueriesData<Paginated<MyOrder>>({ queryKey: ["orders", "list"] })
+        .flatMap(([, list]) => list?.data ?? [])
+        .find((o) => o.id === id),
     refetchInterval: (query) =>
       poll && query.state.data && MOVING.includes(query.state.data.status) ? intervalMs : false,
   });

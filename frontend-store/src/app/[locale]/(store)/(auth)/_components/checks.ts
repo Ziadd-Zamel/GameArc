@@ -53,3 +53,9 @@ export const checkCode = (v: string): CheckKey | null => (/^\d{6}$/.test(v) ? nu
 
 export const checkConfirm = (confirm: string, password: string): CheckKey | null =>
   !confirm ? "confirmRequired" : confirm !== password ? "mismatch" : null;
+
+/** Puts the cursor in the first refused field, and brings it into view (the button can be far below it) */
+export function focusFirstInvalid(form: HTMLFormElement) {
+  // Once the fields are marked
+  setTimeout(() => form.querySelector<HTMLElement>('input[aria-invalid="true"]')?.focus());
+}

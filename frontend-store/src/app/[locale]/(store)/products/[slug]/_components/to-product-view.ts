@@ -20,7 +20,10 @@ export type ProductView = {
   regionNote: string;
   note: string;
   terms: string;
+  /** The tall cover: the product page only */
   art: Artwork | null;
+  /** The square picture: every small thumbnail elsewhere (checkout) */
+  thumb: Artwork | null;
   banner: Artwork | null;
   category: { name: string; href: string };
   steps: string[];
@@ -77,6 +80,7 @@ export function toProductView(p: StoreProduct): ProductView {
     note: p.note ?? "",
     terms: p.terms ?? "",
     art,
+    thumb: p.imageUrl ? { src: p.imageUrl, alt: p.imageAlt ?? p.name, width: 1024, height: 1024 } : null,
     banner: p.bannerUrl ? { src: p.bannerUrl, alt: "", width: 1600, height: 500 } : null,
     category: { name: p.category.name, href: `/categories/${p.category.slug}` },
     steps: p.steps.map((s) => s.text),

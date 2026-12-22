@@ -46,6 +46,8 @@ declare type CustomerOrder = {
   number: number;
   status: OrderStatus;
   kind: ProductKind;
+  /** The supplier signs in to the game account to deliver it */
+  loginTopup: boolean;
   productId: string | null;
   productName: string;
   packageName: string;
@@ -70,6 +72,7 @@ declare type CustomerOrder = {
 /** One of my orders (GET /orders/me, /orders/me/:id) */
 declare type MyOrder = CustomerOrder & {
   productImageUrl: string | null;
+  packageId: string | null;
   /** null when the product is no longer on the store */
   productSlug: string | null;
 };

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SearchIcon, XIcon } from "lucide-react";
+import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import CataloguePagination from "@/components/features/catalogue/catalogue-pagination";
@@ -13,7 +14,6 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { getStoreProducts } from "@/lib/api/product.api";
-import { sampleProductsPage } from "@/lib/dev/sample-data";
 import { errorMessage } from "@/lib/errors/messages";
 import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
 import { JsonLd } from "@/lib/meta/json-ld/json-ld";
@@ -27,7 +27,8 @@ import catchError from "@/lib/utils/catch-error";
  *    (All / Direct top-ups / Gift cards, ?kind=).
  *  - The products as the approved ProductCard, two columns on phones up to five on wide screens, then page links.
  *  - A search or filter with no match shows the kit's empty state with a way back to everything.
- *  - Only the plain list is indexed (a search or filter is not); page 2 and on are their own pages.
+ *  - Only the plain list is indexed (a search or filter is not); page 2 and on are their own pages; past the last
+ *    page is a 404.
  *  - Structured data: a CollectionPage listing this page's products, and its breadcrumbs.
  */
 type Props = {
@@ -75,9 +76,10 @@ export default async function ShopPage({ params, searchParams }: Props) {
   const [result, error] = await catchError(() =>
     getStoreProducts({ page, limit: LIMIT, ...(kind ? { kind } : {}), ...(q ? { q } : {}) }),
   );
+  // A page number past the end is not a page (as on the category pages)
+  if (result && page > Math.max(1, result.meta.totalPages)) notFound();
   const filtered = Boolean(kind || q);
-  // Local design work only: sample items fill the plain short list (never a search or filter, never in production)
-  const data = result ? (filtered ? result : sampleProductsPage(result)) : null;
+  const data = result;
   const products = (data?.data ?? []).map((p) => toCatalogueProduct(p, locale));
   const total = data?.meta.total ?? 0;
 

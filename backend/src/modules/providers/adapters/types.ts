@@ -91,6 +91,8 @@ export type OrderFields = {
   username?: string;
   email?: string;
   phone?: string;
+  /** A game account password, for login top-ups only */
+  password?: string;
 };
 
 export type PlaceOrderInput = {

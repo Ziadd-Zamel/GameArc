@@ -5,7 +5,7 @@ import { BadgeCheckIcon, KeyRoundIcon, UserRoundIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PasswordInput } from "@/components/features/auth/password-input";
-import { PhoneInput } from "@/components/features/auth/phone-input";
+import { localPhone, PhoneInput } from "@/components/features/auth/phone-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardHeading, CardTitle } from "@/components/ui/card";
@@ -29,9 +29,6 @@ import {
  *  - ProfileSection: name and Egyptian mobile (PATCH /users/me); the email is shown (verified or not), not editable.
  *  - SecuritySection: change password (every session ends, then log in again). Sign out is in the page (account-view).
  */
-
-/** The API keeps +20…; the field shows the local 01… form */
-const localPhone = (p: string | null) => (p ? p.replace(/^\+?20(?=1\d{9}$)/, "0") : "");
 
 /* ------------------------------------------------ My details ------------------------------------------------ */
 

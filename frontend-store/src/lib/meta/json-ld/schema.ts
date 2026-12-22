@@ -56,7 +56,7 @@ export function buildOrganizationJsonLd(
   };
 }
 
-/** The website, published by the store */
+/** The website, published by the store, with its search (the /shop?q= search box) for the sitelinks search box */
 export function buildWebSiteJsonLd(locale: string, name: string): JsonLdNode {
   return {
     "@type": "WebSite",
@@ -65,6 +65,14 @@ export function buildWebSiteJsonLd(locale: string, name: string): JsonLdNode {
     name,
     inLanguage: locale === "ar" ? "ar-EG" : "en-EG",
     publisher: { "@id": ORGANIZATION_ID },
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${absoluteUrl(locale, "shop")}?q={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
   };
 }
 
@@ -127,10 +135,60 @@ export function buildCollectionPageJsonLd(input: {
   };
 }
 
+/**
+ * A product page: the Product with an AggregateOffer over the packages the page shows (their real prices, in the
+ * zone's currency), in stock when any package can be bought now. Nothing else is claimed (no ratings, no reviews).
+ * `prices` are the visible packages' prices; with none, the product goes in without an offer.
+ */
+export function buildProductJsonLd(input: {
+  url: string;
+  name: string;
+  description: string | null;
+  image: string | null;
+  brand: string;
+  category: string;
+  sku: string;
+  currency: string;
+  prices: number[];
+  inStock: boolean;
+}): JsonLdNode {
+  const prices = input.prices.filter((n) => Number.isFinite(n) && n > 0);
+  const money = (n: number) => n.toFixed(2);
+  return {
+    "@type": "Product",
+    "@id": `${input.url}#product`,
+    url: input.url,
+    name: input.name,
+    sku: input.sku,
+    category: input.category,
+    ...(input.description ? { description: input.description } : {}),
+    ...(input.image ? { image: input.image } : {}),
+    brand: { "@type": "Brand", name: input.brand },
+    ...(prices.length
+      ? {
+          offers: {
+            "@type": "AggregateOffer",
+            url: input.url,
+            priceCurrency: input.currency,
+            lowPrice: money(Math.min(...prices)),
+            highPrice: money(Math.max(...prices)),
+            offerCount: prices.length,
+            availability: input.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            seller: { "@id": ORGANIZATION_ID },
+          },
+        }
+      : {}),
+  };
+}
+
 /** Questions and answers shown on a page (the home FAQ). Only text that is visible on the page goes in. */
 export function buildFaqJsonLd(url: string, items: { question: string; answer: string }[]): JsonLdNode {
+  return { "@context": "https://schema.org", ...buildFaqNode(url, items) };
+}
+
+/** The FAQPage node alone, for a page that writes several nodes in one @graph (the product page) */
+export function buildFaqNode(url: string, items: { question: string; answer: string }[]): JsonLdNode {
   return {
-    "@context": "https://schema.org",
     "@type": "FAQPage",
     "@id": `${url}#faq`,
     mainEntity: items.map((item) => ({

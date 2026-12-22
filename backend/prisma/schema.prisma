@@ -479,6 +479,8 @@ model Product {
 
   homeItems HomeSectionItem[]
 
+  visitorEvents VisitorEvent[]
+
   @@index([categoryId])
   @@index([isActive])
   @@index([sortOrder])
@@ -546,6 +548,8 @@ enum CheckoutFieldKind {
   USERNAME
   EMAIL
   PHONE
+  /// A game account password, for login top-ups. Never shown back, and wiped once the order is done
+  PASSWORD
 }
 
 /// A field the customer fills in at checkout. Each kind at most once per product.
@@ -615,6 +619,8 @@ model ProductPackage {
   prices          PackagePrice[]
   offers          PackageOffer[]
   orders          Order[]
+
+  visitorEvents VisitorEvent[]
 
   @@index([productRegionId, sortOrder])
   @@index([groupId])
@@ -785,9 +791,15 @@ model Order {
   /// Set when an admin retries a failed order: providers that failed before it may be tried again
   retriedAt        DateTime?
   completedAt      DateTime?
+  /// The visit that placed it (ad click ids and anonymous visitor ids, see docs/ANALYTICS_AND_TRACKING.md), so the
+  /// server-side purchase can be matched to the ad. Never personal data
+  tracking         Json?
+  /// Set once the purchase was sent to the ad platforms (Meta CAPI, TikTok Events API, GA4): never sent twice
+  trackedAt        DateTime?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
   attempts         OrderAttempt[]
+  visitorEvents    VisitorEvent[]
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -795,6 +807,7 @@ model Order {
   @@index([productId, createdAt])
   @@index([packageId])
   @@index([zoneId])
+  @@index([trackedAt, paidAt])
   @@map("orders")
 }
 
@@ -976,6 +989,8 @@ model CheckoutSession {
   /// Set the moment a payment is taken in, before the account and order are made: a second report does nothing
   paidAt           DateTime?
   orderId          String?   @unique
+  /// The visit that placed it (copied to the order when it's made)
+  tracking         Json?
   /// A day after checkout: unpaid by then, it's deleted
   expiresAt        DateTime
   createdAt        DateTime  @default(now())
@@ -1069,4 +1084,92 @@ model HomeFaq {
 
   @@index([isActive, sortOrder])
   @@map("home_faqs")
+}
+
+/// An ad or analytics tag the store loads (Analytics → Pixels in the dashboard). See docs/ANALYTICS_AND_TRACKING.md
+enum PixelPlatform {
+  GTM
+  GA4
+  META
+  TIKTOK
+  GOOGLE_ADS
+  SNAP
+}
+
+/// Where a pixel runs: every page, or only the listed paths
+enum PixelScope {
+  ALL
+  PAGES
+}
+
+model TrackingPixel {
+  id              String        @id @default(uuid())
+  platform        PixelPlatform
+  /// The admin's label ("Main Meta pixel")
+  name            String        @db.VarChar(80)
+  /// GTM-XXXX, G-XXXX, the Meta pixel's number, the TikTok pixel code, AW-XXXX, the Snap pixel id
+  pixelId         String        @db.VarChar(120)
+  /// Google Ads: the purchase conversion's label
+  conversionLabel String?       @db.VarChar(120)
+  /// Meta Conversions API token, TikTok Events API token or GA4 Measurement Protocol API secret, encrypted
+  /// (lib/code-vault). Never sent to the dashboard or the store
+  serverToken     String?
+  /// Meta / TikTok test event code, while checking events in their Events Manager
+  testEventCode   String?       @db.VarChar(60)
+  scope           PixelScope    @default(ALL)
+  /// When scope is PAGES: store paths without the locale, "/products/pubg-mobile"; a trailing * matches the rest
+  paths           String[]      @default([])
+  isActive        Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@map("tracking_pixels")
+}
+
+enum VisitorEventType {
+  PAGE_VIEW
+  VIEW_ITEM
+  SELECT_PACKAGE
+  BEGIN_CHECKOUT
+  PURCHASE
+}
+
+/// One anonymous step of a store visit (first-party analytics). No names, emails, phones, IPs or player data
+model VisitorEvent {
+  id        BigInt           @id @default(autoincrement())
+  type      VisitorEventType
+  /// Random ids made in the shopper's browser: visitor (kept), session (one visit)
+  visitorId String           @db.VarChar(40)
+  sessionId String           @db.VarChar(40)
+  /// Store path without the locale: /products/pubg-mobile
+  path      String           @db.VarChar(255)
+  locale    String?          @db.VarChar(5)
+  productId String?
+  product   Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+  packageId String?
+  package   ProductPackage?  @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  orderId   String?
+  order     Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  /// EGP
+  value     Decimal?         @db.Decimal(14, 2)
+  /// The site the visit came from (host only)
+  referrer  String?          @db.VarChar(255)
+  source    String?          @db.VarChar(100)
+  medium    String?          @db.VarChar(100)
+  campaign  String?          @db.VarChar(100)
+  /// mobile, tablet or desktop
+  device    String?          @db.VarChar(10)
+  /// A signed-in shopper (to tell returning customers), never shown with personal data
+  userId    String?
+  createdAt DateTime         @default(now())
+
+  @@index([createdAt])
+  @@index([type, createdAt])
+  @@index([productId, createdAt])
+  @@index([sessionId, createdAt])
+  @@index([visitorId, createdAt])
+  // Deleting a package or an order clears these: without an index each would scan the table
+  @@index([packageId])
+  @@index([orderId])
+  @@map("visitor_events")
 }

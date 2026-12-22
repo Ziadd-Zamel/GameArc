@@ -76,14 +76,19 @@ function paymentView(order: Order): PaymentView {
 }
 
 /** Pays at once in test mode (unless Cashly runs on its sandbox), else opens the payment page */
-async function startPayment(order: Order) {
+async function startPayment(order: Order, justQuoted: boolean) {
   if (order.isTest && !canPayOnline(order)) return markPaid(order.id, { paymentMethod: 'TEST' });
-  return createPayment(order);
+  return createPayment(order, { justQuoted });
 }
 
-async function answer(order: Order, user: { id: string; role: Role }, tokens: object) {
+async function answer(
+  order: Order,
+  user: { id: string; role: Role },
+  tokens: object,
+  { justQuoted = false } = {},
+) {
   const withPayment =
-    order.status === 'PENDING_PAYMENT' && !order.paymentUrl ? await startPayment(order) : order;
+    order.status === 'PENDING_PAYMENT' && !order.paymentUrl ? await startPayment(order, justQuoted) : order;
   const full = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: publicUserSelect });
   return {
     user: authUser(full),
@@ -132,7 +137,14 @@ export async function checkout(body: CheckoutBody, idempotencyKey: string) {
         },
         select: { id: true, email: true, role: true },
       });
-      const order = await tx.order.create({ data: { ...draft, userId: user.id, idempotencyKey } });
+      const order = await tx.order.create({
+        data: {
+          ...draft,
+          userId: user.id,
+          idempotencyKey,
+          ...(orderRequest.tracking && { tracking: orderRequest.tracking }),
+        },
+      });
       await spendSignupCode(signupCode, tx);
       if (smsCode) await spendOtp(smsCode, tx);
       return { user, order };
@@ -161,7 +173,7 @@ export async function checkout(body: CheckoutBody, idempotencyKey: string) {
   );
 
   const { accessToken, refreshToken } = await startSession(user);
-  return answer(order, user, { accessToken, refreshToken });
+  return answer(order, user, { accessToken, refreshToken }, { justQuoted: true });
 }
 
 const findByKey = (idempotencyKey: string) =>
@@ -253,7 +265,14 @@ export async function completeCheckout(
     });
     await prisma.checkoutSession.update({
       where: { id },
-      data: { orderId: order.id, passwordHash: '', name: '', phone: '' },
+      // The order holds the account details now: the checkout's copy of a game password goes
+      data: {
+        orderId: order.id,
+        passwordHash: '',
+        name: '',
+        phone: '',
+        orderDraft: { ...saved, checkoutData: withoutPassword(saved.checkoutData) } as Prisma.InputJsonValue,
+      },
     });
     return { user, order };
   } catch (err) {
@@ -314,6 +333,12 @@ export async function confirmCheckoutPayment(
  * Expired checkouts are deleted: unpaid ones were never anything, paid ones already are an order. A paid one
  * held for support (no order) is kept.
  */
+function withoutPassword(data: unknown) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
+  const { PASSWORD: _gone, ...rest } = data as Record<string, unknown>;
+  return rest;
+}
+
 export async function cleanupCheckouts() {
   const { count } = await prisma.checkoutSession.deleteMany({
     where: { expiresAt: { lt: new Date() }, OR: [{ paidAt: null }, { orderId: { not: null } }] },

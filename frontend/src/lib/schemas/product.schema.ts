@@ -6,7 +6,14 @@ export { SEO_DESCRIPTION_LIMIT, SEO_TITLE_LIMIT, slugify } from "./category.sche
 
 export const PRODUCT_KINDS = ["TOPUP", "GIFT_CARD"] as const;
 
-export const CHECKOUT_FIELD_KINDS = ["PLAYER_ID", "SERVER_ID", "USERNAME", "EMAIL", "PHONE"] as const;
+export const CHECKOUT_FIELD_KINDS = [
+  "PLAYER_ID",
+  "SERVER_ID",
+  "USERNAME",
+  "EMAIL",
+  "PHONE",
+  "PASSWORD",
+] as const;
 
 /** How many of each list a product can have */
 export const LIST_LIMITS = {

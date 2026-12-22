@@ -4,6 +4,7 @@ import { saveSession } from "@/lib/auth/session";
 import { api } from "@/lib/connection/api-client";
 import { storeAction } from "@/lib/connection/store-action";
 import { checkoutSchema } from "@/lib/schemas/order.schema";
+import { orderTracking } from "@/lib/tracking/server";
 
 /**
  * Checkout for a new customer: the account and the order in one request. The account is signed in at once (its
@@ -16,7 +17,7 @@ import { checkoutSchema } from "@/lib/schemas/order.schema";
  */
 export const checkoutService = storeAction(checkoutSchema, async ({ idempotencyKey, ...body }) => {
   const res = await api.post<CheckoutAnswer>("/checkout", {
-    json: body,
+    json: { ...body, tracking: await orderTracking() },
     headers: { "Idempotency-Key": idempotencyKey },
     timeoutMs: 30_000, // creates the account, the order and the payment page
   });

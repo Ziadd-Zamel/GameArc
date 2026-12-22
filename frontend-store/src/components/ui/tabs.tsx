@@ -148,7 +148,7 @@ function TabsTrigger({
         /* pills */
         "group-data-[variant=pills]/tabs:not-data-[state=active]:bg-surface group-data-[variant=pills]/tabs:not-data-[state=active]:shadow-[inset_0_0_0_1px_#d0d8e3] group-data-[variant=pills]/tabs:not-disabled:not-data-[state=active]:hover:shadow-[inset_0_0_0_1px_var(--border-control)] group-data-[variant=pills]/tabs:disabled:bg-[#f3f5f8] group-data-[variant=pills]/tabs:disabled:shadow-none dark:group-data-[variant=pills]/tabs:not-data-[state=active]:shadow-[inset_0_0_0_1px_var(--border-control)] dark:group-data-[variant=pills]/tabs:disabled:bg-sunken",
         /* underline */
-        "group-data-[variant=underline]/tabs:h-12 group-data-[variant=underline]/tabs:rounded-t-[6px] group-data-[variant=underline]/tabs:rounded-b-none group-data-[variant=underline]/tabs:bg-transparent! group-data-[variant=underline]/tabs:px-1 group-data-[variant=underline]/tabs:text-fg-muted group-data-[variant=underline]/tabs:data-[state=active]:text-fg-strong group-data-[variant=underline]/tabs:hover:text-fg-strong",
+        "group-data-[variant=underline]/tabs:h-12 group-data-[variant=underline]/tabs:rounded-t-[6px] group-data-[variant=underline]/tabs:rounded-b-none group-data-[variant=underline]/tabs:bg-transparent! group-data-[variant=underline]/tabs:px-1 group-data-[variant=underline]/tabs:text-fg-muted group-data-[variant=underline]/tabs:data-[state=active]:text-fg-strong group-data-[variant=underline]/tabs:hover:text-fg-strong dark:group-data-[variant=underline]/tabs:data-[state=active]:text-fg-strong!",
         "after:absolute after:inset-x-0 after:bottom-0 after:hidden after:h-[3px] after:rounded-t-[3px] after:transition-colors group-data-[variant=underline]/tabs:after:block group-data-[variant=underline]/tabs:not-disabled:hover:after:bg-[#cfd7e2] group-data-[variant=underline]/tabs:data-[state=active]:after:bg-navy! dark:group-data-[variant=underline]/tabs:data-[state=active]:after:bg-fg-strong! dark:group-data-[variant=underline]/tabs:not-disabled:hover:after:bg-line-control",
         className,
       )}
@@ -164,12 +164,17 @@ function TabsTrigger({
   );
 }
 
+/**
+ * A panel. `forceMount` keeps a closed panel in the page (hidden with CSS, still out of the reading order) so its
+ * text is in the server HTML for search engines; without it only the open panel exists.
+ */
 function TabsContent({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Content>) {
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
       className={cn(
         "rounded-[8px] pt-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring",
+        props.forceMount && "data-[state=inactive]:hidden",
         className,
       )}
       {...props}

@@ -113,6 +113,62 @@ afterEach(() => {
   env.CASHLY_SECRET_KEY = savedKey;
 });
 
+describe('live supplier check before payment', () => {
+  /** The supplier with a live price check that passes until the test says otherwise */
+  function quoting() {
+    const quoteOrder = vi.fn(async () => {});
+    adapters.set('fake', { ...fakeAdapter().adapter, quoteOrder });
+    return quoteOrder;
+  }
+  const order = (token: string, key: string = randomUUID()) =>
+    http('post', '/api/v1/orders', { token })
+      .set('Idempotency-Key', key)
+      .send({ packageId, quantity: 1, fields: {} });
+
+  it('asks the supplier once for a new order, signed in or signing up', async () => {
+    const quoteOrder = quoting();
+    const { accessToken } = await signedIn({ zoneId: eg.id });
+    const placed = await order(accessToken);
+    expect(placed.status).toBe(201);
+    expect(placed.body.paymentUrl).toContain('https://pay.test.invalid/');
+    expect(quoteOrder).toHaveBeenCalledTimes(1);
+
+    const joined = await checkout(details());
+    expect(joined.status).toBe(201);
+    expect(joined.body.payment.status).toBe('READY');
+    expect(quoteOrder).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses a new order the supplier cannot fill: nothing saved, no payment page', async () => {
+    quoting().mockRejectedValue(new Error('Wallet balance is too low'));
+    const { accessToken } = await signedIn({ zoneId: eg.id });
+    expect((await order(accessToken)).status).toBe(409);
+    expect(await prisma.order.count()).toBe(0);
+    expect(cashly.created).toBe(0);
+  });
+
+  it('asks again when an unpaid order is paid later, by its pay link or a repeated request', async () => {
+    const quoteOrder = quoting();
+    const { accessToken } = await signedIn({ zoneId: eg.id });
+    const key = randomUUID();
+    cashly.fail = true;
+    const placed = await order(accessToken, key);
+    expect(placed.body.paymentUrl).toBeNull();
+    cashly.fail = false;
+    const pay = () => http('post', `/api/v1/orders/me/${placed.body.id}/pay`, { token: accessToken });
+
+    quoteOrder.mockRejectedValue(new Error('Price went up'));
+    expect((await pay()).status).toBe(409);
+    expect((await order(accessToken, key)).status).toBe(409);
+    expect(cashly.created).toBe(0);
+
+    quoteOrder.mockResolvedValue(undefined);
+    expect((await pay()).status).toBe(200);
+    expect(quoteOrder).toHaveBeenCalledTimes(4);
+    expect(cashly.created).toBe(1);
+  });
+});
+
 describe('offer eligibility before payment', () => {
   it.each([false, true])('rejects incompatible suppliers on both paths (testMode=%s)', async (testMode) => {
     await setSettings({ testMode });

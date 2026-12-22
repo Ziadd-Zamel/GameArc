@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { useErrorMessage, useErrorToast, useLogin } from "@/hooks";
+import { resumeHref } from "@/lib/purchase/draft";
 import { Link, useRouter } from "@/i18n/navigation";
 
-import { checkEmail, checkPasswordFilled, type CheckKey } from "./checks";
+import { checkEmail, checkPasswordFilled, focusFirstInvalid, type CheckKey } from "./checks";
 
 /*
  * Login with email and password (POST /auth/login, through useLogin: the session is stored as cookies on the server).
@@ -19,7 +20,14 @@ import { checkEmail, checkPasswordFilled, type CheckKey } from "./checks";
  *    a limit with its wait, or the store's error message. A field the API refused is marked red.
  *  - "Forgot your password?" sits beside the password label. Signed in: back to ?next= or home.
  */
-export default function LoginForm({ next }: { next: string | null }) {
+export default function LoginForm({
+  next,
+  checkout,
+}: {
+  next: string | null;
+  /** On the checkout its one button (outside the form) submits this form, so the form draws none of its own */
+  checkout?: { formId: string; onPending: (pending: boolean) => void };
+}) {
   // Translation
   const t = useTranslations("Store.auth");
 
@@ -33,13 +41,27 @@ export default function LoginForm({ next }: { next: string | null }) {
   const [password, setPassword] = React.useState("");
   const [errors, setErrors] = React.useState<{ email?: CheckKey | null; password?: CheckKey | null }>({});
 
-  const submit = (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const found = { email: checkEmail(email), password: checkPasswordFilled(password) };
     setErrors(found);
-    if (found.email || found.password) return;
-    login.mutate({ email: email.trim(), password }, { onSuccess: () => router.replace(next ?? "/") });
+    if (found.email || found.password) {
+      focusFirstInvalid(e.currentTarget);
+      return;
+    }
+    login.mutate(
+      { email: email.trim(), password },
+      { onSuccess: () => router.replace(next ?? resumeHref() ?? "/") },
+    );
   };
+
+  const onPending = checkout?.onPending;
+  const pending = login.isPending;
+  React.useEffect(() => {
+    onPending?.(pending);
+    // Switching to the other form: the button is free again
+    return () => onPending?.(false);
+  }, [onPending, pending]);
 
   // The API's answer, as a toast
   const toastText = !login.error
@@ -54,29 +76,30 @@ export default function LoginForm({ next }: { next: string | null }) {
 
   useErrorToast(login.error, toastText);
 
+  const emailProps = {
+    id: "login-email",
+    type: "email",
+    inputMode: "email",
+    autoComplete: "username email",
+    autoCapitalize: "none",
+    spellCheck: false,
+    enterKeyHint: "next",
+    dir: "ltr",
+    value: email,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      setEmail(e.target.value);
+      setErrors((x) => ({ ...x, email: null }));
+    },
+    "aria-invalid": Boolean(errors.email || field("email")) || undefined,
+    "aria-describedby": errors.email ? "login-email-error" : undefined,
+  } as const;
+
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-5">
+    <form id={checkout?.formId} noValidate onSubmit={submit} className="flex flex-col gap-5">
       <FieldGroup className="gap-4">
         <Field data-invalid={Boolean(errors.email || field("email")) || undefined}>
           <FieldLabel htmlFor="login-email">{t("fields.email")}</FieldLabel>
-          <Input
-            id="login-email"
-            type="email"
-            inputMode="email"
-            autoComplete="username email"
-            autoCapitalize="none"
-            spellCheck={false}
-            enterKeyHint="next"
-            dir="ltr"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              setErrors((x) => ({ ...x, email: null }));
-            }}
-            aria-invalid={Boolean(errors.email || field("email")) || undefined}
-            aria-describedby={errors.email ? "login-email-error" : undefined}
-            placeholder={t("placeholders.email")}
-          />
+          <Input placeholder={t("placeholders.email")} {...emailProps} />
           {errors.email ? (
             <FieldError id="login-email-error">{t(`errors.${errors.email}`)}</FieldError>
           ) : null}
@@ -106,9 +129,11 @@ export default function LoginForm({ next }: { next: string | null }) {
         </Field>
       </FieldGroup>
 
-      <Button type="submit" size="lg" className="w-full" loading={login.isPending}>
-        {t("login.submit")}
-      </Button>
+      {checkout ? null : (
+        <Button type="submit" size="lg" className="w-full" loading={login.isPending}>
+          {t("login.submit")}
+        </Button>
+      )}
     </form>
   );
 }

@@ -62,7 +62,12 @@
     "page_contact": "Contact us",
     "page_avatars": "Avatars",
     "page_home": "Home page",
-    "page_store": "Store page"
+    "page_store": "Store page",
+    "analytics": "Analytics",
+    "analytics_overview": "Overview",
+    "analytics_products": "Products",
+    "analytics_visitors": "Visits",
+    "analytics_pixels": "Pixels"
   },
   "Header": {
     "toggle_theme": "Toggle dark mode",
@@ -70,7 +75,8 @@
     "light_mode": "Light mode",
     "dark_mode": "Dark mode",
     "sign_out": "Sign out",
-    "admin": "Administrator"
+    "admin": "Administrator",
+    "change_password": "Change password"
   },
   "Auth": {
     "title": "Sign in to the dashboard",
@@ -164,7 +170,9 @@
     "retry": "Try again",
     "page_error_title": "Couldn't open this page",
     "page_error_description": "The record doesn't exist, or the server couldn't be reached.",
-    "back": "Back"
+    "back": "Back",
+    "crash_title": "Something went wrong",
+    "crash_description": "This page couldn't be shown. Please try again."
   },
   "Customers": {
     "title": "Customers",
@@ -712,21 +720,24 @@
         "SERVER_ID": "Server ID",
         "USERNAME": "Username",
         "EMAIL": "Email",
-        "PHONE": "Phone number"
+        "PHONE": "Phone number",
+        "PASSWORD": "Account password"
       },
       "kinds_en": {
         "PLAYER_ID": "Player ID",
         "SERVER_ID": "Server ID",
         "USERNAME": "Username",
         "EMAIL": "Email",
-        "PHONE": "Phone number"
+        "PHONE": "Phone number",
+        "PASSWORD": "Account password"
       },
       "kinds_ar": {
         "PLAYER_ID": "رقم اللاعب (ID)",
         "SERVER_ID": "رقم السيرفر",
         "USERNAME": "اسم المستخدم",
         "EMAIL": "البريد الإلكتروني",
-        "PHONE": "رقم الهاتف"
+        "PHONE": "رقم الهاتف",
+        "PASSWORD": "كلمة مرور الحساب"
       },
       "missing_title": "Orders for this product would fail",
       "missing_hint": "Linked provider packages need {fields}, but checkout doesn’t ask for it.",
@@ -1185,7 +1196,8 @@
       "SERVER_ID": "Server",
       "USERNAME": "Username",
       "EMAIL": "Email",
-      "PHONE": "Phone"
+      "PHONE": "Phone",
+      "PASSWORD": "Password"
     },
     "status": {
       "PENDING_PAYMENT": "Waiting for payment",
@@ -1245,7 +1257,9 @@
     "payment_amount": "Amount to pay (whole pounds)",
     "payment_link": "Payment page",
     "open_payment_link": "Open the payment page",
-    "payment_checked_at": "Last checked with Cashly"
+    "payment_checked_at": "Last checked with Cashly",
+    "kind_login_topup": "Login top-up",
+    "login_topup_hint": "The provider signs in to the player's account, so delivery can take up to an hour."
   },
   "StoreContent": {
     "save": "Save",
@@ -1473,6 +1487,263 @@
       "added": "Avatar added",
       "saved": "Avatar saved",
       "deleted": "Avatar deleted"
+    }
+  },
+  "Analytics": {
+    "overview_title": "Analytics",
+    "products_title": "Product analytics",
+    "product_title": "Product analytics",
+    "visitors_title": "Visits",
+    "session_title": "Visit",
+    "pixels_title": "Tracking pixels",
+    "range_label": "Date range",
+    "range": {
+      "today": "Today",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "90d": "Last 90 days",
+      "custom": "Custom range"
+    },
+    "range_one_day": "{day} (Cairo time)",
+    "range_between": "{from} – {to} (Cairo time)",
+    "duration_sec": "{s}s",
+    "duration_min": "{m}m {s}s",
+    "duration_hour": "{h}h {m}m",
+    "source_direct": "Direct",
+    "device": {
+      "mobile": "Mobile",
+      "tablet": "Tablet",
+      "desktop": "Desktop",
+      "unknown": "Unknown"
+    },
+    "visitors": "Visitors",
+    "sessions": "Visits",
+    "page_views": "Page views",
+    "product_views": "Product views",
+    "checkouts": "Checkouts",
+    "purchases": "Purchases",
+    "revenue": "Revenue",
+    "conversion_rate": "Conversion",
+    "conversion_hint": "Visitors who bought",
+    "views": "Views",
+    "selects": "Package picks",
+    "daily_title": "Day by day",
+    "metric": {
+      "traffic": "Traffic",
+      "purchases": "Purchases",
+      "revenue": "Revenue"
+    },
+    "whole_range": "Whole range",
+    "chart_empty": "Nothing recorded in this range yet.",
+    "funnel_title": "From visit to purchase",
+    "funnel": {
+      "visitors": "Visited the store",
+      "productViewers": "Opened a product",
+      "packageSelectors": "Picked a package",
+      "checkoutStarters": "Started checkout",
+      "buyers": "Bought"
+    },
+    "funnel_drop": "{pct} dropped off",
+    "funnel_no_drop": "No one reached the step before",
+    "sources_title": "Traffic sources",
+    "sources_empty": "No sources yet.",
+    "source": "Source",
+    "devices_title": "Devices",
+    "devices_empty": "No devices recorded yet.",
+    "top_pages_title": "Top pages",
+    "top_pages_empty": "No pages opened yet.",
+    "page": "Page",
+    "no_visits_title": "No visits yet",
+    "no_visits_description": "Visits show up here as soon as customers browse the store. Try a wider date range if you expected some.",
+    "products_link_hint": "Views, package picks and sales for each product",
+    "visitors_link_hint": "Every visit, step by step",
+    "product": "Product",
+    "kind": {
+      "TOPUP": "Top-up",
+      "GIFT_CARD": "Gift card"
+    },
+    "sort_label": "Sort by",
+    "sort": {
+      "views": "Most viewed",
+      "purchases": "Most bought",
+      "revenue": "Most revenue",
+      "conversion": "Best conversion"
+    },
+    "search_products": "Search products…",
+    "products_empty_title": "No product visits yet",
+    "products_empty_description": "Products show up here once customers open them in the store.",
+    "products_no_match": "No products match",
+    "products_no_match_hint": "Try another name, or clear the search.",
+    "see_visits": "Visits to this product",
+    "open_product": "Open product",
+    "packages_title": "Packages",
+    "packages_empty": "No package has been picked in this range.",
+    "package": "Package",
+    "time": "Time",
+    "duration": "Duration",
+    "device_label": "Device",
+    "landing_page": "Landing page",
+    "products_seen": "Products seen",
+    "outcome": "Outcome",
+    "outcomes": {
+      "all": "All visits",
+      "checkout": "Reached checkout",
+      "purchase": "Bought",
+      "bounce": "Left right away"
+    },
+    "all_products": "All products",
+    "sessions_count": "{count, plural, =0 {No visits} one {# visit} other {# visits}}",
+    "sessions_empty_title": "No visits yet",
+    "sessions_empty_description": "Visits show up here as soon as customers browse the store.",
+    "sessions_no_match": "No visits match these filters",
+    "sessions_no_match_hint": "Try another outcome or product, or a wider date range.",
+    "returning": "Returning visitor",
+    "new_visitor": "New visitor",
+    "pages_count": "{count, plural, =0 {No pages} one {# page} other {# pages}}",
+    "more_products": "+{count} more",
+    "badge": {
+      "purchased": "Bought",
+      "checkout": "Checkout",
+      "bounce": "Bounce",
+      "browsed": "Browsed"
+    },
+    "session_of": "Visit on {time}",
+    "visitor_visits": "Visits by this visitor",
+    "visit_details": "About this visit",
+    "started_at": "Started",
+    "ended_at": "Last seen",
+    "privacy_note": "Visitors are anonymous: no names, phone numbers, emails, player IDs or IP addresses are kept.",
+    "timeline_title": "What they did",
+    "timeline_empty": "No steps recorded for this visit.",
+    "after_start": "{time} in",
+    "event": {
+      "page_view_product": "Opened the <product></product> page",
+      "page_view_home": "Opened the home page",
+      "page_view_path": "Opened <path></path>",
+      "view_item": "Viewed <product></product>",
+      "view_item_unknown": "Viewed a product",
+      "select_package": "Picked the <package></package> package",
+      "select_package_unknown": "Picked a package",
+      "begin_checkout": "Started checkout",
+      "purchase": "Bought – order <order></order>",
+      "purchase_unknown": "Bought"
+    },
+    "pixel": "Pixel",
+    "pixel_id": "ID",
+    "scope": "Runs on",
+    "server_token": "Server events",
+    "active": "On",
+    "actions": "Actions",
+    "add_pixel": "Add pixel",
+    "edit_pixel": "Edit pixel",
+    "pixels_description": "Google Tag Manager, Google Analytics, Meta, TikTok, Google Ads and Snapchat tags for the store.",
+    "pixels_read_only": "You can view pixels but not change them.",
+    "pixels_empty_title": "No pixels yet",
+    "pixels_empty_description": "Add your Meta, TikTok or Google tag to measure ads. Each one can run on every page or only on chosen ones.",
+    "pixels_consent_note": "Pixels are always on. They load after the page has loaded, and never start on login, account, checkout and order pages. Purchases are also sent from the server (Meta, TikTok, GA4) when a server token is set, and counted once.",
+    "platform": {
+      "GTM": "Google Tag Manager",
+      "GA4": "Google Analytics 4",
+      "META": "Meta (Facebook)",
+      "TIKTOK": "TikTok",
+      "GOOGLE_ADS": "Google Ads",
+      "SNAP": "Snapchat"
+    },
+    "scope_all": "All pages",
+    "scope_pages": "Chosen pages",
+    "scope_all_hint": "Loads on every page of the store",
+    "scope_pages_hint": "Only on the products, categories or paths you pick",
+    "scope_pages_count": "{count, plural, one {# page} other {# pages}}",
+    "token_not_used": "Not used",
+    "token_set": "Token saved",
+    "token_not_set": "No token",
+    "delete_pixel_title": "Delete this pixel?",
+    "delete_pixel_description": "“{name}” will stop loading on the store. This can't be undone.",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "pixel_dialog_hint": "Pick the platform, paste its ID, then choose where it runs.",
+    "platform_label": "Platform",
+    "pixel_name": "Name",
+    "pixel_name_placeholder": "e.g. Main Meta pixel",
+    "pixel_id_label": {
+      "GTM": "Container ID",
+      "GA4": "Measurement ID",
+      "META": "Pixel ID",
+      "TIKTOK": "Pixel code",
+      "GOOGLE_ADS": "Conversion ID",
+      "SNAP": "Pixel ID"
+    },
+    "pixel_id_hint": {
+      "GTM": "Starts with GTM-. In Tag Manager: Admin → Container settings.",
+      "GA4": "Starts with G-. In Analytics: Admin → Data streams → your web stream.",
+      "META": "Numbers only. In Events Manager: Data sources → your pixel.",
+      "TIKTOK": "Capital letters and numbers. In TikTok Ads: Assets → Events → Web events.",
+      "GOOGLE_ADS": "Starts with AW-. In Google Ads: Goals → Conversions → Tag setup.",
+      "SNAP": "The pixel's UUID. In Snapchat Ads Manager: Events Manager."
+    },
+    "conversion_label": "Purchase conversion label",
+    "conversion_label_hint": "The part after the slash in AW-123456789/label. Purchases are reported with it.",
+    "server_token_label": {
+      "GA4": "Measurement Protocol API secret",
+      "META": "Conversions API access token",
+      "TIKTOK": "Events API access token"
+    },
+    "server_token_hint": {
+      "GA4": "Optional. Lets the server report purchases. Admin → Data streams → Measurement Protocol API secrets.",
+      "META": "Optional. Lets the server report purchases, even with ad blockers. Events Manager → Settings → Conversions API.",
+      "TIKTOK": "Optional. Lets the server report purchases. Events Manager → your pixel → Settings → Generate access token."
+    },
+    "token_placeholder": "Paste the token",
+    "token_keep_placeholder": "Leave empty to keep the saved token",
+    "token_will_remove": "Will be removed",
+    "token_remove": "Remove",
+    "undo": "Undo",
+    "test_event_code": "Test event code",
+    "test_event_code_hint": "Only while testing in the platform's Events Manager. Clear it when you're done, or events stay marked as tests.",
+    "pages": "Pages",
+    "paths_none": "No pages chosen yet.",
+    "paths_search": "Search products and categories…",
+    "paths_no_match": "Nothing matches.",
+    "products_group": "Products",
+    "categories_group": "Categories",
+    "remove_path": "Remove",
+    "custom_path": "Any path",
+    "add_path": "Add",
+    "custom_path_hint": "Any store path, e.g. /checkout. End it with * to cover everything under it, e.g. /products/*.",
+    "path_invalid": "A path starts with / and has no spaces. Only a * at the end is allowed.",
+    "active_hint": "Turned-off pixels stay saved but don't load",
+    "pixel_validation": {
+      "name_required": "Enter a name",
+      "name_max": "The name is too long",
+      "pixel_id_required": "Enter the ID",
+      "pixel_id_format": "This doesn't look right. It should look like {example}",
+      "paths_required": "Choose at least one page",
+      "token_short": "The token looks too short"
+    },
+    "pixel_toasts": {
+      "added": "Pixel added",
+      "saved": "Pixel saved",
+      "deleted": "Pixel deleted",
+      "turned_on": "Pixel turned on",
+      "turned_off": "Pixel turned off"
+    }
+  },
+  "ChangePassword": {
+    "title": "Change password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "hint": "After the change you will sign in again on all your devices.",
+    "submit": "Change password",
+    "changed": "Password changed",
+    "errors": {
+      "current_required": "Enter your current password",
+      "current_wrong": "The current password is incorrect",
+      "min": "At least 8 characters",
+      "max": "At most 128 characters",
+      "mismatch": "The passwords don't match",
+      "same": "Choose a password different from the current one"
     }
   }
 }

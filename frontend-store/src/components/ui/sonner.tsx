@@ -8,14 +8,12 @@ import { useIsPhone } from "@/components/ui/responsive-popover";
 import { Spinner } from "@/components/ui/spinner";
 
 /*
- * GameArc toasts: the shadcn/ui Sonner styled to the old kit. A compact white surface with a tinted
- * icon tile, one clear title, an optional short description, one action at the end and a small close.
- * Placement: the bottom corner at the end of the reading direction on wider screens (the stack grows
- * upward); the top of the screen on phones, clear of bottom bars and checkout buttons.
- * Toasts are for passing confirmations. Errors and loading stay until resolved or dismissed, and
- * anything the customer must act on also belongs on the page (an Alert): a toast is never the only
- * place an important error is shown. Hovering or focusing the stack pauses it.
- * Use `toast` from this file (not sonner's directly): it sets the old kit's durations.
+ * GameArc toasts: the shadcn/ui Sonner styled to the old kit. A compact white surface with a tinted icon tile, one
+ * short line and a small close: no description under it, no action.
+ * Placement: the top corner at the start of the reading direction; the top of the screen on phones.
+ * Every toast closes by itself (loading: when its result arrives). Hovering or focusing the stack pauses it.
+ * So anything the customer must act on also belongs on the page (an Alert or a field's error).
+ * Use `toast` from this file (not sonner's directly): it sets the durations.
  */
 function Toaster({
   dir = "rtl",
@@ -30,7 +28,7 @@ function Toaster({
   return (
     <Sonner
       dir={dir}
-      position={phone ? "top-center" : dir === "rtl" ? "bottom-left" : "bottom-right"}
+      position={phone ? "top-center" : dir === "rtl" ? "top-right" : "top-left"}
       visibleToasts={3}
       gap={8}
       offset={20}
@@ -67,8 +65,8 @@ function Toaster({
   );
 }
 
-/** Time on screen: longer for longer text and for toasts with an action. */
-const timed = (o?: ExternalToast) => ({ duration: o?.action ? 8000 : o?.description ? 6000 : 4500, ...o });
+/** Time on screen. Errors get a little longer to be read. */
+const timed = (o?: ExternalToast) => ({ duration: 4000, ...o });
 
 const toast = {
   success: (title: React.ReactNode, o?: ExternalToast) => sonner.success(title, timed(o)),
@@ -76,8 +74,7 @@ const toast = {
   warning: (title: React.ReactNode, o?: ExternalToast) => sonner.warning(title, timed(o)),
   /** A neutral notice (bell). */
   neutral: (title: React.ReactNode, o?: ExternalToast) => sonner(title, { icon: <BellIcon />, ...timed(o) }),
-  /** Errors stay until dismissed. */
-  error: (title: React.ReactNode, o?: ExternalToast) => sonner.error(title, { duration: Infinity, ...o }),
+  error: (title: React.ReactNode, o?: ExternalToast) => sonner.error(title, { duration: 5000, ...o }),
   /** Stays until updated (pass its id to success/error) or dismissed. */
   loading: (title: React.ReactNode, o?: ExternalToast) => sonner.loading(title, { duration: Infinity, ...o }),
   dismiss: sonner.dismiss,

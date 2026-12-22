@@ -6,7 +6,8 @@ import { useTranslations } from "next-intl";
 
 /*
  * Light / dark. Dark mode is the `dark` class on <html> (the tokens in globals.css). The choice is saved in the
- * "theme" cookie for a year, and the locale layout reads it on the server, so a refresh keeps the theme.
+ * "theme" cookie for a year; a small script in the locale layout reads it before the first paint, so a refresh keeps
+ * the theme without a flash (and pages stay cacheable).
  */
 const subscribe = (onChange: () => void) => {
   const observer = new MutationObserver(onChange);

@@ -59,11 +59,13 @@ function useSignedIn() {
   };
 }
 
-function useSignedOut() {
+/** Forgets the customer. The unfinished order goes too, unless the same person is about to sign in again */
+function useSignedOut({ keepDraft = false } = {}) {
   const qc = useQueryClient();
   return () => {
     qc.setQueryData(queryKeys.session, null);
     qc.removeQueries({ queryKey: queryKeys.orders.all });
+    if (keepDraft) return;
     // A shared device: the next person must not see this customer's Player ID at checkout
     clearDraft();
   };
@@ -110,9 +112,9 @@ export function useForgotPassword() {
   });
 }
 
-/** After a reset every session ends: send the customer to log in */
+/** After a reset every session ends: send the customer to log in, then back to the order they left */
 export function useResetPassword() {
-  const signedOut = useSignedOut();
+  const signedOut = useSignedOut({ keepDraft: true });
   return useMutation({
     mutationFn: (input: ResetPasswordInput) => callAction(resetPasswordService, input),
     onSuccess: signedOut,

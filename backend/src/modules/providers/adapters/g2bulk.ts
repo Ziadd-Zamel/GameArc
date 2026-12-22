@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { env, publicUrl } from '../../../config/env';
 import { g2bulkComparisonRegion } from '../../catalog/catalog.match';
-import type { CheckOrderInput, OrderResult, ProviderAdapter, TopupItem } from './types';
+import type { CheckOrderInput, OrderFields, OrderResult, ProviderAdapter, TopupItem } from './types';
 import { ProviderError } from './utils';
 
 const origin = 'https://api.g2bulk.com';
@@ -21,6 +21,11 @@ const wuwaServerNames: Record<string, string> = {
   os_sea: 'Southeast Asia',
   os_usa: 'America',
 };
+/** Region codes some games use as server names, said in full for the buyer */
+const serverNames: Record<string, string> = {
+  TW_HK_MO: 'Taiwan, Hong Kong and Macau',
+  SEA: 'Southeast Asia',
+};
 const games = success.extend({
   games: z.array(
     z.object({ code: z.string().min(1), name: z.string().min(1), image_url: z.string().nullish() }),
@@ -32,8 +37,42 @@ const catalogue = success.extend({
 });
 const fields = z.object({
   code: z.literal('200'),
-  info: z.object({ fields: z.array(z.enum(['userid', 'serverid', 'charname'])) }),
+  info: z.object({
+    fields: z.array(z.enum(['userid', 'serverid', 'charname'])),
+    notes: z.string().max(2000).nullish(),
+  }),
 });
+/** A login top-up: what its charname carries, and the servers it lists (if any) */
+type Login = { charname: 'server' | 'player' | null; servers: string[] };
+
+/**
+ * Login top-ups reuse the same three fields with other meanings, told only in the game's notes. userid is the
+ * account email and serverid its password; charname is either the role ID ("charname = roleid/uid", Silver
+ * Palace) or the server ("charname = server [Asia, Europe, Americas]", Arknights: Endfield). The notes are
+ * worded either way round ("Email in userid and Password in serverid", Neverness to Everness).
+ */
+function loginOf(requirements: z.infer<typeof fields>): Login | null {
+  const notes = requirements.info.notes ?? '';
+  const email = /userid\s*=\s*e-?mail|e-?mail\s+in\s+userid/i.test(notes);
+  const password = /serverid\s*=\s*password|password\s+in\s+serverid/i.test(notes);
+  if (!email || !password) return null;
+  const charname = /charname\s*=\s*([^[,.]*)(?:\[([^\]]{1,200})\])?/i.exec(notes);
+  return {
+    charname: charname ? (/server/i.test(charname[1] ?? '') ? 'server' : 'player') : null,
+    servers: (charname?.[2] ?? '')
+      .split(',')
+      .map((v) => v.trim())
+      .filter(Boolean),
+  };
+}
+
+/** What G2Bulk's userid / serverid / charname carry for this game */
+function playerFields(login: Login | null, player: OrderFields) {
+  if (!login) return { userid: player.playerId, serverid: player.serverId, charname: player.username };
+  const charname =
+    login.charname === 'server' ? player.serverId : login.charname === 'player' ? player.playerId : undefined;
+  return { userid: player.email, serverid: player.password, charname };
+}
 /** Pictures are shown in the dashboard straight from G2Bulk's CDN, so only that host is accepted */
 const imageOf = (url: string | null | undefined) =>
   url?.startsWith('https://cdn.g2bulk.com/') && url.length <= 500 ? url : null;
@@ -167,6 +206,7 @@ async function quote(input: QuoteInput, quantity: number) {
   let price: number;
   let name: string | undefined;
   let game: string | undefined;
+  let login: Login | null = null;
   if (kind === 'giftCard') {
     if (!/^[1-9]\d*$/.test(sku)) throw new ProviderError('G2Bulk', 'Invalid gift card SKU');
     const { product } = await read(`/v1/products/${sku}`, giftDetail);
@@ -190,10 +230,19 @@ async function quote(input: QuoteInput, quantity: number) {
     ) {
       throw new ProviderError('G2Bulk', 'Top-up denomination is unavailable or ambiguous');
     }
+    login = loginOf(requirements);
+    const sent = playerFields(login, player);
     if (
-      !player.playerId ||
-      (requirements.info.fields.includes('serverid') && !player.serverId) ||
-      (requirements.info.fields.includes('charname') && !player.username)
+      login?.charname === 'server' &&
+      login.servers.length > 0 &&
+      !login.servers.includes(player.serverId ?? '')
+    ) {
+      throw new ProviderError('G2Bulk', 'Select a supported server');
+    }
+    if (
+      !sent.userid ||
+      (requirements.info.fields.includes('serverid') && !sent.serverid) ||
+      (requirements.info.fields.includes('charname') && !sent.charname)
     ) {
       throw new ProviderError('G2Bulk', 'Required checkout fields are missing');
     }
@@ -211,7 +260,7 @@ async function quote(input: QuoteInput, quantity: number) {
   );
   if (price <= 0 || new Prisma.Decimal(price).gt(ceiling))
     throw new ProviderError('G2Bulk', 'Wholesale price exceeds the configured limit');
-  return { price: String(price), name, game };
+  return { price: String(price), name, game, login };
 }
 
 function topupResult(order: z.infer<typeof topupOrder>, reference = order.order_id): OrderResult {
@@ -309,14 +358,15 @@ export const g2bulk: ProviderAdapter = {
         }
         return result('PROCESSING', order.order_id, current.price);
       }
+      const sent = playerFields(current.login, input.fields);
       const response = await read(
         `/v1/games/${encodeURIComponent(current.game!)}/order`,
         success.extend({ order: topupOrder }),
         {
           catalogue_name: current.name,
-          player_id: input.fields.playerId,
-          server_id: input.fields.serverId,
-          charname: input.fields.username,
+          player_id: sent.userid,
+          server_id: sent.serverid,
+          charname: sent.charname,
           remark: input.transactionId,
           callback_url: callbackUrl(),
         },
@@ -383,6 +433,10 @@ export const g2bulk: ProviderAdapter = {
     if (kind !== 'topup' || testMode || !player.playerId) {
       return { valid: null, playerName: null, message: null };
     }
+    // A login game would need the password sent to a lookup: never. The supplier's operator checks it instead.
+    if (loginOf(await read('/v1/games/fields', fields, { game: gameFromSku(sku) }))) {
+      return { valid: null, playerName: null, message: null };
+    }
     const result = await read(
       '/v1/games/checkPlayerId',
       z.object({
@@ -401,11 +455,16 @@ export const g2bulk: ProviderAdapter = {
   async fetchServers(_config, { sku }) {
     const game = gameFromSku(sku);
     const result = await read('/v1/games/servers', gameServers, { game }, false, true);
-    return 'servers' in result
-      ? Object.entries(result.servers).map(([value, label]) => ({
-          value,
-          label: game === 'wuwa' ? (wuwaServerNames[value] ?? label) : label,
-        }))
+    if ('servers' in result) {
+      return Object.entries(result.servers).map(([value, label]) => ({
+        value,
+        label: (game === 'wuwa' ? wuwaServerNames[value] : undefined) ?? serverNames[label] ?? label,
+      }));
+    }
+    // Login games name their servers only in the notes ("charname = server [Asia, Europe, Americas]")
+    const login = loginOf(await read('/v1/games/fields', fields, { game }));
+    return login?.charname === 'server'
+      ? login.servers.map((value) => ({ value, label: serverNames[value] ?? value }))
       : [];
   },
   async *fetchCatalog() {

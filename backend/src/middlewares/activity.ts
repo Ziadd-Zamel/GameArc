@@ -224,6 +224,32 @@ const RULES: Rule[] = [
 
   rule('PUT', /^\/settings$/, 'SETTINGS', 'settings.updated', 'settings', () => 'Updated the store settings'),
 
+  // A pixel runs its script in the store: who added or changed one is kept (its token never is, see clean)
+  rule(
+    'POST',
+    /^\/tracking-pixels$/,
+    'SETTINGS',
+    'pixel.created',
+    'pixel',
+    (l) => `Added ${named('tracking pixel', l)}`,
+  ),
+  rule(
+    'PATCH',
+    /^\/tracking-pixels\/[^/]+$/,
+    'SETTINGS',
+    'pixel.updated',
+    'pixel',
+    (l) => `Updated ${named('tracking pixel', l)}`,
+  ),
+  rule(
+    'DELETE',
+    /^\/tracking-pixels\/[^/]+$/,
+    'SETTINGS',
+    'pixel.deleted',
+    'pixel',
+    () => 'Deleted a tracking pixel',
+  ),
+
   rule('POST', /^\/avatars$/, 'STORE', 'avatar.created', 'avatar', () => 'Added an avatar'),
   rule('PUT', /^\/avatars\/sort$/, 'STORE', 'avatar.sorted', 'avatar', () => 'Reordered the avatars'),
   rule('PATCH', /^\/avatars\/[^/]+$/, 'STORE', 'avatar.updated', 'avatar', () => 'Updated an avatar'),

@@ -573,6 +573,7 @@ SMTP_PORT | Mail port | 103 | 80
 SMTP_USER | Mail identity | 104 | 81
 SMTP_PASSWORD | Mail credential | 105 | 82
 EMAIL_FROM | Sender address | 106 | 83
+ALERT_EMAIL | Owner inbox for problem alerts (`modules/alerts`); empty = off | — | —
 FOXRELOAD_API_KEY | FoxReload access | 109 | 90
 FOXRELOAD_DEFAULT_LANGUAGE | Catalog language | 110 | —
 FOXRELOAD_DEFAULT_CURRENCY | Catalog currency | 111 | —
@@ -602,7 +603,6 @@ NEXT_PUBLIC_STORE_URL | Dashboard build link to store | docker-compose.prod.yml:
 API_LOG, NODE_ENV | Logging and runtime behavior across frontends | frontend/src/lib/connection/api-logger.ts:19–21, frontend-store/src/lib/connection/api-logger.ts:7
 STORE_URL | Store canonical origin from NEXT_PUBLIC_STORE_URL at build and runtime | frontend-store/src/config/site.ts:12
 STORE_SERVER_KEY, STORE_TRUST_PROXY | Store request trust and forwarded IP hops | frontend-store/src/lib/connection/client-ip.ts:11–26
-STORE_SAMPLE_DATA | Non-production sample content | frontend-store/src/lib/dev/sample-data.ts:11
 TEST_DATABASE_URL | Disposable test database only | backend/test/safety.ts:5–15, backend/scripts/verify.mjs:91–92
 
 ## 8. Working agreements and enforcement

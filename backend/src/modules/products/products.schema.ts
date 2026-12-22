@@ -18,7 +18,7 @@ export const optionalText = (max: number) =>
 
 export const productKind = z.enum(['TOPUP', 'GIFT_CARD']);
 
-export const checkoutFieldKind = z.enum(['PLAYER_ID', 'SERVER_ID', 'USERNAME', 'EMAIL', 'PHONE']);
+export const checkoutFieldKind = z.enum(['PLAYER_ID', 'SERVER_ID', 'USERNAME', 'EMAIL', 'PHONE', 'PASSWORD']);
 
 /** Required text in both languages */
 const text = (max: number) => z.string().trim().min(1).max(max);

@@ -7,6 +7,7 @@ import { TableBuilder } from "@/components/shared/table/table-builder";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Link, useRouter } from "@/i18n/navigation";
+import { OrderKindBadge } from "./order-kind-badge";
 import { OrderStatusBadge } from "./order-status-badge";
 import { OrdersFilters } from "./orders-filters";
 
@@ -77,6 +78,7 @@ export default function OrdersTable({ orders, counts, pagination, responsePagina
                   {locale === "ar" ? order.packageNameAr : order.packageNameEn}
                   {order.quantity > 1 ? ` × ${order.quantity}` : ""}
                 </span>
+                <OrderKindBadge order={order} />
               </div>
             </TableCell>
 

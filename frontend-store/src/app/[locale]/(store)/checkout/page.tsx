@@ -11,7 +11,7 @@ import CheckoutView from "./_components/checkout-view";
 
 /*
  * /checkout?product=:slug: pay for what was chosen on a product page. The product (with today's prices) comes from the
- * API here; the package, quantity and account fields come from the tab's saved choice (lib/purchase/draft), read by
+ * API here; the package, quantity and account fields come from the browser's saved choice (lib/purchase/draft), read by
  * CheckoutView. Signed in: review and pay (POST /orders, then Cashly). Signed out: create an account (emailed code) or
  * log in right here, then pay. Never indexed.
  */

@@ -27,6 +27,8 @@ export type HeroSlide = {
   text: string;
   button: string;
   href: string | null;
+  /** For a picture wider than the frame: a 12:5 file behind it that continues its edges, so it is shown whole */
+  back?: string | null;
 };
 
 const DESKTOP = { width: 1600, height: 600 };
@@ -144,14 +146,19 @@ function Slide({ slide, priority }: { slide: HeroSlide; priority: boolean }) {
   const picture = (
     <picture
       className={cn(
-        "block w-full bg-navy",
+        "block w-full bg-navy bg-cover bg-center",
         mobile ? "aspect-square sm:aspect-[8/3]" : "aspect-[12/5] sm:aspect-[8/3]",
       )}
+      style={slide.back ? { backgroundImage: `url(${slide.back})` } : undefined}
     >
       {mobile ? <source media="(max-width: 639px)" srcSet={mobile.props.srcSet} /> : null}
       <source media="(min-width: 640px)" srcSet={desktop.props.srcSet} />
       {/* eslint-disable-next-line jsx-a11y/alt-text -- alt comes from getImageProps */}
-      <img {...desktop.props} className="size-full object-cover" draggable={false} />
+      <img
+        {...desktop.props}
+        className={cn("size-full", slide.back ? "object-contain" : "object-cover")}
+        draggable={false}
+      />
     </picture>
   );
 

@@ -89,7 +89,7 @@ Phone first, checked at 390px and 1280px. Components lay themselves out by their
 - **Product and category grids:** 2 columns on phones, then 3, 4, 5–6 as width allows.
 - **Rails:** native horizontal scroll with snap; arrows only on wider screens.
 - **Banners:** a separate mobile image below 640px; text never sits on the artwork.
-- **Product page:** two columns (purchase beside the summary) from 1024px; below that a pinned buy bar at the bottom with the safe-area inset.
+- **Product page:** two columns (purchase beside the summary) from 1024px; once the packages and the summary are scrolled past, a buy bar (picture, name, package, price) is pinned to the bottom on every width, with the safe-area inset.
 - **Package options:** 2 columns, then 3 and 4 as the container grows.
 - **Header:** phones show a 56px logo row over a 60px search rail; on scroll the logo row slides off and the rail stays pinned with the logo mark. From 1024px one bar, 76px, 64px once scrolled. Search opens full screen on phones and as a dropdown on desktop.
 - **Bottom bar:** phones only, floating 12px above the bottom edge (safe area included); hidden on product pages.

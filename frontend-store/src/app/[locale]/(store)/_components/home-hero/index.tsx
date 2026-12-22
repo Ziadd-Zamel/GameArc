@@ -6,13 +6,19 @@ import HeroWall from "./hero-wall";
 /*
  * Home hero: the dashboard slides on top of a wall of the store's own game cards.
  *  - The wall uses the artwork of the products on the home page (top-ups, popular, gift cards), each card once.
- *  - Until the dashboard has slides, the store's own three banners show (public/home, 1280×480).
+ *  - Until the dashboard has slides, the store's own three banners show (public/home). The Silver Palace one
+ *    is wider than the frame (2000×646), so it is shown whole, its edges continued above and below (`back`).
  *  - The page's h1 is here, for screen readers and search engines (the banners carry the words visually).
  */
 const FALLBACK = [
-  { id: "gacha", src: "/home/slide-gacha.jpg" },
-  { id: "topup", src: "/home/slide-topup.jpg" },
-  { id: "giftCards", src: "/home/slide-gift-cards.jpg" },
+  {
+    id: "silverPalace",
+    src: "/home/slide-silver-palace.webp",
+    back: "/home/slide-silver-palace-back.webp",
+    href: "/products/silver-palace",
+  },
+  { id: "topup", src: "/home/slide-topup.jpg", back: null, href: null },
+  { id: "giftCards", src: "/home/slide-gift-cards.jpg", back: null, href: null },
 ] as const;
 
 export default async function HomeHero({ home }: { home: StoreHome }) {
@@ -55,7 +61,8 @@ export default async function HomeHero({ home }: { home: StoreHome }) {
         title: "",
         text: "",
         button: "",
-        href: null,
+        href: b.href,
+        back: b.back,
       }));
 
   return (

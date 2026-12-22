@@ -16,6 +16,7 @@ import FooterLinks, { type FooterLinkGroup } from "./footer-links";
  *    Text pages appear only when the dashboard has given them text (settings.pages).
  *  - The closing bar: copyright and the payment methods (Vodafone Cash, Orange Cash, InstaPay).
  * Contacts and social links come from storeContact (dashboard settings, or the fallbacks in lib/store-contact).
+ * On a product page it keeps room at its end for the buy bar.
  * Phones: brand, support card, links. md: brand and card side by side, links under. lg: brand | links | card.
  */
 const HELP_PAGES: StorePageKey[] = ["about", "contact", "delivery"];
@@ -46,7 +47,7 @@ export default async function Footer() {
   const storeName = settings?.storeName || "GameArc";
 
   return (
-    <footer className="w-full bg-navy text-white dark:bg-surface">
+    <footer className="w-full bg-navy text-white in-[body:has([data-buy-bar])]:pb-[76px] dark:bg-surface">
       <div className="container-page flex flex-col gap-8 pt-10 pb-6 lg:pt-14">
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)_minmax(0,1.1fr)] lg:gap-12">
           <FooterBrand

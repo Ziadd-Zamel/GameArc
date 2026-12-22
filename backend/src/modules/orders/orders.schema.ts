@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { paginationQuery } from '../../utils/pagination';
+import { trackingContext } from '../analytics/analytics.schema';
 import { emailField, phoneField, searchField } from '../../utils/validators';
 
 const text = z.string().trim().min(1).max(64);
@@ -12,6 +13,8 @@ export const checkoutFields = z
     USERNAME: text,
     EMAIL: emailField,
     PHONE: phoneField,
+    /** A game account password (login top-ups): kept as typed, never trimmed */
+    PASSWORD: z.string().min(1).max(128),
   })
   .partial()
   .strict();
@@ -26,6 +29,9 @@ export const placeOrderBody = z
     serverListId: z.string().uuid().optional(),
     /** The store's country, used only when the account has none yet (it is then saved on the account) */
     zoneId: z.string().uuid().optional(),
+    /** The visit that placed it (ad click ids, anonymous visitor ids): see docs/ANALYTICS_AND_TRACKING.md */
+    // A bad value is dropped, never a reason to refuse an order
+    tracking: trackingContext.optional().catch(undefined),
   })
   .strict();
 export type PlaceOrderBody = z.infer<typeof placeOrderBody>;
@@ -39,7 +45,8 @@ export const adminPlaceOrderBody = placeOrderBody.extend({ zoneId: z.string().uu
 export const verifyPlayerBody = z
   .object({
     packageId: z.string().uuid(),
-    fields: checkoutFields,
+    // A player check never needs the account password
+    fields: checkoutFields.omit({ PASSWORD: true }),
     serverListId: z.string().uuid().optional(),
   })
   .strict();

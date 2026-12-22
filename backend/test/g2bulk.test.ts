@@ -146,6 +146,94 @@ describe('G2Bulk read integration', () => {
     });
   });
 
+  it('sends the account email, password and role ID for a login game, as its notes say', async () => {
+    const request = vi.fn().mockImplementation(async (url: URL) => {
+      if (url.pathname.endsWith('/catalogue'))
+        return json({
+          success: true,
+          game: { code: 'silver_palace' },
+          catalogues: [{ id: 9601, name: '300', amount: 1 }],
+        });
+      if (url.pathname.endsWith('/fields'))
+        return json({
+          code: '200',
+          info: {
+            fields: ['userid', 'serverid', 'charname'],
+            notes: 'userid = email, serverid = password, charname = roleid/uid',
+          },
+        });
+      return json({ success: true, order: { order_id: 83, status: 'PENDING', price: 1 } });
+    });
+    vi.stubGlobal('fetch', request);
+    const login = { ...gift, kind: 'topup' as const, sku: 'silver_palace:9601', expectedPrice: '1' };
+
+    await expect(
+      g2bulk.placeOrder!(config, { ...login, fields: { playerId: '7001', serverId: 'S1' } }),
+    ).resolves.toMatchObject({ state: 'REJECTED' });
+    expect(request).toHaveBeenCalledTimes(2);
+
+    await expect(
+      g2bulk.placeOrder!(config, {
+        ...login,
+        fields: { email: 'a@b.co', password: ' p w ', playerId: '7001', serverId: 'S1', username: 'Nick' },
+      }),
+    ).resolves.toMatchObject({ state: 'PROCESSING', providerOrderId: '83' });
+    expect(JSON.parse(request.mock.calls[4]![1].body)).toMatchObject({
+      catalogue_name: '300',
+      player_id: 'a@b.co',
+      server_id: ' p w ',
+      charname: '7001',
+    });
+
+    // The player lookup is skipped: it would carry the password
+    request.mockClear();
+    await expect(
+      g2bulk.verifyPlayer!(config, {
+        kind: 'topup',
+        sku: 'silver_palace:9601',
+        fields: { playerId: '7001' },
+        testMode: false,
+      }),
+    ).resolves.toEqual({ valid: null, playerName: null, message: null });
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['arknights_endfield', 'userid = email, serverid = password, charname = server [Asia, Europe, Americas]'],
+    [
+      'nte',
+      'Email in userid and Password in serverid, charname = Server [Asia, America, SEA, Europe]. Only allow perfect world login',
+    ],
+  ])('sends the server as charname for %s and lists its servers', async (game, notes) => {
+    const request = vi.fn().mockImplementation(async (url: URL) => {
+      if (url.pathname.endsWith('/catalogue'))
+        return json({ success: true, game: { code: game }, catalogues: [{ id: 5, name: '60', amount: 1 }] });
+      if (url.pathname.endsWith('/fields'))
+        return json({ code: '200', info: { fields: ['userid', 'serverid', 'charname'], notes } });
+      if (url.pathname.endsWith('/servers'))
+        return Response.json({ detail: { code: '403' } }, { status: 403 });
+      return json({ success: true, order: { order_id: 84, status: 'PENDING', price: 1 } });
+    });
+    vi.stubGlobal('fetch', request);
+    const order = { ...gift, kind: 'topup' as const, sku: `${game}:5`, expectedPrice: '1' };
+
+    await expect(
+      g2bulk.placeOrder!(config, { ...order, fields: { email: 'a@b.co', password: 'pw', serverId: 'Mars' } }),
+    ).resolves.toMatchObject({ state: 'REJECTED' });
+    await expect(
+      g2bulk.placeOrder!(config, {
+        ...order,
+        fields: { email: 'a@b.co', password: 'pw', serverId: 'Europe', playerId: '1' },
+      }),
+    ).resolves.toMatchObject({ state: 'PROCESSING' });
+    const sent = JSON.parse(request.mock.calls.at(-1)![1].body);
+    expect(sent).toMatchObject({ player_id: 'a@b.co', server_id: 'pw', charname: 'Europe' });
+
+    const servers = await g2bulk.fetchServers!(config, { sku: `${game}:5` });
+    expect(servers.map((s) => s.value)).toContain('Europe');
+    expect(servers.map((s) => s.value)).toContain('Asia');
+  });
+
   it('checks a USD balance on the fixed origin and returns only balance data', async () => {
     const request = vi
       .fn()
@@ -279,7 +367,10 @@ describe('G2Bulk read integration', () => {
     const request = vi
       .fn()
       .mockResolvedValueOnce(json({ code: '200', servers: { '01': 'Europe' } }))
-      .mockResolvedValueOnce(Response.json({ detail: { code: '403' } }, { status: 403 }));
+      .mockResolvedValueOnce(Response.json({ detail: { code: '403' } }, { status: 403 }))
+      .mockResolvedValueOnce(
+        json({ code: '200', info: { fields: ['userid'], notes: 'Available for all users' } }),
+      );
     vi.stubGlobal('fetch', request);
     await expect(g2bulk.fetchServers!(config, { sku: 'mlbb:4' })).resolves.toEqual([
       { value: '01', label: 'Europe' },
@@ -288,7 +379,10 @@ describe('G2Bulk read integration', () => {
   });
 
   it('keeps leading zeroes in validation identifiers', async () => {
-    const request = vi.fn().mockResolvedValue(json({ valid: 'valid', name: 'Player' }));
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(json({ code: '200', info: { fields: ['userid', 'serverid'] } }))
+      .mockResolvedValueOnce(json({ valid: 'valid', name: 'Player' }));
     vi.stubGlobal('fetch', request);
     await expect(
       g2bulk.verifyPlayer!(config, {
@@ -298,7 +392,7 @@ describe('G2Bulk read integration', () => {
         testMode: false,
       }),
     ).resolves.toEqual({ valid: true, playerName: 'Player', message: null });
-    expect(JSON.parse(request.mock.calls[0]![1].body)).toEqual({
+    expect(JSON.parse(request.mock.calls[1]![1].body)).toEqual({
       game: 'mlbb',
       user_id: '00123',
       server_id: '0045',

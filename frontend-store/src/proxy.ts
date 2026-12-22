@@ -1,5 +1,5 @@
 import createIntlMiddleware from "next-intl/middleware";
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
 import {
   ACCESS_COOKIE,
@@ -17,7 +17,9 @@ const intl = createIntlMiddleware(routing);
  * 1. Keeps the customer's session alive: when the access token is missing or about to expire and a refresh token
  *    exists, renews both before the page renders (Server Components can read cookies but not write them).
  *    The new cookies go on the request, so this render already uses them, and on the response for the browser.
- * 2. Picks the visitor's language and keeps it in the address (/ar, /en).
+ * 2. Picks the visitor's language and keeps it in the address (/ar, /en). The bare "/" goes to /ar with a permanent
+ *    308 (what search engines and new visitors get); only a visitor whose NEXT_LOCALE cookie says "en" (set by
+ *    next-intl once they used /en) goes to /en, with a temporary 307, since that answer is theirs alone.
  */
 export default async function proxy(request: NextRequest) {
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
@@ -33,12 +35,23 @@ export default async function proxy(request: NextRequest) {
     }
   }
 
-  const response = intl(request);
+  const response = request.nextUrl.pathname === "/" ? rootRedirect(request) : intl(request);
   if (cookies) {
     for (const c of cookies) response.cookies.set(c);
     // This answer carries the customer's tokens: no shared cache (CDN, proxy) may keep it
     response.headers.set("Cache-Control", "private, no-store");
   }
+  return response;
+}
+
+/** "/" → /ar (308, permanent) for everyone; → /en (307) when the visitor chose English before */
+function rootRedirect(request: NextRequest) {
+  const english = request.cookies.get("NEXT_LOCALE")?.value === "en";
+  const url = request.nextUrl.clone();
+  url.pathname = english ? "/en" : `/${routing.defaultLocale}`;
+  const response = NextResponse.redirect(url, english ? 307 : 308);
+  // The answer depends on the cookie: browsers and shared caches must ask again
+  response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
 

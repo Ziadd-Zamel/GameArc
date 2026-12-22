@@ -53,7 +53,7 @@ export default function ForgotForm() {
         onSuccess: () => {
           setSentTo(address);
           setWait(RESEND_SECONDS);
-          toast.success(t("forgot.sentTitle"), { description: t("forgot.sentHint") });
+          toast.success(t("forgot.sentTitle"));
         },
       },
     );

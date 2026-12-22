@@ -246,6 +246,7 @@ SMTP_PORT=587
 SMTP_USER=<smtp user>
 SMTP_PASSWORD=<smtp password>
 EMAIL_FROM=GameArc <no-reply@gamearck.com>
+ALERT_EMAIL=<where problem alerts go>
 
 # --- SMS: off this phase ---
 SMS_PROVIDER=off
@@ -294,6 +295,7 @@ Every variable:
 | `SMTP_PORT`                                   | no             | default `587`                                   |                                                                                                                      |
 | `SMTP_USER` / `SMTP_PASSWORD`                 | usually        | your SMTP provider                              |                                                                                                                      |
 | `EMAIL_FROM`                                  | yes            | e.g. `GameArc <no-reply@gamearck.com>`          | The domain must be allowed by your SMTP provider                                                                     |
+| `ALERT_EMAIL`                                 | no             | the owner's inbox                               | Emails about failed or stuck orders, payment problems and low supplier balances. Empty = no alerts                   |
 | `SMS_PROVIDER`                                | no             | `off`                                           | `log` is refused in production                                                                                       |
 | `CASHLY_SECRET_KEY`                           | no             | Cashly dashboard, `sk_live_…`                   | A sandbox key `sk_test_…` is refused in production                                                                   |
 | `CASHLY_WEBHOOK_SECRET`                       | with Cashly    | Cashly dashboard                                | Webhook URL to give Cashly: `https://api.gamearck.com/api/v1/payments/cashly/webhook`                                |
@@ -303,8 +305,8 @@ Every variable:
 | `GALAXYLINK_CLIENT_ID` / `GALAXYLINK_API_KEY` | no             | provider panel                                  | No test mode: every order is real                                                                                    |
 | `GAMESDROP_SHOP_TOKEN`                        | no             | provider panel                                  | Test orders: use offer 999 only                                                                                      |
 | `GAMESDROP_TEST_MODE`                         | with GamesDrop | `false` in production; `true` for development   | `true` = orders buy test offer 999 only, real orders skip GamesDrop; sync stays real. Required when the token is set |
-| `G2BULK_API_KEY` | no | G2Bulk API Access | Server-only. Required for authenticated G2Bulk operations. |
-| `G2BULK_WEBHOOK_SECRET` | no | G2Bulk Webhooks | Optional signing secret for callbacks at `/api/v1/webhooks/g2bulk`. |
+| `G2BULK_API_KEY`                              | no             | G2Bulk API Access                               | Server-only. Required for authenticated G2Bulk operations.                                                           |
+| `G2BULK_WEBHOOK_SECRET`                       | no             | G2Bulk Webhooks                                 | Optional signing secret for callbacks at `/api/v1/webhooks/g2bulk`.                                                  |
 | `PROVIDER_SYNC_INTERVAL_MINUTES`              | no             | default `0` (off)                               | e.g. `360` for every 6 h, once you want automatic syncs                                                              |
 | `PROVIDER_LOOKUP_DAILY_LIMIT`                 | no             | default `3000`                                  | Player-ID checks per day, all customers                                                                              |
 | `LOG_LEVEL`                                   | no             | default `info`                                  |                                                                                                                      |

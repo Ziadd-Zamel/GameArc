@@ -10,7 +10,6 @@ import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
 import { JsonLd } from "@/lib/meta/json-ld/json-ld";
 import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
 import { absoluteUrl } from "@/lib/meta/seo-host";
-import { sampleCategories } from "@/lib/dev/sample-data";
 import catchError from "@/lib/utils/catch-error";
 
 import CatalogueState from "@/components/features/catalogue/catalogue-state";
@@ -28,6 +27,8 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
+  // The locale for this render (lets the API client read it without the request, so the page can be cached)
+  setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "Store.categories" });
   const result = await getStoreCategories();
   const any = result.ok && result.data.some((c) => c.productCount > 0);
@@ -50,9 +51,7 @@ export default async function CategoriesPage({ params }: Props) {
 
   // Page data: categories that have products
   const [data, error] = await catchError(() => getStoreCategories());
-  const categories = sampleCategories(data ?? [], locale)
-    .filter((c) => c.productCount > 0)
-    .map(toCatalogueCategory);
+  const categories = (data ?? []).filter((c) => c.productCount > 0).map(toCatalogueCategory);
 
   // Structured data
   const url = absoluteUrl(locale, "categories");

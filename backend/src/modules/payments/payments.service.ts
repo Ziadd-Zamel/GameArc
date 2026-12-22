@@ -76,11 +76,13 @@ export async function pageStillOpen(token: string | null) {
  * Creates the order's payment page and keeps its link. An order that already has one keeps it.
  * A failure leaves the order unpaid without a link: the customer can ask again (payLink) and an admin can
  * still mark it paid.
+ * justQuoted: this same request checked the supplier's price, stock and balance a moment ago (a new order), so the
+ * customer doesn't wait for the same answer twice. Any later payment of the order checks again.
  */
-export async function createPayment(order: Order): Promise<Order> {
+export async function createPayment(order: Order, { justQuoted = false } = {}): Promise<Order> {
   if (order.paymentUrl || order.status !== 'PENDING_PAYMENT' || !canPayOnline(order)) return order;
   const checkout = (order.checkoutData ?? {}) as Record<string, unknown>;
-  if (checkout.liveSupplierQuote === 'required') {
+  if (checkout.liveSupplierQuote === 'required' && !justQuoted) {
     const providerId = typeof checkout.serverProviderId === 'string' ? checkout.serverProviderId : null;
     const offers = order.packageId
       ? eligibleOffers(await sellOffers(order.packageId), order.isTest, providerId)

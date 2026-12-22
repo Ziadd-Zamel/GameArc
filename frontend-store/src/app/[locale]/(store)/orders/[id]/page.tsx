@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+
+import { getPublicSettings } from "@/lib/api/settings.api";
+import { storeContact } from "@/lib/store-contact";
 
 import OrderView from "./_components/order-view";
 
@@ -9,11 +12,17 @@ type Props = { params: Promise<{ locale: string; id: string }> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const metadata: Metadata = { title: { absolute: "GameArc" }, robots: { index: false, follow: false } };
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Store.order" });
+  return { title: { absolute: `${t("myOrders")} · GameArc` }, robots: { index: false, follow: false } };
+}
 
 export default async function OrderPage({ params }: Props) {
   const { locale, id } = await params;
   setRequestLocale(locale);
   if (!UUID.test(id)) notFound();
-  return <OrderView id={id} />;
+  const settings = await getPublicSettings();
+  const whatsapp = storeContact(settings.ok ? settings.data : null).whatsapp?.shown ?? null;
+  return <OrderView id={id} whatsapp={whatsapp} />;
 }

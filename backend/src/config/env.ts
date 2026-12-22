@@ -104,6 +104,8 @@ export const envSchema = z
     SMTP_USER: optionalString,
     SMTP_PASSWORD: optionalString,
     EMAIL_FROM: z.string().default('App <no-reply@example.com>'),
+    /** Who gets an email when an order fails, a payment has a problem or a balance runs low. Empty = no alerts */
+    ALERT_EMAIL: optionalString.pipe(z.string().email().max(254).optional()),
 
     /** Wholesale provider secrets. A provider without its secret can't sync (the dashboard says so). */
     G2BULK_API_KEY: optionalString,

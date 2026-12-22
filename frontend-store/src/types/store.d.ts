@@ -7,7 +7,7 @@ declare type ProductKind = "TOPUP" | "GIFT_CARD";
 
 declare type PackageBadge = "HOT" | "POPULAR" | "NEW" | "LIMITED";
 
-declare type CheckoutFieldKind = "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE";
+declare type CheckoutFieldKind = "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD";
 
 declare type StorePageKey = "about" | "terms" | "privacy" | "refund" | "delivery" | "contact";
 
@@ -35,6 +35,8 @@ declare type StoreProductCard = {
   imageAlt: string | null;
   category: { slug: string; name: string };
   tags: { label: string }[];
+  /** Delivered by signing in to the game account (asks for a password) */
+  loginTopup: boolean;
   regionCodes: string[];
   /** null = nothing can be bought in this country right now */
   fromPrice: DecimalString | null;

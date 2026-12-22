@@ -102,6 +102,7 @@ const cardSelect = (zoneId: string) =>
     imageAltAr: true,
     category: { select: { slug: true, nameEn: true, nameAr: true } },
     tags: { orderBy: { sortOrder: 'asc' }, take: 2, select: { labelEn: true, labelAr: true } },
+    checkoutFields: { where: { kind: 'PASSWORD' }, select: { kind: true } },
     regions: {
       where: { isActive: true },
       select: {
@@ -136,11 +137,14 @@ function toCard(p: CardRow, zone: StoreZone, rates: ExchangeRates | null) {
     kind: p.kind,
     nameEn: p.nameEn,
     nameAr: p.nameAr,
-    imageUrl: uploadUrl(p.cardImagePath ?? p.imagePath),
+    // Top-ups show their square cover; gift cards their card artwork
+    imageUrl: uploadUrl(p.kind === 'TOPUP' ? p.imagePath : (p.cardImagePath ?? p.imagePath)),
     imageAltEn: p.imageAltEn,
     imageAltAr: p.imageAltAr,
     category: p.category,
     tags: p.tags,
+    /** Delivered by signing in to the customer's game account (asks for a password) */
+    loginTopup: p.checkoutFields.length > 0,
     regionCodes: [...new Set(p.regions.filter((r) => r.packages.length > 0).map((r) => r.region.code))],
     /** null = nothing can be bought in this country right now */
     fromPrice: from?.price.toString() ?? null,
@@ -604,7 +608,8 @@ export async function product(slug: string, zoneCode?: string) {
               nameEn: p.nameEn,
               nameAr: p.nameAr,
               groupId: p.groupId,
-              imageUrl: image ? uploadUrl(image) : productImage,
+              // No package picture: the game's square cover, which suits a small square tile
+              imageUrl: uploadUrl(image ?? imagePath),
               units: p.units?.toString() ?? null,
               bonusUnits: p.bonusUnits?.toString() ?? null,
               bonusEn: p.bonusEn,

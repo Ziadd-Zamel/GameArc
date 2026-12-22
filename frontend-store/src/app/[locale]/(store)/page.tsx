@@ -3,8 +3,8 @@ import { FlameIcon } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { getStoreHome } from "@/lib/api/home.api";
-import { absoluteUrl, hreflangLanguages } from "@/lib/meta/seo-host";
-import { sampleHome } from "@/lib/dev/sample-data";
+import { OG_IMAGE } from "@/lib/meta/get-info-page-metadata";
+import { absoluteUrl, hreflangLanguages, ogLocale } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
 
 import { errorMessage } from "@/lib/errors";
@@ -21,20 +21,36 @@ import HomeProducts from "./_components/home-products";
  *  hero banners → game shortcuts → categories → game top-ups → most popular (the special dark band, a top-ten chart) →
  *  gift cards → how it works (steps, four points, ways to pay) → common questions → about GameArc.
  * Each section hides itself when the dashboard has nothing for it. Title and description come from the dashboard's
- * home SEO fields, else the store-wide defaults.
+ * home SEO fields, else the store-wide defaults; the link preview (Open Graph, Twitter) carries them with the
+ * 1200×630 share image.
  */
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
+  // The locale for this render (lets the API client read it without the request, so the page can be cached)
+  setRequestLocale(locale);
+  const tm = await getTranslations({ locale, namespace: "Metadata" });
   const result = await getStoreHome();
   const seo = result.ok ? result.data.seo : null;
-  const title = seo ? (seo.metaTitle ?? "") : "";
-  const description = seo ? (seo.metaDescription ?? "") : "";
+  const title = seo?.metaTitle || tm("title");
+  const description = seo?.metaDescription || tm("description");
+  const url = absoluteUrl(locale);
   return {
-    ...(title ? { title: { absolute: title } } : {}),
-    ...(description ? { description } : {}),
-    alternates: { canonical: absoluteUrl(locale), languages: hreflangLanguages() },
+    title: { absolute: title },
+    description,
+    alternates: { canonical: url, languages: hreflangLanguages() },
+    openGraph: {
+      type: "website",
+      url,
+      siteName: "GameArc",
+      locale: ogLocale(locale),
+      alternateLocale: [ogLocale(locale === "ar" ? "en" : "ar")],
+      title,
+      description,
+      images: [{ ...OG_IMAGE, alt: title }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [OG_IMAGE.url] },
   };
 }
 
@@ -47,8 +63,7 @@ export default async function Home({ params }: Props) {
 
   // Home data; each section shows only what the dashboard has
   const [data, error] = await catchError(() => getStoreHome());
-  // Local design work only: sample items fill short lists (never in production)
-  const home = data ? sampleHome(data, locale) : null;
+  const home = data ?? null;
 
   return (
     <div className="flex w-full flex-1 flex-col bg-page">

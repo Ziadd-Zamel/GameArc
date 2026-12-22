@@ -407,6 +407,8 @@ export default function StorePreview({ product, tree }: { product: Product; tree
                         <Input
                           id={`field-${f.kind}`}
                           dir="ltr"
+                          type={f.kind === "PASSWORD" ? "password" : undefined}
+                          autoComplete={f.kind === "PASSWORD" ? "off" : undefined}
                           inputMode={
                             f.kind === "PLAYER_ID" || f.kind === "SERVER_ID" || f.kind === "PHONE"
                               ? "numeric"

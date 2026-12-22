@@ -9,6 +9,7 @@ import {
   verifyPlayerSchema,
 } from "@/lib/schemas/order.schema";
 import { idSchema } from "@/lib/schemas/shared.schema";
+import { orderTracking } from "@/lib/tracking/server";
 
 /** Buying and the customer's orders */
 
@@ -36,9 +37,9 @@ export const getServersService = storeAction(
  */
 export const placeOrderService = storeAction(
   placeOrderSchema,
-  ({ idempotencyKey, ...body }, ctx) =>
+  async ({ idempotencyKey, ...body }, ctx) =>
     api.post<CustomerOrder>("/orders", {
-      json: body,
+      json: { ...body, tracking: await orderTracking() },
       headers: { "Idempotency-Key": idempotencyKey },
       ...ctx.auth,
       timeoutMs: 30_000,
