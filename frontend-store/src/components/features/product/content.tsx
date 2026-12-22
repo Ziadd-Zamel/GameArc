@@ -8,6 +8,7 @@ import { cn } from "cn";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { KeyValue, KeyValueRow } from "@/components/ui/key-value";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { htmlToPlainText } from "@/lib/utils/page-html";
 
 /*
  * Product content (from the old commerce kit), fed by the product's real structured content (description, steps,
@@ -35,7 +36,7 @@ function About({
   if (variant === "article") {
     // The product page: the first paragraph is the lead, the rest reads in full (nothing folded)
     // Some imported descriptions still carry HTML tags: show their words only (never the markup)
-    const plain = text.replace(/<\/?[a-z][^>]*>/gi, "").trim();
+    const plain = htmlToPlainText(text);
     const [lead, ...rest] = plain.split(/\n{2,}/);
     return (
       <section aria-label={t("about")} className="flex flex-col gap-4">
