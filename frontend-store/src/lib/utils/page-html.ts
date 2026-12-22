@@ -9,11 +9,11 @@ export type PageSection = { id: string; text: string };
 const ENTITIES: Record<string, string> = { nbsp: " ", amp: "&", quot: '"', "#39": "'", lt: "<", gt: ">" };
 
 /**
- * A heading as plain text (shown by React, which escapes it again). Tags are removed until none is left, so a
+ * Imported HTML as plain text (shown by React, which escapes it). Tags are removed until none is left, so a
  * nested one (`<scr<script>ipt>`) can't survive a single pass; entities are decoded in one pass, so
  * "&amp;lt;" becomes "&lt;" and is never decoded twice.
  */
-function stripTags(html: string) {
+export function htmlToPlainText(html: string) {
   let text = html;
   let previous;
   do {
@@ -30,7 +30,7 @@ export function preparePageHtml(html: string, locale: string): { html: string; s
   const sections: PageSection[] = [];
   let out = html.replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/g, (_m, _attrs, inner: string) => {
     const id = `section-${sections.length + 1}`;
-    sections.push({ id, text: stripTags(inner) });
+    sections.push({ id, text: htmlToPlainText(inner) });
     return `<h2 id="${id}">${inner}</h2>`;
   });
   out = out.replace(/<table/g, "<div data-table><table").replace(/<\/table>/g, "</table></div>");
