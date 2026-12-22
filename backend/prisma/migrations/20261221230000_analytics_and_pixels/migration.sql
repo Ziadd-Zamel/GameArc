@@ -78,4 +78,3 @@ ALTER TABLE "visitor_events" ADD CONSTRAINT "visitor_events_packageId_fkey" FORE
 
 -- AddForeignKey
 ALTER TABLE "visitor_events" ADD CONSTRAINT "visitor_events_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "orders"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
