@@ -19,9 +19,10 @@ import { ogLocale } from "@/lib/meta/seo-host";
  */
 /*
  * The same for the header: its account button (SHOPPER_COOKIE in lib/auth/tokens, set by the server at sign-in, holds
- * the initial), and its scrolled copy (header/sticky-bar), so a reload half way down a page keeps it in place.
+ * the initial), and its scrolled copy (header/sticky-bar), so a reload half way down a page keeps it in place
+ * (the browser scrolls back only after the first paint, so the position is remembered here).
  */
-const PAINT_SCRIPT = `try{var d=document.documentElement;addEventListener("scroll",function(){d.classList.toggle("scrolled",scrollY>200)},{passive:true});var m=/(?:^|; )ga_me=([^;]+)/.exec(document.cookie);if(m){d.classList.add("signed-in");d.style.setProperty("--shopper",JSON.stringify(decodeURIComponent(m[1])))}if(/(?:^|; )theme=dark(?:;|$)/.test(document.cookie))d.classList.add("dark")}catch(e){}`;
+const PAINT_SCRIPT = `try{var d=document.documentElement;var m=/(?:^|; )ga_me=([^;]+)/.exec(document.cookie);if(m){d.classList.add("signed-in");d.style.setProperty("--shopper",JSON.stringify(decodeURIComponent(m[1])))}if(/(?:^|; )theme=dark(?:;|$)/.test(document.cookie))d.classList.add("dark")}catch(e){}try{var n=performance.getEntriesByType("navigation")[0],k=function(){return"y:"+location.pathname},c=function(){d.classList.toggle("scrolled",scrollY>200)};addEventListener("scroll",c,{passive:true});addEventListener("load",c);addEventListener("pagehide",function(){sessionStorage[k()]=scrollY});if(n&&n.type!=="navigate"&&sessionStorage[k()]>200)d.classList.add("scrolled")}catch(e){}`;
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
