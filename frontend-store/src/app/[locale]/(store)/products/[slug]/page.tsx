@@ -128,7 +128,8 @@ export default async function ProductPage({ params }: Props) {
     locale,
   );
   const related = data.related.map((p) => toCatalogueProduct(p, locale));
-  // Games with servers get their list here, so the page shows the select from the start (never a text box first)
+  // Games with servers get their list here, so the page shows the select from the start (never a text box first,
+  // and a slow list shows as loading)
   const firstPack = view.regions.flatMap((r) => r.groups.flatMap((g) => g.options)).find((o) => o.inStock);
   const [servers] =
     firstPack && view.fields.some((f) => f.kind === "SERVER_ID")

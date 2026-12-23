@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { redirect } from "@/i18n/navigation";
+import SessionBoundary from "@/components/features/auth/session-boundary";
 import { getPublicSettings } from "@/lib/api/settings.api";
 import { getAccessToken } from "@/lib/auth/session";
 import { storeContact } from "@/lib/store-contact";
@@ -24,5 +25,9 @@ export default async function AccountPage({ params }: Props) {
   if (!(await getAccessToken())) redirect({ href: `/login?next=${encodeURIComponent("/account")}`, locale });
   const settings = await getPublicSettings();
   const whatsapp = storeContact(settings.ok ? settings.data : null).whatsapp;
-  return <AccountView whatsapp={whatsapp?.href ?? null} />;
+  return (
+    <SessionBoundary>
+      <AccountView whatsapp={whatsapp?.href ?? null} />
+    </SessionBoundary>
+  );
 }

@@ -1,6 +1,6 @@
 "use server";
 
-import { saveSession } from "@/lib/auth/session";
+import { rememberShopper, saveSession } from "@/lib/auth/session";
 import { api } from "@/lib/connection/api-client";
 import { storeAction } from "@/lib/connection/store-action";
 import { checkoutSchema } from "@/lib/schemas/order.schema";
@@ -24,5 +24,6 @@ export const checkoutService = storeAction(checkoutSchema, async ({ idempotencyK
   if (!res.ok) return res;
   const { accessToken, refreshToken, ...rest } = res.data;
   await saveSession({ accessToken, refreshToken });
+  await rememberShopper(rest.user);
   return { ok: true, status: res.status, data: rest };
 });

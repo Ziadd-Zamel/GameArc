@@ -46,8 +46,12 @@ export default function LoginForm({
   const [password, setPassword] = React.useState("");
   const [errors, setErrors] = React.useState<{ email?: CheckKey | null; password?: CheckKey | null }>({});
 
+  // Two presses in the same instant send once
+  const sending = React.useRef(false);
+
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (sending.current) return;
     const found = { email: checkEmail(email), password: checkPasswordFilled(password) };
     setErrors(found);
     if (found.email || found.password) {
@@ -55,9 +59,12 @@ export default function LoginForm({
       return;
     }
     // The promise, not mutate's callbacks: on the checkout this form leaves the page as soon as the session is stored
+    sending.current = true;
     login.mutateAsync({ email: email.trim(), password }).then(
       () => (checkout ? checkout.onSignedIn() : router.replace(next ?? resumeHref() ?? "/")),
-      () => undefined, // Shown as a toast below
+      () => {
+        sending.current = false; // Shown as a toast below
+      },
     );
   };
 

@@ -102,6 +102,17 @@ describe('the server list an order was picked from', () => {
     const elsewhere = await topup((await game()).first, provider);
     expect((await order(second, elsewhere)).status).toBe(400);
   });
+
+  it('a list from a supplier test mode leaves out still lets a test order through', async () => {
+    adapters.set('fake', fakeAdapter({ noTestMode: true }).adapter);
+    await setSettings({ ordersEnabled: true, testMode: true });
+    const { first } = await game();
+    const list = await topup(first, provider);
+    await topup(first, other);
+    expect((await order(first, list)).status).toBe(201);
+    const saved = await prisma.order.findFirstOrThrow({ where: { packageId: first } });
+    expect(saved.checkoutData).not.toHaveProperty('serverProviderId');
+  });
 });
 
 describe('GET /orders/servers', () => {
@@ -125,6 +136,47 @@ describe('GET /orders/servers', () => {
       expect(res.body).toMatchObject({ listId, servers: [{ value: 'a' }, { value: 'e' }] });
     }
     expect(fetchServers).toHaveBeenCalledTimes(1);
+  });
+
+  it('for real orders, leaves out a supplier that only takes test orders', async () => {
+    const fetchServers = vi.fn(async () => [
+      { label: 'Asia', value: 'a' },
+      { label: 'Europe', value: 'e' },
+    ]);
+    adapters.set('fake', { ...fakeAdapter({ testOnly: true }).adapter, fetchServers });
+    const { first } = await game();
+    await topup(first, provider);
+    await topup(first, other);
+    expect((await ask(first)).body).toMatchObject({ listId: null, servers: [] });
+    expect(fetchServers).not.toHaveBeenCalled();
+  });
+
+  it("keeps the server's name on the order, also when the list was not read yet (a restart)", async () => {
+    lists([
+      { label: 'America', value: 'os_usa' },
+      { label: 'Europe', value: 'os_euro' },
+    ]);
+    const { first } = await game();
+    const list = await topup(first, provider);
+    expect((await order(first, list)).status).toBe(201);
+    const saved = await prisma.order.findFirstOrThrow({ where: { packageId: first } });
+    expect(saved.checkoutData).toMatchObject({ SERVER_ID: 'os_usa', serverName: 'America' });
+  });
+
+  it('finds the code of a server sent by its name (an old order continued)', async () => {
+    lists([
+      { label: 'America', value: 'os_usa' },
+      { label: 'Europe', value: 'os_euro' },
+    ]);
+    const { first } = await game();
+    await topup(first, provider);
+    const res = await http('post', '/api/v1/orders', { token }).send({
+      packageId: first,
+      fields: { PLAYER_ID: '132321312', SERVER_ID: 'europe' },
+    });
+    expect(res.status).toBe(201);
+    const saved = await prisma.order.findFirstOrThrow({ where: { packageId: first } });
+    expect(saved.checkoutData).toMatchObject({ SERVER_ID: 'os_euro', serverProviderId: provider });
   });
 
   it('remembers that a supplier has no choice of servers', async () => {

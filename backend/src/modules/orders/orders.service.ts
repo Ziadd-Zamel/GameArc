@@ -230,6 +230,28 @@ async function storeOpen() {
 
 type OrderRequest = Omit<PlaceOrderBody, 'zoneId'>;
 
+/**
+ * The server an order was picked with, from the supplier's list: its code, its name for the order page, and the list.
+ * A name sent without a list (an old order continued) finds its code. After a restart the list is read again, for a
+ * moment at most.
+ */
+async function pickedServer(packageId: string, sentListId: string | undefined, sent: string | undefined) {
+  if (!sent) return undefined;
+  const saved = sentListId && serversCache.get(sentListId)?.servers;
+  const none: ServerListAnswer = { listId: null, servers: [] };
+  const list = saved
+    ? { listId: sentListId, servers: saved }
+    : await Promise.race([
+        servers(packageId, true).catch(() => none),
+        new Promise<ServerListAnswer>((done) => setTimeout(done, SERVER_NAME_WAIT_MS, none).unref()),
+      ]);
+  const same = (text: string) => text.trim().toLowerCase() === sent.trim().toLowerCase();
+  const server =
+    list.servers.find((x) => x.value === sent) ??
+    (sentListId ? undefined : list.servers.find((x) => same(x.label)));
+  return server && { ...server, listId: list.listId };
+}
+
 /** The provider of a server list opened on another package of the same game: its servers are the same there */
 async function listProvider(listId: string, productId: string) {
   const item = await prisma.topup.findFirst({
@@ -255,21 +277,25 @@ async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
   if (checkoutData.PASSWORD) checkoutData[LOGIN_TOPUP] = 'required';
   const offers = await sellOffers(pack.id);
   if (offers.length === 0) throw ApiError.conflict('Out of stock right now', { code: 'OUT_OF_STOCK' });
-  if (body.serverListId) {
+  const server = await pickedServer(pack.id, body.serverListId, checkoutData.SERVER_ID);
+  const listId = body.serverListId ?? server?.listId;
+  if (server) {
+    checkoutData.SERVER_ID = server.value;
+    checkoutData[SERVER_NAME] = server.label;
+  }
+  if (listId) {
     // The server was picked from this provider's list: its values only mean something there
     const providerId =
-      offers.find((o) => o.id === body.serverListId)?.provider.id ??
-      (await listProvider(body.serverListId, product.id));
+      offers.find((o) => o.id === listId)?.provider.id ?? (await listProvider(listId, product.id));
     if (!providerId || !offers.some((o) => o.provider.id === providerId)) {
       throw ApiError.badRequest('That server list is out of date, pick the server again', {
         code: 'SERVER_OUTDATED',
       });
     }
-    checkoutData.serverProviderId = providerId;
-    const name = serversCache
-      .get(body.serverListId)
-      ?.servers.find((s) => s.value === checkoutData.SERVER_ID)?.label;
-    if (name) checkoutData[SERVER_NAME] = name;
+    // Test orders buy nothing: a list from a supplier test mode leaves out must not make the package sold out
+    if (!settings.testMode || eligibleOffers(offers, true, providerId).length > 0) {
+      checkoutData.serverProviderId = providerId;
+    }
   }
   const eligible = eligibleOffers(offers, settings.testMode, checkoutData.serverProviderId);
   if (!(await hasPayableOffer(eligible, checkoutData, body.quantity, Number(settings.maxCostIncreasePct)))) {
@@ -574,7 +600,11 @@ const SERVERS_CACHE_MS = 60 * 60 * 1000;
 const serversCache = new Map<string, { at: number; servers: { label: string; value: string }[] }>();
 /** A provider whose list just failed is skipped for a few minutes, so pages don't wait on it each time */
 const SERVERS_FAILED_MS = 10 * 60 * 1000;
+/** A list made before G2Bulk or GalaxyLink answered is made again soon: their answer is kept once it comes */
+const SERVERS_UNSURE_MS = 60 * 1000;
 const serversFailed = new Map<string, number>();
+/** An order never waits longer than this for its server's name */
+const SERVER_NAME_WAIT_MS = 3_000;
 
 /**
  * The servers to pick from, from the provider the order will most likely go to. Send its `listId`
@@ -595,12 +625,11 @@ const serversRunning = new Map<string, Promise<ServerListAnswer>>();
 
 async function readServers(packageId: string): Promise<ServerListAnswer> {
   const [linked, settings] = await Promise.all([sellOffers(packageId), getSettings()]);
-  // Listing servers only reads public data, so a provider test mode leaves out still lists them, after the others:
-  // the buyer gets a list to pick from instead of typing a server name
+  // In test mode a provider it leaves out still lists its servers, after the others: the buyer gets a list to pick
+  // from instead of typing a name. Real orders stay with the list's provider, so only the ones that can sell list
   const eligible = eligibleOffers(linked, settings.testMode);
-  const offers = [...eligible, ...linked.filter((o) => !eligible.includes(o))].filter(
-    (o) => o.kind === 'TOPUP' && o.adapter.fetchServers,
-  );
+  const others = settings.testMode ? linked.filter((o) => !eligible.includes(o)) : [];
+  const offers = [...eligible, ...others].filter((o) => o.kind === 'TOPUP' && o.adapter.fetchServers);
   let checkers: ReturnType<typeof checkerLists> | undefined;
   for (const offer of offers) {
     const cached = serversCache.get(offer.id);
@@ -617,7 +646,7 @@ async function readServers(packageId: string): Promise<ServerListAnswer> {
       ]);
       const servers = checkableServers(offer.provider.slug, list, known);
       // A supplier didn't answer: ask again sooner
-      const at = Date.now() - (complete ? 0 : SERVERS_CACHE_MS - SERVERS_FAILED_MS);
+      const at = Date.now() - (complete ? 0 : SERVERS_CACHE_MS - SERVERS_UNSURE_MS);
       serversCache.set(offer.id, { at, servers });
       // One server is no choice (e.g. a provider that only delivers to one LifeAfter server): the buyer types theirs
       if (servers.length < 2) continue;

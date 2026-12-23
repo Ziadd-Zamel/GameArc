@@ -11,6 +11,11 @@ import { failure, fromApiError } from "@/lib/errors/failure";
 
 export const ACCESS_COOKIE = "ga_at";
 export const REFRESH_COOKIE = "ga_rt";
+/**
+ * The signed-in customer's initial, no token: the one cookie the page may read. Pages are cached for everyone, so
+ * the script in [locale]/layout.tsx uses it to show the header signed in from the first paint.
+ */
+export const SHOPPER_COOKIE = "ga_me";
 
 /** Renew the access token when it has less than this left, so a page never renders with an expired one */
 export const RENEW_BEFORE_MS = 10 * 60 * 1000;
@@ -50,9 +55,18 @@ export function sessionCookies({ accessToken, refreshToken }: AuthTokens) {
   ];
 }
 
+export const shopperCookie = ({ name, email }: Pick<Customer, "name" | "email">) => ({
+  name: SHOPPER_COOKIE,
+  value: [...(name?.trim() || email).toUpperCase()][0] ?? "",
+  ...base,
+  httpOnly: false,
+  maxAge: 365 * 24 * 60 * 60, // removed with the session
+});
+
 export const expiredCookies = () => [
   { name: ACCESS_COOKIE, value: "", ...base, maxAge: 0 },
   { name: REFRESH_COOKIE, value: "", ...base, maxAge: 0 },
+  { name: SHOPPER_COOKIE, value: "", ...base, httpOnly: false, maxAge: 0 },
 ];
 
 /**

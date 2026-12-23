@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
 import type {
@@ -47,6 +48,20 @@ export function useSession() {
     },
     staleTime: 5 * 60_000,
   });
+}
+
+/**
+ * The customer for the header and tab bar, which are cached with the page: undefined until the browser knows, and
+ * always undefined while the server's HTML is taken over. Meanwhile show both states with `signed-in:` classes.
+ */
+export function useShopper() {
+  const { data } = useSession();
+  const ready = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  return ready ? data : undefined;
 }
 
 /** Stores the signed-in customer and refreshes everything that depends on who is signed in */

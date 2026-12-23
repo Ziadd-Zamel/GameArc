@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { TicketIcon } from "lucide-react";
+import { CreditCardIcon, TicketIcon } from "lucide-react";
 import { Amount } from "@/components/features/catalogue/price";
 import { CardHeader, DetailsIcon, OrderIcon } from "@/components/features/order/card-header";
 import { CopyCode } from "@/components/features/order/copy-code";
@@ -12,12 +12,15 @@ import { OrderRow } from "@/components/features/order/order-row";
 import { Alert } from "@/components/ui/alert";
 import { WhatsappIcon } from "@/components/features/layout/brand-icons";
 import { whatsappHref } from "@/lib/store-contact";
+import { continueOrder } from "@/lib/purchase/draft";
+import { buttonVariants } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
 import { toMoney } from "@/lib/utils/localize";
 
 /*
  * What an order's page shows: the status on top, in words for what was bought (a gift card, an ID top-up or a login
  * top-up); under it the product (with the game account or the codes) and the order (number, dates, total). An unpaid
- * order is continued from the checkout; a failed one has a WhatsApp chat with its number already typed.
+ * order has a button that continues it in the checkout; a failed one has a WhatsApp chat with its number already typed.
  */
 const card = "rounded-[20px] bg-surface p-[clamp(16px,2.4vw,22px)] shadow-sm";
 
@@ -55,6 +58,7 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
   const locale = useLocale();
 
   const type = o.kind === "GIFT_CARD" ? "gift" : o.loginTopup ? "login" : "topup";
+  const unpaid = continueOrder(o);
   const codesComing = ["PENDING_PAYMENT", "PAID", "PROCESSING"].includes(o.status);
   // The password is never shown, not even hidden
   const account = Object.entries(o.fields).filter(([kind, v]) => v && kind !== "PASSWORD");
@@ -143,6 +147,16 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
             <span>{t("total")}</span>
             <Amount value={toMoney(o.totalPrice) ?? 0} size="xl" />
           </div>
+          {unpaid ? (
+            <Link
+              href={unpaid.href}
+              onClick={unpaid.save}
+              className={buttonVariants({ size: "lg", className: "mt-4 w-full" })}
+            >
+              <CreditCardIcon aria-hidden />
+              {t("payNow")}
+            </Link>
+          ) : null}
           {o.status === "FAILED" && whatsapp ? (
             <a
               href={whatsappHref(whatsapp, t("whatsappText", { n: o.number }))}

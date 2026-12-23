@@ -1,6 +1,6 @@
 "use server";
 
-import { endSession, getRefreshToken, hasSession, saveSession } from "@/lib/auth/session";
+import { endSession, getRefreshToken, hasSession, rememberShopper, saveSession } from "@/lib/auth/session";
 import { api } from "@/lib/connection/api-client";
 import { noInput, storeAction } from "@/lib/connection/store-action";
 import {
@@ -24,6 +24,7 @@ import {
 async function signedIn(res: ApiResult<AuthAnswer>): Promise<ApiResult<Customer>> {
   if (!res.ok) return res;
   await saveSession(res.data);
+  await rememberShopper(res.data.user);
   return { ok: true, status: res.status, data: res.data.user };
 }
 
@@ -107,9 +108,12 @@ export const recoverAccountService = storeAction(recoverAccountSchema, async (da
 export const getSessionService = storeAction(
   noInput,
   async (_input, ctx): Promise<ApiResult<Customer | null>> => {
-    if (!(await hasSession())) return { ok: true, status: 200, data: null };
-    const res = await api.get<Customer>("/users/me", { ...ctx.auth });
-    if (!res.ok && res.status === 401) return { ok: true, status: 200, data: null };
+    const res = (await hasSession()) ? await api.get<Customer>("/users/me", { ...ctx.auth }) : null;
+    if (!res || (!res.ok && res.status === 401)) {
+      await rememberShopper(null);
+      return { ok: true, status: 200, data: null };
+    }
+    if (res.ok) await rememberShopper(res.data);
     return res;
   },
   { auth: "optional" },

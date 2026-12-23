@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { latinDigits } from "@/lib/utils/latin-digits";
 
 /* Egypt's flag, drawn (never an emoji, which some systems show as letters). Wrapped in its own box so the field's
    icon sizing (which makes a direct svg child a 20px square) never squeezes it out of its 3:2 shape. */
@@ -59,7 +60,9 @@ function PhoneInput({
 
 /** Normalises a pasted Egyptian mobile number: "+20 101 234 5678" → "01012345678". */
 function normalizePhone(value: string) {
-  return value.replace(/[\s-]/g, "").replace(/^(\+20|0020)/, "0");
+  return latinDigits(value)
+    .replace(/[\s-]/g, "")
+    .replace(/^(\+20|0020)/, "0");
 }
 
 /** A saved number as the field shows it: "+201012345678" → "01012345678". */

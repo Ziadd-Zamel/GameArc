@@ -8,6 +8,7 @@ import {
   REFRESH_COOKIE,
   refreshTokens,
   sessionCookies,
+  SHOPPER_COOKIE,
   shouldEndSession,
 } from "@/lib/auth/tokens";
 
@@ -34,6 +35,10 @@ export default async function proxy(request: NextRequest) {
       else request.cookies.delete(c.name);
     }
   }
+
+  // The session ran out on its own: the header must not say signed in
+  if (!refreshToken && !request.cookies.has(ACCESS_COOKIE) && request.cookies.has(SHOPPER_COOKIE))
+    cookies = expiredCookies();
 
   const response = request.nextUrl.pathname === "/" ? rootRedirect(request) : intl(request);
   if (cookies) {

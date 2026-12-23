@@ -100,9 +100,13 @@ export default function RegisterForm({
     );
   };
 
+  // Two presses in the same instant send once: the second would be refused and hide the code dialog
+  const sending = React.useRef(false);
+
   // Step 1: check, then ask the API to email the code (and text one when the store wants it)
   const submitDetails = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (sending.current) return;
     const found: Errors = {
       name: checkName(details.name),
       email: checkEmail(details.email),
@@ -122,6 +126,7 @@ export default function RegisterForm({
       setCodeOpen(true);
       return;
     }
+    sending.current = true;
     sendOtp.mutate(
       { ...payload(), locale },
       {
@@ -129,6 +134,9 @@ export default function RegisterForm({
           codesSent(sent);
           setSentFor(key);
           setCodeOpen(true);
+        },
+        onSettled: () => {
+          sending.current = false;
         },
       },
     );

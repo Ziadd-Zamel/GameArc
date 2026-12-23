@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import CatalogueState from "@/components/features/catalogue/catalogue-state";
 import { trackPurchase } from "@/lib/tracking/client";
 import { buttonVariants } from "@/components/ui/button";
-import { useErrorMessage, useErrorToast, useMyOrder, useSession } from "@/hooks";
+import { useErrorMessage, useMyOrder, useSession } from "@/hooks";
 import { isServiceError } from "@/lib/errors/service-error";
 import { Link } from "@/i18n/navigation";
 import { OrderDetails, OrderFrame } from "./order-details";
@@ -15,8 +15,8 @@ import { toMoney } from "@/lib/utils/localize";
 
 /*
  * /orders/:id: one of my orders, where Cashly sends the customer back after paying. It checks again every few seconds
- * while the order still moves (waiting for payment, paid, in progress). Status only, nothing to press: an unpaid order
- * is continued from the checkout. The status is on top, in words for what was bought (a gift card, an ID top-up or a
+ * while the order still moves (waiting for payment, paid, in progress). An unpaid order has a button that
+ * continues it in the checkout. The status is on top, in words for what was bought (a gift card, an ID top-up or a
  * login top-up); under it the product (with the game account or the codes) and the order (number, dates, total).
  * Signed out: a link to log in and come back. Someone else's order answers 404, shown as "not found".
  */
@@ -28,7 +28,6 @@ export default function OrderView({ id, whatsapp }: { id: string; whatsapp: stri
   const session = useSession();
   const order = useMyOrder(session.data ? id : null, { poll: true });
   const { message } = useErrorMessage(order.error);
-  useErrorToast(order.error, message);
 
   // Paid: the saved choice has done its job. Unpaid or cancelled, it stays, to continue from the checkout
   const status = order.data?.status;
@@ -84,9 +83,16 @@ export default function OrderView({ id, whatsapp }: { id: string; whatsapp: stri
   if (!order.data || missing) {
     return (
       <OrderFrame>
-        <Link href="/account" className={buttonVariants({ variant: "outline" })}>
-          {t("myOrders")}
-        </Link>
+        <CatalogueState
+          illustration={missing ? "search" : "connection"}
+          title={t(missing ? "notFound" : "errorTitle")}
+          description={missing ? t("notFoundText") : (message ?? "")}
+          action={
+            <Link href="/account" className={buttonVariants()}>
+              {t("myOrders")}
+            </Link>
+          }
+        />
       </OrderFrame>
     );
   }

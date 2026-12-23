@@ -11,6 +11,7 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { latinDigits } from "@/lib/utils/latin-digits";
 import { SearchableSelect } from "@/components/ui/combobox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useServers, useVerifyPlayer } from "@/hooks";
@@ -96,6 +97,7 @@ export function AccountFields({
   const current = servers.data?.servers.length ? servers.data : null;
   const known = current ?? initialServers ?? null;
   const list = known?.servers ?? [];
+  const loadingServers = !known && servers.isLoading;
   const login = fields.some((f) => f.kind === "PASSWORD");
   const [uncheckable, setUncheckable] = React.useState<string | null>(null);
   // Some servers of a game can be checked and others not
@@ -291,15 +293,18 @@ export function AccountFields({
               }
               autoComplete={f.kind === "PASSWORD" ? "off" : undefined}
               inputMode={f.kind === "EMAIL" ? "email" : f.kind === "PHONE" ? "tel" : undefined}
+              disabled={f.kind === "SERVER_ID" && loadingServers}
               placeholder={
-                f.placeholder || (f.kind === "SERVER_ID" && !f.label ? t("server.type") : undefined)
+                (f.kind === "SERVER_ID" && loadingServers ? t("server.loading") : undefined) ||
+                f.placeholder ||
+                (f.kind === "SERVER_ID" && !f.label ? t("server.type") : undefined)
               }
               maxLength={f.kind === "PASSWORD" ? 128 : 64}
               value={value.fields[f.kind] ?? ""}
               onChange={(e) =>
                 set(
                   f.kind,
-                  e.target.value,
+                  f.kind === "SERVER_ID" ? latinDigits(e.target.value) : e.target.value,
                   f.kind === "SERVER_ID" ? { serverListId: undefined, serverName: undefined } : undefined,
                 )
               }

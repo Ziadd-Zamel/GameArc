@@ -23,7 +23,8 @@ export function getMyOrder(id: string) {
 export function getServerList(packageId: string) {
   return api.get<ServerList>("/orders/servers", {
     query: { packageId },
-    timeoutMs: 8_000,
+    // A supplier can take seconds the first time: the page opens without the list, and the browser brings it
+    timeoutMs: 2_000,
     next: { revalidate: 3600, tags: ["store", "servers"] },
   });
 }

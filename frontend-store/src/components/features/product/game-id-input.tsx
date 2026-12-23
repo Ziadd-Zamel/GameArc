@@ -8,6 +8,7 @@ import { AccountCard } from "@/components/features/product/account-card";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { latinDigits } from "@/lib/utils/latin-digits";
 
 /** Per-game configuration: validation and lookup come from the game, never from one global rule. */
 type GameIdConfig = {
@@ -73,12 +74,8 @@ type GameIdTexts = {
   help: { label: string; title: string; steps: string[] };
 };
 
-const toAsciiDigits = (v: string) =>
-  v
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
 const clean = (v: string, charset: GameIdConfig["charset"], max: number) => {
-  const a = toAsciiDigits(v).trim();
+  const a = latinDigits(v).trim();
   return (charset === "numeric" ? a.replace(/\D/g, "") : a.replace(/\s/g, "")).slice(0, max);
 };
 
@@ -345,5 +342,5 @@ function GameIdField({
   );
 }
 
-export { GameIdField, toAsciiDigits };
+export { GameIdField, latinDigits };
 export type { GameIdConfig, GameIdState, GameIdTexts, LookupResult };

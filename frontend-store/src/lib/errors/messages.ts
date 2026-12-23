@@ -9,8 +9,8 @@ type Words = Record<Locale, string>;
 
 const BY_CODE: Record<string, Words> = {
   ACCOUNT_EXISTS: {
-    ar: "لديك حساب بالفعل، سجّل دخولك",
-    en: "You already have an account, log in",
+    ar: "البريد أو رقم الموبايل مسجّل بحساب بالفعل. سجّل دخولك، أو استخدم بريدًا ورقمًا آخرين",
+    en: "This email or phone already has an account. Log in, or use a different email and phone",
   },
   OUT_OF_STOCK: {
     ar: "الباقة غير متوفرة الآن، اختر باقة أخرى",

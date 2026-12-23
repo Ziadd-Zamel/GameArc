@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { latinDigits } from "@/lib/utils/latin-digits";
 
 /*
  * Email verification, in a dialog over the sign-up form (the form and everything typed stay behind it).
@@ -224,12 +225,12 @@ function CodeField({
       maxLength={6}
       value={value}
       onChange={(v: string) => {
-        onChange(v);
+        onChange(latinDigits(v));
         onTyping();
       }}
       onComplete={onComplete}
       inputMode="numeric"
-      pattern="^[0-9]*$"
+      pattern="^[0-9٠-٩۰-۹]*$"
       autoComplete="one-time-code"
       disabled={disabled}
       aria-invalid={wrong || undefined}

@@ -7,6 +7,8 @@ import {
   REFRESH_COOKIE,
   refreshTokens,
   sessionCookies,
+  SHOPPER_COOKIE,
+  shopperCookie,
   shouldEndSession,
 } from "./tokens";
 
@@ -33,6 +35,14 @@ export async function hasSession() {
 export async function saveSession(tokens: AuthTokens) {
   const store = await cookies();
   for (const c of sessionCookies(tokens)) store.set(c);
+}
+
+/** Keeps the header's cookie in step with the customer (written only when it changes: a write refreshes the page) */
+export async function rememberShopper(user: Pick<Customer, "name" | "email"> | null) {
+  const store = await cookies();
+  const next = user ? shopperCookie(user) : null;
+  if (next && store.get(next.name)?.value !== next.value) store.set(next);
+  if (!next && store.has(SHOPPER_COOKIE)) store.delete(SHOPPER_COOKIE);
 }
 
 export async function endSession() {

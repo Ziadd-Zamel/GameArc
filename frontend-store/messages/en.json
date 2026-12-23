@@ -373,7 +373,7 @@
         "changeDetails": "Edit details",
         "resend": "Send the code again",
         "resendIn": "You can send again in {s}s",
-        "existsTitle": "You already have an account, log in",
+        "existsTitle": "This email or phone already has an account. Log in, or use a different email and phone",
         "existsForgot": "Forgot password",
         "heading": "Create your account",
         "emailSent": "We sent a 6-digit code to",
@@ -624,6 +624,7 @@
       "number": "Order number",
       "state": "Status",
       "whatsapp": "Message us on WhatsApp",
+      "payNow": "Complete payment",
       "whatsappText": "Hello, I need help with order {n}"
     },
     "account": {

@@ -137,20 +137,20 @@ export async function checkerLists(packageId: string) {
   return { known: lists.flatMap((l) => l ?? []), complete: !lists.includes(null) };
 }
 
-/**
- * The servers of a seller's list that G2Bulk or GalaxyLink has too, once each (suppliers repeat some under other
- * names). The whole list when neither gives one.
- */
-export function checkableServers(seller: string, list: ServerOption[], known: ServerOption[]) {
-  const kept = CHECKERS.includes(seller) ? new Set(list) : new Set(known.map((o) => sameServer(list, o)));
+/** Each server once: suppliers repeat some under other names */
+function once(list: ServerOption[]) {
   const names = new Set<string>();
-  const servers = list.filter((o) => {
+  return list.filter((o) => {
     const name = serverKey(o.label);
-    if (!kept.has(o) || names.has(name)) return false;
-    names.add(name);
-    return true;
+    return !names.has(name) && names.add(name);
   });
-  return servers.length ? servers : list;
+}
+
+/** The servers of a seller's list that G2Bulk or GalaxyLink has too; the whole list when neither gives one */
+export function checkableServers(seller: string, list: ServerOption[], known: ServerOption[]) {
+  const shared = new Set(CHECKERS.includes(seller) ? list : known.map((o) => sameServer(list, o)));
+  const servers = list.filter((o) => shared.has(o));
+  return once(servers.length ? servers : list);
 }
 
 /**

@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Set before the first paint for a signed-in customer (app/[locale]/layout.tsx) */
+@custom-variant signed-in (&:is(.signed-in *));
 
 /* Interaction states that a review page can also force with data-force="hover" | "pressed" | "focus" */
 @custom-variant is-hover (&:hover:not(:disabled), &[data-force="hover"]);

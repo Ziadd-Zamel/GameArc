@@ -17,7 +17,8 @@ import { ogLocale } from "@/lib/meta/seo-host";
  * before the first paint (no flash), instead of on the server: reading a cookie here would make every page dynamic,
  * and the catalogue pages are cached (ISR). The class differs from the server HTML, hence suppressHydrationWarning.
  */
-const THEME_SCRIPT = `try{if(/(?:^|; )theme=dark(?:;|$)/.test(document.cookie))document.documentElement.classList.add("dark")}catch(e){}`;
+/* The same for the header's account button: SHOPPER_COOKIE (lib/auth/tokens), set by the server at sign-in, holds the initial. */
+const PAINT_SCRIPT = `try{var d=document.documentElement,m=/(?:^|; )ga_me=([^;]+)/.exec(document.cookie);if(m){d.classList.add("signed-in");d.style.setProperty("--shopper",JSON.stringify(decodeURIComponent(m[1])))}if(/(?:^|; )theme=dark(?:;|$)/.test(document.cookie))d.classList.add("dark")}catch(e){}`;
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -68,7 +69,7 @@ export default async function LocaleLayout({
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: PAINT_SCRIPT }} />
       </head>
       <body className="flex min-h-screen flex-col bg-page font-sans">
         <Direction.DirectionProvider dir={isRtl(locale) ? "rtl" : "ltr"}>

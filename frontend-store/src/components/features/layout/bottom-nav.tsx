@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "cn";
 
 import { SearchSheet } from "@/components/features/search/search-sheet";
-import { useSession } from "@/hooks/use-session";
+import { useShopper } from "@/hooks/use-session";
 import { Link, usePathname } from "@/i18n/navigation";
 
 /*
@@ -38,10 +38,9 @@ export default function BottomNav() {
   const t = useTranslations("Store.nav");
   const th = useTranslations("Store.header");
   const pathname = usePathname();
-  const user = useSession().data;
+  const user = useShopper();
   const [searchOpen, setSearchOpen] = React.useState(false);
 
-  const accountHref = user ? "/account" : "/login";
   const accountActive = isActivePath(pathname, "/account") || isActivePath(pathname, "/login");
 
   return (
@@ -80,17 +79,29 @@ export default function BottomNav() {
               {t("search")}
             </button>
           </li>
-          <li className="flex flex-1">
-            <Link
-              href={accountHref}
-              aria-current={accountActive ? "page" : undefined}
-              className={cn(TAB, accountActive ? "text-lime" : "text-white/70 hover:text-white")}
-            >
-              <Mark active={accountActive} />
-              <UserRound aria-hidden className="size-[22px]" strokeWidth={accountActive ? 2.4 : 2} />
-              {user ? th("account") : t("login")}
-            </Link>
-          </li>
+          {(["/account", "/login"] as const).map((href) => {
+            const mine = href === "/account";
+            if (mine ? user === null : user) return null;
+            return (
+              <li
+                key={href}
+                className={cn(
+                  "flex flex-1",
+                  user === undefined && (mine ? "hidden signed-in:flex" : "signed-in:hidden"),
+                )}
+              >
+                <Link
+                  href={href}
+                  aria-current={accountActive ? "page" : undefined}
+                  className={cn(TAB, accountActive ? "text-lime" : "text-white/70 hover:text-white")}
+                >
+                  <Mark active={accountActive} />
+                  <UserRound aria-hidden className="size-[22px]" strokeWidth={accountActive ? 2.4 : 2} />
+                  {mine ? th("account") : t("login")}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </nav>
       <SearchSheet open={searchOpen} onOpenChange={setSearchOpen} />

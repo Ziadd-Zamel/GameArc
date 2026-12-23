@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { getStoreProduct } from "@/lib/api/product.api";
+import SessionBoundary from "@/components/features/auth/session-boundary";
 import { getPublicSettings } from "@/lib/api/settings.api";
 import catchError from "@/lib/utils/catch-error";
 import { isRedirect } from "@/lib/utils/is-redirect";
@@ -35,5 +36,9 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
   ]);
   const view = data && !isRedirect(data) ? toProductView(data.product) : null;
 
-  return <CheckoutView view={view} ordersEnabled={settings?.ordersEnabled ?? true} />;
+  return (
+    <SessionBoundary>
+      <CheckoutView view={view} ordersEnabled={settings?.ordersEnabled ?? true} />
+    </SessionBoundary>
+  );
 }

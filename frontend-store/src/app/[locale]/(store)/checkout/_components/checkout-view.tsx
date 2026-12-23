@@ -79,6 +79,12 @@ export default function CheckoutView({
   const ta = useTranslations("Store.auth");
 
   // Who is buying, and what
+  // Two presses in the same instant pay once
+  const sending = React.useRef(false);
+  const free = () => {
+    sending.current = false;
+  };
+
   const session = useSession();
   const user = session.data ?? null;
   const draft = useDraft();
@@ -182,11 +188,12 @@ export default function CheckoutView({
         : null;
 
   const pay = async () => {
-    if (!user || blocked) return;
+    if (!user || blocked || sending.current) return;
+    sending.current = true;
     placeOrder.reset();
     if (orderId) {
       // Paid or cancelled meanwhile: the order's new status decides (see the effect above)
-      payOrder.mutate(orderId, { onError: () => void refetchOrder() });
+      payOrder.mutate(orderId, { onError: () => void refetchOrder(), onSettled: free });
       return;
     }
     // Changed after leaving Cashly: the first order goes. Already paid or cancelled: nothing to do
@@ -209,6 +216,7 @@ export default function CheckoutView({
           placeOrder.reset();
           toast.error(t("payFailed"));
         },
+        onSettled: free,
       },
     );
   };

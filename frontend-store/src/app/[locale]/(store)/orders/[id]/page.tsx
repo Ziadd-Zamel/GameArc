@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import SessionBoundary from "@/components/features/auth/session-boundary";
 import { getPublicSettings } from "@/lib/api/settings.api";
 import { storeContact } from "@/lib/store-contact";
 
@@ -24,5 +25,9 @@ export default async function OrderPage({ params }: Props) {
   if (!UUID.test(id)) notFound();
   const settings = await getPublicSettings();
   const whatsapp = storeContact(settings.ok ? settings.data : null).whatsapp?.shown ?? null;
-  return <OrderView id={id} whatsapp={whatsapp} />;
+  return (
+    <SessionBoundary>
+      <OrderView id={id} whatsapp={whatsapp} />
+    </SessionBoundary>
+  );
 }

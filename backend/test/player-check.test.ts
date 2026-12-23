@@ -117,6 +117,8 @@ describe('player check', () => {
     const list = [{ value: 'a', label: 'A' }];
     await expect(checkerLists(PACK)).resolves.toEqual({ known: [], complete: false });
     expect(checkableServers('foxreload', list, [])).toEqual(list);
+    const twice = [...list, { value: '3728', label: 'HMT' }, { value: 'tw', label: 'TW,HK,MO' }];
+    expect(checkableServers('foxreload', twice, [])).toEqual(twice.slice(0, 2));
   });
 
   it('sends a typed server as it is when the supplier lists none', async () => {
