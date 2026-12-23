@@ -490,7 +490,8 @@ Object.assign(galaxylink, {
     if (!input.fields.playerId) return { valid: false, playerName: null, message: 'Player ID is required' };
     const live = await liveProduct(base, input.sku);
     // Login top-ups are checked by the operator who signs in
-    if (!live?.category || live.login) return { valid: null, playerName: null, message: null };
+    if (live?.login) return { valid: null, playerName: null, message: null, unsupported: true };
+    if (!live?.category) return { valid: null, playerName: null, message: null };
     try {
       const body = await call(base, '/games/validate', {
         body: {
@@ -513,7 +514,7 @@ Object.assign(galaxylink, {
     } catch (err) {
       // This game has no player check at GalaxyLink
       if (err instanceof GalaxyLinkError && err.code === VALIDATION_NOT_SET)
-        return { valid: null, playerName: null, message: null };
+        return { valid: null, playerName: null, message: null, unsupported: true };
       throw err;
     }
   },

@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import CatalogueState from "@/components/features/catalogue/catalogue-state";
 import { Amount } from "@/components/features/catalogue/price";
 import { OrderStatusBadge } from "@/components/features/order/order-status-badge";
+import { OrderThumb } from "@/components/features/order/order-thumb";
 import { OrderTypeTag } from "@/components/features/order/order-type-tag";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
@@ -158,12 +159,7 @@ function OrderCard({ order: o }: { order: MyOrder }) {
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="grid size-16 flex-none place-items-center overflow-hidden rounded-[14px] bg-hover">
-          {o.productImageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- small thumbnail from the image host, shown whole
-            <img src={o.productImageUrl} alt="" width={64} height={64} className="size-full object-contain" />
-          ) : null}
-        </span>
+        {o.productImageUrl ? <OrderThumb src={o.productImageUrl} gift={o.kind === "GIFT_CARD"} /> : null}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <strong className="line-clamp-2 text-[16px] leading-6 text-fg-strong">
             <bdi>{o.productName}</bdi>

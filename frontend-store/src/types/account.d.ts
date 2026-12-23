@@ -88,8 +88,13 @@ declare type PaymentState = {
 /** New-customer checkout: the account is made and signed in, the order placed */
 declare type CheckoutAnswer = AuthAnswer & { order: CustomerOrder; payment: PaymentState };
 
-/** valid null: no provider can check this game; the order still goes through */
-declare type PlayerCheck = { valid: boolean | null; playerName: string | null; message: string | null };
+/** valid null: couldn't check; the order still goes through. supported false: this game has no check at all */
+declare type PlayerCheck = {
+  valid: boolean | null;
+  playerName: string | null;
+  message: string | null;
+  supported: boolean;
+};
 
 /** listId null and no servers: the customer types the server themselves */
 declare type ServerList = { listId: string | null; servers: { label: string; value: string }[] };

@@ -192,10 +192,29 @@ describe('G2Bulk read integration', () => {
         kind: 'topup',
         sku: 'silver_palace:9601',
         fields: { playerId: '7001' },
-        testMode: false,
       }),
-    ).resolves.toEqual({ valid: null, playerName: null, message: null });
+    ).resolves.toEqual({ valid: null, playerName: null, message: null, unsupported: true });
     expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not take "No validation required" for a player name', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockImplementation(async (url: URL) =>
+          url.pathname.endsWith('/fields')
+            ? json({ code: '200', info: { fields: ['userid', 'serverid'], notes: '' } })
+            : json({ valid: 'valid', name: 'No validation required' }),
+        ),
+    );
+    await expect(
+      g2bulk.verifyPlayer!(config, {
+        kind: 'topup',
+        sku: 'honkai_star_rail:1',
+        fields: { playerId: 'asdf', serverId: 'x' },
+      }),
+    ).resolves.toEqual({ valid: null, playerName: null, message: null, unsupported: true });
   });
 
   it.each([
@@ -378,6 +397,23 @@ describe('G2Bulk read integration', () => {
     await expect(g2bulk.fetchServers!(config, { sku: 'mlbb:4' })).resolves.toEqual([]);
   });
 
+  it('reads "invalid" from the 400 it is sent with, and still fails on any other error', async () => {
+    const fieldsAnswer = () => json({ code: '200', info: { fields: ['userid'] } });
+    const check = () =>
+      g2bulk.verifyPlayer!(config, { kind: 'topup', sku: 'pubgm:60', fields: { playerId: 'asdfgh' } });
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(fieldsAnswer())
+        .mockResolvedValueOnce(Response.json({ name: '', valid: 'invalid' }, { status: 400 }))
+        .mockResolvedValueOnce(fieldsAnswer())
+        .mockResolvedValueOnce(Response.json({ success: false }, { status: 400 })),
+    );
+    await expect(check()).resolves.toMatchObject({ valid: false });
+    await expect(check()).rejects.toThrow('G2Bulk');
+  });
+
   it('keeps leading zeroes in validation identifiers', async () => {
     const request = vi
       .fn()
@@ -389,7 +425,6 @@ describe('G2Bulk read integration', () => {
         kind: 'topup',
         sku: 'mlbb:4',
         fields: { playerId: '00123', serverId: '0045' },
-        testMode: false,
       }),
     ).resolves.toEqual({ valid: true, playerName: 'Player', message: null });
     expect(JSON.parse(request.mock.calls[1]![1].body)).toEqual({

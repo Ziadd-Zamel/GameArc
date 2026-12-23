@@ -224,7 +224,7 @@ Related tests · backend/test/checkout.test.ts:199, backend/test/code-vault.test
 
 Request | Access | Purpose | Handler → operation | Validation / middleware | Route line
 ---|---|---|---|---|---
-`POST /api/v1/orders/verify-player` | Optional JWT | Check a player ID with the providers: {valid: true/false/null, playerName, message} | orders.controller.ts:47 verifyPlayer → ordersService.verifyPlayer | verifyPlayerBody, providerLookupLimiter, providerLookupHourlyLimiter | 37
+`POST /api/v1/orders/verify-player` | Optional JWT | Check a player ID with the providers: {valid: true/false/null, playerName, message, supported} | orders.controller.ts:47 verifyPlayer → ordersService.verifyPlayer | verifyPlayerBody, providerLookupLimiter, providerLookupHourlyLimiter | 37
 `GET /api/v1/orders/servers` | Optional JWT | Servers to pick from for a package; send listId with the order | orders.controller.ts:50 servers → ordersService.servers | serversQuery, providerLookupLimiter, providerLookupHourlyLimiter | 52
 `POST /api/v1/orders` | JWT | Checkout for a signed-in customer: place an order (waits for payment) for the account in the token,… | orders.controller.ts:23 place → ordersService.place | optionalIdempotencyKey, placeOrderBody, localized, orderLimiter | 71
 `GET /api/v1/orders/me` | JWT | My orders | orders.controller.ts:31 listMine → ordersService.listMine | myOrdersQuery, localized | 74

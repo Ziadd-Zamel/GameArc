@@ -17,13 +17,20 @@ import { useServers, useVerifyPlayer } from "@/hooks";
 /*
  * Step 1 of the product page: the account the order goes to, field by field as the product asks (checkoutFields).
  *  - PLAYER_ID: the GameIdField, with a check against the game (POST /orders/verify-player) when a package exists.
+ *    No check on login top-ups (the supplier signs in and sees the account), nor once a game turns out to have none:
+ *    the button goes and a note asks the customer to read the ID again.
  *  - SERVER_ID: a list when the game gives one (GET /orders/servers, its listId goes with the order), else typed.
  *  - USERNAME, EMAIL, PHONE: plain fields.
  *  - PASSWORD: only on login top-ups (the supplier signs in to the account). A hidden field, never trimmed, with a
  *    notice on how it is used. The API never shows it back and deletes it once the order is done.
  * Rules mirror the API's (lib/schemas/order.schema.ts). The page asks `check()` before buying.
  */
-export type AccountValues = { fields: CheckoutFieldValues; serverListId?: string; idState: GameIdState };
+export type AccountValues = {
+  fields: CheckoutFieldValues;
+  serverListId?: string;
+  idState: GameIdState;
+  playerName?: string;
+};
 
 const PLAYER_ID = /^[\w.\-:#@ ]{1,64}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -77,19 +84,35 @@ export function AccountFields({
   const servers = useServers(fields.some((f) => f.kind === "SERVER_ID") ? packageId : null);
   const known = servers.data?.servers.length ? servers.data : (initialServers ?? null);
   const list = known?.servers ?? [];
+  const login = fields.some((f) => f.kind === "PASSWORD");
+  const [uncheckable, setUncheckable] = React.useState<string | null>(null);
+  const noCheck = packageId !== null && uncheckable === packageId;
 
   const set = (kind: CheckoutFieldKind, v: string, extra?: Partial<AccountValues>) =>
-    onChange({ ...value, ...extra, fields: { ...value.fields, [kind]: v } });
+    onChange({
+      ...value,
+      ...extra,
+      // The check was for the old server or name: the ID has to be checked again
+      ...(kind === "SERVER_ID" || kind === "USERNAME"
+        ? { idState: value.fields.PLAYER_ID ? "ready" : "empty", playerName: undefined }
+        : {}),
+      fields: { ...value.fields, [kind]: v },
+    });
 
   // GameIdField reports from an effect keyed on its onChange: keep that callback stable, reading the latest values
   const latest = React.useRef({ value, onChange });
   React.useEffect(() => {
     latest.current = { value, onChange };
   });
-  const onIdChange = React.useCallback((info: { state: GameIdState; value: string }) => {
+  const onIdChange = React.useCallback((info: { state: GameIdState; value: string; name?: string }) => {
     const { value: v, onChange: change } = latest.current;
     if (v.fields.PLAYER_ID === info.value && v.idState === info.state) return;
-    change({ ...v, idState: info.state, fields: { ...v.fields, PLAYER_ID: info.value } });
+    change({
+      ...v,
+      idState: info.state,
+      playerName: info.name,
+      fields: { ...v.fields, PLAYER_ID: info.value },
+    });
   }, []);
   const labelOf = (f: StoreCheckoutField) => f.label || t(`fields.${f.kind}`);
   const errorOf = (kind: CheckoutFieldKind) => (errors[kind] ? t(errors[kind]) : null);
@@ -110,6 +133,10 @@ export function AccountFields({
       });
       if (res.valid === true) return { status: "found", name: res.playerName ?? "" };
       if (res.valid === false) return { status: "notfound" };
+      if (!res.supported) {
+        setUncheckable(packageId);
+        return { status: "unsupported" };
+      }
       return { status: "unavailable" };
     } catch {
       return { status: "error" };
@@ -118,7 +145,7 @@ export function AccountFields({
 
   return (
     <div className="flex flex-col gap-4">
-      {fields.some((f) => f.kind === "PASSWORD") ? (
+      {login ? (
         <Alert
           tone="warning"
           title={t("login.title")}
@@ -143,14 +170,22 @@ export function AccountFields({
           return (
             <div key={f.kind} className="flex flex-col gap-1.5">
               <GameIdField
+                key={`${value.fields.SERVER_ID ?? ""}|${value.fields.USERNAME ?? ""}`}
                 texts={{
                   ...t.raw("id"),
                   label: labelOf(f),
                   placeholder: f.placeholder || t("id.placeholder"),
+                  ...(noCheck && !login ? { helper: t("id.unsupported") } : {}),
                 }}
-                config={{ charset: "text", pattern: PLAYER_ID, maxLength: 64, lookup: Boolean(packageId) }}
+                config={{
+                  charset: "text",
+                  pattern: PLAYER_ID,
+                  maxLength: 64,
+                  lookup: Boolean(packageId) && !login && !noCheck,
+                }}
                 lookup={lookup}
                 defaultValue={value.fields.PLAYER_ID ?? ""}
+                defaultFound={value.idState === "found" ? value.playerName : undefined}
                 onChange={onIdChange}
               />
               {err && value.idState !== "notfound" && value.idState !== "invalid" ? (

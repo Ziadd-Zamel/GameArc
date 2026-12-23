@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, AlertTriangle, CheckCircle2, ChevronDown } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, ChevronDown, PencilIcon } from "lucide-react";
 import { cn } from "cn";
 
+import { AccountCard } from "@/components/features/product/account-card";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -20,11 +21,15 @@ type GameIdConfig = {
   server?: { pattern: RegExp; maxLength: number };
 };
 
-/** "unavailable": the lookup is down or not offered now. "error": the request failed. Neither marks the ID invalid. */
+/**
+ * "unavailable": the lookup is down now. "error": the request failed. "unsupported": the game has no lookup (the page
+ * then turns config.lookup off). None of them marks the ID invalid.
+ */
 type LookupResult =
   | { status: "found"; name: string }
   | { status: "notfound" }
   | { status: "unavailable" }
+  | { status: "unsupported" }
   | { status: "error" };
 type GameIdState =
   "empty" | "entered" | "invalid" | "ready" | "checking" | "found" | "notfound" | "unavailable" | "error";
@@ -42,6 +47,10 @@ type GameIdTexts = {
   verify: string;
   checking: string;
   found: string;
+  /** The found account's card: "Account name", "ID" and the edit button's name */
+  accountName: string;
+  accountId: string;
+  edit: string;
   notFound: string;
   unavailable: string;
   error?: string;
@@ -61,7 +70,8 @@ const clean = (v: string, charset: GameIdConfig["charset"], max: number) => {
 
 /**
  * Game account ID: label + help link · field (and server field) · separate pill verify button ·
- * one message line or a compact account result. On narrow screens the button drops below the field.
+ * one message line. On narrow screens the button drops below the field. Once the account is found, its card (name, ID,
+ * edit) takes the place of all of it; edit brings the field back with the ID in it.
  * empty → entered → ready → checking → found | notfound | unavailable; invalid after leaving the field
  * or pressing verify. Any edit clears the previous result.
  */
@@ -71,6 +81,7 @@ function GameIdField({
   lookup,
   defaultValue = "",
   defaultServer = "",
+  defaultFound,
   demo,
   onChange,
   className,
@@ -81,6 +92,8 @@ function GameIdField({
   lookup?: (id: string, server?: string) => Promise<LookupResult>;
   defaultValue?: string;
   defaultServer?: string;
+  /** The default ID was already checked and found, under this name */
+  defaultFound?: string;
   /** Review only: start in this state. */
   demo?: { state: GameIdState; name?: string };
   onChange?: (info: { state: GameIdState; value: string; server: string; name?: string }) => void;
@@ -95,9 +108,13 @@ function GameIdField({
   const [result, setResult] = React.useState<ResultState | null>(
     demo && RESULT_STATES.includes(demo.state)
       ? { state: demo.state as ResultState["state"], name: demo.name }
-      : null,
+      : defaultFound
+        ? { state: "found", name: defaultFound }
+        : null,
   );
   const run = React.useRef(0);
+  // Back from the account card: the cursor goes to the field
+  const [editing, setEditing] = React.useState(false);
 
   const idOk = config.pattern.test(value);
   const serverOk = !config.server || config.server.pattern.test(server);
@@ -136,6 +153,7 @@ function GameIdField({
       r = { status: "error" };
     }
     if (ticket !== run.current) return;
+    if (r.status === "unsupported") return setResult(null);
     setResult(r.status === "found" ? { state: "found", name: r.name } : { state: r.status });
   };
 
@@ -183,13 +201,36 @@ function GameIdField({
         <span>{texts.formatOk}</span>
       </FieldDescription>
     );
-  } else if (state !== "found") {
+  } else {
     message = (
-      <FieldDescription id={msgId} role={state === "checking" ? "status" : undefined}>
+      <FieldDescription id={msgId} role={state === "checking" || !config.lookup ? "status" : undefined}>
         {state === "checking" ? texts.checking : texts.helper}
       </FieldDescription>
     );
   }
+
+  if (state === "found")
+    return (
+      <div role="status" aria-label={texts.label} className={className}>
+        <AccountCard
+          name={foundName}
+          title={texts.found}
+          id={config.server && server ? `${value} (${server})` : value}
+          texts={texts}
+          className="shadow-sm"
+          action={
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={texts.edit}
+              onClick={() => edit(() => setEditing(true))}
+            >
+              <PencilIcon aria-hidden />
+            </Button>
+          }
+        />
+      </div>
+    );
 
   return (
     <Field className={className} role="group" aria-labelledby={`${id}-l`}>
@@ -227,6 +268,7 @@ function GameIdField({
       <div className="flex flex-wrap items-center gap-2.5 min-[480px]:flex-nowrap">
         <Input
           id={id}
+          autoFocus={editing}
           className={cn(code, "flex-[1_1_60%]")}
           dir={value ? "ltr" : "auto"}
           type="text"
@@ -272,28 +314,12 @@ function GameIdField({
             size="lg"
             className="flex-[1_1_100%] min-[480px]:flex-none"
             loading={state === "checking"}
-            disabled={state === "found"}
             onClick={() => void verify()}
           >
             {texts.verify}
           </Button>
         ) : null}
       </div>
-
-      {state === "found" && result?.name ? (
-        <div
-          role="status"
-          className="mt-[3px] flex items-center gap-2.5 rounded-[12px] bg-[#eef8f5] px-3.5 py-2.5 dark:bg-success-subtle"
-        >
-          <CheckCircle2 aria-hidden className="size-[22px] flex-none stroke-[2.25] text-field-ok" />
-          <span className="flex min-w-0 flex-col leading-[1.4]">
-            <span className="text-[13px] font-semibold text-field-ok">{texts.found}</span>
-            <bdi dir="auto" className="text-[15.5px] font-bold [overflow-wrap:anywhere] text-fg-strong">
-              {result.name}
-            </bdi>
-          </span>
-        </div>
-      ) : null}
       {message}
     </Field>
   );

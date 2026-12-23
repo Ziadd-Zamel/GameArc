@@ -7,6 +7,7 @@ import { Amount } from "@/components/features/catalogue/price";
 import { CardHeader, DetailsIcon, OrderIcon } from "@/components/features/order/card-header";
 import { CopyCode } from "@/components/features/order/copy-code";
 import { OrderStatusBadge } from "@/components/features/order/order-status-badge";
+import { OrderThumb } from "@/components/features/order/order-thumb";
 import { OrderRow } from "@/components/features/order/order-row";
 import { Alert } from "@/components/ui/alert";
 import { WhatsappIcon } from "@/components/features/layout/brand-icons";
@@ -75,18 +76,7 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
             title={t("productCard")}
           />
           <div className="flex items-center gap-3.5 py-4">
-            <span className="size-16 flex-none overflow-hidden rounded-[12px] bg-hover">
-              {o.productImageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- small thumbnail from the image host, shown whole
-                <img
-                  src={o.productImageUrl}
-                  alt=""
-                  width={64}
-                  height={64}
-                  className="size-full object-contain"
-                />
-              ) : null}
-            </span>
+            {o.productImageUrl ? <OrderThumb src={o.productImageUrl} gift={type === "gift"} /> : null}
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <strong className="text-[17px] text-fg-strong">
                 <bdi>{o.productName}</bdi>

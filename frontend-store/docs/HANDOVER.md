@@ -52,7 +52,7 @@ All under `/api/v1` (backend `backend/src/routes.ts`). Call them from the server
 |                                 | `GET /store/sitemap`                                                    | sitemap.xml                                                                    |
 |                                 | `GET /store/avatars`                                                    | avatars a customer can pick                                                    |
 |                                 | `GET /settings/public`                                                  | store name, support and social links, maintenance                              |
-| Purchase (public, rate limited) | `POST /orders/verify-player`                                            | check a Player ID: `{valid, playerName, message}`                              |
+| Purchase (public, rate limited) | `POST /orders/verify-player`                                            | check a Player ID: `{valid, playerName, message, supported}`                   |
 |                                 | `GET /orders/servers`                                                   | servers for a package (send `listId` with the order)                           |
 | Sign-up and sign-in             | `POST /auth/register/send-otp`, `POST /auth/register`                   | sign up with an SMS code, signed in at once                                    |
 |                                 | `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/logout-all` | session                                                                        |

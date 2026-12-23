@@ -10,9 +10,10 @@ import { localPhone, PhoneInput } from "@/components/features/auth/phone-input";
 import CatalogueState from "@/components/features/catalogue/catalogue-state";
 import { CardHeader, DetailsIcon, OrderIcon, PaymentIcon } from "@/components/features/order/card-header";
 import { OrderRow } from "@/components/features/order/order-row";
+import { OrderThumb } from "@/components/features/order/order-thumb";
 import PaymentLogos from "@/components/features/payment/payment-logos";
 import { Amount } from "@/components/features/catalogue/price";
-import { ArtFrame, ArtPending } from "@/components/features/catalogue/product-art";
+import { ArtPending } from "@/components/features/catalogue/product-art";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
@@ -49,8 +50,8 @@ import type { ProductView } from "../../products/[slug]/_components/to-product-v
  *  - Your order (beside, on the end side, from lg; first on phones): the artwork, product, package × quantity, the
  *    account it is delivered to, one "Edit" back to the product, the total and the ways to pay.
  *  - Your account: signed in → their details as filled, disabled fields; signed out → "New account" / "Log in" tabs with the
- *    store's own forms (sign-up asks for the emailed code). Either form brings the customer back here, signed in.
- *  - One button for the whole page: signed out it sends the open form ("Continue to pay"), signed in it pays. Below lg
+ *    store's own forms (sign-up asks for the emailed code). Either form goes straight on to pay once signed in.
+ *  - One button for the whole page: signed out it sends the open form and then pays, signed in it pays. Below lg
  *    it comes with the total right after the form, part of the page; from lg it is in the order card beside.
  *    Paying places the order (POST /orders, one idempotency key per attempt) and goes to Cashly. A customer who comes
  *    back without paying continues here: the button pays that same order. Once it is paid, its own page takes over.
@@ -84,6 +85,9 @@ export default function CheckoutView({
   const router = useRouter();
   const [tab, setTab] = React.useState("register");
   const [formPending, setFormPending] = React.useState(false);
+  // Signed in from this page's form: paying starts by itself, once (PayOnce)
+  const [signedInHere, setSignedInHere] = React.useState(false);
+  const onSignedIn = React.useCallback(() => setSignedInHere(true), []);
   const placeOrder = usePlaceOrder();
   const payOrder = usePayOrder();
   const cancelOrder = useCancelOrder();
@@ -148,6 +152,8 @@ export default function CheckoutView({
   }
 
   const { pkg, region } = line;
+  const gift = view.kind === "GIFT_CARD";
+  const thumb = gift ? (view.art ?? view.thumb) : view.thumb;
   const unpaid = existing.data?.status === "PENDING_PAYMENT" ? existing.data : null;
   // An order already made keeps its price
   const total = (unpaid && toMoney(unpaid.totalPrice)) ?? pkg.price * draft.quantity;
@@ -223,6 +229,10 @@ export default function CheckoutView({
     </Button>
   );
 
+  // A choice that already has an order waits for its status: unpaid, it is paid; gone, the effect above unties it and a
+  // new order is made; paid, that effect opens it
+  const payNow = signedInHere && Boolean(user) && (!orderId || orderStatus === "PENDING_PAYMENT");
+
   const guest = !session.isPending && !user;
   const methods = (
     <>
@@ -239,6 +249,14 @@ export default function CheckoutView({
 
   return (
     <div className="flex w-full flex-1 flex-col bg-page [&_input]:scroll-mb-24">
+      {payNow ? (
+        <PayOnce
+          onPay={() => {
+            setSignedInHere(false);
+            void pay();
+          }}
+        />
+      ) : null}
       <div className="container-page grid gap-4 py-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-6 lg:py-10">
         <h1 className="font-heading text-[24px] font-extrabold text-fg-strong lg:col-span-2 lg:text-[32px]">
           {t("title")}
@@ -318,7 +336,7 @@ export default function CheckoutView({
                     <div className="rounded-[18px] bg-field-panel p-4 sm:p-5">
                       <RegisterForm
                         next={here}
-                        checkout={{ formId: "checkout-register", onPending: setFormPending }}
+                        checkout={{ formId: "checkout-register", onPending: setFormPending, onSignedIn }}
                       />
                     </div>
                   </TabsContent>
@@ -326,7 +344,7 @@ export default function CheckoutView({
                     <div className="rounded-[18px] bg-field-panel p-4 sm:p-5">
                       <LoginForm
                         next={here}
-                        checkout={{ formId: "checkout-login", onPending: setFormPending }}
+                        checkout={{ formId: "checkout-login", onPending: setFormPending, onSignedIn }}
                       />
                     </div>
                   </TabsContent>
@@ -352,14 +370,11 @@ export default function CheckoutView({
 
           <div className="flex flex-col">
             <div className="flex items-center gap-3.5 pb-4">
-              <span className="w-16 flex-none overflow-hidden rounded-[12px]">
-                {view.thumb ? (
-                  // Shown whole: some gift cards only have their upright card picture
-                  <ArtFrame art={view.thumb} ratio="1/1" fit="contain" sizes="64px" />
-                ) : (
-                  <ArtPending ratio="1/1" name={view.name} />
-                )}
-              </span>
+              {thumb ? (
+                <OrderThumb src={thumb.src} gift={gift} />
+              ) : (
+                <ArtPending ratio="1/1" name={view.name} className="w-16 flex-none rounded-[12px]" />
+              )}
               <strong className="min-w-0 flex-1 text-[17px] text-fg-strong">
                 <bdi>{view.name}</bdi>
               </strong>
@@ -382,15 +397,20 @@ export default function CheckoutView({
                     <bdi dir="ltr">× {draft.quantity}</bdi>
                   </>
                 ) : null}
-                {region ? (
-                  <span className="block text-[14px] font-normal text-fg-muted">{region}</span>
-                ) : null}
               </OrderRow>
+              {region ? <OrderRow label={tp("regionTitle")}>{region}</OrderRow> : null}
 
-              {/* The account it is delivered to: large enough to check at a glance before paying */}
+              {/* The account it is delivered to: its name in the game first, when it was checked */}
+              {draft.playerName ? (
+                <OrderRow label={tp("id.accountName")}>
+                  <bdi dir="auto" className="[overflow-wrap:anywhere]">
+                    {draft.playerName}
+                  </bdi>
+                </OrderRow>
+              ) : null}
               {accountRows.map((r) => (
                 <OrderRow key={r.label} label={r.label}>
-                  <bdi dir="ltr" className="text-[18px] tracking-[0.04em] break-all tabular-nums">
+                  <bdi dir="ltr" className="break-all tabular-nums">
                     {r.value}
                   </bdi>
                 </OrderRow>
@@ -411,6 +431,17 @@ export default function CheckoutView({
       </div>
     </div>
   );
+}
+
+/** Pays as soon as it is on the page, once: the step after signing in with this page's form */
+function PayOnce({ onPay }: { onPay: () => void }) {
+  const done = React.useRef(false);
+  React.useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    onPay();
+  }, [onPay]);
+  return null;
 }
 
 /** The chosen package in today's product, or null when it is gone (or the choice was for another product) */
