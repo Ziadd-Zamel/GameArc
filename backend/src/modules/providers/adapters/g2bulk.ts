@@ -96,7 +96,8 @@ async function read<T>(
   schema: z.ZodType<T>,
   body?: object,
   authenticated = false,
-  allowForbidden = false,
+  /** An error status whose body is still an answer */
+  answerStatus?: number,
   purchaseKey?: string,
 ): Promise<T> {
   const headers = new Headers({ Accept: 'application/json' });
@@ -122,7 +123,7 @@ async function read<T>(
       await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
       continue;
     }
-    if (!response.ok && !(allowForbidden && response.status === 403)) {
+    if (!response.ok && response.status !== answerStatus) {
       const retryAfter = response.headers.get('Retry-After');
       const delay =
         retryAfter === null
@@ -219,7 +220,7 @@ async function quote(input: QuoteInput, quantity: number) {
     const [response, requirements, servers] = await Promise.all([
       read(`/v1/games/${encodeURIComponent(game)}/catalogue`, catalogue),
       read('/v1/games/fields', fields, { game }),
-      game === 'wuwa' ? read('/v1/games/servers', gameServers, { game }, false, true) : null,
+      game === 'wuwa' ? read('/v1/games/servers', gameServers, { game }, false, 403) : null,
     ]);
     const matches = response.catalogues?.filter((item) => String(item.id) === sku.split(':')[1]) ?? [];
     const denomination = matches.length === 1 ? matches[0] : undefined;
@@ -349,7 +350,7 @@ export const g2bulk: ProviderAdapter = {
             callback_url: callbackUrl(),
           },
           true,
-          false,
+          undefined,
           input.transactionId,
         );
         if (String(order.product_id) !== input.sku) return result('UNKNOWN', null);
@@ -371,7 +372,7 @@ export const g2bulk: ProviderAdapter = {
           callback_url: callbackUrl(),
         },
         true,
-        false,
+        undefined,
         input.transactionId,
       );
       return topupResult(response.order);
@@ -429,13 +430,13 @@ export const g2bulk: ProviderAdapter = {
       balances: [{ currency: 'USD', available: String(balance), reserved: '0', pending: '0' }],
     };
   },
-  async verifyPlayer(_config, { kind, sku, fields: player, testMode }) {
-    if (kind !== 'topup' || testMode || !player.playerId) {
+  async verifyPlayer(_config, { kind, sku, fields: player }) {
+    if (kind !== 'topup' || !player.playerId) {
       return { valid: null, playerName: null, message: null };
     }
     // A login game would need the password sent to a lookup: never. The supplier's operator checks it instead.
     if (loginOf(await read('/v1/games/fields', fields, { game: gameFromSku(sku) }))) {
-      return { valid: null, playerName: null, message: null };
+      return { valid: null, playerName: null, message: null, unsupported: true };
     }
     const result = await read(
       '/v1/games/checkPlayerId',
@@ -449,12 +450,18 @@ export const g2bulk: ProviderAdapter = {
         server_id: player.serverId,
         charname: player.username,
       },
+      false,
+      400, // An ID the game doesn't know: 400 with {"valid":"invalid"}
     );
-    return { valid: result.valid === 'valid', playerName: result.name ?? null, message: null };
+    // Games without a check answer "valid" to any text, with this in place of the name
+    if (/^no validation/i.test(result.name ?? '')) {
+      return { valid: null, playerName: null, message: null, unsupported: true };
+    }
+    return { valid: result.valid === 'valid', playerName: result.name || null, message: null };
   },
   async fetchServers(_config, { sku }) {
     const game = gameFromSku(sku);
-    const result = await read('/v1/games/servers', gameServers, { game }, false, true);
+    const result = await read('/v1/games/servers', gameServers, { game }, false, 403);
     if ('servers' in result) {
       return Object.entries(result.servers).map(([value, label]) => ({
         value,

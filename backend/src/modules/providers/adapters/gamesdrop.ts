@@ -469,11 +469,9 @@ Object.assign(gamesdrop, {
     return checkGamesDrop(apiBaseUrl, input);
   },
 
-  async verifyPlayer(
-    { apiBaseUrl }: ProviderConfig,
-    input: { sku: string; fields: OrderFields; testMode: boolean },
-  ) {
-    const offerId = Number(input.testMode ? TEST_OFFER_GROUP : input.sku);
+  async verifyPlayer({ apiBaseUrl }: ProviderConfig, input: { sku: string; fields: OrderFields }) {
+    // Always the real offer, in test mode too: a check buys nothing, and the test offer calls any text a valid player
+    const offerId = Number(input.sku);
     if (!input.fields.playerId) return { valid: false, playerName: null, message: 'Player ID is required' };
     const body = await post(
       apiBaseUrl,
@@ -488,7 +486,13 @@ Object.assign(gamesdrop, {
     if (errorCode(body) || !isObject(body))
       throw new ProviderError(NAME, errorMessage(body) ?? 'check failed');
     const status = str(body.status)?.toUpperCase();
-    if (status === 'VALID') return { valid: true, playerName: str(body.gameUserLogin), message: null };
+    if (status === 'VALID') {
+      const playerName = str(body.gameUserLogin);
+      // The ID sent back as the name: nothing was looked up, so it isn't proof the player exists
+      if (playerName === input.fields.playerId)
+        return { valid: null, playerName: null, message: null, unsupported: true };
+      return { valid: true, playerName, message: null };
+    }
     // INVALID can also mean the game's check is down, so it isn't a hard no
     return { valid: false, playerName: null, message: str(body.message) };
   },

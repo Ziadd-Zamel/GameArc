@@ -31,7 +31,8 @@ doc({
   method: 'post',
   path: '/orders/verify-player',
   tag,
-  summary: 'Check a player ID with the providers: {valid: true|false|null, playerName, message}',
+  summary:
+    'Check a player ID with the providers: {valid: true|false|null, playerName, message, supported}. supported false: this game has no check',
   body: verifyPlayerBody,
 });
 router.post(

@@ -68,7 +68,7 @@ export type ProviderBalances = {
 export interface ProviderAdapter extends Partial<OrderAdapter> {
   /** The provider tags games / brands as popular or trending, so the dashboard can filter by it */
   hasTags?: boolean;
-  /** The provider has no test mode (every order is real): test-mode orders and player checks skip it */
+  /** The provider has no test mode (every order is real): test-mode orders skip it (player checks buy nothing, so they don't) */
   noTestMode?: boolean;
   /** True while the provider only takes mock orders (FOXRELOAD_TEST_MODE): real customer orders skip it */
   testOnly?: () => boolean;
@@ -142,6 +142,8 @@ export type PlayerCheck = {
   valid: boolean | null;
   playerName: string | null;
   message: string | null;
+  /** The provider has no check for this game (asking again won't help), unlike a check that is down */
+  unsupported?: true;
 };
 
 export type ServerOption = { label: string; value: string };
@@ -157,7 +159,7 @@ export interface OrderAdapter {
   checkOrder(config: ProviderConfig, input: CheckOrderInput): Promise<OrderResult>;
   verifyPlayer?(
     config: ProviderConfig,
-    input: { kind: 'topup' | 'giftCard'; sku: string; fields: OrderFields; testMode: boolean },
+    input: { kind: 'topup' | 'giftCard'; sku: string; fields: OrderFields },
   ): Promise<PlayerCheck>;
   fetchServers?(config: ProviderConfig, input: { sku: string }): Promise<ServerOption[]>;
 }

@@ -471,7 +471,13 @@ export async function cancelMine(userId: string, id: string) {
 /** Answers kept a while: the same player checked again (typing, going back) costs no provider call */
 const PLAYER_CHECK_CACHE_MS = 10 * 60 * 1000;
 const playerChecks = new Map<string, { at: number; answer: PlayerCheck }>();
-type PlayerCheck = { valid: boolean | null; playerName: string | null; message: string | null };
+type PlayerCheck = {
+  valid: boolean | null;
+  playerName: string | null;
+  message: string | null;
+  /** false = no supplier can check this game, so trying again won't help */
+  supported: boolean;
+};
 
 /** Provider calls for player checks today (Cairo date), for PROVIDER_LOOKUP_DAILY_LIMIT */
 let lookupDay = '';
@@ -525,7 +531,7 @@ export async function verifyPlayer(body: VerifyPlayerBody, staff = false): Promi
   if (hit && Date.now() - hit.at < PLAYER_CHECK_CACHE_MS) return hit.answer;
   const answer = await checkPlayer(body);
   // Only definite answers are kept: "couldn't check" may work a moment later
-  if (answer.valid !== null) {
+  if (answer.valid !== null || !answer.supported) {
     if (playerChecks.size > 5000) playerChecks.clear();
     playerChecks.set(cacheKey, { at: Date.now(), answer });
   }
@@ -533,26 +539,27 @@ export async function verifyPlayer(body: VerifyPlayerBody, staff = false): Promi
 }
 
 async function checkPlayer(body: VerifyPlayerBody): Promise<PlayerCheck> {
-  const settings = await getSettings();
   const linked = await sellOffers(body.packageId);
   const source = body.serverListId ? linked.find((offer) => offer.id === body.serverListId) : undefined;
-  if (body.serverListId && !source) return { valid: null, playerName: null, message: null };
-  const offers = eligibleOffers(linked, settings.testMode, source?.provider.id).filter(
-    (o) => o.kind === 'TOPUP' && o.adapter.verifyPlayer,
+  if (body.serverListId && !source) return { valid: null, playerName: null, message: null, supported: true };
+  // Every supplier that can check is asked, in test mode too: a check is read-only, unlike an order
+  const offers = linked.filter(
+    (o) => o.kind === 'TOPUP' && o.adapter.verifyPlayer && (!source || o.provider.id === source.provider.id),
   );
   const fields = adapterFields(body.fields);
   let message: string | null = null;
   let invalid = false;
-  let uncertain = false;
+  let supported = false;
   const checked = new Set<string>();
 
   for (const offer of offers) {
     if (checked.has(offer.provider.id)) continue;
     if (!takeLookup()) {
-      uncertain = true;
+      supported = true;
       break;
     }
     checked.add(offer.provider.id);
+    let unsupported = false;
     let deadline: ReturnType<typeof setTimeout> | undefined;
     try {
       const check = await Promise.race([
@@ -560,33 +567,31 @@ async function checkPlayer(body: VerifyPlayerBody): Promise<PlayerCheck> {
           kind: 'topup',
           sku: offer.sku,
           fields,
-          testMode: settings.testMode,
         }),
         new Promise<null>((resolve) => {
           deadline = setTimeout(() => resolve(null), 6_000);
         }),
       ]);
-      if (check === null) {
-        uncertain = true;
-        continue;
-      }
-      if (check.valid === true) return { valid: true, playerName: check.playerName, message: null };
+      if (check === null) continue;
+      unsupported = check.unsupported === true;
+      if (check.valid === true)
+        return { valid: true, playerName: check.playerName, message: null, supported: true };
       if (check.valid === false && offer.provider.slug !== 'gamesdrop') {
         invalid = true;
         message = check.message ?? message;
-      } else {
-        uncertain = true;
       }
     } catch (err) {
-      uncertain = true;
       logger.warn({ provider: offer.provider.slug, err: (err as Error).message }, 'Player check failed');
     } finally {
       clearTimeout(deadline);
+      // No answer in time, or a failure: the check may exist and work later
+      if (!unsupported) supported = true;
     }
   }
-  return invalid && !uncertain
-    ? { valid: false, playerName: null, message }
-    : { valid: null, playerName: null, message: null };
+  // One supplier's clear no stands when the others couldn't tell; only a supplier that found the player overrules it
+  return invalid
+    ? { valid: false, playerName: null, message, supported: true }
+    : { valid: null, playerName: null, message: null, supported };
 }
 
 /** Server lists hardly change: an hour saves provider calls (the check is public) */

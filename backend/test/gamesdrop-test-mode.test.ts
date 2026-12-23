@@ -136,3 +136,31 @@ describe('GAMESDROP_TEST_MODE', () => {
     expect(res.state).toBe('FAILED');
   });
 });
+
+describe('player check', () => {
+  const check = (name: string) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit = {}) => {
+        calls.push({ path: new URL(url).pathname, body: JSON.parse(String(init.body)) });
+        return json({ status: 'VALID', gameUserLogin: name });
+      }),
+    );
+    return gamesdrop.verifyPlayer!(config, { kind: 'topup', sku: '12345', fields: { playerId: 'asdfgh' } });
+  };
+
+  it('asks about the real offer in test mode, never the test offer that accepts any text', async () => {
+    env.GAMESDROP_TEST_MODE = 'true';
+    await expect(check('Player One')).resolves.toMatchObject({ valid: true, playerName: 'Player One' });
+    expect(calls[0]!.body).toMatchObject({ offerId: 12345, gameUserId: 'asdfgh' });
+  });
+
+  it('does not call an ID valid when only the ID itself comes back', async () => {
+    await expect(check('asdfgh')).resolves.toEqual({
+      valid: null,
+      playerName: null,
+      message: null,
+      unsupported: true,
+    });
+  });
+});
