@@ -13,6 +13,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useServers, useVerifyPlayer } from "@/hooks";
+import { isServiceError } from "@/lib/errors/service-error";
 
 /*
  * Step 1 of the product page: the account the order goes to, field by field as the product asks (checkoutFields).
@@ -86,7 +87,9 @@ export function AccountFields({
   const list = known?.servers ?? [];
   const login = fields.some((f) => f.kind === "PASSWORD");
   const [uncheckable, setUncheckable] = React.useState<string | null>(null);
-  const noCheck = packageId !== null && uncheckable === packageId;
+  // Some servers of a game can be checked and others not
+  const checkKey = `${packageId}|${value.fields.SERVER_ID ?? ""}`;
+  const noCheck = uncheckable === checkKey;
 
   const set = (kind: CheckoutFieldKind, v: string, extra?: Partial<AccountValues>) =>
     onChange({
@@ -101,7 +104,8 @@ export function AccountFields({
 
   // GameIdField reports from an effect keyed on its onChange: keep that callback stable, reading the latest values
   const latest = React.useRef({ value, onChange });
-  React.useEffect(() => {
+  // Before the field's own effect: a new field (another server) reports at once, and old values would undo that choice
+  React.useLayoutEffect(() => {
     latest.current = { value, onChange };
   });
   const onIdChange = React.useCallback((info: { state: GameIdState; value: string; name?: string }) => {
@@ -121,6 +125,9 @@ export function AccountFields({
   const lookup = async (id: string): Promise<LookupResult> => {
     if (!packageId) return { status: "unavailable" };
     const server = value.fields.SERVER_ID?.trim();
+    // Without its server, a real player would come back as not found
+    if (!server && fields.some((f) => f.kind === "SERVER_ID" && f.required))
+      return { status: "note", message: t("id.serverFirst") };
     try {
       const res = await verify.mutateAsync({
         packageId,
@@ -134,11 +141,13 @@ export function AccountFields({
       if (res.valid === true) return { status: "found", name: res.playerName ?? "" };
       if (res.valid === false) return { status: "notfound" };
       if (!res.supported) {
-        setUncheckable(packageId);
+        setUncheckable(checkKey);
         return { status: "unsupported" };
       }
       return { status: "unavailable" };
-    } catch {
+    } catch (err) {
+      if (isServiceError(err) && err.kind === "rate_limited")
+        return { status: "note", message: t("id.wait") };
       return { status: "error" };
     }
   };

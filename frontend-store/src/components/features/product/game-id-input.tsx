@@ -23,17 +23,31 @@ type GameIdConfig = {
 
 /**
  * "unavailable": the lookup is down now. "error": the request failed. "unsupported": the game has no lookup (the page
- * then turns config.lookup off). None of them marks the ID invalid.
+ * then turns config.lookup off). "note": not asked yet, the message says why. None of them marks the ID invalid.
  */
 type LookupResult =
   | { status: "found"; name: string }
   | { status: "notfound" }
   | { status: "unavailable" }
   | { status: "unsupported" }
+  | { status: "note"; message: string }
   | { status: "error" };
 type GameIdState =
-  "empty" | "entered" | "invalid" | "ready" | "checking" | "found" | "notfound" | "unavailable" | "error";
-type ResultState = { state: "checking" | "found" | "notfound" | "unavailable" | "error"; name?: string };
+  | "empty"
+  | "entered"
+  | "invalid"
+  | "ready"
+  | "checking"
+  | "found"
+  | "notfound"
+  | "unavailable"
+  | "error"
+  | "note";
+type ResultState = {
+  state: "checking" | "found" | "notfound" | "unavailable" | "error" | "note";
+  name?: string;
+  message?: string;
+};
 const RESULT_STATES = ["checking", "found", "notfound", "unavailable", "error"];
 
 type GameIdTexts = {
@@ -154,6 +168,7 @@ function GameIdField({
     }
     if (ticket !== run.current) return;
     if (r.status === "unsupported") return setResult(null);
+    if (r.status === "note") return setResult({ state: "note", message: r.message });
     setResult(r.status === "found" ? { state: "found", name: r.name } : { state: r.status });
   };
 
@@ -177,6 +192,13 @@ function GameIdField({
           {state === "notfound" ? texts.notFound : !value ? (texts.required ?? texts.invalid) : texts.invalid}
         </span>
       </FieldError>
+    );
+  } else if (state === "note") {
+    message = (
+      <FieldDescription id={msgId} data-tone="warning" role="status">
+        <AlertTriangle aria-hidden />
+        <span>{result?.message}</span>
+      </FieldDescription>
     );
   } else if (state === "unavailable" || state === "error") {
     message = (

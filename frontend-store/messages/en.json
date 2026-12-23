@@ -508,6 +508,8 @@
         "notFound": "No account with this ID, check it",
         "unavailable": "Can't check right now, make sure the ID is right",
         "unsupported": "This game has no ID check, so read your ID again before paying",
+        "serverFirst": "Enter the server first, then press Check",
+        "wait": "Too many tries. Wait a minute, then press Check",
         "error": "Couldn't check, try again",
         "retry": "Try again",
         "help": {

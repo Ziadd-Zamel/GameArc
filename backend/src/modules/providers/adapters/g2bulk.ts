@@ -435,7 +435,9 @@ export const g2bulk: ProviderAdapter = {
       return { valid: null, playerName: null, message: null };
     }
     // A login game would need the password sent to a lookup: never. The supplier's operator checks it instead.
-    if (loginOf(await read('/v1/games/fields', fields, { game: gameFromSku(sku) }))) {
+    // Without a server the game needs, every player would be invalid.
+    const requirements = await read('/v1/games/fields', fields, { game: gameFromSku(sku) });
+    if (loginOf(requirements) || (requirements.info.fields.includes('serverid') && !player.serverId)) {
       return { valid: null, playerName: null, message: null, unsupported: true };
     }
     const result = await read(

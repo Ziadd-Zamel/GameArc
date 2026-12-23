@@ -4,7 +4,6 @@ import type {
   CatalogBatch,
   CheckOrderInput,
   OrderAdapter,
-  OrderFields,
   OrderResult,
   PlaceOrderInput,
   ProviderAdapter,
@@ -467,34 +466,6 @@ Object.assign(gamesdrop, {
 
   async checkOrder({ apiBaseUrl }: ProviderConfig, input: CheckOrderInput): Promise<OrderResult> {
     return checkGamesDrop(apiBaseUrl, input);
-  },
-
-  async verifyPlayer({ apiBaseUrl }: ProviderConfig, input: { sku: string; fields: OrderFields }) {
-    // Always the real offer, in test mode too: a check buys nothing, and the test offer calls any text a valid player
-    const offerId = Number(input.sku);
-    if (!input.fields.playerId) return { valid: false, playerName: null, message: 'Player ID is required' };
-    const body = await post(
-      apiBaseUrl,
-      '/api/v1/offers/check-game-data',
-      {
-        offerId,
-        gameUserId: input.fields.playerId,
-        ...(input.fields.serverId && { gameServerId: input.fields.serverId }),
-      },
-      true,
-    );
-    if (errorCode(body) || !isObject(body))
-      throw new ProviderError(NAME, errorMessage(body) ?? 'check failed');
-    const status = str(body.status)?.toUpperCase();
-    if (status === 'VALID') {
-      const playerName = str(body.gameUserLogin);
-      // The ID sent back as the name: nothing was looked up, so it isn't proof the player exists
-      if (playerName === input.fields.playerId)
-        return { valid: null, playerName: null, message: null, unsupported: true };
-      return { valid: true, playerName, message: null };
-    }
-    // INVALID can also mean the game's check is down, so it isn't a hard no
-    return { valid: false, playerName: null, message: str(body.message) };
   },
 
   async fetchServers({ apiBaseUrl }: ProviderConfig, { sku }: { sku: string }): Promise<ServerOption[]> {

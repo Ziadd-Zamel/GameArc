@@ -492,6 +492,8 @@ Object.assign(galaxylink, {
     // Login top-ups are checked by the operator who signs in
     if (live?.login) return { valid: null, playerName: null, message: null, unsupported: true };
     if (!live?.category) return { valid: null, playerName: null, message: null };
+    if (live.forms.includes('server_id') && !input.fields.serverId)
+      return { valid: null, playerName: null, message: null, unsupported: true };
     try {
       const body = await call(base, '/games/validate', {
         body: {

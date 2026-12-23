@@ -10,7 +10,6 @@ import { type ExchangeRates, getRates } from '../exchange-rates/exchange-rates.s
 import { getSettings } from '../settings/settings.service';
 import { uploadUrl } from '../uploads/uploads.service';
 import {
-  adapterFields,
   eligibleOffers,
   forgetPasswords,
   hasPayableOffer,
@@ -27,6 +26,7 @@ import type {
   VerifyPlayerBody,
 } from './orders.schema';
 import { wakeFulfillment } from './orders.fulfillment';
+import { checkPlayer, type PlayerCheck } from './orders.player-check';
 import { openCode } from '../../lib/code-vault';
 import { recordActivity } from '../../lib/activity';
 import { env } from '../../config/env';
@@ -471,13 +471,6 @@ export async function cancelMine(userId: string, id: string) {
 /** Answers kept a while: the same player checked again (typing, going back) costs no provider call */
 const PLAYER_CHECK_CACHE_MS = 10 * 60 * 1000;
 const playerChecks = new Map<string, { at: number; answer: PlayerCheck }>();
-type PlayerCheck = {
-  valid: boolean | null;
-  playerName: string | null;
-  message: string | null;
-  /** false = no supplier can check this game, so trying again won't help */
-  supported: boolean;
-};
 
 /** Provider calls for player checks today (Cairo date), for PROVIDER_LOOKUP_DAILY_LIMIT */
 let lookupDay = '';
@@ -504,7 +497,7 @@ function takeLookup() {
 }
 
 /**
- * Checks a player ID with the providers that sell this package. Public (the checkout asks before sign-up), so
+ * Checks a player ID with G2Bulk and GalaxyLink, whichever provider sells the package. Public (the checkout asks before sign-up), so
  * answers are cached and provider calls are capped per IP (routes) and per day for the store (takeLookup).
  * valid null = couldn't check: the order can still be placed.
  */
@@ -529,69 +522,16 @@ export async function verifyPlayer(body: VerifyPlayerBody, staff = false): Promi
   const cacheKey = JSON.stringify([body.packageId, body.serverListId, Object.entries(body.fields).sort()]);
   const hit = playerChecks.get(cacheKey);
   if (hit && Date.now() - hit.at < PLAYER_CHECK_CACHE_MS) return hit.answer;
-  const answer = await checkPlayer(body);
+  const server = serversCache
+    .get(body.serverListId ?? '')
+    ?.servers.find((o) => o.value === body.fields.SERVER_ID?.trim());
+  const answer = await checkPlayer(body, server?.label, takeLookup);
   // Only definite answers are kept: "couldn't check" may work a moment later
   if (answer.valid !== null || !answer.supported) {
     if (playerChecks.size > 5000) playerChecks.clear();
     playerChecks.set(cacheKey, { at: Date.now(), answer });
   }
   return answer;
-}
-
-async function checkPlayer(body: VerifyPlayerBody): Promise<PlayerCheck> {
-  const linked = await sellOffers(body.packageId);
-  const source = body.serverListId ? linked.find((offer) => offer.id === body.serverListId) : undefined;
-  if (body.serverListId && !source) return { valid: null, playerName: null, message: null, supported: true };
-  // Every supplier that can check is asked, in test mode too: a check is read-only, unlike an order
-  const offers = linked.filter(
-    (o) => o.kind === 'TOPUP' && o.adapter.verifyPlayer && (!source || o.provider.id === source.provider.id),
-  );
-  const fields = adapterFields(body.fields);
-  let message: string | null = null;
-  let invalid = false;
-  let supported = false;
-  const checked = new Set<string>();
-
-  for (const offer of offers) {
-    if (checked.has(offer.provider.id)) continue;
-    if (!takeLookup()) {
-      supported = true;
-      break;
-    }
-    checked.add(offer.provider.id);
-    let unsupported = false;
-    let deadline: ReturnType<typeof setTimeout> | undefined;
-    try {
-      const check = await Promise.race([
-        offer.adapter.verifyPlayer!(offer.config, {
-          kind: 'topup',
-          sku: offer.sku,
-          fields,
-        }),
-        new Promise<null>((resolve) => {
-          deadline = setTimeout(() => resolve(null), 6_000);
-        }),
-      ]);
-      if (check === null) continue;
-      unsupported = check.unsupported === true;
-      if (check.valid === true)
-        return { valid: true, playerName: check.playerName, message: null, supported: true };
-      if (check.valid === false && offer.provider.slug !== 'gamesdrop') {
-        invalid = true;
-        message = check.message ?? message;
-      }
-    } catch (err) {
-      logger.warn({ provider: offer.provider.slug, err: (err as Error).message }, 'Player check failed');
-    } finally {
-      clearTimeout(deadline);
-      // No answer in time, or a failure: the check may exist and work later
-      if (!unsupported) supported = true;
-    }
-  }
-  // One supplier's clear no stands when the others couldn't tell; only a supplier that found the player overrules it
-  return invalid
-    ? { valid: false, playerName: null, message, supported: true }
-    : { valid: null, playerName: null, message: null, supported };
 }
 
 /** Server lists hardly change: an hour saves provider calls (the check is public) */

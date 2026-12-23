@@ -1,0 +1,102 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { checkPlayer } from '../src/modules/orders/orders.player-check';
+
+const adapter = () => ({ isConfigured: () => true, verifyPlayer: vi.fn(), fetchServers: vi.fn() });
+const adapters = vi.hoisted((): Record<string, ReturnType<typeof adapter>> => ({}));
+const db = vi.hoisted(() => ({
+  provider: { findMany: vi.fn() },
+  productPackage: { findUnique: vi.fn() },
+}));
+vi.mock('../src/lib/prisma', () => ({ prisma: db }));
+vi.mock('../src/modules/providers/adapters', async (original) => ({
+  ...(await original<object>()),
+  getAdapter: (slug: string) => adapters[slug],
+}));
+
+const PACK = '11111111-1111-4111-8111-111111111111';
+let game = 0;
+const item = (slug: string, providerSku: string) => ({ topup: { providerSku, provider: { slug } } });
+function product(slug: string, own: object[], others: object[] = []) {
+  db.productPackage.findUnique.mockResolvedValue({
+    productRegion: {
+      product: { slug, kind: 'TOPUP' },
+      packages: [
+        { id: 'other', offers: others },
+        { id: PACK, offers: own },
+      ],
+    },
+  });
+}
+const says = (valid: boolean | null, extra = {}) => ({ valid, playerName: null, message: null, ...extra });
+const check = (fields = {}, label?: string, take = () => true) =>
+  checkPlayer({ packageId: PACK, fields: { PLAYER_ID: '123', ...fields } }, label, take);
+
+beforeEach(() => {
+  game += 1; // Server lists are kept per item: a new item for each test
+  adapters.g2bulk = adapter();
+  adapters.galaxylink = adapter();
+  for (const a of Object.values(adapters)) a.fetchServers.mockResolvedValue([]);
+  db.provider.findMany.mockResolvedValue(
+    ['g2bulk', 'galaxylink'].map((slug) => ({ slug, apiBaseUrl: 'https://x.test', settings: {} })),
+  );
+  product('some-game', [], [item('g2bulk', `g${game}:1`), item('galaxylink', `L${game}`)]);
+});
+
+describe('player check', () => {
+  it('asks G2Bulk and GalaxyLink for a package neither of them sells, through the same game', async () => {
+    adapters.g2bulk!.verifyPlayer.mockResolvedValue(says(false));
+    adapters.galaxylink!.verifyPlayer.mockResolvedValue(says(true, { playerName: 'Nick' }));
+    await expect(check()).resolves.toMatchObject({ valid: true, playerName: 'Nick', supported: true });
+    expect(adapters.g2bulk!.verifyPlayer.mock.calls[0]![1].sku).toBe(`g${game}:1`);
+    expect(adapters.galaxylink!.verifyPlayer.mock.calls[0]![1].sku).toBe(`L${game}`);
+  });
+
+  it('uses the game code when no package of the game is bought from G2Bulk', async () => {
+    product('age-of-empires-mobile', []);
+    adapters.g2bulk!.verifyPlayer.mockResolvedValue(says(false));
+    await expect(check()).resolves.toMatchObject({ valid: false });
+    expect(adapters.g2bulk!.verifyPlayer.mock.calls[0]![1].sku).toBe('aoem:1');
+    expect(adapters.galaxylink!.verifyPlayer).not.toHaveBeenCalled();
+  });
+
+  it('one clear no is a no when the other supplier fails', async () => {
+    adapters.g2bulk!.verifyPlayer.mockRejectedValue(new Error('down'));
+    adapters.galaxylink!.verifyPlayer.mockResolvedValue(says(false));
+    await expect(check()).resolves.toMatchObject({ valid: false });
+  });
+
+  it('tells "no check for this game" from "could not check now"', async () => {
+    adapters.g2bulk!.verifyPlayer.mockResolvedValue(says(null, { unsupported: true }));
+    adapters.galaxylink!.verifyPlayer.mockResolvedValue(says(null, { unsupported: true }));
+    await expect(check()).resolves.toMatchObject({ valid: null, supported: false });
+    adapters.galaxylink!.verifyPlayer.mockRejectedValue(new Error('down'));
+    await expect(check()).resolves.toMatchObject({ valid: null, supported: true });
+    product('some-game', []);
+    await expect(check()).resolves.toMatchObject({ valid: null, supported: false });
+  });
+
+  it("sends each supplier its own name for the server, and skips one that doesn't know it", async () => {
+    adapters.g2bulk!.fetchServers.mockResolvedValue([{ label: 'Europe', value: 'eu' }]);
+    adapters.galaxylink!.fetchServers.mockResolvedValue([{ label: 'Asia', value: 'os_asia' }]);
+    adapters.g2bulk!.verifyPlayer.mockResolvedValue(says(true));
+    await check({ SERVER_ID: '77' }, 'Europe');
+    expect(adapters.g2bulk!.verifyPlayer.mock.calls[0]![1].fields.serverId).toBe('eu');
+    expect(adapters.galaxylink!.verifyPlayer).not.toHaveBeenCalled();
+    await expect(check({ SERVER_ID: '3756' }, 'HMT')).resolves.toMatchObject({
+      valid: null,
+      supported: false,
+    });
+  });
+
+  it('sends a typed server as it is when the supplier lists none', async () => {
+    adapters.g2bulk!.verifyPlayer.mockResolvedValue(says(true));
+    adapters.galaxylink!.verifyPlayer.mockResolvedValue(says(null));
+    await check({ SERVER_ID: '2012' });
+    expect(adapters.g2bulk!.verifyPlayer.mock.calls[0]![1].fields.serverId).toBe('2012');
+  });
+
+  it("asks nobody once the store's daily limit is used up", async () => {
+    await expect(check({}, undefined, () => false)).resolves.toMatchObject({ valid: null, supported: true });
+    expect(adapters.g2bulk!.verifyPlayer).not.toHaveBeenCalled();
+  });
+});
