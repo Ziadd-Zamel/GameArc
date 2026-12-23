@@ -103,3 +103,51 @@ describe('the server list an order was picked from', () => {
     expect((await order(second, elsewhere)).status).toBe(400);
   });
 });
+
+describe('GET /orders/servers', () => {
+  const lists = (servers: { label: string; value: string }[]) => {
+    const fetchServers = vi.fn(async () => servers);
+    adapters.set('fake', { ...fakeAdapter().adapter, fetchServers });
+    return fetchServers;
+  };
+  const ask = (packageId: string) => http('get', `/api/v1/orders/servers?packageId=${packageId}`, { token });
+
+  it('asks the supplier once for shoppers arriving together, more often than the ID check allows', async () => {
+    const fetchServers = lists([
+      { label: 'Asia', value: 'a' },
+      { label: 'Europe', value: 'e' },
+    ]);
+    const { first } = await game();
+    const listId = await topup(first, provider);
+    const answers = await Promise.all(Array.from({ length: 25 }, () => ask(first)));
+    for (const res of answers) {
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ listId, servers: [{ value: 'a' }, { value: 'e' }] });
+    }
+    expect(fetchServers).toHaveBeenCalledTimes(1);
+  });
+
+  it('remembers that a supplier has no choice of servers', async () => {
+    const fetchServers = lists([{ label: 'Only', value: 'o' }]);
+    const { first } = await game();
+    await topup(first, provider);
+    for (let i = 0; i < 3; i += 1) expect((await ask(first)).body.servers).toEqual([]);
+    expect(fetchServers).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the server's name on the customer's order, and keeps the code for the supplier", async () => {
+    lists([
+      { label: 'Asia', value: 'os_asia' },
+      { label: 'America', value: 'os_usa' },
+    ]);
+    const { first } = await game();
+    const list = await topup(first, provider);
+    await ask(first);
+    const res = await order(first, list);
+    expect(res.status).toBe(201);
+    const shown = await http('get', `/api/v1/orders/me/${res.body.id}`, { token });
+    expect(shown.body.fields.SERVER_ID).toBe('America');
+    const saved = await prisma.order.findFirstOrThrow({ where: { packageId: first } });
+    expect(saved.checkoutData).toMatchObject({ SERVER_ID: 'os_usa', serverName: 'America' });
+  });
+});

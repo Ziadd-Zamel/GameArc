@@ -3,9 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { CategoryCard } from "@/components/features/catalogue/category-card";
 import { toCatalogueCategory } from "@/components/features/catalogue/to-catalogue-category";
-import type { Locale } from "@/i18n/routing";
 import { getStoreCategories } from "@/lib/api/category.api";
-import { errorMessage } from "@/lib/errors/messages";
 import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
 import { JsonLd } from "@/lib/meta/json-ld/json-ld";
 import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
@@ -13,6 +11,7 @@ import { absoluteUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
 
 import CatalogueState from "@/components/features/catalogue/catalogue-state";
+import ReloadPage from "@/components/features/catalogue/reload-page";
 import TitleBand from "@/components/features/layout/title-band";
 
 /*
@@ -51,6 +50,8 @@ export default async function CategoriesPage({ params }: Props) {
 
   // Page data: categories that have products
   const [data, error] = await catchError(() => getStoreCategories());
+  // A failed refresh keeps the last good page; a build runs without the API (see the home page)
+  if (error && process.env.NEXT_PHASE !== "phase-production-build") throw error;
   const categories = (data ?? []).filter((c) => c.productCount > 0).map(toCatalogueCategory);
 
   // Structured data
@@ -88,11 +89,7 @@ export default async function CategoriesPage({ params }: Props) {
 
       <div className="container-page py-8 lg:py-12">
         {error ? (
-          <CatalogueState
-            illustration="connection"
-            title={t("errorTitle")}
-            description={errorMessage(error, locale as Locale)}
-          />
+          <ReloadPage />
         ) : !categories.length ? (
           <CatalogueState illustration="products" title={t("emptyTitle")} description={t("emptyText")} />
         ) : (

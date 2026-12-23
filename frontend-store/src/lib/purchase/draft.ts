@@ -23,6 +23,8 @@ export type PurchaseDraft = {
   playerName?: string;
   /** The listId from GET /orders/servers, when the server was picked from that list */
   serverListId?: string;
+  /** That server's name in the list (shown only, never sent) */
+  serverName?: string;
   /** The unpaid order already made from this choice: paying again pays it, instead of making another */
   orderId?: string;
   /** An unpaid order the customer went back and changed: cancelled when the new one is placed */
@@ -154,7 +156,7 @@ export function parseDraft(raw: string | null): PurchaseDraft | null {
       typeof fields === "object" &&
       fields !== null &&
       Object.values(fields).every((v) => typeof v === "string") &&
-      [d.name, d.image, d.packageName, d.serverListId, d.orderId, d.replaces].every(
+      [d.name, d.image, d.packageName, d.serverListId, d.serverName, d.orderId, d.replaces].every(
         (v) => v === undefined || typeof v === "string",
       );
     if (!fresh || !valid) return null;

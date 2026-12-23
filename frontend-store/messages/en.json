@@ -159,7 +159,6 @@
     "page": {
       "onThisPage": "On this page",
       "related": "Other pages",
-      "errorTitle": "We could not load this page",
       "retry": "Try again",
       "contactWays": "Ways to reach us",
       "whatsappHint": "Chat with our support team",
@@ -272,7 +271,6 @@
       "count": "{n, plural, one {# category} other {# categories}}",
       "metaTitle": "Game and gift card categories · GameArc",
       "metaDescription": "Browse GameArc categories: game top-ups and digital gift cards in Egypt, priced in Egyptian pounds.",
-      "errorTitle": "We could not load the categories",
       "emptyTitle": "No categories yet",
       "emptyText": "No categories with products have been added yet. Check back soon."
     },
@@ -492,7 +490,9 @@
       "server": {
         "choose": "Choose the server",
         "type": "Type the server",
-        "loading": "Loading servers"
+        "loading": "Loading servers",
+        "search": "Search servers",
+        "none": "No server with this name"
       },
       "id": {
         "placeholder": "e.g. 5123456789",

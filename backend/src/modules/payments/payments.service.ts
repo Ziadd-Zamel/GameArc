@@ -89,7 +89,7 @@ export async function createPayment(order: Order, { justQuoted = false } = {}): 
       : [];
     const settings = await getSettings();
     if (!(await hasPayableOffer(offers, checkout, order.quantity, Number(settings.maxCostIncreasePct)))) {
-      throw ApiError.conflict('Out of stock right now');
+      throw ApiError.conflict('Out of stock right now', { code: 'OUT_OF_STOCK' });
     }
   }
   const amount = payableAmount(order.totalPrice);
@@ -137,7 +137,10 @@ export async function payLink(userId: string, orderId: string) {
   let order = await prisma.order.findFirst({ where: { id: orderId, ...(await ownOrdersWhere(userId)) } });
   if (!order) throw ApiError.notFound('Order not found');
   if (order.status !== 'PENDING_PAYMENT') throw ApiError.conflict('This order is not waiting for payment');
-  if (!canPayOnline(order)) throw ApiError.badRequest('Online payment is not available for this order');
+  if (!canPayOnline(order))
+    throw ApiError.badRequest('Online payment is not available for this order', {
+      code: 'PAYMENT_UNAVAILABLE',
+    });
   if (order.paymentUrl && !(await pageStillOpen(order.paymentInvoiceId))) {
     order = await prisma.order.update({ where: { id: order.id }, data: { paymentUrl: null } });
   }

@@ -12,13 +12,10 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Illustration } from "@/components/ui/illustration";
+import ReloadPage from "@/components/features/catalogue/reload-page";
 import { Link } from "@/i18n/navigation";
-import type { Locale } from "@/i18n/routing";
 import { getPublicSettings } from "@/lib/api/settings.api";
 import { getStorePage } from "@/lib/api/store-page.api";
-import { errorMessage } from "@/lib/errors/messages";
 import { JsonLd } from "@/lib/meta/json-ld/json-ld";
 import { buildInfoPageJsonLd } from "@/lib/meta/json-ld/schema";
 import catchError from "@/lib/utils/catch-error";
@@ -35,7 +32,7 @@ import PageSections from "./page-sections";
  *    From lg: a sticky side column, with the other pages under it.
  *  - Structured data: the page (AboutPage, ContactPage or WebPage) and its breadcrumbs.
  *  - `before` puts extra content above the text (the contact page's ways to reach us and form).
- * A page with no text is a 404; any other failure shows the connection problem state.
+ * A page with no text is a 404; any other failure keeps the last good page.
  */
 const PAGE_ORDER: StorePageKey[] = ["about", "contact", "delivery", "terms", "privacy", "refund"];
 
@@ -73,6 +70,8 @@ export default async function InfoPage({
 
   // No text for this page
   if (error?.status === 404) notFound();
+  // A failed refresh keeps the last good page; a build runs without the API (see the home page)
+  if (error && process.env.NEXT_PHASE !== "phase-production-build") throw error;
 
   // Linked pages: the ones with text (the settings list them); the current one always shows
   const published = settings.ok ? settings.data.pages : PAGE_ORDER;
@@ -130,15 +129,7 @@ export default async function InfoPage({
 
           {/* Error state */}
           {error ? (
-            <Empty>
-              <EmptyMedia>
-                <Illustration name="connection" size={112} />
-              </EmptyMedia>
-              <EmptyHeader>
-                <EmptyTitle>{t("errorTitle")}</EmptyTitle>
-                <EmptyDescription>{errorMessage(error, locale as Locale)}</EmptyDescription>
-              </EmptyHeader>
-            </Empty>
+            <ReloadPage />
           ) : (
             <>
               {/* On this page (phones) */}

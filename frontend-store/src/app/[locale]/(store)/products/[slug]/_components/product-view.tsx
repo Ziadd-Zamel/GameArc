@@ -113,7 +113,7 @@ export default function ProductView({
       }
       setAccount({
         fields: draft.fields,
-        ...(draft.serverListId ? { serverListId: draft.serverListId } : {}),
+        ...(draft.serverListId ? { serverListId: draft.serverListId, serverName: draft.serverName } : {}),
         ...(draft.playerName
           ? { idState: "found", playerName: draft.playerName }
           : { idState: draft.fields.PLAYER_ID ? "ready" : "empty" }),
@@ -174,7 +174,7 @@ export default function ProductView({
       quantity: 1,
       fields,
       ...(account.idState === "found" && account.playerName ? { playerName: account.playerName } : {}),
-      ...(account.serverListId ? { serverListId: account.serverListId } : {}),
+      ...(account.serverListId ? { serverListId: account.serverListId, serverName: account.serverName } : {}),
     });
     router.push(checkoutHref(view.slug));
   };

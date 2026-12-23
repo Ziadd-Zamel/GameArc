@@ -50,7 +50,8 @@ doc({
   summary: 'Servers to pick from for a package; send listId with the order',
   query: serversQuery,
 });
-router.get('/servers', optionalAuth, providerLookupLimiter, providerLookupHourlyLimiter, orders.servers);
+// Only the general limit: lists are kept an hour per package, so shoppers sharing an IP can't use up the providers' quota
+router.get('/servers', optionalAuth, orders.servers);
 
 router.use(authenticate);
 

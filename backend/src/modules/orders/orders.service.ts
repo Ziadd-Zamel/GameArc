@@ -26,7 +26,7 @@ import type {
   VerifyPlayerBody,
 } from './orders.schema';
 import { wakeFulfillment } from './orders.fulfillment';
-import { checkableServers, checkPlayer, type PlayerCheck } from './orders.player-check';
+import { checkableServers, checkerLists, checkPlayer, type PlayerCheck } from './orders.player-check';
 import { openCode } from '../../lib/code-vault';
 import { recordActivity } from '../../lib/activity';
 import { env } from '../../config/env';
@@ -53,6 +53,16 @@ function fieldsOf(data: Prisma.JsonValue): CheckoutFields {
   return out;
 }
 
+/** The name of the server picked from a list, as the customer saw it (SERVER_ID holds the supplier's code) */
+const SERVER_NAME = 'serverName';
+
+/** The fields with that name in place of the code */
+function shownFields(data: Prisma.JsonValue): CheckoutFields {
+  const fields = fieldsOf(data);
+  const name = (data as Record<string, unknown> | null)?.[SERVER_NAME];
+  return typeof name === 'string' ? { ...fields, SERVER_ID: name } : fields;
+}
+
 /** What the customer sees: no providers, costs or internal errors */
 export function customerView(o: Order) {
   return {
@@ -72,7 +82,7 @@ export function customerView(o: Order) {
     unitPrice: o.unitPrice.toString(),
     totalPrice: o.totalPrice.toString(),
     currency: o.currency,
-    fields: fieldsOf(o.checkoutData),
+    fields: shownFields(o.checkoutData),
     playerName: o.playerName,
     /** Shown once delivered (a partly delivered order that failed keeps the codes it got) */
     codes:
@@ -108,6 +118,8 @@ function adminView(o: AdminOrder, rates: ExchangeRates | null) {
   const profit = cost !== null ? Math.round((total - cost) * 100) / 100 : null;
   return {
     ...customerView(o),
+    // Staff copy the supplier's own server code
+    fields: fieldsOf(o.checkoutData),
     productImageUrl: uploadUrl(o.product?.imagePath ?? null),
     cost,
     profit,
@@ -209,8 +221,10 @@ function checkFields(
 
 async function storeOpen() {
   const settings = await getSettings();
-  if (settings.maintenanceMode) throw new ApiError(503, 'The store is under maintenance, try again later');
-  if (!settings.ordersEnabled) throw new ApiError(503, 'Orders are paused for now, try again later');
+  if (settings.maintenanceMode)
+    throw new ApiError(503, 'The store is under maintenance, try again later', { code: 'ORDERS_PAUSED' });
+  if (!settings.ordersEnabled)
+    throw new ApiError(503, 'Orders are paused for now, try again later', { code: 'ORDERS_PAUSED' });
   return settings;
 }
 
@@ -233,26 +247,33 @@ async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
   }
   const { pack, product, region } = await packageForSale(body.packageId, zoneId, staff);
   const unitPrice = pack.prices[0]?.price;
-  if (!unitPrice) throw ApiError.badRequest('This package is not sold in your country');
+  if (!unitPrice)
+    throw ApiError.badRequest('This package is not sold in your country', { code: 'NOT_SOLD_HERE' });
 
   const checkoutData: Record<string, string> = checkFields(product.checkoutFields, body.fields);
   // Kept after the password is wiped, so fulfilment never sends a login order without it
   if (checkoutData.PASSWORD) checkoutData[LOGIN_TOPUP] = 'required';
   const offers = await sellOffers(pack.id);
-  if (offers.length === 0) throw ApiError.conflict('Out of stock right now');
+  if (offers.length === 0) throw ApiError.conflict('Out of stock right now', { code: 'OUT_OF_STOCK' });
   if (body.serverListId) {
     // The server was picked from this provider's list: its values only mean something there
     const providerId =
       offers.find((o) => o.id === body.serverListId)?.provider.id ??
       (await listProvider(body.serverListId, product.id));
     if (!providerId || !offers.some((o) => o.provider.id === providerId)) {
-      throw ApiError.badRequest('That server list is out of date, pick the server again');
+      throw ApiError.badRequest('That server list is out of date, pick the server again', {
+        code: 'SERVER_OUTDATED',
+      });
     }
     checkoutData.serverProviderId = providerId;
+    const name = serversCache
+      .get(body.serverListId)
+      ?.servers.find((s) => s.value === checkoutData.SERVER_ID)?.label;
+    if (name) checkoutData[SERVER_NAME] = name;
   }
   const eligible = eligibleOffers(offers, settings.testMode, checkoutData.serverProviderId);
   if (!(await hasPayableOffer(eligible, checkoutData, body.quantity, Number(settings.maxCostIncreasePct)))) {
-    throw ApiError.conflict('Out of stock right now');
+    throw ApiError.conflict('Out of stock right now', { code: 'OUT_OF_STOCK' });
   }
   if (eligible.some((offer) => offer.adapter.quoteOrder)) checkoutData.liveSupplierQuote = 'required';
   return { settings, pack, product, region, unitPrice, checkoutData };
@@ -376,7 +397,8 @@ export async function place(
   const draft = await orderDraft(user.zone, body, staff);
 
   const unpaid = await prisma.order.count({ where: { userId, status: 'PENDING_PAYMENT' } });
-  if (unpaid >= MAX_UNPAID) throw ApiError.conflict('Pay or cancel your unpaid orders first');
+  if (unpaid >= MAX_UNPAID)
+    throw ApiError.conflict('Pay or cancel your unpaid orders first', { code: 'UNPAID_LIMIT' });
 
   let order: Order;
   try {
@@ -560,6 +582,18 @@ const serversFailed = new Map<string, number>();
  */
 export async function servers(packageId: string, staff = false) {
   await assertLookupAllowed(packageId, staff);
+  // Many shoppers opening the same game at once ask the providers once
+  const running = serversRunning.get(packageId);
+  if (running) return running;
+  const reading = readServers(packageId).finally(() => serversRunning.delete(packageId));
+  serversRunning.set(packageId, reading);
+  return reading;
+}
+
+type ServerListAnswer = { listId: string | null; servers: { label: string; value: string }[] };
+const serversRunning = new Map<string, Promise<ServerListAnswer>>();
+
+async function readServers(packageId: string): Promise<ServerListAnswer> {
   const [linked, settings] = await Promise.all([sellOffers(packageId), getSettings()]);
   // Listing servers only reads public data, so a provider test mode leaves out still lists them, after the others:
   // the buyer gets a list to pick from instead of typing a server name
@@ -567,19 +601,26 @@ export async function servers(packageId: string, staff = false) {
   const offers = [...eligible, ...linked.filter((o) => !eligible.includes(o))].filter(
     (o) => o.kind === 'TOPUP' && o.adapter.fetchServers,
   );
+  let checkers: ReturnType<typeof checkerLists> | undefined;
   for (const offer of offers) {
     const cached = serversCache.get(offer.id);
-    if (cached && Date.now() - cached.at < SERVERS_CACHE_MS)
+    if (cached && Date.now() - cached.at < SERVERS_CACHE_MS) {
+      if (cached.servers.length < 2) continue;
       return { listId: offer.id, servers: cached.servers };
+    }
     if (Date.now() - (serversFailed.get(offer.id) ?? 0) < SERVERS_FAILED_MS) continue;
     try {
-      const list = await offer.adapter.fetchServers!(offer.config, { sku: offer.sku });
-      // One server is no choice (e.g. a provider that only delivers to one LifeAfter server): the buyer types theirs
-      if (list.length < 2) continue;
-      const { servers, complete } = await checkableServers(packageId, offer.provider.slug, list);
+      checkers ??= checkerLists(packageId);
+      const [list, { known, complete }] = await Promise.all([
+        offer.adapter.fetchServers!(offer.config, { sku: offer.sku }),
+        checkers,
+      ]);
+      const servers = checkableServers(offer.provider.slug, list, known);
       // A supplier didn't answer: ask again sooner
       const at = Date.now() - (complete ? 0 : SERVERS_CACHE_MS - SERVERS_FAILED_MS);
       serversCache.set(offer.id, { at, servers });
+      // One server is no choice (e.g. a provider that only delivers to one LifeAfter server): the buyer types theirs
+      if (servers.length < 2) continue;
       return { listId: offer.id, servers };
     } catch (err) {
       serversFailed.set(offer.id, Date.now());

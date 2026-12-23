@@ -5,10 +5,9 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getStoreHome } from "@/lib/api/home.api";
 import { OG_IMAGE } from "@/lib/meta/get-info-page-metadata";
 import { absoluteUrl, hreflangLanguages, ogLocale } from "@/lib/meta/seo-host";
+import ReloadPage from "@/components/features/catalogue/reload-page";
 import catchError from "@/lib/utils/catch-error";
 
-import { errorMessage } from "@/lib/errors";
-import HomeReadToast from "./_components/home-read-toast";
 import HomeAbout from "./_components/home-about";
 import HomeCategories from "./_components/home-categories";
 import HomeFaq from "./_components/home-faq";
@@ -64,10 +63,12 @@ export default async function Home({ params }: Props) {
   // Home data; each section shows only what the dashboard has
   const [data, error] = await catchError(() => getStoreHome());
   const home = data ?? null;
+  // A failed refresh keeps the last good page. Only a build has none: it runs without the API, and ReloadPage then
+  // brings the page in for its first visitors
+  if (!home && process.env.NEXT_PHASE !== "phase-production-build") throw error;
 
   return (
     <div className="flex w-full flex-1 flex-col bg-page">
-      {error && <HomeReadToast message={errorMessage(error, locale === "ar" ? "ar" : "en")} />}
       {home ? (
         <>
           <HomeHero home={home} />
@@ -105,7 +106,9 @@ export default async function Home({ params }: Props) {
           <HomeFaq faqs={home.faqs} locale={locale} />
           <HomeAbout seo={home.seo} />
         </>
-      ) : null}
+      ) : (
+        <ReloadPage />
+      )}
     </div>
   );
 }

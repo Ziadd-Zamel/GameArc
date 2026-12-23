@@ -12,6 +12,30 @@ const BY_CODE: Record<string, Words> = {
     ar: "لديك حساب بالفعل، سجّل دخولك",
     en: "You already have an account, log in",
   },
+  OUT_OF_STOCK: {
+    ar: "الباقة غير متوفرة الآن، اختر باقة أخرى",
+    en: "This package is out of stock, pick another one",
+  },
+  SERVER_OUTDATED: {
+    ar: "ارجع إلى صفحة المنتج واختر السيرفر من جديد",
+    en: "Go back to the product and choose the server again",
+  },
+  UNPAID_LIMIT: {
+    ar: "لديك طلبات كثيرة لم تُدفع، ادفعها أو ألغِها من حسابك أولًا",
+    en: "You have too many unpaid orders. Pay or cancel them from your account first",
+  },
+  ORDERS_PAUSED: {
+    ar: "استقبال الطلبات متوقف مؤقتًا، حاول لاحقًا",
+    en: "Orders are paused for now, try again later",
+  },
+  PAYMENT_UNAVAILABLE: {
+    ar: "الدفع غير متاح لهذا الطلب، تواصل معنا",
+    en: "This order can't be paid online, contact us",
+  },
+  NOT_SOLD_HERE: {
+    ar: "هذه الباقة غير متاحة في بلدك",
+    en: "This package isn't sold in your country",
+  },
 };
 
 const BY_KIND: Record<ApiErrorKind, Words> = {

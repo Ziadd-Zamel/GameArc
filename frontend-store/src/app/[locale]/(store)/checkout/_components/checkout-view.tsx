@@ -162,7 +162,10 @@ export default function CheckoutView({
     .map((f) => ({
       label: f.label || tp(`fields.${f.kind}`),
       // A game password is never shown back, not even to the customer who typed it
-      value: f.kind === "PASSWORD" && draft.fields.PASSWORD ? "••••••••" : draft.fields[f.kind],
+      value:
+        f.kind === "PASSWORD" && draft.fields.PASSWORD
+          ? "••••••••"
+          : (f.kind === "SERVER_ID" && draft.serverName) || draft.fields[f.kind],
     }))
     .filter((r): r is { label: string; value: string } => Boolean(r.value));
 

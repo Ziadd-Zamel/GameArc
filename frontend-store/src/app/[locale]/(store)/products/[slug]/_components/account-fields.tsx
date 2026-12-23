@@ -11,6 +11,7 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/combobox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useServers, useVerifyPlayer } from "@/hooks";
 import { isServiceError } from "@/lib/errors/service-error";
@@ -29,6 +30,8 @@ import { isServiceError } from "@/lib/errors/service-error";
 export type AccountValues = {
   fields: CheckoutFieldValues;
   serverListId?: string;
+  /** The chosen server's name, when it was picked from a list */
+  serverName?: string;
   idState: GameIdState;
   playerName?: string;
 };
@@ -41,6 +44,9 @@ const LETTER_ID_GAMES = ["cats-crash-arena-turbo-stars", "rainbow-six-mobile", "
 const playerIdPattern = (slug: string) => (LETTER_ID_GAMES.includes(slug) ? LETTER_ID : PLAYER_ID);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^\+[1-9]\d{7,14}$/;
+
+/** More servers than this get a search box */
+const LONG_LIST = 12;
 
 type ErrorKey = "required" | "invalidEmail" | "invalidPhone" | "invalidText";
 
@@ -123,21 +129,28 @@ export function AccountFields({
       fields: { ...v.fields, PLAYER_ID: info.value },
     });
   }, []);
-  // Another package can have another supplier's list: the server chosen follows it, or has to be chosen again
+  // Another package can have another supplier's list, and a server can be typed, saved or gone since: the one chosen
+  // always follows the list shown, or has to be chosen again
   const chosenList = value.serverListId;
+  const chosenServer = value.fields.SERVER_ID;
   React.useEffect(() => {
-    if (!current?.listId || !chosenList || current.listId === chosenList) return;
+    if (!current?.listId || !chosenServer) return;
     const { value: v, onChange: change } = latest.current;
-    if (current.servers.some((s) => s.value === v.fields.SERVER_ID))
-      return change({ ...v, serverListId: current.listId });
+    const same = current.servers.find((s) => s.value === chosenServer);
+    if (same) {
+      if (current.listId !== chosenList || v.serverName !== same.label)
+        change({ ...v, serverListId: current.listId, serverName: same.label });
+      return;
+    }
     change({
       ...v,
       serverListId: undefined,
+      serverName: undefined,
       idState: v.fields.PLAYER_ID ? "ready" : "empty",
       playerName: undefined,
       fields: { ...v.fields, SERVER_ID: "" },
     });
-  }, [current, chosenList]);
+  }, [current, chosenList, chosenServer]);
   const labelOf = (f: StoreCheckoutField) => f.label || t(`fields.${f.kind}`);
   const errorOf = (kind: CheckoutFieldKind) => (errors[kind] ? t(errors[kind]) : null);
 
@@ -222,28 +235,45 @@ export function AccountFields({
               ) : null}
             </div>
           );
-        if (f.kind === "SERVER_ID" && list.length > 0)
+        if (f.kind === "SERVER_ID" && list.length > 0) {
+          const pick = (v: string) =>
+            set("SERVER_ID", v, {
+              serverListId: known?.listId ?? undefined,
+              serverName: list.find((s) => s.value === v)?.label,
+            });
           return (
             <Field key={f.kind} data-invalid={Boolean(err) || undefined}>
               <FieldLabel htmlFor={id}>{labelOf(f)}</FieldLabel>
-              <Select
-                value={value.fields.SERVER_ID ?? ""}
-                onValueChange={(v) => set("SERVER_ID", v, { serverListId: known?.listId ?? undefined })}
-              >
-                <SelectTrigger id={id} aria-invalid={Boolean(err) || undefined} className="w-full">
-                  <SelectValue placeholder={t("server.choose")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {list.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>
-                      {s.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {list.length > LONG_LIST ? (
+                <SearchableSelect
+                  id={id}
+                  groups={[{ items: list }]}
+                  value={value.fields.SERVER_ID ?? ""}
+                  onValueChange={pick}
+                  placeholder={t("server.choose")}
+                  searchPlaceholder={t("server.search")}
+                  texts={{ listLabel: labelOf(f), empty: () => t("server.none") }}
+                  aria-invalid={Boolean(err) || undefined}
+                  className="w-full"
+                />
+              ) : (
+                <Select value={value.fields.SERVER_ID ?? ""} onValueChange={pick}>
+                  <SelectTrigger id={id} aria-invalid={Boolean(err) || undefined} className="w-full">
+                    <SelectValue placeholder={t("server.choose")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {list.map((s) => (
+                      <SelectItem key={s.value} value={s.value}>
+                        {s.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
               {err ? <FieldError>{err}</FieldError> : null}
             </Field>
           );
+        }
         return (
           <Field key={f.kind} data-invalid={Boolean(err) || undefined}>
             <FieldLabel htmlFor={id}>{labelOf(f)}</FieldLabel>
@@ -261,11 +291,17 @@ export function AccountFields({
               }
               autoComplete={f.kind === "PASSWORD" ? "off" : undefined}
               inputMode={f.kind === "EMAIL" ? "email" : f.kind === "PHONE" ? "tel" : undefined}
-              placeholder={f.placeholder || (f.kind === "SERVER_ID" ? t("server.type") : undefined)}
+              placeholder={
+                f.placeholder || (f.kind === "SERVER_ID" && !f.label ? t("server.type") : undefined)
+              }
               maxLength={f.kind === "PASSWORD" ? 128 : 64}
               value={value.fields[f.kind] ?? ""}
               onChange={(e) =>
-                set(f.kind, e.target.value, f.kind === "SERVER_ID" ? { serverListId: undefined } : undefined)
+                set(
+                  f.kind,
+                  e.target.value,
+                  f.kind === "SERVER_ID" ? { serverListId: undefined, serverName: undefined } : undefined,
+                )
               }
               aria-invalid={Boolean(err) || undefined}
             />

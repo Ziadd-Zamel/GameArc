@@ -51,7 +51,7 @@ export const otpLimiter = rateLimit({ ...base, windowMs: 60 * 60 * 1000, limit: 
 /** Placing orders: per IP, stops bots filling the orders table. */
 export const orderLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 10 });
 
-/** Player ID checks and server lists call the providers, whose quotas we share. Per IP: a burst, then an hourly cap */
+/** Player ID checks call the providers, whose quotas we share. Per IP: a burst, then an hourly cap */
 export const providerLookupLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 20 });
 export const providerLookupHourlyLimiter = rateLimit({ ...base, windowMs: 60 * 60 * 1000, limit: 100 });
 

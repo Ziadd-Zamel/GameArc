@@ -31,7 +31,13 @@ const G2BULK_GAMES: Record<string, string> = {
   'whiteout-survival': 'whiteout_survival',
 };
 
-type Checker = { slug: string; sku: string; adapter: ProviderAdapter; config: ProviderConfig };
+type Checker = {
+  slug: string;
+  regionId: string;
+  sku: string;
+  adapter: ProviderAdapter;
+  config: ProviderConfig;
+};
 
 /** One item per checking supplier: the package's own, else another package's of the same region (same game) */
 async function checkersFor(packageId: string): Promise<Checker[]> {
@@ -45,6 +51,7 @@ async function checkersFor(packageId: string): Promise<Checker[]> {
       select: {
         productRegion: {
           select: {
+            id: true,
             product: { select: { slug: true, kind: true } },
             packages: {
               select: {
@@ -61,7 +68,7 @@ async function checkersFor(packageId: string): Promise<Checker[]> {
     }),
   ]);
   if (pack?.productRegion.product.kind !== 'TOPUP') return [];
-  const { product, packages } = pack.productRegion;
+  const { id: regionId, product, packages } = pack.productRegion;
   const items = [...packages]
     .sort((a, b) => Number(b.id === packageId) - Number(a.id === packageId))
     .flatMap((p) => p.offers.map((o) => o.topup));
@@ -73,7 +80,7 @@ async function checkersFor(packageId: string): Promise<Checker[]> {
     const sku = items.find((t) => t?.provider?.slug === p.slug)?.providerSku ?? (game && `${game}:1`);
     if (!sku || !adapter?.verifyPlayer || !adapter.isConfigured()) return [];
     const config = { apiBaseUrl: p.apiBaseUrl, settings: (p.settings ?? {}) as Record<string, unknown> };
-    return [{ slug: p.slug, sku, adapter, config }];
+    return [{ slug: p.slug, regionId, sku, adapter, config }];
   });
 }
 
@@ -86,6 +93,7 @@ const SAME_SERVER = [
   ['america', 'americas', 'northamerica', 'na', 'usa', 'osusa'],
   ['europe', 'eu', 'oseuro', 'oseurope'],
   ['asia', 'osasia'],
+  ['naandeu', 'naeu'],
   ['southeastasia', 'sea', 'ossea'],
   ['taiwanhongkongandmacau', 'twhkmo', 'hkmotw', 'hmthkmotw', 'hmt', 'cht', 'oscht'],
 ];
@@ -101,8 +109,8 @@ function sameServer(list: ServerOption[], { value, label }: ServerOption) {
   return list.find((o) => o.value === value) ?? match(plain) ?? match(serverKey);
 }
 
-async function serverList({ slug, sku, adapter, config }: Checker) {
-  const key = `${slug}|${sku}`;
+async function serverList({ slug, regionId, sku, adapter, config }: Checker) {
+  const key = `${slug}|${regionId}`;
   const known = serverLists.get(key);
   if (known && Date.now() - known.at < SERVERS_CACHE_MS) return known.servers;
   const servers = (await adapter.fetchServers?.(config, { sku })) ?? [];
@@ -110,18 +118,39 @@ async function serverList({ slug, sku, adapter, config }: Checker) {
   return servers;
 }
 
-/**
- * The servers of a seller's list that G2Bulk or GalaxyLink has too, once each (FoxReload repeats some under other
- * names). The whole list when neither gives one. `complete` is false when one of them didn't answer.
- */
-export async function checkableServers(packageId: string, seller: string, list: ServerOption[]) {
-  if (CHECKERS.includes(seller)) return { servers: list, complete: true };
-  const known = await Promise.allSettled((await checkersFor(packageId)).map(serverList));
-  const kept = new Set(
-    known.flatMap((r) => (r.status === 'fulfilled' ? r.value.map((server) => sameServer(list, server)) : [])),
+/** Slower than this, the page stops waiting for a supplier's list (it is still kept once it comes) */
+const LIST_WAIT_MS = 4_000;
+
+/** G2Bulk's and GalaxyLink's own lists for a package's game. `complete` is false when one didn't answer in time */
+export async function checkerLists(packageId: string) {
+  const lists = await Promise.all(
+    (await checkersFor(packageId)).map((checker) => {
+      let deadline: ReturnType<typeof setTimeout> | undefined;
+      return Promise.race([
+        serverList(checker).catch(() => null),
+        new Promise<null>((resolve) => {
+          deadline = setTimeout(() => resolve(null), LIST_WAIT_MS);
+        }),
+      ]).finally(() => clearTimeout(deadline));
+    }),
   );
-  const servers = list.filter((o) => kept.has(o));
-  return { servers: servers.length ? servers : list, complete: known.every((r) => r.status === 'fulfilled') };
+  return { known: lists.flatMap((l) => l ?? []), complete: !lists.includes(null) };
+}
+
+/**
+ * The servers of a seller's list that G2Bulk or GalaxyLink has too, once each (suppliers repeat some under other
+ * names). The whole list when neither gives one.
+ */
+export function checkableServers(seller: string, list: ServerOption[], known: ServerOption[]) {
+  const kept = CHECKERS.includes(seller) ? new Set(list) : new Set(known.map((o) => sameServer(list, o)));
+  const names = new Set<string>();
+  const servers = list.filter((o) => {
+    const name = serverKey(o.label);
+    if (!kept.has(o) || names.has(name)) return false;
+    names.add(name);
+    return true;
+  });
+  return servers.length ? servers : list;
 }
 
 /**

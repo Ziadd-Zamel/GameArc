@@ -17,6 +17,7 @@ import {
 import { uploadUrl } from '../uploads/uploads.service';
 import { paginated, toSkipTake } from '../../utils/pagination';
 import type { StoreCategoryQuery, StoreProductsQuery } from './store.routes';
+import { searchProducts } from './store.search';
 
 /**
  * What the store front reads, without signing in. Only what a customer may see: no providers,
@@ -409,24 +410,34 @@ export async function shop(zoneCode?: string) {
   });
 }
 
+/** The words each visible product is found by (a few dozen products, kept with the rest of the catalogue) */
+const searchEntries = () =>
+  cached('search', async () => {
+    const rows = await prisma.product.findMany({
+      where: visibleProduct,
+      select: {
+        id: true,
+        nameEn: true,
+        nameAr: true,
+        slug: true,
+        category: { select: { nameEn: true, nameAr: true } },
+      },
+    });
+    return rows.map((p) => ({
+      id: p.id,
+      names: [p.nameEn, p.nameAr, p.slug],
+      category: [p.category.nameEn, p.category.nameAr],
+    }));
+  });
+
 /** Every product on the store, a page at a time: search by name (q) and filter top-ups or gift cards (kind) */
 export async function products(query: StoreProductsQuery) {
   const zone = await zoneOf(query.zone);
   const term = query.q?.trim();
-  const contains = { contains: term ?? '', mode: 'insensitive' as const };
   const where: Prisma.ProductWhereInput = {
     ...visibleProduct,
     ...(query.kind ? { kind: query.kind } : {}),
-    ...(term
-      ? {
-          OR: [
-            { nameEn: contains },
-            { nameAr: contains },
-            { slug: contains },
-            { category: { OR: [{ nameEn: contains }, { nameAr: contains }] } },
-          ],
-        }
-      : {}),
+    ...(term ? { id: { in: searchProducts(await searchEntries(), term) } } : {}),
   };
   return cached(
     `products:${zone.code}:${query.kind ?? ''}:${term ?? ''}:${query.page}:${query.limit}`,

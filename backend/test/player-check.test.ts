@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkableServers, checkPlayer } from '../src/modules/orders/orders.player-check';
+import { checkableServers, checkerLists, checkPlayer } from '../src/modules/orders/orders.player-check';
 
 const adapter = () => ({ isConfigured: () => true, verifyPlayer: vi.fn(), fetchServers: vi.fn() });
 const adapters = vi.hoisted((): Record<string, ReturnType<typeof adapter>> => ({}));
@@ -20,6 +20,7 @@ const item = (slug: string, providerSku: string) => ({ topup: { providerSku, pro
 function product(slug: string, own: object[], others: object[] = []) {
   db.productPackage.findUnique.mockResolvedValue({
     productRegion: {
+      id: `r${game}`,
       product: { slug, kind: 'TOPUP' },
       packages: [
         { id: 'other', offers: others },
@@ -106,18 +107,16 @@ describe('player check', () => {
     ]);
     adapters.galaxylink!.fetchServers.mockResolvedValue([server('NA', 'North America')]);
     const values = async (seller: string) =>
-      (await checkableServers(PACK, seller, list)).servers.map((s) => s.value);
+      checkableServers(seller, list, (await checkerLists(PACK)).known).map((s) => s.value);
     await expect(values('foxreload')).resolves.toEqual(['os_asia', 'os_usa', 'os_cht']);
-    await expect(values('galaxylink')).resolves.toHaveLength(list.length);
+    await expect(values('galaxylink')).resolves.toEqual(['os_asia', 'os_usa', 'os_cht', '77']);
   });
 
   it('keeps the whole list when neither supplier gives one', async () => {
     adapters.galaxylink!.fetchServers.mockRejectedValue(new Error('down'));
     const list = [{ value: 'a', label: 'A' }];
-    await expect(checkableServers(PACK, 'foxreload', list)).resolves.toEqual({
-      servers: list,
-      complete: false,
-    });
+    await expect(checkerLists(PACK)).resolves.toEqual({ known: [], complete: false });
+    expect(checkableServers('foxreload', list, [])).toEqual(list);
   });
 
   it('sends a typed server as it is when the supplier lists none', async () => {

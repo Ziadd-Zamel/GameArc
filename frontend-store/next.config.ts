@@ -53,6 +53,10 @@ const nextConfig: NextConfig = {
       ? [{ protocol: imagesUrl.protocol === "http:" ? "http" : "https", hostname: imagesUrl.hostname }]
       : [],
   },
+  // Browsers and crawlers ask for this address on their own
+  async redirects() {
+    return [{ source: "/favicon.ico", destination: "/brand/favicon.png", permanent: true }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
