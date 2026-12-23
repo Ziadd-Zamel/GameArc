@@ -19,6 +19,8 @@ export type PurchaseDraft = {
   packageId: string;
   quantity: number;
   fields: CheckoutFieldValues;
+  /** The account's name in the game, when the Player ID was checked and found (shown only, never sent) */
+  playerName?: string;
   /** The listId from GET /orders/servers, when the server was picked from that list */
   serverListId?: string;
   /** The unpaid order already made from this choice: paying again pays it, instead of making another */

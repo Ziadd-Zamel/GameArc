@@ -26,7 +26,12 @@ export default function LoginForm({
 }: {
   next: string | null;
   /** On the checkout its one button (outside the form) submits this form, so the form draws none of its own */
-  checkout?: { formId: string; onPending: (pending: boolean) => void };
+  checkout?: {
+    formId: string;
+    onPending: (pending: boolean) => void;
+    /** Signed in: the checkout goes on to pay by itself */
+    onSignedIn: () => void;
+  };
 }) {
   // Translation
   const t = useTranslations("Store.auth");
@@ -49,9 +54,10 @@ export default function LoginForm({
       focusFirstInvalid(e.currentTarget);
       return;
     }
-    login.mutate(
-      { email: email.trim(), password },
-      { onSuccess: () => router.replace(next ?? resumeHref() ?? "/") },
+    // The promise, not mutate's callbacks: on the checkout this form leaves the page as soon as the session is stored
+    login.mutateAsync({ email: email.trim(), password }).then(
+      () => (checkout ? checkout.onSignedIn() : router.replace(next ?? resumeHref() ?? "/")),
+      () => undefined, // Shown as a toast below
     );
   };
 

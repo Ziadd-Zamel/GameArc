@@ -502,8 +502,12 @@
         "verify": "Check",
         "checking": "Checking",
         "found": "Account found",
+        "accountName": "Account name",
+        "accountId": "ID",
+        "edit": "Edit the ID",
         "notFound": "No account with this ID, check it",
         "unavailable": "Can't check right now, make sure the ID is right",
+        "unsupported": "This game has no ID check, so read your ID again before paying",
         "error": "Couldn't check, try again",
         "retry": "Try again",
         "help": {

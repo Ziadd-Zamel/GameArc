@@ -4,6 +4,7 @@ import * as React from "react";
 import { ShoppingBagIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { OrderThumb } from "@/components/features/order/order-thumb";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Link, usePathname } from "@/i18n/navigation";
 import {
@@ -40,17 +41,16 @@ export default function ResumeOrder() {
       aria-label={t("title")}
       className="fixed inset-x-2.5 bottom-[calc(74px+env(safe-area-inset-bottom))] z-30 flex items-center gap-2.5 rounded-[20px] bg-raised p-2.5 text-fg-strong shadow-[0_0_0_1px_var(--card-edge),0_14px_36px_-10px_rgb(11_31_61/0.4)] md:inset-x-auto md:start-6 md:bottom-6 md:w-[420px]"
     >
-      <span
-        aria-hidden
-        className="grid size-[54px] flex-none place-items-center overflow-hidden rounded-[14px] bg-accent-subtle text-accent-text"
-      >
-        {draft.image ? (
-          // eslint-disable-next-line @next/next/no-img-element -- small thumbnail from the image host, shown whole
-          <img src={draft.image} alt="" width={54} height={54} className="size-full object-contain" />
-        ) : (
+      {draft.image ? (
+        <OrderThumb src={draft.image} className="h-[58px] rounded-[10px]" />
+      ) : (
+        <span
+          aria-hidden
+          className="grid size-[54px] flex-none place-items-center rounded-[14px] bg-accent-subtle text-accent-text"
+        >
           <ShoppingBagIcon className="size-6" />
-        )}
-      </span>
+        </span>
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
         {draft.name ? (
           <strong className="truncate text-[15px] leading-[22px]">

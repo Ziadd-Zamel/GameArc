@@ -52,7 +52,12 @@ export default function RegisterForm({
   next: string | null;
   /** On the checkout its one button (outside the form) submits this form, so the form draws none of its own.
    *  There the fields have an icon and a placeholder; their labels are for screen readers only. */
-  checkout?: { formId: string; onPending: (pending: boolean) => void };
+  checkout?: {
+    formId: string;
+    onPending: (pending: boolean) => void;
+    /** Signed in: the checkout goes on to pay by itself */
+    onSignedIn: () => void;
+  };
 }) {
   // Translation
   const t = useTranslations("Store.auth");
@@ -131,17 +136,16 @@ export default function RegisterForm({
 
   // Step 2: the code(s) from the dialog. A refused code (validation) stays in the dialog; anything else closes it.
   const verify = (emailCode: string, otp: string | undefined) =>
-    register.mutate(
-      { ...payload(), emailCode, ...(otp ? { otp } : {}) },
-      {
-        onSuccess: () => {
-          setCodeOpen(false);
-          toast.success(t(checkout ? "toast.confirmed" : "toast.created"));
-          router.replace(next ?? resumeHref() ?? "/");
-        },
-        onError: (err) => {
-          if (!isServiceError(err) || err.kind !== "validation") setCodeOpen(false);
-        },
+    // The promise, not mutate's callbacks: on the checkout this form leaves the page as soon as the session is stored
+    void register.mutateAsync({ ...payload(), emailCode, ...(otp ? { otp } : {}) }).then(
+      () => {
+        setCodeOpen(false);
+        toast.success(t(checkout ? "toast.confirmed" : "toast.created"));
+        if (checkout) checkout.onSignedIn();
+        else router.replace(next ?? resumeHref() ?? "/");
+      },
+      (err: unknown) => {
+        if (!isServiceError(err) || err.kind !== "validation") setCodeOpen(false);
       },
     );
 
