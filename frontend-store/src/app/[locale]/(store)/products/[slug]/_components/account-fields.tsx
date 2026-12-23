@@ -87,7 +87,8 @@ export function AccountFields({
   const t = useTranslations("Store.product");
   const verify = useVerifyPlayer();
   const servers = useServers(fields.some((f) => f.kind === "SERVER_ID") ? packageId : null);
-  const known = servers.data?.servers.length ? servers.data : (initialServers ?? null);
+  const current = servers.data?.servers.length ? servers.data : null;
+  const known = current ?? initialServers ?? null;
   const list = known?.servers ?? [];
   const login = fields.some((f) => f.kind === "PASSWORD");
   const [uncheckable, setUncheckable] = React.useState<string | null>(null);
@@ -122,6 +123,21 @@ export function AccountFields({
       fields: { ...v.fields, PLAYER_ID: info.value },
     });
   }, []);
+  // Another package can have another supplier's list: the server chosen follows it, or has to be chosen again
+  const chosenList = value.serverListId;
+  React.useEffect(() => {
+    if (!current?.listId || !chosenList || current.listId === chosenList) return;
+    const { value: v, onChange: change } = latest.current;
+    if (current.servers.some((s) => s.value === v.fields.SERVER_ID))
+      return change({ ...v, serverListId: current.listId });
+    change({
+      ...v,
+      serverListId: undefined,
+      idState: v.fields.PLAYER_ID ? "ready" : "empty",
+      playerName: undefined,
+      fields: { ...v.fields, SERVER_ID: "" },
+    });
+  }, [current, chosenList]);
   const labelOf = (f: StoreCheckoutField) => f.label || t(`fields.${f.kind}`);
   const errorOf = (kind: CheckoutFieldKind) => (errors[kind] ? t(errors[kind]) : null);
 

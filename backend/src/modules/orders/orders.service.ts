@@ -26,7 +26,7 @@ import type {
   VerifyPlayerBody,
 } from './orders.schema';
 import { wakeFulfillment } from './orders.fulfillment';
-import { checkPlayer, type PlayerCheck } from './orders.player-check';
+import { checkableServers, checkPlayer, type PlayerCheck } from './orders.player-check';
 import { openCode } from '../../lib/code-vault';
 import { recordActivity } from '../../lib/activity';
 import { env } from '../../config/env';
@@ -216,6 +216,15 @@ async function storeOpen() {
 
 type OrderRequest = Omit<PlaceOrderBody, 'zoneId'>;
 
+/** The provider of a server list opened on another package of the same game: its servers are the same there */
+async function listProvider(listId: string, productId: string) {
+  const item = await prisma.topup.findFirst({
+    where: { id: listId, packageOffers: { some: { package: { productRegion: { productId } } } } },
+    select: { providerId: true },
+  });
+  return item?.providerId;
+}
+
 /** Everything an order needs checked before it's placed: store open, package on sale here, fields, stock */
 async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
   const settings = await storeOpen();
@@ -233,9 +242,13 @@ async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
   if (offers.length === 0) throw ApiError.conflict('Out of stock right now');
   if (body.serverListId) {
     // The server was picked from this provider's list: its values only mean something there
-    const source = offers.find((o) => o.id === body.serverListId);
-    if (!source) throw ApiError.badRequest('That server list is out of date, pick the server again');
-    checkoutData.serverProviderId = source.provider.id;
+    const providerId =
+      offers.find((o) => o.id === body.serverListId)?.provider.id ??
+      (await listProvider(body.serverListId, product.id));
+    if (!providerId || !offers.some((o) => o.provider.id === providerId)) {
+      throw ApiError.badRequest('That server list is out of date, pick the server again');
+    }
+    checkoutData.serverProviderId = providerId;
   }
   const eligible = eligibleOffers(offers, settings.testMode, checkoutData.serverProviderId);
   if (!(await hasPayableOffer(eligible, checkoutData, body.quantity, Number(settings.maxCostIncreasePct)))) {
@@ -563,8 +576,11 @@ export async function servers(packageId: string, staff = false) {
       const list = await offer.adapter.fetchServers!(offer.config, { sku: offer.sku });
       // One server is no choice (e.g. a provider that only delivers to one LifeAfter server): the buyer types theirs
       if (list.length < 2) continue;
-      serversCache.set(offer.id, { at: Date.now(), servers: list });
-      return { listId: offer.id, servers: list };
+      const { servers, complete } = await checkableServers(packageId, offer.provider.slug, list);
+      // A supplier didn't answer: ask again sooner
+      const at = Date.now() - (complete ? 0 : SERVERS_CACHE_MS - SERVERS_FAILED_MS);
+      serversCache.set(offer.id, { at, servers });
+      return { listId: offer.id, servers };
     } catch (err) {
       serversFailed.set(offer.id, Date.now());
       logger.warn({ provider: offer.provider.slug, err: (err as Error).message }, 'Server list failed');

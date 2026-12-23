@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkPlayer } from '../src/modules/orders/orders.player-check';
+import { checkableServers, checkPlayer } from '../src/modules/orders/orders.player-check';
 
 const adapter = () => ({ isConfigured: () => true, verifyPlayer: vi.fn(), fetchServers: vi.fn() });
 const adapters = vi.hoisted((): Record<string, ReturnType<typeof adapter>> => ({}));
 const db = vi.hoisted(() => ({
+  $disconnect: vi.fn(),
   provider: { findMany: vi.fn() },
   productPackage: { findUnique: vi.fn() },
 }));
@@ -85,6 +86,37 @@ describe('player check', () => {
     await expect(check({ SERVER_ID: '3756' }, 'HMT')).resolves.toMatchObject({
       valid: null,
       supported: false,
+    });
+  });
+
+  it('lists only the servers G2Bulk or GalaxyLink has, once each', async () => {
+    const server = (value: string, label: string) => ({ value, label });
+    const list = [
+      server('os_asia', 'Asia'),
+      server('os_usa', 'America'),
+      server('os_cht', 'TW/HK/MO'),
+      server('6198', 'HMT(HK, MO, TW)'),
+      server('2119', 'cht'),
+      server('3756', 'HMT'),
+      server('77', 'Moon'),
+    ];
+    adapters.g2bulk!.fetchServers.mockResolvedValue([
+      server('Asia', 'Asia'),
+      server('os_cht', 'Taiwan, Hong Kong and Macau'),
+    ]);
+    adapters.galaxylink!.fetchServers.mockResolvedValue([server('NA', 'North America')]);
+    const values = async (seller: string) =>
+      (await checkableServers(PACK, seller, list)).servers.map((s) => s.value);
+    await expect(values('foxreload')).resolves.toEqual(['os_asia', 'os_usa', 'os_cht']);
+    await expect(values('galaxylink')).resolves.toHaveLength(list.length);
+  });
+
+  it('keeps the whole list when neither supplier gives one', async () => {
+    adapters.galaxylink!.fetchServers.mockRejectedValue(new Error('down'));
+    const list = [{ value: 'a', label: 'A' }];
+    await expect(checkableServers(PACK, 'foxreload', list)).resolves.toEqual({
+      servers: list,
+      complete: false,
     });
   });
 

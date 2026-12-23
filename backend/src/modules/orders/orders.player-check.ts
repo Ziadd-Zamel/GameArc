@@ -79,27 +79,59 @@ async function checkersFor(packageId: string): Promise<Checker[]> {
 
 const SERVERS_CACHE_MS = 60 * 60 * 1000;
 const serverLists = new Map<string, { at: number; servers: ServerOption[] }>();
-const plain = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '');
+const plain = (v: string) => v.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+/** One server as different suppliers write it (compared after `plain`) */
+const SAME_SERVER = [
+  ['america', 'americas', 'northamerica', 'na', 'usa', 'osusa'],
+  ['europe', 'eu', 'oseuro', 'oseurope'],
+  ['asia', 'osasia'],
+  ['southeastasia', 'sea', 'ossea'],
+  ['taiwanhongkongandmacau', 'twhkmo', 'hkmotw', 'hmthkmotw', 'hmt', 'cht', 'oscht'],
+];
+const serverKey = (v: string) => SAME_SERVER.find((names) => names.includes(plain(v)))?.[0] ?? plain(v);
+
+/** The same server in another supplier's list: by value, then by name, then by a known other spelling */
+function sameServer(list: ServerOption[], { value, label }: ServerOption) {
+  const both = (o: ServerOption, as: (v: string) => string) => [as(o.value), as(o.label)];
+  const match = (as: (v: string) => string) => {
+    const wanted = both({ value, label }, as).filter(Boolean);
+    return list.find((o) => both(o, as).some((v) => wanted.includes(v)));
+  };
+  return list.find((o) => o.value === value) ?? match(plain) ?? match(serverKey);
+}
+
+async function serverList({ slug, sku, adapter, config }: Checker) {
+  const key = `${slug}|${sku}`;
+  const known = serverLists.get(key);
+  if (known && Date.now() - known.at < SERVERS_CACHE_MS) return known.servers;
+  const servers = (await adapter.fetchServers?.(config, { sku })) ?? [];
+  serverLists.set(key, { at: Date.now(), servers });
+  return servers;
+}
+
+/**
+ * The servers of a seller's list that G2Bulk or GalaxyLink has too, once each (FoxReload repeats some under other
+ * names). The whole list when neither gives one. `complete` is false when one of them didn't answer.
+ */
+export async function checkableServers(packageId: string, seller: string, list: ServerOption[]) {
+  if (CHECKERS.includes(seller)) return { servers: list, complete: true };
+  const known = await Promise.allSettled((await checkersFor(packageId)).map(serverList));
+  const kept = new Set(
+    known.flatMap((r) => (r.status === 'fulfilled' ? r.value.map((server) => sameServer(list, server)) : [])),
+  );
+  const servers = list.filter((o) => kept.has(o));
+  return { servers: servers.length ? servers : list, complete: known.every((r) => r.status === 'fulfilled') };
+}
 
 /**
  * The chosen server as this supplier calls it: the list it was picked from may be another supplier's.
  * null = this supplier doesn't know that server, and would call a real player invalid.
  */
-async function serverFor(checker: Checker, value: string, label: string | undefined) {
-  const key = `${checker.slug}|${checker.sku}`;
-  let known = serverLists.get(key);
-  if (!known || Date.now() - known.at > SERVERS_CACHE_MS) {
-    const servers = (await checker.adapter.fetchServers?.(checker.config, { sku: checker.sku })) ?? [];
-    known = { at: Date.now(), servers };
-    serverLists.set(key, known);
-  }
+async function serverFor(checker: Checker, value: string, label = value) {
+  const list = await serverList(checker);
   // No list: the game's server is typed (Mobile Legends' zone)
-  if (!known.servers.length) return value;
-  const names = [value, label ?? value].map(plain);
-  const same =
-    known.servers.find((s) => s.value === value) ??
-    known.servers.find((s) => names.includes(plain(s.label)) || names.includes(plain(s.value)));
-  return same?.value ?? null;
+  return list.length ? (sameServer(list, { value, label })?.value ?? null) : value;
 }
 
 type Answer = 'valid' | 'invalid' | 'unknown' | 'unsupported';
