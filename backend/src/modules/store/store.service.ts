@@ -1,6 +1,7 @@
 import { activeFaqs, publishedPicks } from '../home-page/home-page.service';
 import { publishedPages } from '../store-pages/store-pages.service';
 import { getSettings } from '../settings/settings.service';
+import { hasPlayerCheck } from '../orders/orders.player-check';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/api-error';
@@ -656,6 +657,7 @@ export async function product(slug: string, zoneCode?: string) {
           .filter((g) => usedGroups.has(g.id))
           .map((g) => ({ id: g.id, nameEn: g.nameEn, nameAr: g.nameAr })),
         regions: storeRegions,
+        playerCheck: hasPlayerCheck(row.slug),
       },
       related,
     };

@@ -53,6 +53,8 @@ export default async function Header() {
           </div>
         </div>
       </StickyBar>
+      {/* The first paint waits for this (app/[locale]/layout.tsx) */}
+      <span id="header-end" hidden />
     </header>
   );
 }

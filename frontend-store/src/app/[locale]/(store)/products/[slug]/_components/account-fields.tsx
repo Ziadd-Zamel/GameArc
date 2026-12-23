@@ -75,6 +75,7 @@ export function checkAccount(
 export function AccountFields({
   fields,
   slug,
+  playerCheck,
   packageId,
   initialServers,
   value,
@@ -83,6 +84,8 @@ export function AccountFields({
 }: {
   fields: StoreCheckoutField[];
   slug: string;
+  /** Whether this game's Player ID can be checked */
+  playerCheck: boolean;
   /** The package to check the Player ID and load servers with (the chosen one, or the first that can be bought) */
   packageId: string | null;
   /** The server list loaded with the page: shown at once, kept while another package's list loads */
@@ -102,7 +105,7 @@ export function AccountFields({
   const [uncheckable, setUncheckable] = React.useState<string | null>(null);
   // Some servers of a game can be checked and others not
   const checkKey = `${packageId}|${value.fields.SERVER_ID ?? ""}`;
-  const noCheck = uncheckable === checkKey;
+  const noCheck = !playerCheck || uncheckable === checkKey;
 
   const set = (kind: CheckoutFieldKind, v: string, extra?: Partial<AccountValues>) =>
     onChange({

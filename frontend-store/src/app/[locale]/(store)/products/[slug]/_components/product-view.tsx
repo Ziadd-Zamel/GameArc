@@ -383,6 +383,7 @@ export default function ProductView({
                   <div className="rounded-[16px] bg-field-panel p-2 sm:rounded-[18px] sm:p-5">
                     <AccountFields
                       slug={view.slug}
+                      playerCheck={view.playerCheck}
                       // The ID field keeps its own text: a new one is made when the saved choice is filled in
                       key={String(restored)}
                       fields={view.fields}

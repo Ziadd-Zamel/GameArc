@@ -29,6 +29,7 @@ export type ProductView = {
   steps: string[];
   faqs: { q: string; a: string }[];
   fields: StoreCheckoutField[];
+  playerCheck: boolean;
   regions: ProductRegion[];
 };
 
@@ -86,6 +87,7 @@ export function toProductView(p: StoreProduct): ProductView {
     steps: p.steps.map((s) => s.text),
     faqs: p.faqs.map((f) => ({ q: f.question, a: f.answer })),
     fields: p.checkoutFields,
+    playerCheck: p.playerCheck,
     regions,
   };
 }

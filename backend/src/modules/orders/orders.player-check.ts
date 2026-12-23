@@ -31,9 +31,23 @@ const G2BULK_GAMES: Record<string, string> = {
   'whiteout-survival': 'whiteout_survival',
 };
 
+/** Games whose IDs can't be checked: no supplier can, or their answer is never clear. The page shows no check */
+const NO_CHECK = new Set([
+  'age-of-empires-mobile',
+  'call-of-duty-mobile',
+  'dragonheir-silent-gods',
+  'honkai-star-rail',
+  'lords-mobile',
+  'pubg-new-state',
+  'silver-palace',
+  'solo-leveling-arise',
+]);
+export const hasPlayerCheck = (slug: string) => !NO_CHECK.has(slug);
+
 type Checker = {
   slug: string;
   regionId: string;
+  product: string;
   sku: string;
   adapter: ProviderAdapter;
   config: ProviderConfig;
@@ -80,7 +94,7 @@ async function checkersFor(packageId: string): Promise<Checker[]> {
     const sku = items.find((t) => t?.provider?.slug === p.slug)?.providerSku ?? (game && `${game}:1`);
     if (!sku || !adapter?.verifyPlayer || !adapter.isConfigured()) return [];
     const config = { apiBaseUrl: p.apiBaseUrl, settings: (p.settings ?? {}) as Record<string, unknown> };
-    return [{ slug: p.slug, regionId, sku, adapter, config }];
+    return [{ slug: p.slug, regionId, product: product.slug, sku, adapter, config }];
   });
 }
 
@@ -174,7 +188,7 @@ export async function checkPlayer(
   serverLabel: string | undefined,
   takeLookup: () => boolean,
 ): Promise<PlayerCheck> {
-  const checkers = await checkersFor(body.packageId);
+  const checkers = (await checkersFor(body.packageId)).filter((c) => hasPlayerCheck(c.product));
   const fields = adapterFields(body.fields);
 
   const ask = async (checker: Checker): Promise<{ answer: Answer; name?: string | null }> => {

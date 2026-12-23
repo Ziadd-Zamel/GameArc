@@ -54,11 +54,17 @@ describe('player check', () => {
   });
 
   it('uses the game code when no package of the game is bought from G2Bulk', async () => {
-    product('age-of-empires-mobile', []);
+    product('afk-journey', []);
     adapters.g2bulk!.verifyPlayer.mockResolvedValue(says(false));
     await expect(check()).resolves.toMatchObject({ valid: false });
-    expect(adapters.g2bulk!.verifyPlayer.mock.calls[0]![1].sku).toBe('aoem:1');
+    expect(adapters.g2bulk!.verifyPlayer.mock.calls[0]![1].sku).toBe('afkjourney:1');
     expect(adapters.galaxylink!.verifyPlayer).not.toHaveBeenCalled();
+  });
+
+  it('asks nobody about a game the page offers no check for', async () => {
+    product('honkai-star-rail', [], [item('g2bulk', 'hsr:1'), item('galaxylink', 'L1')]);
+    await expect(check()).resolves.toMatchObject({ valid: null, supported: false });
+    expect(adapters.g2bulk!.verifyPlayer).not.toHaveBeenCalled();
   });
 
   it('one clear no is a no when the other supplier fails', async () => {

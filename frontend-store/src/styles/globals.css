@@ -5,6 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 /* Set before the first paint for a signed-in customer (app/[locale]/layout.tsx) */
 @custom-variant signed-in (&:is(.signed-in *));
+/* Set while the page is scrolled past the header (same script) */
+@custom-variant scrolled (&:is(.scrolled *));
 
 /* Interaction states that a review page can also force with data-force="hover" | "pressed" | "focus" */
 @custom-variant is-hover (&:hover:not(:disabled), &[data-force="hover"]);

@@ -144,6 +144,8 @@ declare type StoreProduct = SeoTexts & {
   faqs: { question: string; answer: string }[];
   steps: { text: string }[];
   checkoutFields: StoreCheckoutField[];
+  /** false: this game's Player ID can't be checked, so the page offers no check */
+  playerCheck: boolean;
   imageUrl: string | null;
   cardImageUrl: string | null;
   bannerUrl: string | null;
