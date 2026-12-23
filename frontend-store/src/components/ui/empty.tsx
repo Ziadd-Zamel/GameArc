@@ -82,12 +82,12 @@ function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-/** The heading. Use `as` for the right level (h2 on a page, h3 in a section; p in compact rows). */
+/** The heading. Use `as` for the right level (h1 when it is the whole page, h2 on a page, h3 in a section; p in compact rows). */
 function EmptyTitle({
   className,
   as: As = "h3",
   ...props
-}: React.ComponentProps<"h3"> & { as?: "h2" | "h3" | "h4" | "p" }) {
+}: React.ComponentProps<"h3"> & { as?: "h1" | "h2" | "h3" | "h4" | "p" }) {
   return (
     <As
       data-slot="empty-title"

@@ -89,7 +89,7 @@ export default function FooterHelp({ contact, labels }: { contact: StoreContact;
                 >
                   {r.icon}
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-snug">
                   <span className="text-[12px] text-white/60">{r.label}</span>
                   <span dir="ltr" className="truncate text-start text-[14px] font-bold text-white">
                     {r.value}

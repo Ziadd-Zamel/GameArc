@@ -10,13 +10,13 @@ import { useErrorMessage, useMyOrder, useSession } from "@/hooks";
 import { isServiceError } from "@/lib/errors/service-error";
 import { Link } from "@/i18n/navigation";
 import { OrderDetails, OrderFrame } from "./order-details";
-import { clearDraft, parseDraft, readDraftText } from "@/lib/purchase/draft";
+import { clearOrderDraft } from "@/lib/purchase/draft";
 import { toMoney } from "@/lib/utils/localize";
 
 /*
  * /orders/:id: one of my orders, where Cashly sends the customer back after paying. It checks again every few seconds
  * while the order still moves (waiting for payment, paid, in progress). An unpaid order has a button that
- * continues it in the checkout. The status is on top, in words for what was bought (a gift card, an ID top-up or a
+ * opens its Cashly page. The status is on top, in words for what was bought (a gift card, an ID top-up or a
  * login top-up); under it the product (with the game account or the codes) and the order (number, dates, total).
  * Signed out: a link to log in and come back. Someone else's order answers 404, shown as "not found".
  */
@@ -33,7 +33,7 @@ export default function OrderView({ id, whatsapp }: { id: string; whatsapp: stri
   const status = order.data?.status;
   React.useEffect(() => {
     if (!status || status === "PENDING_PAYMENT" || status === "CANCELED") return;
-    if (parseDraft(readDraftText())?.orderId === id) clearDraft();
+    clearOrderDraft(id);
   }, [id, status]);
 
   // Paid: the purchase for the ad pixels (once per order; test orders are not sales)
@@ -65,6 +65,7 @@ export default function OrderView({ id, whatsapp }: { id: string; whatsapp: stri
       <OrderFrame>
         <CatalogueState
           illustration="search"
+          titleAs="h1"
           title={t("login")}
           description={t("notFoundText")}
           action={
@@ -85,6 +86,7 @@ export default function OrderView({ id, whatsapp }: { id: string; whatsapp: stri
       <OrderFrame>
         <CatalogueState
           illustration={missing ? "search" : "connection"}
+          titleAs="h1"
           title={t(missing ? "notFound" : "errorTitle")}
           description={missing ? t("notFoundText") : (message ?? "")}
           action={

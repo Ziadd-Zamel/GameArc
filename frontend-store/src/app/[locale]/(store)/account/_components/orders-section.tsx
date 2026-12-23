@@ -151,7 +151,7 @@ function OrderCard({ order: o }: { order: MyOrder }) {
     <Link
       href={unpaid?.href ?? `/orders/${o.id}`}
       onClick={unpaid?.save}
-      className="flex h-full flex-col gap-3 rounded-[20px] bg-surface p-3.5 no-underline shadow-sm outline-none transition-shadow duration-(--duration-base) hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      className="flex h-full flex-col gap-3 rounded-[20px] bg-surface p-3.5 no-underline shadow-sm outline-none transition-shadow duration-(--duration-base) hover:shadow-md focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
     >
       <div className="flex items-center justify-between gap-2">
         <OrderTypeTag order={o} />

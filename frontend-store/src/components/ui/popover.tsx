@@ -124,7 +124,7 @@ function PopoverX({ label, className }: { label: string; className?: string }) {
     <PopoverPrimitive.Close
       aria-label={label}
       className={cn(
-        "-my-[3px] -me-1.5 grid size-7 flex-none cursor-pointer place-items-center rounded-full text-fg-muted outline-none hover:bg-hover hover:text-fg-strong focus-visible:outline-2 focus-visible:outline-focus-ring [&>svg]:size-4",
+        "-my-[3px] -me-1.5 grid size-7 flex-none cursor-pointer place-items-center rounded-full text-fg-muted outline-none hover:bg-hover hover:text-fg-strong focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus-ring [&>svg]:size-4",
         className,
       )}
     >
@@ -176,7 +176,7 @@ function PopoverOption({
       role="menuitemradio"
       aria-checked={checked}
       className={cn(
-        "flex min-h-[42px] w-full cursor-pointer items-center gap-2.5 rounded-[12px] px-3 py-2 text-start text-[15px] text-fg-strong outline-none hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring aria-checked:bg-accent-subtle aria-checked:font-semibold aria-checked:text-accent-text",
+        "flex min-h-[42px] w-full cursor-pointer items-center gap-2.5 rounded-[12px] px-3 py-2 text-start text-[15px] text-fg-strong outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-focus-ring aria-checked:bg-accent-subtle aria-checked:font-semibold aria-checked:text-accent-text",
         className,
       )}
       {...props}

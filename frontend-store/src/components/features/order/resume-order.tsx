@@ -19,11 +19,20 @@ import {
 /*
  * "Continue your order": the way back for a customer who left the checkout (went back, logged in, reset the password):
  * the product's picture, its name and the package.
- * Shows on every store page while an unfinished order is saved, except product pages, the checkout and orders. It
+ * Shows on every store page while an unfinished order is saved, except product pages, the checkout, orders and the
+ * sign-in pages (it would cover their button). It
  * floats above the tab bar on phones and in the bottom corner from md. Closing hides it until the next load; the order
  * stays saved.
  */
-const HIDDEN_ON = ["/products/", "/checkout", "/orders"];
+const HIDDEN_ON = [
+  "/products/",
+  "/checkout",
+  "/orders",
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+];
 
 export default function ResumeOrder() {
   const t = useTranslations("Store.checkout.resume");

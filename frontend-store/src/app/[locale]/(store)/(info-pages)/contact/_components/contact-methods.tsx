@@ -34,7 +34,7 @@ export default async function ContactMethods({ contact }: { contact: StoreContac
           icon: <WhatsappIcon className="size-6" />,
           disc: "bg-[#25d366] text-white shadow-[0_10px_24px_-12px_rgb(37_211_102/0.9)]",
           glow: "bg-[radial-gradient(110%_80%_at_100%_0%,rgb(37_211_102/0.14),transparent_60%)]",
-          button: "bg-[#25d366] text-white hover:bg-[#1fbe5b]",
+          button: "bg-[#25d366] text-navy hover:bg-[#1fbe5b]",
         }
       : null,
     contact.email

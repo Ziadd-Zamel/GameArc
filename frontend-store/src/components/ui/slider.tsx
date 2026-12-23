@@ -47,7 +47,7 @@ function Slider({
           data-slot="slider-thumb"
           key={index}
           aria-label={thumbLabels?.[index]}
-          className="relative block size-[22px] cursor-grab rounded-full bg-white shadow-[inset_0_0_0_2px_var(--accent-solid),0_1px_3px_rgb(11_31_61/0.2)] outline-none before:absolute before:-inset-[11px] before:rounded-full focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus-ring active:cursor-grabbing data-disabled:cursor-not-allowed"
+          className="relative block size-[22px] cursor-grab rounded-full bg-white shadow-[inset_0_0_0_2px_var(--accent-solid),0_1px_3px_rgb(11_31_61/0.2)] outline-none before:absolute before:-inset-[11px] before:rounded-full focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-focus-ring active:cursor-grabbing data-disabled:cursor-not-allowed"
         />
       ))}
     </SliderPrimitive.Root>

@@ -64,7 +64,7 @@ function PaginationLink({
       data-slot="pagination-link"
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "grid h-10 min-w-10 cursor-pointer place-items-center rounded-full px-2 text-[15px] font-semibold text-fg-strong no-underline tabular-nums outline-none hover:not-aria-[current]:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring aria-[current=page]:bg-navy aria-[current=page]:text-white dark:aria-[current=page]:bg-fg-strong dark:aria-[current=page]:text-page",
+        "grid h-10 min-w-10 cursor-pointer place-items-center rounded-full px-2 text-[15px] font-semibold text-fg-strong no-underline tabular-nums outline-none hover:not-aria-[current]:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring aria-[current=page]:bg-navy aria-[current=page]:text-white dark:aria-[current=page]:bg-fg-strong dark:aria-[current=page]:text-page",
         className,
       )}
       {...props}

@@ -2,15 +2,15 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { InfoIcon } from "lucide-react";
+import { ArrowRightIcon, ChevronDownIcon, InfoIcon, ShieldCheckIcon, ZapIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "cn";
 
 import { Amount } from "@/components/features/catalogue/price";
 import { ProductCard } from "@/components/features/catalogue/product-card";
-import { regionRank } from "@/components/features/catalogue/region";
 import type { CatalogueProduct, Region } from "@/components/features/types";
 import { ProductInfo } from "@/components/features/product/content";
+import PaymentLogos from "@/components/features/payment/payment-logos";
 import { ChoiceChips } from "@/components/features/product/choice-chips";
 import { PackageOptions } from "@/components/features/product/package-options";
 import { HeroBackdrop, ProductChips } from "@/components/features/product/product-header";
@@ -32,13 +32,28 @@ import type { ProductView as View } from "./to-product-view";
 
 /*
  * The product page (approved layout D): the banner as the page's backdrop; beside it the artwork with the order summary
- * (sticky on wide screens), and the purchase steps: 1 account details (when the product asks for any), 2 package (by
- * region and group); one package per order, no quantity. On phones everything runs in one column.
- * Once the packages and the summary are scrolled past, a buy bar (picture, package, price) stays at the bottom.
+ * (sticky on wide screens), and the purchase steps: region, package (by group), then account details (when the
+ * product asks for any): the price is seen before anything is typed. One package per order, no quantity.
+ * On phones everything runs in one column and the buy bar (picture, package, price, Buy) stays at the bottom until the summary's own button shows; on wide
+ * screens it shows once the packages and the summary are scrolled past.
  * Buying saves the choice for /checkout (lib/purchase/draft); the server prices the order there.
  * Below: about / how to / FAQ tabs and similar products.
  */
 const card = "rounded-[20px] bg-surface p-[clamp(16px,2.4vw,22px)] shadow-sm";
+
+/** The width where the page gets its side column, as in the min-[861px] classes */
+const WIDE = "(min-width: 861px)";
+function onWide(listener: () => void) {
+  const media = window.matchMedia(WIDE);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
+
+/** The cheapest package that can be bought in the first group that has one: the group the tiles open on */
+function firstChoice(groups: View["regions"][number]["groups"] = []) {
+  const group = groups.find((g) => g.options.some((o) => o.inStock));
+  return group?.options.filter((o) => o.inStock).sort((a, b) => a.price - b.price)[0]?.id;
+}
 
 /** A purchase step's heading; n = null when the page has one step only (no number then) */
 function StepHead({ n, title }: { n: number | null; title: string }) {
@@ -62,6 +77,40 @@ function StepHead({ n, title }: { n: number | null; title: string }) {
   );
 }
 
+/** "How do I know my region?": opens under the regions, like the ID field's help */
+function RegionHelp({ gift }: { gift: boolean }) {
+  const t = useTranslations("Store.product.regionHelp");
+  const [open, setOpen] = React.useState(false);
+  const id = React.useId();
+  return (
+    <div className="mt-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((o) => !o)}
+        className="inline-flex min-h-8 items-center gap-1 rounded-[4px] text-[13px] font-semibold text-accent-text outline-none hover:underline hover:underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-focus-ring"
+      >
+        {t("label")}
+        <ChevronDownIcon
+          aria-hidden
+          className={cn("size-[15px] stroke-[2.25] transition-transform", open && "rotate-180")}
+        />
+      </button>
+      <div
+        id={id}
+        hidden={!open}
+        className="mt-1 rounded-[12px] bg-field-panel px-3.5 py-3 text-[13.5px] leading-[1.7] text-fg-body"
+      >
+        {t(gift ? "gift" : "topup")}{" "}
+        <Link href="/contact" className="font-semibold text-accent-text underline underline-offset-3">
+          {t("ask")}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 export default function ProductView({
   view,
   regions,
@@ -80,6 +129,7 @@ export default function ProductView({
 }) {
   // Translation
   const t = useTranslations("Store.product");
+  const pay = useTranslations("Store.payNames");
   const tShort = useTranslations("Store.regionShort");
   const router = useRouter();
 
@@ -92,10 +142,8 @@ export default function ProductView({
   );
   const region = view.regions.find((r) => r.id === regionId) ?? view.regions[0];
   const options = region?.groups.flatMap((g) => g.options) ?? [];
-  // The cheapest pack that can be bought is chosen from the start (and again when the region changes)
-  const cheapest = (list: typeof options) =>
-    list.filter((o) => o.inStock).sort((a, b) => a.price - b.price)[0]?.id;
-  const [pkgId, setPkgId] = React.useState<string | undefined>(() => cheapest(options));
+  // A package is chosen from the start (and again when the region changes)
+  const [pkgId, setPkgId] = React.useState<string | undefined>(() => firstChoice(region?.groups));
   const pkg = options.find((o) => o.id === pkgId);
   const [account, setAccount] = React.useState<AccountValues>({ fields: {}, idState: "empty" });
   const [errors, setErrors] = React.useState<ReturnType<typeof checkAccount>>({});
@@ -107,8 +155,8 @@ export default function ProductView({
   const [restored, setRestored] = React.useState(false);
   if (saved !== undefined && !restored) {
     setRestored(true);
-    const draft = parseDraft(saved);
-    if (draft?.slug === view.slug) {
+    const draft = parseDraft(saved, view.slug);
+    if (draft) {
       const home = view.regions.find((r) =>
         r.groups.some((g) => g.options.some((o) => o.id === draft.packageId && o.inStock)),
       );
@@ -137,15 +185,41 @@ export default function ProductView({
     const el = purchaseRef.current;
     if (!el) return;
     const seen = new IntersectionObserver(
-      ([entry]) => setPassed(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0)),
+      // Scrolling while the page loads queues several entries: only the last one is true now
+      (entries) => {
+        const entry = entries.at(-1);
+        setPassed(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0));
+      },
       { rootMargin: "-80px 0px 0px 0px" },
     );
     seen.observe(el);
     return () => seen.disconnect();
   }, []);
 
+  // One Buy at a time: the bar steps aside while the summary's own button is on screen (above where the bar sits)
+  const buyRef = React.useRef<HTMLButtonElement>(null);
+  const [atBuy, setAtBuy] = React.useState(false);
+  React.useEffect(() => {
+    const el = buyRef.current;
+    if (!el) return;
+    const seen = new IntersectionObserver((entries) => setAtBuy(Boolean(entries.at(-1)?.isIntersecting)), {
+      rootMargin: "-80px 0px -140px 0px",
+    });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
+
+  const wide = React.useSyncExternalStore(
+    onWide,
+    () => window.matchMedia(WIDE).matches,
+    () => false,
+  );
+
   const similar = related.filter((p) => p.fromPrice !== null).slice(0, 5);
   const firstBuyable = options.find((o) => o.inStock)?.id ?? null;
+
+  const login = view.fields.some((f) => f.kind === "PASSWORD");
+  const soldOut = !view.regions.some((r) => r.groups.some((g) => g.options.some((o) => o.inStock)));
 
   const onAccount = (v: AccountValues) => {
     setAccount(v);
@@ -155,15 +229,15 @@ export default function ProductView({
 
   const buy = () => {
     if (!ordersEnabled) return setNotice("closed");
+    if (!pkg) return setNotice("pick");
+    if (!pkg.inStock) return setNotice("outOfStock");
     const found = checkAccount(view.fields, account, view.slug);
     setErrors(found);
     if (Object.keys(found).length) {
       setNotice("fixFields");
-      document.getElementById("step-account")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById("step-account")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
-    if (!pkg) return setNotice("pick");
-    if (!pkg.inStock) return setNotice("outOfStock");
     const fields = Object.fromEntries(
       Object.entries(account.fields)
         // A password is sent exactly as typed
@@ -203,8 +277,28 @@ export default function ProductView({
   const bannerArt = view.kind === "GIFT_CARD" ? null : view.banner;
   const banner = Boolean(bannerArt);
 
-  // Steps are numbered only when there are several (account, region, package)
-  const numbered = view.fields.length > 0 || view.regions.length > 1;
+  // Under the Buy button: what the delivery and refund policies say
+  const promises = [
+    {
+      icon: <ZapIcon aria-hidden />,
+      text: t(login ? "promise.login" : view.kind === "GIFT_CARD" ? "promise.code" : "promise.topup"),
+    },
+    {
+      icon: <ShieldCheckIcon aria-hidden />,
+      text: (
+        <Link
+          href="/refund"
+          className="rounded-[4px] text-inherit underline underline-offset-3 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-focus-ring"
+        >
+          {t("promise.refund")}
+        </Link>
+      ),
+    },
+  ];
+  const asksAccount = view.fields.length > 0 && !soldOut;
+
+  // Steps are numbered only when there are several (region, package, account)
+  const numbered = asksAccount || view.regions.length > 1;
   let step = 0;
   return (
     <div className="flex w-full flex-1 flex-col bg-page">
@@ -241,35 +335,89 @@ export default function ProductView({
             {/* Order summary */}
             <section
               aria-labelledby="summary-h"
-              className="flex flex-col gap-3.5 rounded-[20px] bg-surface p-5 shadow-md [grid-area:sum] min-[861px]:sticky min-[861px]:top-[88px] min-[861px]:z-[1]"
+              className="flex flex-col rounded-[20px] bg-surface bg-[radial-gradient(62%_42%_at_100%_10%,rgb(182_230_62/0.22),transparent_72%)] p-4 shadow-md rtl:bg-[radial-gradient(62%_42%_at_0%_10%,rgb(182_230_62/0.22),transparent_72%)] [grid-area:sum] min-[861px]:sticky min-[861px]:top-[88px] min-[861px]:z-[1] min-[861px]:p-6"
             >
-              <h2 id="summary-h" className="font-heading text-[18px] font-bold text-fg-strong">
-                {t("summary")}
-              </h2>
-              <dl className="flex flex-col gap-[9px] text-[14px]">
-                <div className="flex justify-between gap-3">
-                  <dt className="text-fg-muted">{t("product")}</dt>
-                  <dd className="text-end font-bold text-fg-strong">{view.name}</dd>
+              {/* 1. What is bought: its name, and its picture free at the other end over the card's glow */}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-col gap-0.5 min-[861px]:gap-1">
+                  <h2 id="summary-h" className="text-[13px] leading-5 text-fg-muted">
+                    {t("summary")}
+                  </h2>
+                  <p
+                    dir="auto"
+                    className="text-start font-heading text-[19px] leading-[1.3] font-extrabold text-fg-strong min-[861px]:text-[22px]"
+                  >
+                    {pkg?.name ?? view.name}
+                  </p>
+                  {pkg ? (
+                    <p dir="auto" className="text-start text-[14px] leading-5 text-fg-body">
+                      {view.name}
+                    </p>
+                  ) : null}
                 </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-fg-muted">{t("pkg")}</dt>
-                  <dd dir="auto" className="text-end font-bold text-fg-strong">
-                    {pkg?.name ?? "—"}
-                  </dd>
-                </div>
-              </dl>
-              <div className="flex items-baseline justify-between gap-3 border-t border-divider pt-3.5 font-bold text-fg-strong">
-                <span>{t("total")}</span>
+                {barArt ? (
+                  <Image
+                    src={barArt.src}
+                    alt=""
+                    width={184}
+                    height={176}
+                    className="h-[72px] w-[78px] flex-none object-contain drop-shadow-[0_10px_10px_rgb(11_31_61/0.28)] min-[861px]:h-[88px] min-[861px]:w-[92px]"
+                  />
+                ) : null}
+              </div>
+
+              {/* 2. The price and the button */}
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-divider pt-4 min-[861px]:mt-5 min-[861px]:pt-5">
+                <span className="text-[15px] font-semibold text-fg-body">{t("total")}</span>
                 {total !== null ? (
-                  <Amount value={total} size="xl" />
+                  <Amount
+                    value={total}
+                    className="font-heading text-[26px] leading-none min-[861px]:text-[28px] font-extrabold"
+                  />
                 ) : (
-                  <span className="text-[13px] font-semibold text-fg-muted">{t("none")}</span>
+                  <span className="text-[13px] font-semibold text-fg-muted">{soldOut ? "—" : t("none")}</span>
                 )}
               </div>
-              <Button size="lg" className="w-full" onClick={buy}>
-                {t("buy")}
+              <Button
+                ref={buyRef}
+                size="lg"
+                className={cn(
+                  "mt-3.5 w-full min-[861px]:mt-4 min-[861px]:h-12 min-[861px]:text-[17px]",
+                  !soldOut &&
+                    "shadow-[0_10px_18px_-10px_rgb(150_210_40/0.7),inset_0_1px_0_rgb(255_255_255/0.5)]",
+                )}
+                disabled={soldOut}
+                onClick={buy}
+              >
+                {t(soldOut ? "soldOut" : "buy")}
+                {soldOut ? null : <ArrowRightIcon aria-hidden className="rtl:-scale-x-100" />}
               </Button>
-              {noticeLine}
+              <div className={cn("mt-3 empty:hidden", !atBuy && "max-[860px]:hidden")}>{noticeLine}</div>
+
+              {/* 3. What backs it */}
+              <ul className="mt-4 flex flex-col gap-2 text-[13px] leading-5 min-[861px]:mt-5 min-[861px]:gap-3 whitespace-nowrap text-fg-body max-[359px]:text-[11px]">
+                {promises.map((p, i) => (
+                  <li
+                    key={i}
+                    className="flex items-center gap-2.5 [&>svg]:size-[18px] [&>svg]:flex-none [&>svg]:text-accent-text"
+                  >
+                    {p.icon}
+                    <span>{p.text}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-divider pt-3.5 min-[861px]:mt-5 min-[861px]:pt-4">
+                <span className="text-[13px] text-fg-muted">{t("payWith")}</span>
+                <PaymentLogos
+                  names={{
+                    vodafone: pay("vodafone"),
+                    instapay: pay("instapay"),
+                    orange: pay("orange"),
+                  }}
+                  className="flex-nowrap"
+                  logoClassName="h-7 rounded-[6px] shadow-[0_0_0_1px_rgb(11_31_61/0.1)]"
+                />
+              </div>
             </section>
           </div>
 
@@ -303,15 +451,16 @@ export default function ProductView({
             </BreadcrumbList>
           </Breadcrumb>
           {/*
-            Phones: one dark card: the cover beside the name and the facts, the summary full width under them.
+            Phones: one card, glass over the banner or white on the plain page: the cover beside the name and the facts, the summary full width under them.
             Wide screens: the card melts away (display: contents) and its name, chips and description become the
             column's own rows, so the page has one h1 and one description on every width.
           */}
           <div
             className={cn(
-              "relative isolate flex flex-col gap-3 overflow-hidden rounded-[20px] bg-navy p-3 text-white sm:gap-3.5 sm:p-4 shadow-[0_18px_40px_-22px_rgb(11_31_61/0.9)] [grid-area:hero] min-[861px]:contents dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]",
-              "before:absolute before:inset-0 before:-z-10 before:bg-[radial-gradient(90%_120%_at_0%_0%,rgb(200_242_90/0.16),transparent_55%),radial-gradient(70%_90%_at_100%_100%,rgb(47_111_228/0.28),transparent_60%)] min-[861px]:before:hidden",
-              banner && "bg-navy/80 backdrop-blur-md",
+              "relative isolate flex flex-col gap-3 overflow-hidden rounded-[20px] p-3 [grid-area:hero] sm:gap-3.5 sm:p-4 min-[861px]:contents",
+              banner
+                ? "bg-white/12 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)] backdrop-blur-[14px]"
+                : "bg-surface shadow-md",
             )}
           >
             <div className="flex items-center gap-3 sm:gap-4 min-[861px]:contents">
@@ -330,10 +479,10 @@ export default function ProductView({
                 <h1
                   dir="auto"
                   className={cn(
-                    "font-heading text-[22px] leading-[1.2] font-extrabold text-white sm:text-[28px] min-[861px]:text-[clamp(28px,4vw,46px)]",
+                    "font-heading text-[22px] leading-[1.2] font-extrabold sm:text-[28px] min-[861px]:text-[clamp(28px,4vw,46px)]",
                     banner
-                      ? "min-[861px]:[text-shadow:0_2px_18px_rgb(0_0_0/0.35)]"
-                      : "min-[861px]:text-fg-strong",
+                      ? "text-white min-[861px]:[text-shadow:0_2px_18px_rgb(0_0_0/0.35)]"
+                      : "text-fg-strong",
                   )}
                 >
                   {view.name}
@@ -341,26 +490,21 @@ export default function ProductView({
                 <ProductChips
                   variant="eyebrow"
                   kind={view.kind}
-                  login={view.fields.some((f) => f.kind === "PASSWORD")}
+                  login={login}
                   regions={regions}
                   className="min-[861px]:hidden"
                 />
               </div>
             </div>
-            <ProductChips
-              kind={view.kind}
-              login={view.fields.some((f) => f.kind === "PASSWORD")}
-              regions={regions}
-              className="max-[860px]:hidden"
-            />
+            <ProductChips kind={view.kind} login={login} regions={regions} className="max-[860px]:hidden" />
             {view.description ? (
               <p
                 dir="auto"
                 className={cn(
-                  "text-[13.5px] leading-[1.7] text-white/78 min-[861px]:max-w-[62ch] min-[861px]:text-[15px]",
+                  "text-[13.5px] leading-[1.7] min-[861px]:max-w-[62ch] min-[861px]:text-[15px]",
                   banner
-                    ? "min-[861px]:text-white/88 min-[861px]:[text-shadow:0_1px_10px_rgb(11_31_61/0.9)]"
-                    : "min-[861px]:text-fg-body",
+                    ? "text-white/88 min-[861px]:[text-shadow:0_1px_10px_rgb(11_31_61/0.9)]"
+                    : "text-fg-body",
                 )}
               >
                 {view.description}
@@ -381,32 +525,6 @@ export default function ProductView({
 
           {/* Purchase steps */}
           <div className="mt-2 flex min-w-0 flex-col gap-3.5 [grid-area:flow] min-[861px]:mt-1 min-[861px]:[grid-area:auto]">
-            {view.fields.length ? (
-              <section id="step-account" className={cn(card, "scroll-mt-24")}>
-                <StepHead n={numbered ? ++step : null} title={t("accountTitle")} />
-                <div className="flex flex-col gap-3.5">
-                  <div className="rounded-[16px] bg-field-panel p-2 sm:rounded-[18px] sm:p-5">
-                    <AccountFields
-                      slug={view.slug}
-                      playerCheck={view.playerCheck}
-                      // The ID field keeps its own text: a new one is made when the saved choice is filled in
-                      key={String(restored)}
-                      fields={view.fields}
-                      packageId={pkg?.id ?? firstBuyable}
-                      initialServers={servers}
-                      value={account}
-                      onChange={onAccount}
-                      errors={errors}
-                    />
-                  </div>
-                  {/* A login product already explains itself in the password notice above: no second warning */}
-                  {view.note && !view.fields.some((f) => f.kind === "PASSWORD") ? (
-                    <Alert tone="warning" title={view.note} />
-                  ) : null}
-                </div>
-              </section>
-            ) : null}
-
             {view.regions.length > 1 ? (
               <section id="step-region" className={cn(card, "scroll-mt-24")}>
                 <StepHead n={++step} title={t("regionStep")} />
@@ -416,22 +534,23 @@ export default function ProductView({
                   onValueChange={(id) => {
                     setRegionId(id);
                     const r = view.regions.find((x) => x.id === id);
-                    setPkgId(cheapest(r?.groups.flatMap((g) => g.options) ?? []));
+                    setPkgId(firstChoice(r?.groups));
                     setNotice(null);
                   }}
-                  choices={[...view.regions]
-                    .sort((a, b) => regionRank(a.code) - regionRank(b.code))
-                    .map((r) => {
-                      const code = r.code.toUpperCase();
-                      const short = tShort.has(code) ? tShort(code) : null;
-                      return {
-                        id: r.id,
-                        label: short ?? r.name,
-                        title: short ? r.name : undefined,
-                        flag: r.code,
-                      };
-                    })}
+                  moreLabel={t("allRegions", { n: view.regions.length })}
+                  // The API's order: the regions used in Egypt first
+                  choices={view.regions.map((r) => {
+                    const code = r.code.toUpperCase();
+                    const short = tShort.has(code) ? tShort(code) : null;
+                    return {
+                      id: r.id,
+                      label: short ?? r.name,
+                      title: short ? r.name : undefined,
+                      flag: r.code,
+                    };
+                  })}
                 />
+                <RegionHelp gift={view.kind === "GIFT_CARD"} />
               </section>
             ) : null}
 
@@ -455,6 +574,30 @@ export default function ProductView({
                 <p className="text-[14px] text-fg-muted">{t("noPackages")}</p>
               )}
             </section>
+
+            {asksAccount ? (
+              <section id="step-account" className={cn(card, "scroll-mt-24")}>
+                <StepHead n={numbered ? ++step : null} title={t("accountTitle")} />
+                <div className="flex flex-col gap-3.5">
+                  <div className="rounded-[16px] bg-field-panel p-2 sm:rounded-[18px] sm:p-5">
+                    <AccountFields
+                      slug={view.slug}
+                      playerCheck={view.playerCheck}
+                      // The ID field keeps its own text: a new one is made when the saved choice is filled in
+                      key={String(restored)}
+                      fields={view.fields}
+                      packageId={pkg?.id ?? firstBuyable}
+                      initialServers={servers}
+                      value={account}
+                      onChange={onAccount}
+                      errors={errors}
+                    />
+                  </div>
+                  {/* A login product already explains itself in the password notice above: no second warning */}
+                  {view.note && !login ? <Alert tone="warning" size="sm" title={view.note} /> : null}
+                </div>
+              </section>
+            ) : null}
           </div>
         </div>
       </section>
@@ -489,10 +632,13 @@ export default function ProductView({
       {/* Buy bar: once the packages and the summary are scrolled past (above the tab bar on phones). The footer leaves room for it */}
       <div
         data-buy-bar
-        inert={!passed}
+        inert={wide ? !passed : atBuy}
         className={cn(
           "fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 bg-surface/95 py-2.5 shadow-[0_-6px_24px_-12px_rgb(11_31_61/0.3)] backdrop-blur-md transition-[translate,visibility] duration-300 ease-out motion-reduce:transition-none md:bottom-0 md:pb-[calc(10px+env(safe-area-inset-bottom))]",
-          !passed && "invisible translate-y-[calc(100%+64px+env(safe-area-inset-bottom))]",
+          !passed &&
+            "min-[861px]:invisible min-[861px]:translate-y-[calc(100%+64px+env(safe-area-inset-bottom))]",
+          atBuy &&
+            "max-[860px]:invisible max-[860px]:translate-y-[calc(100%+64px+env(safe-area-inset-bottom))]",
         )}
       >
         <div className="container-page flex items-center gap-3 lg:gap-4">
@@ -502,7 +648,7 @@ export default function ProductView({
               alt=""
               width={52}
               height={52}
-              className="size-[52px] flex-none rounded-[12px] object-contain"
+              className="size-[52px] flex-none rounded-[12px] object-contain max-[359px]:hidden"
             />
           ) : null}
           <div className="flex min-w-0 flex-1 flex-col">
@@ -516,14 +662,14 @@ export default function ProductView({
               dir="auto"
               className="truncate text-start text-[12.5px] leading-[18px] text-fg-muted lg:text-[14px]"
             >
-              {pkg?.name ?? t("none")}
+              {pkg?.name ?? (soldOut ? null : t("none"))}
             </span>
           </div>
           {total !== null ? (
             <Amount value={total} size="lg" className="flex-none font-heading font-extrabold" />
           ) : null}
-          <Button onClick={buy} className="flex-none lg:min-w-[180px]">
-            {t("buy")}
+          <Button onClick={buy} disabled={soldOut} className="flex-none lg:min-w-[180px]">
+            {t(soldOut ? "soldOut" : "buy")}
           </Button>
         </div>
         {notice ? <div className="container-page mt-2">{noticeLine}</div> : null}

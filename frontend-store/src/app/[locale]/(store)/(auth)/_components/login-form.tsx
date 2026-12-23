@@ -93,7 +93,7 @@ export default function LoginForm({
     id: "login-email",
     type: "email",
     inputMode: "email",
-    autoComplete: "username email",
+    autoComplete: "username",
     autoCapitalize: "none",
     spellCheck: false,
     enterKeyHint: "next",

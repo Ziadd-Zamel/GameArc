@@ -17,7 +17,7 @@ import { Spinner } from "@/components/ui/spinner";
  * GameArc alert: the shadcn/ui Alert restyled to the old kit's inline alert. A 16px-rounded tinted box
  * with a 20px icon, a bold title, an optional description, actions under the text (never squeezed
  * beside it) and an optional dismiss button.
- * Tones: info, success, warning, error, neutral, loading (spinner). Errors are announced at once
+ * size sm: a slim note between form fields (13px text). Tones: info, success, warning, error, neutral, loading (spinner). Errors are announced at once
  * (role="alert"); the others are polite. Write only what the app knows: never claim a payment, refund
  * or order outcome the application state hasn't confirmed.
  */
@@ -34,8 +34,12 @@ const alertVariants = cva(
           "[--tone-bg:#f3f5f9] [--tone:#5a6780] dark:[--tone-bg:var(--bg-hover)] dark:[--tone:var(--text-muted)]",
         loading: "[--tone-bg:#f3f5f9] [--tone:var(--accent-solid)] dark:[--tone-bg:var(--bg-hover)]",
       },
+      size: {
+        default: "",
+        sm: "gap-x-2 rounded-[12px] px-3 py-2.5 [&_[data-slot=alert-icon]]:h-5 [&_[data-slot=alert-icon]]:w-4 [&_[data-slot=alert-icon]>svg]:size-4 [&_[data-slot=alert-title]]:text-[13px] [&_[data-slot=alert-title]]:leading-5 [&_[data-slot=alert-title]]:font-semibold",
+      },
     },
-    defaultVariants: { tone: "info" },
+    defaultVariants: { tone: "info", size: "default" },
   },
 );
 
@@ -61,6 +65,7 @@ type AlertProps = Omit<React.ComponentProps<"div">, "title"> &
 function Alert({
   className,
   tone = "info",
+  size,
   title,
   noIcon,
   actions,
@@ -76,11 +81,14 @@ function Alert({
       data-slot="alert"
       role={t === "error" ? "alert" : "status"}
       aria-busy={t === "loading" || undefined}
-      className={cn(alertVariants({ tone }), className)}
+      className={cn(alertVariants({ tone, size }), className)}
       {...props}
     >
       {noIcon ? null : (
-        <span className="col-start-1 grid h-6 w-5 place-items-center text-(--tone) [&>svg]:size-5 [&>svg]:stroke-2">
+        <span
+          data-slot="alert-icon"
+          className="col-start-1 grid h-6 w-5 place-items-center text-(--tone) [&>svg]:size-5 [&>svg]:stroke-2"
+        >
           {Icon ? <Icon aria-hidden /> : <Spinner size="sm" className="size-[18px]" />}
         </span>
       )}

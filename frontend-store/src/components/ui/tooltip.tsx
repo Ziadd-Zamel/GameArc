@@ -78,7 +78,7 @@ function TruncatedText({ children, className }: { children: string; className?: 
       tabIndex={cut ? 0 : undefined}
       onClick={cut ? () => setOpen((o) => !o) : undefined}
       className={cn(
-        "inline-block max-w-full truncate align-bottom outline-none focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-focus-ring",
+        "inline-block max-w-full truncate align-bottom outline-none focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus-ring",
         className,
       )}
     >

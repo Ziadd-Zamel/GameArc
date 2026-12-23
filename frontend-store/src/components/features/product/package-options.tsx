@@ -21,8 +21,9 @@ import { cn } from "cn";
 
 import type { Artwork, PackageOption } from "@/components/features/types";
 import { Amount, DiscountTag, Price, PriceLoading } from "@/components/features/catalogue/price";
-import { ChoiceChips } from "@/components/features/product/choice-chips";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { track } from "@/lib/tracking/client";
 import { isRtl } from "@/i18n/routing";
 
@@ -174,7 +175,7 @@ function OptionCard({
         "not-data-disabled:not-data-checked:hover:shadow-[inset_0_0_0_1px_var(--border-control),var(--shadow-sm)] data-[force=hover]:not-data-checked:shadow-[inset_0_0_0_1px_var(--border-control),var(--shadow-sm)]",
         "not-data-disabled:active:scale-[0.98] data-[force=pressed]:scale-[0.98]",
         "data-checked:bg-accent-subtle data-checked:shadow-[inset_0_0_0_1.5px_var(--accent-solid)] data-checked:[--ring:1.5px]",
-        "has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-offset-2 has-[button:focus-visible]:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
+        "has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-solid has-[button:focus-visible]:outline-offset-2 has-[button:focus-visible]:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-solid data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
         "data-disabled:cursor-not-allowed data-disabled:bg-[#f6f8fb] dark:data-disabled:bg-raised",
       )}
     >
@@ -266,6 +267,27 @@ function packageArt(option: PackageOption, rank: number, of: number, art?: Curre
   const pos = rank < 0 || of < 2 ? 0 : rank / (of - 1);
   const tier = pos < 1 / 3 ? "small" : pos < 2 / 3 ? "medium" : "large";
   return art[tier] ?? art.icon ?? null;
+}
+
+/**
+ * What a tile says about the free part, under the name. The name is the total on most games (330 with 30 free): then
+ * "300 + 30 bonus", so nobody reads it as 360. A name that is the paid part alone keeps the catalogue's own line
+ * ("+5 bonus"), and one that already spells the sum ("21 + 5") needs nothing.
+ */
+function BonusLine({ option: p }: { option: PackageOption }) {
+  const t = useTranslations("Store");
+  const n = useNumber();
+  const first = (s: string) => Number(/\d[\d,]*/.exec(s)?.[0].replace(/,/g, "") ?? 0);
+  const bonus = p.bonusUnits ?? (/^\+\d/.test(p.bonusText ?? "") ? first(p.bonusText!) : 0);
+  if (/\d\s*\+\s*\d/.test(p.name)) return null;
+  if (p.units && bonus > 0 && bonus < p.units && first(p.name) === p.units)
+    return (
+      <>
+        {/* Each number alone, in the page's direction: the free part stays beside its word */}
+        <bdi>{n(p.units - bonus)}</bdi> + <bdi>{n(bonus)}</bdi> {t("bonusWord")}
+      </>
+    );
+  return p.bonusText ? <span dir="auto">{p.bonusText}</span> : null;
 }
 
 /** "600 + 60 bonus" from the catalogue's total (`units`) and its free part (`bonusUnits`): never added twice. */
@@ -758,29 +780,41 @@ function AmountPackages({
   const [gid, setGid] = React.useState(
     () => groups.find((g) => g.options.some((o) => o.id === value))?.id ?? groups[0]?.id,
   );
+  // Packages that can't be bought now wait behind a button, unless the group has nothing else
+  const [showOff, setShowOff] = React.useState(false);
   const found = groups.find((g) => g.id === gid) ?? groups[0];
   if (!found) return null;
   // Always smallest to largest: by price, then by the first number in the name
   const size = (o: PackageOption) => Number(/[\d,.]+/.exec(o.name)?.[0]?.replace(/,/g, "") ?? 0);
+  const sorted = [...found.options].sort((a, b) => a.price - b.price || size(a) - size(b));
+  const ready = sorted.filter((o) => !isOff(o));
+  const hidden = ready.length ? sorted.length - ready.length : 0;
   const group = {
     ...found,
-    options: [...found.options].sort((a, b) => a.price - b.price || size(a) - size(b)),
+    options: hidden ? [...ready, ...(showOff ? sorted.filter(isOff) : [])] : sorted,
   };
   const stack = tiles === "stack";
   return (
     <div className="@container/picker flex flex-col gap-3.5">
       {groups.length > 1 ? (
-        <ChoiceChips
-          label={t("packageGroups")}
+        <ToggleGroup
+          block
+          variant="solid"
+          aria-label={t("packageGroups")}
+          dir={dir}
           value={group.id}
           onValueChange={setGid}
-          choices={groups.map((g) => ({
-            id: g.id,
-            label: g.title ?? "",
-            art: g.options[0]?.art ?? null,
-            count: g.options.length,
-          }))}
-        />
+        >
+          {groups.map((g) => (
+            <ToggleGroupItem
+              key={g.id}
+              value={g.id}
+              className={groups.length > 2 ? "flex-auto text-[14px]" : undefined}
+            >
+              {g.title}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       ) : null}
       <RadioPrimitive.Root
         value={value ?? ""}
@@ -808,7 +842,7 @@ function AmountPackages({
                   disabled={off}
                   className={cn(
                     "group/pack relative grid cursor-pointer content-start gap-x-2.5 gap-y-0.5 rounded-[16px] border-[1.5px] border-line-subtle bg-surface text-start text-fg-strong outline-none transition-[border-color,box-shadow,scale] duration-150",
-                    "not-data-disabled:hover:border-[#b9c7da] not-data-disabled:hover:shadow-sm not-data-disabled:active:scale-[0.98] focus-visible:shadow-[0_0_0_3px_var(--focus-ring)]",
+                    "not-data-disabled:hover:border-[#b9c7da] not-data-disabled:hover:shadow-sm not-data-disabled:active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-focus-ring",
                     "data-[state=checked]:border-accent-solid data-[state=checked]:bg-accent-subtle data-[state=checked]:shadow-[inset_0_0_0_1px_var(--accent-solid)]",
                     "data-disabled:cursor-not-allowed data-disabled:bg-hover",
                     special === "hot" &&
@@ -883,7 +917,7 @@ function AmountPackages({
                   ) : null}
                   {p.bonusText ? (
                     <span className="text-[12px] font-bold text-accent-text [grid-area:bonus] group-data-disabled/pack:opacity-55">
-                      {p.bonusText}
+                      <BonusLine option={p} />
                     </span>
                   ) : null}
                   <span
@@ -913,6 +947,11 @@ function AmountPackages({
               );
             })}
       </RadioPrimitive.Root>
+      {hidden && !showOff ? (
+        <Button variant="link" size="sm" className="self-center" onClick={() => setShowOff(true)}>
+          {t("showSoldOut", { n: hidden })}
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -935,7 +974,7 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
       disabled={off}
       className={cn(
         "group/pack relative flex cursor-pointer flex-col overflow-hidden rounded-[16px] bg-surface p-1 pb-0 text-center @min-[440px]/picker:rounded-[18px] @min-[440px]/picker:p-1.5 @min-[440px]/picker:pb-0 text-fg-strong shadow-[0_0_0_1px_rgb(11_31_61/0.11),0_1px_2px_rgb(11_31_61/0.05)] outline-none transition-[box-shadow,translate] duration-150",
-        "not-data-disabled:hover:-translate-y-0.5 not-data-disabled:hover:shadow-[0_0_0_1px_var(--border-control),0_12px_24px_-14px_rgb(11_31_61/0.45)] focus-visible:shadow-[0_0_0_3px_var(--focus-ring)]",
+        "not-data-disabled:hover:-translate-y-0.5 not-data-disabled:hover:shadow-[0_0_0_1px_var(--border-control),0_12px_24px_-14px_rgb(11_31_61/0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-focus-ring",
         "data-[state=checked]:shadow-[0_0_0_2px_var(--accent-solid),0_14px_28px_-16px_rgb(46_111_214/0.7)]",
         "data-disabled:cursor-not-allowed",
         !special && "dark:not-data-[state=checked]:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]",
@@ -1015,7 +1054,11 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
       {p.duration || p.bonusText ? (
         <span className="-mt-1 flex flex-col items-center px-1 pb-1.5 text-[11.5px] leading-[1.35] font-bold group-data-disabled/pack:opacity-55 @min-[440px]/picker:text-[12.5px]">
           {p.duration ? <span className="text-fg-body">{p.duration}</span> : null}
-          {p.bonusText ? <span className="text-accent-text">{p.bonusText}</span> : null}
+          {p.bonusText ? (
+            <span className="text-accent-text">
+              <BonusLine option={p} />
+            </span>
+          ) : null}
         </span>
       ) : null}
       <span

@@ -96,6 +96,8 @@ export function customerView(o: Order) {
     /** Where the customer pays, while the order waits for payment */
     paymentUrl: o.status === 'PENDING_PAYMENT' ? o.paymentUrl : null,
     paymentAmount: o.paymentAmount?.toString() ?? null,
+    /** Its payment page was refused, cancelled or ran out (checkUnpaidInvoices drops the link then) */
+    paymentFailed: o.status === 'PENDING_PAYMENT' && o.paymentInvoiceId !== null && o.paymentUrl === null,
   };
 }
 

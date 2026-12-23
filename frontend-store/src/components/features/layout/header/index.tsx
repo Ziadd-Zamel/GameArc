@@ -33,7 +33,11 @@ export default async function Header() {
 
   return (
     <header>
-      <AnnouncementBar text={text} href={href} />
+      <AnnouncementBar
+        text={text}
+        short={announcement?.text ? undefined : t("announcementShort")}
+        href={href}
+      />
       <PhoneSettingsBar whatsapp={whatsapp} />
 
       <PhoneBar />

@@ -35,7 +35,7 @@ function CopyCode({
           () => undefined,
         )
       }
-      className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-dashed border-line-control bg-field-panel p-2 ps-4 text-start transition-colors duration-(--duration-fast) outline-none hover:border-accent-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-dashed border-line-control bg-field-panel p-2 ps-4 text-start transition-colors duration-(--duration-fast) outline-none hover:border-accent-solid focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
     >
       <span className="sr-only">{label}</span>
       <bdi

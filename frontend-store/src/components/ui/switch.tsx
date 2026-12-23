@@ -27,7 +27,7 @@ function Switch({
         "peer group/switch relative h-6 w-11 shrink-0 cursor-pointer rounded-full outline-none transition-colors duration-(--duration-base) before:absolute before:-inset-x-1 before:-inset-y-2.5",
         "bg-switch-off not-disabled:hover:bg-switch-off-hover group-hover/field:not-disabled:bg-switch-off-hover data-[force=hover]:bg-switch-off-hover",
         "data-[state=checked]:bg-accent-solid! not-disabled:hover:data-[state=checked]:bg-accent-solid-hover! group-hover/field:not-disabled:data-[state=checked]:bg-accent-solid-hover! data-[force=hover]:data-[state=checked]:bg-accent-solid-hover!",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
+        "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-solid data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
         "disabled:cursor-not-allowed disabled:bg-switch-disabled! disabled:data-[state=checked]:bg-control-disabled-on! aria-busy:cursor-progress aria-busy:bg-switch-off! aria-busy:data-[state=checked]:bg-accent-solid!",
         className,
       )}

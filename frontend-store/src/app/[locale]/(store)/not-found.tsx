@@ -20,6 +20,7 @@ export default async function NotFound() {
     <div className="container-page flex flex-1 flex-col items-center justify-center py-8 lg:py-16">
       <CatalogueState
         illustration="search"
+        titleAs="h1"
         title={t("title")}
         description={t("description")}
         action={

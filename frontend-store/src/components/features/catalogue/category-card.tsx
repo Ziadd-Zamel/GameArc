@@ -108,7 +108,7 @@ function Framed({ category, sizes = SIZES, force, priority, count }: P) {
     <Link
       href={category.href}
       data-force={force}
-      className="group/cat relative flex h-full min-w-0 flex-col rounded-[18px] bg-surface p-1.5 text-fg-strong no-underline shadow-[0_1px_2px_rgb(11_31_61/0.05),0_2px_8px_-2px_rgb(11_31_61/0.06)] outline-none transition-[translate] duration-(--duration-base) ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-offset-3 data-[force=focus]:outline-focus-ring data-[force=hover]:-translate-y-0.5 motion-reduce:transition-none"
+      className="group/cat relative flex h-full min-w-0 flex-col rounded-[18px] bg-surface p-1.5 text-fg-strong no-underline shadow-[0_1px_2px_rgb(11_31_61/0.05),0_2px_8px_-2px_rgb(11_31_61/0.06)] outline-none transition-[translate] duration-(--duration-base) ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-solid data-[force=focus]:outline-offset-3 data-[force=focus]:outline-focus-ring data-[force=hover]:-translate-y-0.5 motion-reduce:transition-none"
     >
       {category.art ? (
         <ArtFrame

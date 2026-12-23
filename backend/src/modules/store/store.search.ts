@@ -1,5 +1,11 @@
 /** What a product is found by */
-export type SearchEntry = { id: string; names: string[]; category: string[] };
+export type SearchEntry = {
+  id: string;
+  names: string[];
+  category: string[];
+  /** Its tags, package groups and what its packages are called (شدات, Robux): found by the start of a word */
+  extras?: string[];
+};
 
 const ARABIC_LETTERS: Record<string, string> = {
   أ: 'ا',
@@ -26,6 +32,20 @@ const fold = (text: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 
+/** What shoppers call things, in the words the catalogue uses (tried when their own word finds nothing) */
+const SAME_WORD: Record<string, string> = {
+  فيفا: 'fc',
+  fifa: 'fc',
+  سوني: 'playstation',
+  sony: 'playstation',
+  كود: 'بطاقات',
+  اكواد: 'بطاقات',
+  كارت: 'بطاقات',
+  كروت: 'بطاقات',
+  code: 'gift',
+  codes: 'gift',
+};
+
 const compact = (text: string) => text.replaceAll(' ', '');
 /** Foreign names are spelled with or without their long vowels (ببجي, بابجي): only the other letters count */
 const skeleton = (text: string) => (/[؀-ۿ]/.test(text) ? compact(text).replace(/[اويء]/g, '') : '');
@@ -41,8 +61,8 @@ const initials = (text: string) =>
     .join('');
 
 /**
- * The ids of the products a search finds. Exact words first; only when none match, a looser way is tried: joined
- * words (play station), initials (mlbb), another Arabic spelling, then the products with most of the words.
+ * The ids of the products a search finds. Exact words first; only when none match, a looser way is tried: the
+ * catalogue's word for the same thing, joined words (play station), initials (mlbb), another Arabic spelling, then the products with most of the words.
  */
 export function searchProducts(entries: SearchEntry[], search: string): string[] {
   const query = fold(search);
@@ -53,17 +73,25 @@ export function searchProducts(entries: SearchEntry[], search: string): string[]
 
   const items = entries.map((e) => {
     const names = e.names.map(fold);
-    return { id: e.id, names, text: [...names, ...e.category.map(fold)].join(' | ') };
+    const extras = [
+      ...new Set(
+        (e.extras ?? []).flatMap((x) => fold(x).split(' ')).map((x) => x.replace(/^ال(?=.{3})/, '')),
+      ),
+    ];
+    return { id: e.id, names, extras, text: [...names, ...e.category.map(fold)].join(' | ') };
   });
   const like = (names: string[], word: string) => {
     const w = skeleton(word);
     return names.some((n) => n.includes(word) || (w.length >= 3 && startsAtWord(n, skeleton, w)));
   };
+  const has = ({ text, extras }: (typeof items)[number], word: string) =>
+    text.includes(word) || extras.some((x) => x.startsWith(word));
   const matched = items.map(({ names }) => words.filter((w) => w.length >= 3 && like(names, w)).length);
   const most = Math.max(0, ...matched);
 
   const ways: ((item: (typeof items)[number], i: number) => boolean)[] = [
-    ({ text }) => words.every((w) => text.includes(w)),
+    (item) => words.every((w) => has(item, w)),
+    (item) => words.every((w) => has(item, SAME_WORD[w] ?? w)),
     ({ names }) => joined.length >= 3 && names.some((n) => startsAtWord(n, compact, joined)),
     ({ names }) => joined.length >= 2 && names.some((n) => initials(n).startsWith(joined)),
     ({ names }) => bones.length >= 3 && names.some((n) => startsAtWord(n, skeleton, bones)),

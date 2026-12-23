@@ -82,6 +82,10 @@ export default async function ShopPage({ params, searchParams }: Props) {
   const data = result;
   const products = (data?.data ?? []).map((p) => toCatalogueProduct(p, locale));
   const total = data?.meta.total ?? 0;
+  // Nothing found: the shop's first products, so the page is not a dead end
+  const [suggested] =
+    data && !products.length && filtered ? await catchError(() => getStoreProducts({ limit: 12 })) : [null];
+  const others = (suggested?.data ?? []).filter((p) => p.fromPrice !== null).slice(0, 6);
 
   // Structured data (the plain list only)
   const url = absoluteUrl(locale, "shop");
@@ -123,7 +127,12 @@ export default async function ShopPage({ params, searchParams }: Props) {
       <div className="container-page flex flex-col gap-5 py-6 lg:gap-7 lg:py-10">
         {/* Search and type: one row from md */}
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <form role="search" action="" method="get" className="w-full md:max-w-md">
+          <form
+            role="search"
+            action=""
+            method="get"
+            className="w-full md:max-w-[17rem] md:shrink lg:max-w-md"
+          >
             {kind ? <input type="hidden" name="kind" value={kind} /> : null}
             <InputGroup>
               <InputGroupAddon>
@@ -186,18 +195,44 @@ export default async function ShopPage({ params, searchParams }: Props) {
             />
           </>
         ) : (
-          <CatalogueState
-            illustration={filtered ? "search" : "products"}
-            title={q ? t("noResultsTitle", { q }) : filtered ? tc("emptyFilteredTitle") : t("emptyTitle")}
-            description={q ? t("noResultsText") : filtered ? tc("emptyFilteredText") : t("emptyText")}
-            action={
-              filtered ? (
-                <Link href="/shop" className={buttonVariants({ variant: "outline" })}>
-                  {tc("showAll")}
-                </Link>
-              ) : null
-            }
-          />
+          <>
+            <CatalogueState
+              illustration={filtered ? "search" : "products"}
+              title={q ? t("noResultsTitle", { q }) : filtered ? tc("emptyFilteredTitle") : t("emptyTitle")}
+              description={q ? t("noResultsText") : filtered ? tc("emptyFilteredText") : t("emptyText")}
+              action={
+                filtered ? (
+                  <div className="flex flex-wrap justify-center gap-2.5">
+                    <Link href="/shop" className={buttonVariants({ variant: "outline" })}>
+                      {tc("showAll")}
+                    </Link>
+                    {q ? (
+                      <Link href="/contact" className={buttonVariants({ variant: "ghost" })}>
+                        {ts("search.ask")}
+                      </Link>
+                    ) : null}
+                  </div>
+                ) : null
+              }
+            />
+            {others.length ? (
+              <section aria-labelledby="shop-others" className="flex flex-col gap-4">
+                <h2 id="shop-others" className="font-heading text-[20px] font-bold text-fg-strong">
+                  {ts("search.suggested")}
+                </h2>
+                <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-6">
+                  {others.map((p) => (
+                    <li key={p.id}>
+                      <ProductCard
+                        product={toCatalogueProduct(p, locale)}
+                        sizes="(min-width: 1024px) 190px, (min-width: 640px) 31vw, 46vw"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </>
         )}
       </div>
     </div>

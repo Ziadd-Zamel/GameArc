@@ -37,7 +37,7 @@ export default function HelpCard({ whatsapp }: { whatsapp: string | null }) {
             href={whatsapp}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#25d366] px-4 text-[14px] font-bold text-white no-underline outline-none transition-colors hover:bg-[#1fbe5b] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-navy [&_svg]:size-[18px]"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#25d366] px-4 text-[14px] font-bold text-navy no-underline outline-none transition-colors hover:bg-[#1fbe5b] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-navy [&_svg]:size-[18px]"
           >
             <WhatsappIcon />
             {t("whatsapp")}

@@ -43,7 +43,7 @@ function HeroBackdrop({
         "absolute inset-x-0 top-0 -z-10 overflow-hidden bg-navy",
         fill
           ? "h-full"
-          : "h-[600px] mask-[linear-gradient(180deg,#000_0%,#000_62%,transparent_100%)] min-[861px]:h-[clamp(560px,56vw,780px)]",
+          : "h-[480px] mask-[linear-gradient(180deg,#000_0%,#000_82%,transparent_100%)] min-[861px]:h-[clamp(560px,56vw,780px)] min-[861px]:mask-[linear-gradient(180deg,#000_0%,#000_62%,transparent_100%)]",
       )}
     >
       <Image src={art.src} alt="" fill sizes="100vw" priority className="object-cover object-[50%_30%]" />
@@ -89,7 +89,7 @@ function ProductChips({
   login?: boolean;
   regions: Region[];
   category?: { name: string; href: string };
-  /** chips: the pills; eyebrow: one lime line of facts split by dots, for the dark phone hero card */
+  /** chips: the pills; eyebrow: one line of facts split by dots for the phone card, lime over a banner, royal on the plain page */
   variant?: "chips" | "eyebrow";
   className?: string;
 }) {
@@ -99,7 +99,7 @@ function ProductChips({
     return (
       <ul
         className={cn(
-          "flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-bold text-lime [&_svg:not([data-flag])]:text-lime [&_svg]:size-[13px] [&_svg]:stroke-[2.4] [&>li+li]:before:me-2 [&>li+li]:before:size-[3px] [&>li+li]:before:rounded-full [&>li+li]:before:bg-white/35 [&>li+li]:before:content-['']",
+          "flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-bold text-royal group-data-[tone=banner]/ph:text-lime [&_svg]:size-[13px] [&_svg]:stroke-[2.4] [&>li+li]:before:me-2 [&>li+li]:before:size-[3px] [&>li+li]:before:rounded-full [&>li+li]:before:bg-current [&>li+li]:before:opacity-40 [&>li+li]:before:content-['']",
           className,
         )}
       >
@@ -108,7 +108,7 @@ function ProductChips({
           {gift ? t("gift") : login ? t("loginShort") : t("topup")}
         </li>
         {regions.length ? (
-          <li className="inline-flex items-center gap-[5px] text-white/80">
+          <li className="inline-flex items-center gap-[5px] text-fg-muted group-data-[tone=banner]/ph:text-white/80">
             <span className="sr-only">{t("region")}: </span>
             <RegionList regions={regions} variant="summary" />
           </li>

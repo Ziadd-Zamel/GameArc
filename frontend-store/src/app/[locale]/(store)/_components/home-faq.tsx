@@ -126,7 +126,7 @@ function SupportCard({
             href={whatsapp.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#25d366] px-5 text-[15px] font-bold text-white no-underline shadow-[0_10px_22px_-12px_rgb(37_211_102/0.9)] outline-none transition-colors hover:bg-[#1fbe5b] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-navy"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#25d366] px-5 text-[15px] font-bold text-navy no-underline shadow-[0_10px_22px_-12px_rgb(37_211_102/0.9)] outline-none transition-colors hover:bg-[#1fbe5b] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-navy"
           >
             <WhatsappIcon className="size-5" />
             {whatsapp.label}

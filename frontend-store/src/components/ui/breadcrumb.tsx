@@ -49,7 +49,7 @@ function BreadcrumbItem({ className, middle, ...props }: React.ComponentProps<"l
 }
 
 const crumb =
-  "inline-flex min-h-8 cursor-pointer items-center rounded-full px-1.5 font-medium text-fg-body no-underline outline-none hover:text-accent-text hover:underline hover:underline-offset-3 focus-visible:outline-2 focus-visible:outline-focus-ring";
+  "inline-flex min-h-8 cursor-pointer items-center rounded-full px-1.5 font-medium text-fg-body no-underline outline-none hover:text-accent-text hover:underline hover:underline-offset-3 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus-ring";
 
 function BreadcrumbLink({ asChild, className, ...props }: React.ComponentProps<"a"> & { asChild?: boolean }) {
   const Comp = asChild ? Slot.Root : "a";

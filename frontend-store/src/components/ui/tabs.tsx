@@ -142,7 +142,7 @@ function TabsTrigger({
       className={cn(
         "group/tab relative inline-flex h-10 flex-none cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-[15px] font-semibold whitespace-nowrap text-fg-body outline-none transition-[color,background-color,box-shadow] duration-(--duration-fast) [&>svg]:size-[18px] [&>svg]:flex-none [&>svg]:stroke-[1.75]",
         "not-disabled:not-data-[state=active]:hover:bg-[rgb(11_31_61/0.05)] not-disabled:not-data-[state=active]:hover:text-fg-strong data-[force=hover]:not-data-[state=active]:bg-[rgb(11_31_61/0.05)] data-[force=hover]:not-data-[state=active]:text-fg-strong dark:not-disabled:not-data-[state=active]:hover:bg-hover",
-        "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:-outline-offset-2 data-[force=focus]:outline-focus-ring data-[state=active]:focus-visible:outline-offset-2",
+        "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-solid data-[force=focus]:-outline-offset-2 data-[force=focus]:outline-focus-ring data-[state=active]:focus-visible:outline-offset-2",
         "data-[state=active]:bg-navy data-[state=active]:text-white dark:data-[state=active]:bg-fg-strong dark:data-[state=active]:text-page",
         "disabled:cursor-not-allowed disabled:text-fg-disabled",
         /* pills */
@@ -152,6 +152,8 @@ function TabsTrigger({
         "after:absolute after:inset-x-0 after:bottom-0 after:hidden after:h-[3px] after:rounded-t-[3px] after:transition-colors group-data-[variant=underline]/tabs:after:block group-data-[variant=underline]/tabs:not-disabled:hover:after:bg-[#cfd7e2] group-data-[variant=underline]/tabs:data-[state=active]:after:bg-navy! dark:group-data-[variant=underline]/tabs:data-[state=active]:after:bg-fg-strong! dark:group-data-[variant=underline]/tabs:not-disabled:hover:after:bg-line-control",
         className,
       )}
+      // Tabs that are links to pages have no panel here to point at
+      {...(props.asChild && { "aria-controls": undefined })}
       {...props}
     >
       <Slot.Slottable>{children}</Slot.Slottable>
@@ -173,7 +175,7 @@ function TabsContent({ className, ...props }: React.ComponentProps<typeof TabsPr
     <TabsPrimitive.Content
       data-slot="tabs-content"
       className={cn(
-        "rounded-[8px] pt-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring",
+        "rounded-[8px] pt-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-4 focus-visible:outline-focus-ring",
         props.forceMount && "data-[state=inactive]:hidden",
         className,
       )}

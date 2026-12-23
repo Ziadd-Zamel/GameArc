@@ -37,7 +37,7 @@ function RadioDot({ className, force, variant, ...props }: ItemProps & { variant
         "transition-[background-color,box-shadow] duration-(--duration-fast) before:absolute before:-inset-2.5 before:rounded-full",
         "not-disabled:not-data-[state=checked]:hover:bg-hover not-disabled:not-data-[state=checked]:hover:shadow-[inset_0_0_0_1.5px_var(--control-edge-hover)] group-hover/field:not-disabled:not-data-[state=checked]:bg-hover group-hover/field:not-disabled:not-data-[state=checked]:shadow-[inset_0_0_0_1.5px_var(--control-edge-hover)] group-hover/rcard:not-disabled:not-data-[state=checked]:bg-hover group-hover/rcard:not-disabled:not-data-[state=checked]:shadow-[inset_0_0_0_1.5px_var(--control-edge-hover)] data-[force=hover]:not-data-[state=checked]:bg-hover data-[force=hover]:not-data-[state=checked]:shadow-[inset_0_0_0_1.5px_var(--control-edge-hover)]",
         "data-[state=checked]:bg-accent-solid data-[state=checked]:shadow-none",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
+        "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-solid data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
         "aria-invalid:not-data-[state=checked]:shadow-[inset_0_0_0_2px_var(--danger)]",
         "disabled:cursor-not-allowed disabled:bg-control-disabled disabled:shadow-[inset_0_0_0_1.5px_var(--control-disabled-edge)] disabled:data-[state=checked]:bg-control-disabled-on disabled:data-[state=checked]:shadow-none",
         className,
@@ -90,7 +90,7 @@ function RadioCardItem({
         "group/rcard relative flex cursor-pointer items-start gap-3 rounded-[16px] bg-surface px-4 py-3.5 shadow-[inset_0_0_0_1px_var(--card-edge)] transition-[background-color,box-shadow] duration-(--duration-fast)",
         "hover:not-data-disabled:not-has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--border-control)] data-[force=hover]:not-has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--border-control)]",
         "has-data-[state=checked]:bg-accent-subtle has-data-[state=checked]:shadow-[inset_0_0_0_1.5px_var(--accent-solid)]",
-        "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
+        "has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-solid data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
         "data-disabled:cursor-not-allowed data-disabled:bg-[#f6f8fb] dark:data-disabled:bg-sunken",
         className,
       )}

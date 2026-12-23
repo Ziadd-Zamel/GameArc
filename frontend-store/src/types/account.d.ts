@@ -67,6 +67,8 @@ declare type CustomerOrder = {
   /** Where to pay, while the order waits for payment */
   paymentUrl: string | null;
   paymentAmount: DecimalString | null;
+  /** Its last payment was refused, cancelled or ran out */
+  paymentFailed: boolean;
 };
 
 /** One of my orders (GET /orders/me, /orders/me/:id) */

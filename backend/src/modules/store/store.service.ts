@@ -82,6 +82,21 @@ async function zoneOf(code?: string): Promise<StoreZone> {
   return zone;
 }
 
+// ── Regions, in the order the store shows them ──────────────────────────
+
+const regionOrder = [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }];
+const packageOrder = [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }];
+
+/** The regions accounts in Egypt mostly use come first, for every product; the rest keep the dashboard's order */
+const NEAREST = ['EG', 'MENA', 'GLB', 'WW', 'US', 'SA', 'AE', 'EU', 'TR', 'GB'];
+function nearestFirst<T extends { region: { code: string } }>(links: T[]): T[] {
+  const rank = (l: T) => {
+    const at = NEAREST.indexOf(l.region.code);
+    return at < 0 ? NEAREST.length : at;
+  };
+  return [...links].sort((a, b) => rank(a) - rank(b));
+}
+
 // ── Product cards ───────────────────────────────────────────────────────
 
 const offerSelect = {
@@ -107,11 +122,14 @@ const cardSelect = (zoneId: string) =>
     checkoutFields: { where: { kind: 'PASSWORD' }, select: { kind: true } },
     regions: {
       where: { isActive: true },
+      orderBy: regionOrder,
       select: {
         region: { select: { code: true } },
         packages: {
           where: { isActive: true, prices: { some: { zoneId } } },
+          orderBy: packageOrder,
           select: {
+            groupId: true,
             prices: { where: { zoneId }, select: { price: true, compareAtPrice: true } },
             offers: offerSelect,
           },
@@ -121,17 +139,18 @@ const cardSelect = (zoneId: string) =>
   }) satisfies Prisma.ProductSelect;
 type CardRow = Prisma.ProductGetPayload<{ select: ReturnType<typeof cardSelect> }>;
 
-/** A product in a list: its picture, and the lowest price of what can be bought now */
+/** A product in a list: its picture, and the price its page opens on */
 function toCard(p: CardRow, zone: StoreZone, rates: ExchangeRates | null) {
   let from: { price: Prisma.Decimal; compareAtPrice: Prisma.Decimal | null } | null = null;
   let onSale = false;
-  for (const link of p.regions) {
-    for (const pack of link.packages) {
-      const price = pack.prices[0];
-      if (!price || !sellable(pack.offers, rates)) continue;
-      if (price.compareAtPrice?.gt(price.price)) onSale = true;
-      if (!from || price.price.lt(from.price)) from = price;
-    }
+  // The page opens on the first region, and there the first group, with something to buy: the card says that price
+  for (const link of nearestFirst(p.regions)) {
+    const packs = link.packages.filter((pack) => pack.prices[0] && sellable(pack.offers, rates));
+    for (const { prices } of packs) if (prices[0]!.compareAtPrice?.gt(prices[0]!.price)) onSale = true;
+    if (from) continue;
+    const group = link.packages.find((x) => packs.some((s) => s.groupId === x.groupId))?.groupId;
+    for (const { groupId, prices } of packs)
+      if (groupId === group && (!from || prices[0]!.price.lt(from.price))) from = prices[0]!;
   }
   return {
     id: p.id,
@@ -414,18 +433,41 @@ export async function shop(zoneCode?: string) {
 /** The words each visible product is found by (a few dozen products, kept with the rest of the catalogue) */
 const searchEntries = () =>
   cached('search', async () => {
-    const rows = await prisma.product.findMany({
-      where: visibleProduct,
-      select: {
-        id: true,
-        nameEn: true,
-        nameAr: true,
-        slug: true,
-        category: { select: { nameEn: true, nameAr: true } },
-      },
-    });
+    // What top-ups sell, without the amounts (UC, شدة). Gift card packages only repeat the card's name and value
+    const [rows, packs] = await Promise.all([
+      prisma.product.findMany({
+        where: visibleProduct,
+        select: {
+          id: true,
+          nameEn: true,
+          nameAr: true,
+          slug: true,
+          category: { select: { nameEn: true, nameAr: true } },
+          tags: { select: { labelEn: true, labelAr: true } },
+          packageGroups: { select: { nameEn: true, nameAr: true } },
+        },
+      }),
+      prisma.productPackage.findMany({
+        where: {
+          isActive: true,
+          productRegion: { isActive: true, product: { ...visibleProduct, kind: 'TOPUP' } },
+        },
+        select: { nameEn: true, nameAr: true, productRegion: { select: { productId: true } } },
+      }),
+    ]);
+    const sold = new Map<string, Set<string>>();
+    for (const { nameEn, nameAr, productRegion } of packs) {
+      const words = sold.get(productRegion.productId) ?? new Set();
+      for (const name of [nameEn, nameAr]) words.add(name.replace(/[\d,.+]+/g, ' ').trim());
+      sold.set(productRegion.productId, words);
+    }
     return rows.map((p) => ({
       id: p.id,
+      extras: [
+        ...p.tags.flatMap((t) => [t.labelEn, t.labelAr]),
+        ...p.packageGroups.flatMap((g) => [g.nameEn, g.nameAr]),
+        ...(sold.get(p.id) ?? []),
+      ],
       names: [p.nameEn, p.nameAr, p.slug],
       category: [p.category.nameEn, p.category.nameAr],
     }));
@@ -535,14 +577,14 @@ const productSelect = (zoneId: string) =>
     },
     regions: {
       where: { isActive: true },
-      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      orderBy: regionOrder,
       select: {
         id: true,
         imagePath: true,
         region: { select: { code: true, nameEn: true, nameAr: true } },
         packages: {
           where: { isActive: true, prices: { some: { zoneId } } },
-          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+          orderBy: packageOrder,
           select: {
             id: true,
             nameEn: true,
@@ -596,7 +638,7 @@ export async function product(slug: string, zoneCode?: string) {
     const groupImage = new Map(packageGroups.map((g) => [g.id, g.imagePath]));
     const noteShown = !noteEndsAt || noteEndsAt > new Date();
 
-    const storeRegions = regions
+    const storeRegions = nearestFirst(regions)
       .map((link) => {
         const packs = link.packages.map((p) => ({ p, canSell: sellable(p.offers, rates) }));
         const bestValue = bestValueByZone(

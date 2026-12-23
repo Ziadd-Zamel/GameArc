@@ -541,10 +541,4 @@ function PlatformTag({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Sort rank for a region: global first, then multi-country areas (CIS, Europe…), then single countries. */
-function regionRank(code: string) {
-  const c = code.toUpperCase();
-  return GLOBAL.test(c) ? 0 : AREAS.has(c) ? 1 : 2;
-}
-
-export { FlagStack, KindTag, PlatformTag, RegionList, RegionMark, RegionTag, regionRank };
+export { FlagStack, KindTag, PlatformTag, RegionList, RegionMark, RegionTag };

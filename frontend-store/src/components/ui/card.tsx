@@ -28,7 +28,7 @@ const cardVariants = cva(
       },
       compact: { true: "flex-row items-center gap-3 rounded-[16px] px-3.5 py-3" },
       interactive: {
-        true: "cursor-pointer outline-none transition-[box-shadow,translate] duration-(--duration-base) ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:-translate-y-0.5 hover:shadow-[inset_0_0_0_1px_#c9d3e0,0_2px_4px_rgb(11_31_61/0.04),0_12px_32px_-8px_rgb(11_31_61/0.14)] active:translate-y-0 data-[force=hover]:-translate-y-0.5 data-[force=hover]:shadow-[inset_0_0_0_1px_#c9d3e0,0_2px_4px_rgb(11_31_61/0.04),0_12px_32px_-8px_rgb(11_31_61/0.14)] dark:hover:shadow-[inset_0_0_0_1px_var(--border-control),0_12px_32px_-8px_rgb(0_0_0/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
+        true: "cursor-pointer outline-none transition-[box-shadow,translate] duration-(--duration-base) ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:-translate-y-0.5 hover:shadow-[inset_0_0_0_1px_#c9d3e0,0_2px_4px_rgb(11_31_61/0.04),0_12px_32px_-8px_rgb(11_31_61/0.14)] active:translate-y-0 data-[force=hover]:-translate-y-0.5 data-[force=hover]:shadow-[inset_0_0_0_1px_#c9d3e0,0_2px_4px_rgb(11_31_61/0.04),0_12px_32px_-8px_rgb(11_31_61/0.14)] dark:hover:shadow-[inset_0_0_0_1px_var(--border-control),0_12px_32px_-8px_rgb(0_0_0/0.5)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-solid data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
       },
     },
     defaultVariants: { variant: "default" },
@@ -36,7 +36,7 @@ const cardVariants = cva(
 );
 
 const selectable =
-  "cursor-pointer pe-12 outline-none transition-[background-color,box-shadow] duration-(--duration-fast) hover:not-aria-checked:shadow-[inset_0_0_0_1px_var(--border-control)] aria-checked:bg-accent-subtle aria-checked:shadow-[inset_0_0_0_1.5px_var(--accent-solid)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
+  "cursor-pointer pe-12 outline-none transition-[background-color,box-shadow] duration-(--duration-fast) hover:not-aria-checked:shadow-[inset_0_0_0_1px_var(--border-control)] aria-checked:bg-accent-subtle aria-checked:shadow-[inset_0_0_0_1.5px_var(--accent-solid)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
 
 type CardProps = React.ComponentProps<"div"> &
   VariantProps<typeof cardVariants> & {
