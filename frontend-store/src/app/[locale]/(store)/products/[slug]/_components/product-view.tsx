@@ -150,7 +150,7 @@ export default function ProductView({
 
   const buy = () => {
     if (!ordersEnabled) return setNotice("closed");
-    const found = checkAccount(view.fields, account);
+    const found = checkAccount(view.fields, account, view.slug);
     setErrors(found);
     if (Object.keys(found).length) {
       setNotice("fixFields");
@@ -382,6 +382,7 @@ export default function ProductView({
                 <div className="flex flex-col gap-3.5">
                   <div className="rounded-[16px] bg-field-panel p-2 sm:rounded-[18px] sm:p-5">
                     <AccountFields
+                      slug={view.slug}
                       // The ID field keeps its own text: a new one is made when the saved choice is filled in
                       key={String(restored)}
                       fields={view.fields}

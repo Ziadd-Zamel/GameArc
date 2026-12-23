@@ -177,27 +177,25 @@ function GameIdField({
     onChange?.({ state, value, server, name: foundName });
   }, [onChange, state, value, server, foundName]);
 
-  const invalid = state === "invalid" || state === "notfound";
+  const invalid = state === "invalid";
   const msgId = `${id}-msg`;
   const helpId = `${id}-help`;
   /* IDs are typed left to right; while empty the box follows the page, so an Arabic placeholder reads correctly. */
   const code = "tracking-[0.04em] tabular-nums";
 
   let message: React.ReactNode = null;
-  if (state === "invalid" || state === "notfound") {
+  if (invalid) {
     message = (
       <FieldError id={msgId}>
         <AlertCircle aria-hidden />
-        <span>
-          {state === "notfound" ? texts.notFound : !value ? (texts.required ?? texts.invalid) : texts.invalid}
-        </span>
+        <span>{!value ? (texts.required ?? texts.invalid) : texts.invalid}</span>
       </FieldError>
     );
-  } else if (state === "note") {
+  } else if (state === "note" || state === "notfound") {
     message = (
       <FieldDescription id={msgId} data-tone="warning" role="status">
         <AlertTriangle aria-hidden />
-        <span>{result?.message}</span>
+        <span>{state === "notfound" ? texts.notFound : result?.message}</span>
       </FieldDescription>
     );
   } else if (state === "unavailable" || state === "error") {

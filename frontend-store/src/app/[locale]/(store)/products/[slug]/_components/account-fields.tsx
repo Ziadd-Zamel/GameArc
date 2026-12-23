@@ -33,16 +33,22 @@ export type AccountValues = {
   playerName?: string;
 };
 
-const PLAYER_ID = /^[\w.\-:#@ ]{1,64}$/;
+// Clear junk is refused before any check: too short or long, one character repeated, or no number in it
+const PLAYER_ID = /^(?=.*\d)(?!(.)\1*$)[\w.\-:#@ ]{4,40}$/;
+// Games whose real IDs can be letters only: those are refused when the same few letters keep repeating
+const LETTER_ID = /^(?!(.)\1*$)(?!\D*(\D{1,4})\2{2}\D*$)[\w.\-:#@ ]{4,40}$/;
+const LETTER_ID_GAMES = ["cats-crash-arena-turbo-stars", "rainbow-six-mobile", "sausage-man", "zepeto"];
+const playerIdPattern = (slug: string) => (LETTER_ID_GAMES.includes(slug) ? LETTER_ID : PLAYER_ID);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^\+[1-9]\d{7,14}$/;
 
 type ErrorKey = "required" | "invalidEmail" | "invalidPhone" | "invalidText";
 
-/** What is wrong with each field, if anything (a Player ID the game says doesn't exist counts as wrong) */
+/** What is wrong with each field, if anything (the Player ID check only advises: whatever it answers, the order can go on) */
 export function checkAccount(
   fields: StoreCheckoutField[],
   v: AccountValues,
+  slug: string,
 ): Partial<Record<CheckoutFieldKind, ErrorKey>> {
   const out: Partial<Record<CheckoutFieldKind, ErrorKey>> = {};
   for (const f of fields) {
@@ -52,11 +58,7 @@ export function checkAccount(
       if (f.required) out[f.kind] = "required";
       continue;
     }
-    if (
-      f.kind === "PLAYER_ID" &&
-      (!PLAYER_ID.test(value) || v.idState === "invalid" || v.idState === "notfound")
-    )
-      out[f.kind] = "invalidText";
+    if (f.kind === "PLAYER_ID" && !playerIdPattern(slug).test(value)) out[f.kind] = "invalidText";
     if (f.kind === "EMAIL" && !EMAIL.test(value)) out[f.kind] = "invalidEmail";
     if (f.kind === "PHONE" && !PHONE.test(value)) out[f.kind] = "invalidPhone";
   }
@@ -65,6 +67,7 @@ export function checkAccount(
 
 export function AccountFields({
   fields,
+  slug,
   packageId,
   initialServers,
   value,
@@ -72,6 +75,7 @@ export function AccountFields({
   errors,
 }: {
   fields: StoreCheckoutField[];
+  slug: string;
   /** The package to check the Player ID and load servers with (the chosen one, or the first that can be bought) */
   packageId: string | null;
   /** The server list loaded with the page: shown at once, kept while another package's list loads */
@@ -188,7 +192,7 @@ export function AccountFields({
                 }}
                 config={{
                   charset: "text",
-                  pattern: PLAYER_ID,
+                  pattern: playerIdPattern(slug),
                   maxLength: 64,
                   lookup: Boolean(packageId) && !login && !noCheck,
                 }}
@@ -197,8 +201,8 @@ export function AccountFields({
                 defaultFound={value.idState === "found" ? value.playerName : undefined}
                 onChange={onIdChange}
               />
-              {err && value.idState !== "notfound" && value.idState !== "invalid" ? (
-                <FieldError>{err}</FieldError>
+              {err && value.idState !== "invalid" ? (
+                <FieldError>{errors.PLAYER_ID === "invalidText" ? t("id.invalid") : err}</FieldError>
               ) : null}
             </div>
           );

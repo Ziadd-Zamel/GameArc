@@ -505,7 +505,7 @@
         "accountName": "Account name",
         "accountId": "ID",
         "edit": "Edit the ID",
-        "notFound": "No account with this ID, check it",
+        "notFound": "We couldn't confirm this ID. Review it before paying",
         "unavailable": "Can't check right now, make sure the ID is right",
         "unsupported": "This game has no ID check, so read your ID again before paying",
         "serverFirst": "Enter the server first, then press Check",
