@@ -620,6 +620,8 @@
         "gift": "Digital code"
       },
       "codesSoon": "The codes show here once the order is paid and ready",
+      "codesMissingTitle": "Your card code needs a quick check by us",
+      "codesMissingText": "Message us on WhatsApp and we will send it. Your order number is already in the message",
       "productCard": "Product details",
       "number": "Order number",
       "state": "Status",

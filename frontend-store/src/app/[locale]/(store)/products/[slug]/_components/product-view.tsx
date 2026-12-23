@@ -84,7 +84,12 @@ export default function ProductView({
   const router = useRouter();
 
   // Purchase state
-  const [regionId, setRegionId] = React.useState(view.regions[0]?.id);
+  // Opens on the first region that has something to buy
+  const [regionId, setRegionId] = React.useState(
+    () =>
+      (view.regions.find((r) => r.groups.some((g) => g.options.some((o) => o.inStock))) ?? view.regions[0])
+        ?.id,
+  );
   const region = view.regions.find((r) => r.id === regionId) ?? view.regions[0];
   const options = region?.groups.flatMap((g) => g.options) ?? [];
   // The cheapest pack that can be bought is chosen from the start (and again when the region changes)

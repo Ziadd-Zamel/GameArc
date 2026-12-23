@@ -60,6 +60,8 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
   const type = o.kind === "GIFT_CARD" ? "gift" : o.loginTopup ? "login" : "topup";
   const unpaid = continueOrder(o);
   const codesComing = ["PENDING_PAYMENT", "PAID", "PROCESSING"].includes(o.status);
+  // The supplier finished without a code: support sends it, so never "your codes are here"
+  const codesMissing = type === "gift" && o.status === "COMPLETED" && o.codes.length === 0;
   // The password is never shown, not even hidden
   const account = Object.entries(o.fields).filter(([kind, v]) => v && kind !== "PASSWORD");
 
@@ -67,8 +69,15 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
     <>
       <h1 className="sr-only">{t("title", { n: o.number })}</h1>
 
-      <Alert tone={TONE[o.status]} title={t(`stateTitle.${o.status}`, { type })}>
-        {o.status === "REFUNDED" || o.status === "CANCELED" ? null : t(`stateText.${o.status}`, { type })}
+      <Alert
+        tone={codesMissing ? "warning" : TONE[o.status]}
+        title={codesMissing ? t("codesMissingTitle") : t(`stateTitle.${o.status}`, { type })}
+      >
+        {codesMissing
+          ? t("codesMissingText")
+          : o.status === "REFUNDED" || o.status === "CANCELED"
+            ? null
+            : t(`stateText.${o.status}`, { type })}
       </Alert>
 
       <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
@@ -157,7 +166,7 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
               {t("payNow")}
             </Link>
           ) : null}
-          {o.status === "FAILED" && whatsapp ? (
+          {(o.status === "FAILED" || codesMissing) && whatsapp ? (
             <a
               href={whatsappHref(whatsapp, t("whatsappText", { n: o.number }))}
               target="_blank"

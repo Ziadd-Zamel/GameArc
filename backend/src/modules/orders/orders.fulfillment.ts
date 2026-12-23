@@ -439,6 +439,10 @@ async function complete(orderId: string, attempts: OrderAttempt[]) {
       'order.completed',
       `Order #${done.number} delivered (cost ${done.costUsd ?? '?'} USD, sold ${done.totalPrice} ${done.currency})`,
     );
+    // Paid and "done", but there is nothing to show the customer: staff get the code from the provider
+    if (done.kind === 'GIFT_CARD' && done.deliveredCodes.length === 0) {
+      logOrder(done, 'order.no_codes', `Order #${done.number}: the provider sent no code`, 'ERROR');
+    }
   }
 }
 

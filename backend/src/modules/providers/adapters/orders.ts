@@ -40,7 +40,7 @@ export const codesFrom = (...values: unknown[]): string[] =>
 
 /**
  * Server lists come in a few shapes: {"Europe": "os_euro"}, ["Asia", …], [{name|label, id|value|code}].
- * All become [{label, value}].
+ * All become [{label, value}]. The limit only guards against a broken answer: some games have over 500 servers.
  */
 export function serverOptions(value: unknown): ServerOption[] {
   const out: ServerOption[] = [];
@@ -60,5 +60,5 @@ export function serverOptions(value: unknown): ServerOption[] {
       if (typeof v === 'string' || typeof v === 'number') out.push({ label, value: String(v) });
     }
   }
-  return out.filter((s) => s.value.trim() !== '').slice(0, 500);
+  return out.filter((s) => s.value.trim() !== '').slice(0, 5000);
 }
