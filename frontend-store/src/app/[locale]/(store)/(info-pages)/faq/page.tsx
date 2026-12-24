@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import HomeFaq from "../../_components/home-faq";
+import ReloadPage from "@/components/features/catalogue/reload-page";
 import TitleBand from "@/components/features/layout/title-band";
 import { Link } from "@/i18n/navigation";
 import { getStoreHome } from "@/lib/api/home.api";
@@ -39,6 +40,7 @@ export default async function FaqPage({ params }: Props) {
     catchError(() => getStoreHome()),
     getPublicSettings(),
   ]);
+  // A build runs without the API: ReloadPage then brings the questions in (see the home page)
   if (error && process.env.NEXT_PHASE !== "phase-production-build") throw error;
   if (home && !home.faqs.length) notFound();
   const pages = settings.ok ? settings.data.pages : [];
@@ -48,7 +50,7 @@ export default async function FaqPage({ params }: Props) {
       <TitleBand crumbs={[]} title={tf("faq")}>
         <p className="max-w-[40rem] text-[15px] leading-7 text-fg-muted">{t("text")}</p>
       </TitleBand>
-      <HomeFaq faqs={home?.faqs ?? []} locale={locale} heading={false} />
+      {home ? <HomeFaq faqs={home.faqs} locale={locale} heading={false} /> : <ReloadPage />}
       <nav aria-label={t("policies")} className="container-page flex flex-col gap-3 pb-10 lg:pb-14">
         <h2 className="font-heading text-[20px] font-bold text-fg-strong lg:text-[24px]">{t("policies")}</h2>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
