@@ -45,7 +45,7 @@ function SearchSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
                   const words = q.trim();
                   if (!words) return;
                   change(false);
-                  router.push({ pathname: "/products", query: { q: words } });
+                  router.push({ pathname: "/shop", query: { q: words } });
                 }}
               >
                 <SearchInput

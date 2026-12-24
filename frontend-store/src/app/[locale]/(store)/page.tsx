@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { FlameIcon } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { getStoreHome } from "@/lib/api/home.api";
@@ -13,11 +12,12 @@ import HomeCategories from "./_components/home-categories";
 import HomeFaq from "./_components/home-faq";
 import HomeHero from "./_components/home-hero";
 import HomeHow from "./_components/home-how";
+import HomePopular from "./_components/home-popular";
 import HomeProducts from "./_components/home-products";
 
 /*
  * Home (GET /store/home), top to bottom:
- *  hero banners → game shortcuts → categories → game top-ups → most popular (the special dark band, a top-ten chart) →
+ *  hero banners → game shortcuts → categories → game top-ups → most popular (the dark band, a numbered top five) →
  *  gift cards → how it works (steps, four points, ways to pay) → common questions → about GameArc.
  * Each section hides itself when the dashboard has nothing for it. Title and description come from the dashboard's
  * home SEO fields, else the store-wide defaults; the link preview (Open Graph, Twitter) carries them with the
@@ -82,18 +82,7 @@ export default async function Home({ params }: Props) {
             viewAll="/shop?kind=TOPUP"
             priority
           />
-          <HomeProducts
-            id="home-popular"
-            variant="special"
-            kicker={t("popular.kicker")}
-            icon={<FlameIcon aria-hidden />}
-            title={t("popular.title")}
-            subtitle={t("popular.subtitle")}
-            products={home.popular}
-            locale={locale}
-            viewAll="/shop"
-            ranked
-          />
+          <HomePopular products={home.popular} locale={locale} />
           <HomeProducts
             id="home-gift-cards"
             title={t("giftCards.title")}

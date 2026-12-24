@@ -230,7 +230,7 @@ function OrderCounts({ status }: { status: Filter | null }) {
             scroll={false}
             aria-current={current ? "page" : undefined}
             className={cn(
-              "flex min-w-0 flex-col gap-1.5 rounded-[16px] bg-white/[0.06] px-3 py-3 text-start no-underline shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] outline-none transition-colors duration-(--duration-fast) hover:bg-white/[0.1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-4",
+              "flex min-w-0 flex-col gap-1.5 rounded-[16px] bg-white/[0.06] px-3 py-3 text-start no-underline shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] outline-none transition-colors duration-(--duration-fast) hover:bg-white/[0.1] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-white sm:px-4",
               current && "bg-white/[0.12] shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.35)]",
             )}
           >

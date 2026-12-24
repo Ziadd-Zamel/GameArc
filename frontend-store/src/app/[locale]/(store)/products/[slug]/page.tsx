@@ -113,7 +113,7 @@ export default async function ProductPage({ params }: Props) {
   }
 
   // The product, in the page's shapes
-  const view = toProductView(data.product);
+  const view = toProductView(data.product, locale);
   const card = toCatalogueProduct(
     {
       ...data.product,

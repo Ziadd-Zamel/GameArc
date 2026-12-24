@@ -1,32 +1,22 @@
 import type { Metadata } from "next";
-import { SearchIcon, XIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import CataloguePagination from "@/components/features/catalogue/catalogue-pagination";
-import CatalogueState from "@/components/features/catalogue/catalogue-state";
-import KindFilter from "@/components/features/catalogue/kind-filter";
-import { ProductCard } from "@/components/features/catalogue/product-card";
 import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product";
 import TitleBand from "@/components/features/layout/title-band";
-import { buttonVariants } from "@/components/ui/button";
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
-import { Link } from "@/i18n/navigation";
-import type { Locale } from "@/i18n/routing";
 import { getStoreProducts } from "@/lib/api/product.api";
-import { errorMessage } from "@/lib/errors/messages";
 import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
 import { JsonLd } from "@/lib/meta/json-ld/json-ld";
 import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
 import { absoluteUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
+import ShopBrowser from "./_components/shop-browser";
 
 /*
  * /shop, the store: every product (GET /store/products), 24 to a page.
- *  - A search box on the page (?q=, a plain form, so it works before any script loads) and the type chips
- *    (All / Direct top-ups / Gift cards, ?kind=).
- *  - The products as the approved ProductCard, two columns on phones up to five on wide screens, then page links.
- *  - A search or filter with no match shows the kit's empty state with a way back to everything.
+ *  - The search box, the type chips, the products and the page links are ShopBrowser: it starts from the list read
+ *    here, then changes only the products as the customer types or chooses (?q= ?kind= ?page=), with no page load.
+ *  - The title band never changes with a search or a filter.
  *  - Only the plain list is indexed (a search or filter is not); page 2 and on are their own pages; past the last
  *    page is a 404.
  *  - Structured data: a CollectionPage listing this page's products, and its breadcrumbs.
@@ -68,12 +58,11 @@ export default async function ShopPage({ params, searchParams }: Props) {
 
   // Translation
   const t = await getTranslations("Store.shop");
-  const tc = await getTranslations("Store.category");
   const tf = await getTranslations("Store.footer");
   const ts = await getTranslations("Store");
 
   // Page data
-  const [result, error] = await catchError(() =>
+  const [result] = await catchError(() =>
     getStoreProducts({ page, limit: LIMIT, ...(kind ? { kind } : {}), ...(q ? { q } : {}) }),
   );
   // A page number past the end is not a page (as on the category pages)
@@ -81,7 +70,9 @@ export default async function ShopPage({ params, searchParams }: Props) {
   const filtered = Boolean(kind || q);
   const data = result;
   const products = (data?.data ?? []).map((p) => toCatalogueProduct(p, locale));
-  const total = data?.meta.total ?? 0;
+  // The top of the page never changes with a search or a filter: it always counts the whole store
+  const [whole] = filtered ? await catchError(() => getStoreProducts({ limit: 1 })) : [data];
+  const storeTotal = whole?.meta.total ?? 0;
 
   // Structured data (the plain list only)
   const url = absoluteUrl(locale, "shop");
@@ -112,8 +103,8 @@ export default async function ShopPage({ params, searchParams }: Props) {
         crumbs={[]}
         title={t("title")}
         meta={
-          data && !filtered ? (
-            <p className="text-[14px] font-semibold text-fg-muted">{ts("products", { n: total })}</p>
+          storeTotal ? (
+            <p className="text-[14px] font-semibold text-fg-muted">{ts("products", { n: storeTotal })}</p>
           ) : null
         }
       >
@@ -121,84 +112,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
       </TitleBand>
 
       <div className="container-page flex flex-col gap-5 py-6 lg:gap-7 lg:py-10">
-        {/* Search and type: one row from md */}
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <form role="search" action="" method="get" className="w-full md:max-w-md">
-            {kind ? <input type="hidden" name="kind" value={kind} /> : null}
-            <InputGroup>
-              <InputGroupAddon>
-                <SearchIcon aria-hidden />
-              </InputGroupAddon>
-              <InputGroupInput
-                type="search"
-                name="q"
-                defaultValue={q}
-                placeholder={t("searchPlaceholder")}
-                aria-label={t("searchLabel")}
-                enterKeyHint="search"
-              />
-              {q ? (
-                <InputGroupAddon align="inline-end">
-                  <InputGroupButton asChild aria-label={t("clearSearch")}>
-                    <Link href={kind ? `/shop?kind=${kind}` : "/shop"}>
-                      <XIcon aria-hidden />
-                    </Link>
-                  </InputGroupButton>
-                </InputGroupAddon>
-              ) : null}
-            </InputGroup>
-          </form>
-          <KindFilter current={kind} />
-        </div>
-
-        {q && data && total > 0 ? (
-          <p className="text-[14px] text-fg-muted">{t("resultsFor", { n: total, q })}</p>
-        ) : null}
-
-        {error || !data ? (
-          <CatalogueState
-            illustration="connection"
-            title={t("errorTitle")}
-            description={error ? errorMessage(error, locale as Locale) : ""}
-          />
-        ) : products.length ? (
-          <>
-            <ul
-              aria-label={t("listLabel")}
-              className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-8 xl:grid-cols-5"
-            >
-              {products.map((product, i) => (
-                <li key={product.id}>
-                  <ProductCard
-                    product={product}
-                    sizes="(min-width: 1280px) 220px, (min-width: 1024px) 23vw, (min-width: 640px) 31vw, 46vw"
-                    priority={i < 4}
-                  />
-                </li>
-              ))}
-            </ul>
-            <CataloguePagination
-              path="/shop"
-              page={page}
-              totalPages={data.meta.totalPages}
-              kind={kind}
-              q={q || null}
-            />
-          </>
-        ) : (
-          <CatalogueState
-            illustration={filtered ? "search" : "products"}
-            title={q ? t("noResultsTitle", { q }) : filtered ? tc("emptyFilteredTitle") : t("emptyTitle")}
-            description={q ? t("noResultsText") : filtered ? tc("emptyFilteredText") : t("emptyText")}
-            action={
-              filtered ? (
-                <Link href="/shop" className={buttonVariants({ variant: "outline" })}>
-                  {tc("showAll")}
-                </Link>
-              ) : null
-            }
-          />
-        )}
+        <ShopBrowser initial={{ q, kind, page, data }} limit={LIMIT} />
       </div>
     </div>
   );

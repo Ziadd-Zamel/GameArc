@@ -46,6 +46,30 @@ export function useProductSearch(
   });
 }
 
+/** The shop's first products that can be bought, offered when a search is empty or finds nothing. Asked for only while `enabled` */
+export function useSuggested(enabled: boolean) {
+  const query = { limit: 12 };
+  return useQuery({
+    queryKey: queryKeys.catalog.search(query),
+    queryFn: () => callAction(searchProductsService, query),
+    enabled,
+    staleTime: 5 * 60_000,
+    select: (page) => page.data.filter((p) => p.fromPrice !== null).slice(0, 6),
+  });
+}
+
+/** The store page's list, a page at a time: starts from the server's copy, and keeps the last products on screen while
+ *  the next ones load */
+export function useShopProducts(query: ProductsInput, initialData?: StoreProductsPage) {
+  return useQuery({
+    queryKey: queryKeys.catalog.products({ paged: true, ...query }),
+    queryFn: () => callAction(searchProductsService, query),
+    initialData,
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}
+
 /** Every product (or a search), with "load more" */
 export function useProducts(query: Omit<ProductsInput, "page"> = {}, initialPage?: StoreProductsPage) {
   return useInfiniteQuery({

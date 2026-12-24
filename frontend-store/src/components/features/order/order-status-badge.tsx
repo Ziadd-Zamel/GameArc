@@ -18,8 +18,23 @@ const LOOK: Record<
   CANCELED: "cancelled",
 };
 
-function OrderStatusBadge({ status, size }: { status: OrderStatus; size?: "sm" | "md" }) {
+function OrderStatusBadge({
+  status,
+  size,
+  refused,
+}: {
+  status: OrderStatus;
+  size?: "sm" | "md";
+  /** Unpaid because its last payment was refused, cancelled or ran out */
+  refused?: boolean;
+}) {
   const t = useTranslations("Store.order.status");
+  if (refused && status === "PENDING_PAYMENT")
+    return (
+      <Badge status="failed" size={size}>
+        {t("REFUSED")}
+      </Badge>
+    );
   return (
     <Badge status={LOOK[status]} size={size}>
       {t(status)}

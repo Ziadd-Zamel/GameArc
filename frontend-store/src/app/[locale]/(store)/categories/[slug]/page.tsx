@@ -177,7 +177,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         }
       >
         {paragraphs[0] ? (
-          <p className="line-clamp-3 max-w-[44rem] text-[15px] leading-7 text-fg-body">{paragraphs[0]}</p>
+          <p className="max-w-[44rem] text-[15px] leading-7 text-fg-body">{paragraphs[0]}</p>
         ) : null}
       </TitleBand>
 
@@ -221,19 +221,19 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           />
         )}
 
-        {/* About the category: the full description, for shoppers and search engines */}
-        {paragraphs.length ? (
+        {/* About the category: the rest of the description (its first lines are in the title band) */}
+        {paragraphs.length > 1 ? (
           <section
             aria-labelledby="category-about"
             className="mt-4 flex max-w-[48rem] flex-col gap-3 border-t border-line-subtle pt-8"
           >
             <h2
               id="category-about"
-              className="text-[19px] leading-snug font-bold text-fg-strong sm:text-[21px]"
+              className="text-[20px] leading-snug font-bold text-fg-strong lg:text-[24px]"
             >
               {t("about", { name })}
             </h2>
-            {paragraphs.map((p, i) => (
+            {paragraphs.slice(1).map((p, i) => (
               <p key={i} className="text-[15px] leading-[1.9] text-pretty text-fg-body">
                 {p}
               </p>

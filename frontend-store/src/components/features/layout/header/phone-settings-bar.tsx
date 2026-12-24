@@ -1,9 +1,10 @@
 "use client";
 
 import { Languages, Moon, Sun } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
-import { Link, usePathname } from "@/i18n/navigation";
+import { useLanguageLink } from "@/hooks/use-language-link";
+import { Link } from "@/i18n/navigation";
 
 import { WhatsappIcon } from "../brand-icons";
 import { applyTheme, useIsDark } from "./theme-switch";
@@ -21,10 +22,8 @@ const pill =
 export default function PhoneSettingsBar({ whatsapp }: { whatsapp?: string | null }) {
   const t = useTranslations("Store.header");
   const tf = useTranslations("Store.footer");
-  const locale = useLocale();
-  const pathname = usePathname();
   const dark = useIsDark();
-  const other = locale === "ar" ? "en" : "ar";
+  const { other, link } = useLanguageLink();
   const waNumber = whatsapp?.replace(/\D/g, "");
 
   return (
@@ -42,7 +41,7 @@ export default function PhoneSettingsBar({ whatsapp }: { whatsapp?: string | nul
         </a>
       ) : null}
       <div className="ms-auto flex items-center gap-2">
-        <Link href={pathname} locale={other} lang={other} className={`${pill} px-3`}>
+        <Link {...link} className={`${pill} px-3`}>
           <Languages aria-hidden className="size-3.5 text-fg-muted" />
           {other === "en" ? "English" : "العربية"}
         </Link>

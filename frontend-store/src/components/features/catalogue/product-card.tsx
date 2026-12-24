@@ -1,33 +1,26 @@
 "use client";
 
 import * as React from "react";
-import {
-  ChevronLeftIcon,
-  GiftIcon,
-  KeyRoundIcon,
-  TicketIcon,
-  SparklesIcon,
-  StarIcon,
-  ZapIcon,
-} from "lucide-react";
+import { SparklesIcon, StarIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "cn";
 
+import { KindBadge } from "@/components/features/catalogue/kind-badge";
 import { ArtPending, ProductArt, type ArtRatio } from "@/components/features/catalogue/product-art";
 import { Amount, discountPct } from "@/components/features/catalogue/price";
-import { FlagStack, RegionMark } from "@/components/features/catalogue/region";
+import { AREA, RegionMark } from "@/components/features/catalogue/region";
 import type { CatalogueProduct } from "@/components/features/types";
 import { Link } from "@/i18n/navigation";
 
 /*
  * ProductCard (from the old commerce kit, as approved): the one catalogue card for gift cards and game top-ups.
  *
- * The finished artwork floats whole in a 4:5 tile tinted by a blurred copy of itself (ProductArt); the name, one quiet
- * line saying where it works (Global, one country's flag and name, or "n regions") and how it arrives (on the player
- * ID / a digital code), and the EGP starting price sit on the page underneath, the price always on the card's last line (so prices line up across a
- * row) with a round arrow at its end that turns lime on hover. No favourite: the store has no wishlist. The type badge (gift card / direct top-up) and at
- * most one promo mark sit on the tile's top band, never on the artwork. One link per card (the whole card), states
- * that never change the card's size, artwork never cropped or covered.
+ * The finished artwork floats whole in a 4:5 tile tinted by a blurred copy of itself (ProductArt); under it the name,
+ * then one line, always the card's last (so prices line up across a row): "from", the EGP price, and at its end the
+ * flags of the countries it is sold for, each tucked a little under the one before. No flags when it is sold by area
+ * only (global, Middle East). No favourite: the store has no wishlist. The kind (gift card, direct top-up, login
+ * top-up) is a white pill with its own coloured disc; it and at most one promo mark sit on the tile's top band. One
+ * link per card (the whole card), states that never change the card's size, artwork never cropped.
  * Container steps use max-width semantics (≤ N px), as approved.
  */
 type CardForce = "hover" | "pressed" | "focus";
@@ -56,30 +49,14 @@ function ProductCard({ product, sizes, force, availability, priority }: ProductC
   const off = availability ?? (product.fromPrice === null ? "unavailable" : undefined);
   const pct = !off && product.fromPrice !== null ? discountPct(product.fromPrice, product.compareAtPrice) : 0;
 
-  // Where it works and how it arrives
+  // Flags only when it can be bought and there are countries, countries first. A price in thousands takes the room of one flag
   const regions = product.regions;
-  const worldwide = regions.some((r) => /^(GLB|GLOBAL|WW)$/i.test(r.code));
-  const regionText = !regions.length
-    ? null
-    : worldwide
-      ? t("global")
-      : regions.length === 1
-        ? regions[0].name
-        : t("regions", { n: regions.length });
-  // Real flags (or the area's own mark) instead of plain icons; several regions show up to three flags.
-  const regionIcon =
-    worldwide || regions.length === 1 ? (
-      <span className="block h-3 w-4 flex-none overflow-hidden rounded-[2px] shadow-[0_0_0_1px_rgb(0_0_0/0.14)]">
-        <RegionMark
-          code={worldwide ? "GLB" : regions[0].code}
-          className="block h-3! w-4! max-w-none rounded-none"
-        />
-      </span>
-    ) : (
-      <FlagStack regions={regions} />
-    );
-  const delivery = gift ? "code" : product.login ? "login" : "playerId";
-  const DeliveryIcon = gift ? TicketIcon : product.login ? KeyRoundIcon : ZapIcon;
+  const countries = regions.filter((r) => !AREA.test(r.code));
+  const room = (product.fromPrice ?? 0) < 1000 ? 4 : 3;
+  const flags =
+    !off && countries.length
+      ? [...countries, ...regions.filter((r) => AREA.test(r.code))].slice(0, room)
+      : [];
 
   // One mark at most: availability, then a real discount, then a hand-picked promo.
   const kind = off ? null : pct ? "sale" : (product.promo ?? null);
@@ -89,9 +66,9 @@ function ProductCard({ product, sizes, force, availability, priority }: ProductC
         BADGE,
         "top-[5px] left-1.5 px-2",
         gift
-          ? "@max-[190.5px]/card:top-1 @max-[190.5px]/card:h-5 @max-[190.5px]/card:px-[7px] @max-[190.5px]/card:text-[11px] @max-[150.5px]/card:top-[3px] @max-[150.5px]/card:left-1 @max-[150.5px]/card:h-[18px] @max-[150.5px]/card:px-1.5 @max-[150.5px]/card:[&>svg]:size-2.5"
-          : "top-1.5 @max-[190.5px]/card:top-1 @max-[190.5px]/card:left-1 @max-[190.5px]/card:h-5 @max-[190.5px]/card:px-[7px] @max-[190.5px]/card:text-[11px] @max-[150.5px]/card:top-[3px] @max-[150.5px]/card:left-[3px] @max-[150.5px]/card:h-[18px] @max-[150.5px]/card:px-1.5",
-        "@max-[120.5px]/card:h-4 @max-[120.5px]/card:gap-0.5 @max-[120.5px]/card:px-[5px] @max-[120.5px]/card:text-[9.5px] @max-[120.5px]/card:[&>svg]:size-[9px]",
+          ? "@max-[190.5px]/card:top-1 @max-[190.5px]/card:h-5 @max-[190.5px]/card:px-[7px] @max-[190.5px]/card:text-[12px] @max-[150.5px]/card:top-[3px] @max-[150.5px]/card:left-1 @max-[150.5px]/card:h-[18px] @max-[150.5px]/card:px-1.5 @max-[150.5px]/card:[&>svg]:size-2.5"
+          : "top-1.5 @max-[190.5px]/card:top-1 @max-[190.5px]/card:left-1 @max-[190.5px]/card:h-5 @max-[190.5px]/card:px-[7px] @max-[190.5px]/card:text-[12px] @max-[150.5px]/card:top-[3px] @max-[150.5px]/card:left-[3px] @max-[150.5px]/card:h-[18px] @max-[150.5px]/card:px-1.5",
+        "@max-[120.5px]/card:h-4 @max-[120.5px]/card:gap-0.5 @max-[120.5px]/card:px-[5px] @max-[120.5px]/card:text-[12px] @max-[120.5px]/card:[&>svg]:size-[9px]",
         kind === "new" ? "bg-royal text-white" : "bg-lime text-navy",
       )}
     >
@@ -119,39 +96,16 @@ function ProductCard({ product, sizes, force, availability, priority }: ProductC
         )}
       >
         {badge}
-        {/* What the product is, always shown: the icon alone on small tiles that also carry a promo badge. */}
-        <span
+        {/* What the product is: the disc alone on small tiles that also carry a promo badge */}
+        <KindBadge
+          kind={product.kind}
+          login={product.login}
           className={cn(
-            BADGE,
-            "pointer-events-none right-1.5 min-w-[22px] justify-center ps-[7px] pe-2 text-[11px] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18),0_2px_6px_rgb(4_12_32/0.25)] backdrop-blur-[8px] backdrop-saturate-[1.4]",
-            gift
-              ? "top-[5px] bg-[rgb(11_27_58/0.68)] @max-[190.5px]/card:right-[5px] @max-[150.5px]/card:right-1 @max-[150.5px]/card:[&>svg]:size-[11px]"
-              : product.login
-                ? "top-1.5 bg-navy/90 [&>svg]:text-lime @max-[190.5px]/card:right-1 @max-[150.5px]/card:right-[3px]"
-                : "top-1.5 bg-[rgb(46_111_214/0.88)] @max-[190.5px]/card:right-1 @max-[150.5px]/card:right-[3px]",
-            "@max-[190.5px]/card:top-1 @max-[190.5px]/card:h-5 @max-[190.5px]/card:min-w-5 @max-[190.5px]/card:ps-1.5 @max-[190.5px]/card:pe-[7px] @max-[190.5px]/card:text-[10.5px]",
-            badge && "@max-[190.5px]/card:px-0",
-            "@max-[150.5px]/card:top-[3px] @max-[150.5px]/card:h-[18px] @max-[150.5px]/card:min-w-[18px] @max-[150.5px]/card:px-0",
-            "@max-[120.5px]/card:h-4 @max-[120.5px]/card:min-w-4 @max-[120.5px]/card:[&>svg]:size-[9px]",
+            "pointer-events-none absolute top-1.5 right-1.5 z-[2] @max-[190.5px]/card:h-[18px] @max-[190.5px]/card:gap-[3px] @max-[190.5px]/card:ps-0.5 @max-[190.5px]/card:pe-1.5",
+            badge && "@max-[190.5px]/card:pe-0.5",
           )}
-        >
-          {gift ? (
-            <GiftIcon aria-hidden className="flex-none" />
-          ) : product.login ? (
-            <KeyRoundIcon aria-hidden className="flex-none" />
-          ) : (
-            <ZapIcon aria-hidden className="flex-none" />
-          )}
-          <span
-            className={cn(
-              "@max-[150.5px]/card:absolute @max-[150.5px]/card:size-px @max-[150.5px]/card:overflow-hidden @max-[150.5px]/card:[clip-path:inset(50%)]",
-              badge &&
-                "@max-[190.5px]/card:absolute @max-[190.5px]/card:size-px @max-[190.5px]/card:overflow-hidden @max-[190.5px]/card:[clip-path:inset(50%)]",
-            )}
-          >
-            {gift ? t("gift") : product.login ? t("loginShort") : t("topup")}
-          </span>
-        </span>
+          labelClassName={cn(badge && "@max-[190.5px]/card:sr-only")}
+        />
         {product.art ? (
           <ProductArt
             art={product.art}
@@ -165,7 +119,7 @@ function ProductCard({ product, sizes, force, availability, priority }: ProductC
         )}
       </div>
       {/* Not positioned: the name link's cover (after:inset-0) spans the whole card, artwork included */}
-      <div className="flex min-w-0 flex-1 flex-col gap-1 px-0.5 pt-2.5">
+      <div className="flex min-w-0 flex-1 flex-col px-0.5 pt-2.5">
         <div className="flex items-start">
           <h3 className="line-clamp-2 min-w-0 flex-1 text-[15px] leading-[1.35] font-extrabold [overflow-wrap:anywhere] transition-colors duration-150 group-hover/card:text-royal group-data-[force=hover]/card:text-royal dark:group-hover/card:text-accent-text">
             <Link
@@ -177,63 +131,55 @@ function ProductCard({ product, sizes, force, availability, priority }: ProductC
             </Link>
           </h3>
         </div>
-        <p className="flex h-6 min-w-0 flex-wrap items-center gap-x-1.5 overflow-hidden">
-          {regionText ? (
-            <span
-              className={
-                "inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-hover px-2.5 text-[11.5px] leading-none font-bold whitespace-nowrap text-fg-body dark:bg-white/7"
-              }
-            >
-              {regionIcon}
-              <span className="truncate">{regionText}</span>
-            </span>
-          ) : null}
-          {/* Narrow cards keep the region only (the tile's badge already says the type), so nothing is cut */}
-          <span
-            className={cn(
-              "inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-hover px-2.5 text-[11.5px] leading-none font-bold whitespace-nowrap text-fg-body dark:bg-white/7",
-              "flex-none @max-[200.5px]/card:hidden",
-            )}
-          >
-            <DeliveryIcon aria-hidden className="size-3 flex-none stroke-[2.4] text-accent-text" />
-            {t(`cardDelivery.${delivery}`)}
-          </span>
-        </p>
-        <div className="mt-auto flex items-center justify-between gap-2 pt-0.5">
+        <div className="mt-auto flex items-center justify-between gap-1.5 pt-1.5 whitespace-nowrap @max-[210px]/card:gap-1">
           {off ? (
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 text-[14px] font-bold text-fg-muted before:size-[7px] before:rounded-full before:content-['']",
+                "inline-flex items-center gap-1.5 text-[14px] leading-[1.35] font-bold whitespace-normal text-fg-muted before:size-[7px] before:flex-none before:rounded-full before:content-['']",
                 off === "out" ? "before:bg-[#e08a1e]" : "before:bg-[#9aa5b5]",
               )}
             >
               {off === "out" ? t("outOfStock") : t("unavailable")}
             </span>
           ) : (
-            <span className="flex min-w-0 items-baseline gap-x-1.5 whitespace-nowrap">
-              <span className="text-[13px] leading-[1.3] font-semibold text-fg-muted">{t("from")}</span>
-              <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <Amount
-                  value={product.fromPrice!}
-                  size="lg"
-                  className="font-heading text-[21px] font-extrabold tracking-[-0.01em] @max-[150.5px]/card:text-[18px]"
-                />
-                {pct ? (
-                  <s className="decoration-fg-muted">
-                    <span className="sr-only">{t("was")} </span>
-                    <Amount value={product.compareAtPrice!} size="xs" muted />
-                  </s>
-                ) : null}
+            <span className="flex items-baseline gap-1.5 @max-[210px]/card:gap-1">
+              <span className="text-[13px] font-semibold text-fg-muted @max-[210px]/card:text-[12px]">
+                {t("from")}
               </span>
+              <Amount
+                value={product.fromPrice!}
+                size="lg"
+                className="font-heading text-[21px] font-extrabold tracking-[-0.01em] @max-[210px]/card:text-[18px] @max-[180px]/card:text-[17px] @max-[162px]/card:text-[16px]"
+              />
+              {/* The old price where there is room; the badge on the picture always says the discount */}
+              {pct && !flags.length ? (
+                <s className="decoration-fg-muted @max-[210px]/card:hidden">
+                  <span className="sr-only">{t("was")} </span>
+                  <Amount value={product.compareAtPrice!} size="xs" muted />
+                </s>
+              ) : null}
             </span>
           )}
-          {/* The way in: decoration only (the whole card is the link); left out on narrow cards so the price keeps one line */}
-          <span
-            aria-hidden
-            className="inline-grid size-[30px] flex-none place-items-center rounded-full bg-hover text-fg-strong transition-colors duration-150 group-hover/card:bg-lime group-hover/card:text-navy group-data-[force=hover]/card:bg-lime group-data-[force=hover]/card:text-navy @max-[190.5px]/card:hidden"
-          >
-            <ChevronLeftIcon className="size-4 ltr:rotate-180" />
-          </span>
+          {flags.length ? (
+            <span className="flex flex-none items-center">
+              {flags.map((r, i) => (
+                <RegionMark
+                  key={r.code}
+                  code={r.code}
+                  className={cn(
+                    "relative h-[16.5px] w-[22px] rounded-[3px] shadow-[0_0_0_1px_var(--card-ring,var(--bg-page))] not-first:-ms-[3px] @max-[210px]/card:h-[13.5px] @max-[210px]/card:w-[18px] @max-[210px]/card:not-first:-ms-[2.5px] @max-[162px]/card:h-3 @max-[162px]/card:w-4",
+                    ["z-[4]", "z-[3]", "z-[2]", "z-[1]"][i],
+                    // Small cards: one flag fewer, very small ones two fewer
+                    i === room - 1 && "@max-[210px]/card:hidden",
+                    i === room - 2 && "@max-[150.5px]/card:hidden",
+                  )}
+                />
+              ))}
+              <span className="sr-only">
+                {regions.length > 1 ? t("regions", { n: regions.length }) : regions[0].name}
+              </span>
+            </span>
+          ) : null}
         </div>
       </div>
     </article>

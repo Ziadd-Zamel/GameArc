@@ -10,7 +10,7 @@ import { PasswordInput } from "@/components/features/auth/password-input";
 import { PhoneInput } from "@/components/features/auth/phone-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { toast } from "@/components/ui/sonner";
 import { useErrorMessage, useErrorToast, useRegister, useSendRegisterOtp } from "@/hooks";
 import { resumeHref } from "@/lib/purchase/draft";
@@ -204,7 +204,6 @@ export default function RegisterForm({
   const fieldError = (key: keyof Details) => (errors[key] ? t(`errors.${errors[key]}`) : null);
   const invalid = (key: keyof Details) => Boolean(errors[key] || field(key)) || undefined;
 
-  const labelClass = checkout ? "sr-only" : undefined;
   const nameProps = {
     id: "register-name",
     autoComplete: "name",
@@ -233,11 +232,9 @@ export default function RegisterForm({
     <form id={checkout?.formId} noValidate onSubmit={submitDetails} className="flex flex-col gap-5">
       <FieldGroup className="gap-4">
         <Field data-invalid={invalid("name")}>
-          <FieldLabel htmlFor="register-name" className={labelClass}>
-            {t("fields.name")}
-          </FieldLabel>
+          <FieldLabel htmlFor="register-name">{t("fields.name")}</FieldLabel>
           {checkout ? (
-            <IconInput icon={UserRoundIcon} placeholder={t("fields.name")} {...nameProps} />
+            <IconInput icon={UserRoundIcon} placeholder={t("placeholders.name")} {...nameProps} />
           ) : (
             <Input placeholder={t("placeholders.name")} {...nameProps} />
           )}
@@ -245,11 +242,9 @@ export default function RegisterForm({
         </Field>
 
         <Field data-invalid={invalid("email")}>
-          <FieldLabel htmlFor="register-email" className={labelClass}>
-            {t("fields.email")}
-          </FieldLabel>
+          <FieldLabel htmlFor="register-email">{t("fields.email")}</FieldLabel>
           {checkout ? (
-            <IconInput icon={MailIcon} placeholder={t("fields.email")} {...emailProps} />
+            <IconInput icon={MailIcon} placeholder={t("placeholders.email")} {...emailProps} />
           ) : (
             <Input placeholder={t("placeholders.email")} {...emailProps} />
           )}
@@ -257,9 +252,7 @@ export default function RegisterForm({
         </Field>
 
         <Field data-invalid={invalid("phone")}>
-          <FieldLabel htmlFor="register-phone" className={labelClass}>
-            {t("fields.phone")}
-          </FieldLabel>
+          <FieldLabel htmlFor="register-phone">{t("fields.phone")}</FieldLabel>
           <PhoneInput
             id="register-phone"
             dialLabel={t("fields.dial")}
@@ -274,19 +267,20 @@ export default function RegisterForm({
         </Field>
 
         <Field data-invalid={invalid("password")}>
-          <FieldLabel htmlFor="register-password" className={labelClass}>
-            {t("fields.password")}
-          </FieldLabel>
+          <FieldLabel htmlFor="register-password">{t("fields.password")}</FieldLabel>
           <PasswordInput
             id="register-password"
             autoComplete="new-password"
             enterKeyHint="done"
-            placeholder={t(checkout ? "placeholders.newPasswordShort" : "placeholders.newPassword")}
+            placeholder={t("placeholders.loginPassword")}
+            aria-describedby="register-password-rule"
             value={details.password}
             onChange={set("password")}
             aria-invalid={invalid("password")}
             labels={{ show: t("fields.show"), hide: t("fields.hide") }}
           />
+          {/* The rule stays in view while typing */}
+          <FieldDescription id="register-password-rule">{t("placeholders.newPassword")}</FieldDescription>
           {fieldError("password") ? <FieldError>{fieldError("password")}</FieldError> : null}
         </Field>
       </FieldGroup>

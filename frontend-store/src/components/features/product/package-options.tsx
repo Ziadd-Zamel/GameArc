@@ -21,8 +21,10 @@ import { cn } from "cn";
 
 import type { Artwork, PackageOption } from "@/components/features/types";
 import { Amount, DiscountTag, Price, PriceLoading } from "@/components/features/catalogue/price";
-import { ChoiceChips } from "@/components/features/product/choice-chips";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Chip, ChipGroup } from "@/components/ui/chip";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { track } from "@/lib/tracking/client";
 import { isRtl } from "@/i18n/routing";
 
@@ -174,7 +176,7 @@ function OptionCard({
         "not-data-disabled:not-data-checked:hover:shadow-[inset_0_0_0_1px_var(--border-control),var(--shadow-sm)] data-[force=hover]:not-data-checked:shadow-[inset_0_0_0_1px_var(--border-control),var(--shadow-sm)]",
         "not-data-disabled:active:scale-[0.98] data-[force=pressed]:scale-[0.98]",
         "data-checked:bg-accent-subtle data-checked:shadow-[inset_0_0_0_1.5px_var(--accent-solid)] data-checked:[--ring:1.5px]",
-        "has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-offset-2 has-[button:focus-visible]:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
+        "has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-solid has-[button:focus-visible]:outline-offset-2 has-[button:focus-visible]:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-solid data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
         "data-disabled:cursor-not-allowed data-disabled:bg-[#f6f8fb] dark:data-disabled:bg-raised",
       )}
     >
@@ -266,6 +268,27 @@ function packageArt(option: PackageOption, rank: number, of: number, art?: Curre
   const pos = rank < 0 || of < 2 ? 0 : rank / (of - 1);
   const tier = pos < 1 / 3 ? "small" : pos < 2 / 3 ? "medium" : "large";
   return art[tier] ?? art.icon ?? null;
+}
+
+/**
+ * What a tile says about the free part, under the name. The name is the total on most games (330 with 30 free): then
+ * "300 + 30 bonus", so nobody reads it as 360. A name that is the paid part alone keeps the catalogue's own line
+ * ("+5 bonus"), and one that already spells the sum ("21 + 5") needs nothing.
+ */
+function BonusLine({ option: p }: { option: PackageOption }) {
+  const t = useTranslations("Store");
+  const n = useNumber();
+  const first = (s: string) => Number(/\d[\d,]*/.exec(s)?.[0].replace(/,/g, "") ?? 0);
+  const bonus = p.bonusUnits ?? (/^\+\d/.test(p.bonusText ?? "") ? first(p.bonusText!) : 0);
+  if (/\d\s*\+\s*\d/.test(p.name)) return null;
+  if (p.units && bonus > 0 && bonus < p.units && first(p.name) === p.units)
+    return (
+      <>
+        {/* Each number alone, in the page's direction: the free part stays beside its word */}
+        <bdi>{n(p.units - bonus)}</bdi> + <bdi>{n(bonus)}</bdi> {t("bonusWord")}
+      </>
+    );
+  return p.bonusText ? <span dir="auto">{p.bonusText}</span> : null;
 }
 
 /** "600 + 60 bonus" from the catalogue's total (`units`) and its free part (`bonusUnits`): never added twice. */
@@ -437,7 +460,7 @@ function Flag({ option }: { option: PackageOption }) {
   return (
     <span
       className={cn(
-        "absolute -top-[9px] start-2.5 inline-flex h-[19px] items-center gap-[3px] rounded-full px-[7px] text-[11px] font-bold whitespace-nowrap text-white shadow-[0_0_0_2px_var(--bg-surface)] [&>svg]:size-[11px]",
+        "absolute -top-[9px] start-2.5 inline-flex h-[19px] items-center gap-[3px] rounded-full px-[7px] text-[12px] font-bold whitespace-nowrap text-white shadow-[0_0_0_2px_var(--bg-surface)] [&>svg]:size-[11px]",
         "group-data-[comp=chip]/pkg:start-1/2 group-data-[comp=chip]/pkg:-translate-x-1/2 rtl:group-data-[comp=chip]/pkg:translate-x-1/2",
         !option.badge
           ? "bg-lime text-navy"
@@ -528,7 +551,7 @@ function ListBody({
         {option.bonusText || option.bonusUnits ? (
           <span
             className={cn(
-              "mt-0.5 inline-flex max-w-full items-center gap-1 self-start rounded-[10px] bg-lime-subtle px-2 py-px text-[11.5px] leading-[1.6] font-bold text-lime-text [&>svg]:size-3 [&>svg]:flex-none",
+              "mt-0.5 inline-flex max-w-full items-center gap-1 self-start rounded-[10px] bg-lime-subtle px-2 py-px text-[12px] leading-[1.6] font-bold text-lime-text [&>svg]:size-3 [&>svg]:flex-none",
               composition === "chip" && "self-center",
             )}
           >
@@ -758,29 +781,53 @@ function AmountPackages({
   const [gid, setGid] = React.useState(
     () => groups.find((g) => g.options.some((o) => o.id === value))?.id ?? groups[0]?.id,
   );
+  // Packages that can't be bought now wait behind a button, unless the group has nothing else
+  const [showOff, setShowOff] = React.useState(false);
   const found = groups.find((g) => g.id === gid) ?? groups[0];
   if (!found) return null;
   // Always smallest to largest: by price, then by the first number in the name
   const size = (o: PackageOption) => Number(/[\d,.]+/.exec(o.name)?.[0]?.replace(/,/g, "") ?? 0);
+  const sorted = [...found.options].sort((a, b) => a.price - b.price || size(a) - size(b));
+  const ready = sorted.filter((o) => !isOff(o));
+  const hidden = ready.length ? sorted.length - ready.length : 0;
   const group = {
     ...found,
-    options: [...found.options].sort((a, b) => a.price - b.price || size(a) - size(b)),
+    options: hidden ? [...ready, ...(showOff ? sorted.filter(isOff) : [])] : sorted,
   };
   const stack = tiles === "stack";
+  // Phones show two in a row: a last one left alone takes the whole row
+  const lone = group.options.length % 2 === 1 && group.options.length > 1;
   return (
     <div className="@container/picker flex flex-col gap-3.5">
-      {groups.length > 1 ? (
-        <ChoiceChips
-          label={t("packageGroups")}
+      {groups.length > 4 ? (
+        <ChipGroup label={t("packageGroups")} scroll>
+          {groups.map((g) => (
+            <Chip key={g.id} pressed={g.id === group.id} onPressedChange={() => setGid(g.id)}>
+              {g.title}
+            </Chip>
+          ))}
+        </ChipGroup>
+      ) : groups.length > 1 ? (
+        <ToggleGroup
+          block
+          variant="solid"
+          aria-label={t("packageGroups")}
+          dir={dir}
           value={group.id}
           onValueChange={setGid}
-          choices={groups.map((g) => ({
-            id: g.id,
-            label: g.title ?? "",
-            art: g.options[0]?.art ?? null,
-            count: g.options.length,
-          }))}
-        />
+        >
+          {groups.map((g) => (
+            <ToggleGroupItem
+              key={g.id}
+              value={g.id}
+              className={
+                groups.length > 2 ? "flex-auto text-[13px] @min-[400px]/picker:text-[14px]" : undefined
+              }
+            >
+              {g.title}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       ) : null}
       <RadioPrimitive.Root
         value={value ?? ""}
@@ -791,6 +838,7 @@ function AmountPackages({
         className={cn(
           "grid grid-cols-2 gap-x-2 gap-y-3 pt-2 @min-[440px]/picker:grid-cols-3 @min-[440px]/picker:gap-x-2.5 @min-[440px]/picker:gap-y-3.5",
           columns === "wide" && "@min-[700px]/picker:grid-cols-4",
+          lone && "@max-[439px]/picker:[&>:last-child]:col-span-2",
         )}
       >
         {tiles === "voucher"
@@ -808,7 +856,7 @@ function AmountPackages({
                   disabled={off}
                   className={cn(
                     "group/pack relative grid cursor-pointer content-start gap-x-2.5 gap-y-0.5 rounded-[16px] border-[1.5px] border-line-subtle bg-surface text-start text-fg-strong outline-none transition-[border-color,box-shadow,scale] duration-150",
-                    "not-data-disabled:hover:border-[#b9c7da] not-data-disabled:hover:shadow-sm not-data-disabled:active:scale-[0.98] focus-visible:shadow-[0_0_0_3px_var(--focus-ring)]",
+                    "not-data-disabled:hover:border-[#b9c7da] not-data-disabled:hover:shadow-sm not-data-disabled:active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-focus-ring",
                     "data-[state=checked]:border-accent-solid data-[state=checked]:bg-accent-subtle data-[state=checked]:shadow-[inset_0_0_0_1px_var(--accent-solid)]",
                     "data-disabled:cursor-not-allowed data-disabled:bg-hover",
                     special === "hot" &&
@@ -823,7 +871,7 @@ function AmountPackages({
                   {badge ? (
                     <span
                       className={cn(
-                        "absolute -top-3 start-1/2 inline-flex h-6 -translate-x-1/2 items-center gap-1 overflow-hidden rounded-full px-2.5 text-[11.5px] font-extrabold whitespace-nowrap shadow-[0_4px_10px_-3px_rgb(4_12_32/0.35)] rtl:translate-x-1/2 [&>svg]:size-3.5 [&>svg]:flex-none",
+                        "absolute -top-3 start-1/2 inline-flex h-6 -translate-x-1/2 items-center gap-1 overflow-hidden rounded-full px-2.5 text-[12px] font-extrabold whitespace-nowrap shadow-[0_4px_10px_-3px_rgb(4_12_32/0.35)] rtl:translate-x-1/2 [&>svg]:size-3.5 [&>svg]:flex-none",
                         "before:absolute before:inset-y-0 before:start-0 before:w-1/3 before:animate-shine before:bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.75),transparent)] before:content-[''] rtl:[--flip:-1] motion-reduce:before:hidden",
                         special === "hot"
                           ? "bg-[linear-gradient(90deg,#ffa53d,#ff5f2e)] text-white"
@@ -883,7 +931,7 @@ function AmountPackages({
                   ) : null}
                   {p.bonusText ? (
                     <span className="text-[12px] font-bold text-accent-text [grid-area:bonus] group-data-disabled/pack:opacity-55">
-                      {p.bonusText}
+                      <BonusLine option={p} />
                     </span>
                   ) : null}
                   <span
@@ -913,13 +961,18 @@ function AmountPackages({
               );
             })}
       </RadioPrimitive.Root>
+      {hidden && !showOff ? (
+        <Button variant="link" size="sm" className="self-center" onClick={() => setShowOff(true)}>
+          {t("showSoldOut", { n: hidden })}
+        </Button>
+      ) : null}
     </div>
   );
 }
 
 /**
  * A package as a small card: its artwork on a stage, the name under it and a full-width price band that turns royal
- * when chosen. One badge at most, as on the other tiles.
+ * light when chosen. One badge at most, as on the other tiles.
  * look "card": a gift card on a dark stage tinted by a blurred copy of itself.
  * look "item": a top-up's item art (gems, coins, a pass) floating on a soft light stage with a glow behind it.
  */
@@ -935,7 +988,7 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
       disabled={off}
       className={cn(
         "group/pack relative flex cursor-pointer flex-col overflow-hidden rounded-[16px] bg-surface p-1 pb-0 text-center @min-[440px]/picker:rounded-[18px] @min-[440px]/picker:p-1.5 @min-[440px]/picker:pb-0 text-fg-strong shadow-[0_0_0_1px_rgb(11_31_61/0.11),0_1px_2px_rgb(11_31_61/0.05)] outline-none transition-[box-shadow,translate] duration-150",
-        "not-data-disabled:hover:-translate-y-0.5 not-data-disabled:hover:shadow-[0_0_0_1px_var(--border-control),0_12px_24px_-14px_rgb(11_31_61/0.45)] focus-visible:shadow-[0_0_0_3px_var(--focus-ring)]",
+        "not-data-disabled:hover:-translate-y-0.5 not-data-disabled:hover:shadow-[0_0_0_1px_var(--border-control),0_12px_24px_-14px_rgb(11_31_61/0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-focus-ring",
         "data-[state=checked]:shadow-[0_0_0_2px_var(--accent-solid),0_14px_28px_-16px_rgb(46_111_214/0.7)]",
         "data-disabled:cursor-not-allowed",
         !special && "dark:not-data-[state=checked]:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]",
@@ -986,7 +1039,7 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
         {badge ? (
           <span
             className={cn(
-              "absolute start-2 top-2 inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-[11px] font-extrabold whitespace-nowrap [&>svg]:size-3 [&>svg]:flex-none",
+              "absolute start-2 top-2 inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-[12px] font-extrabold whitespace-nowrap [&>svg]:size-3 [&>svg]:flex-none",
               special === "hot"
                 ? "bg-[linear-gradient(90deg,#ffa53d,#ff5f2e)] text-white"
                 : "bg-lime text-navy",
@@ -997,12 +1050,12 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
           </span>
         ) : null}
         {off ? (
-          <span className="absolute inset-x-2 top-1/2 inline-flex -translate-y-1/2 -rotate-6 items-center justify-center gap-1 rounded-[8px] border border-dashed border-white/55 bg-[rgb(11_31_61/0.82)] py-1 text-[11.5px] font-extrabold whitespace-nowrap text-white shadow-[0_6px_14px_-6px_rgb(0_0_0/0.6)] backdrop-blur-[2px] [&>svg]:size-3.5 [&>svg]:flex-none">
+          <span className="absolute inset-x-2 top-1/2 inline-flex -translate-y-1/2 -rotate-6 items-center justify-center gap-1 rounded-[8px] border border-dashed border-white/55 bg-[rgb(11_31_61/0.82)] py-1 text-[12px] font-extrabold whitespace-nowrap text-white shadow-[0_6px_14px_-6px_rgb(0_0_0/0.6)] backdrop-blur-[2px] [&>svg]:size-3.5 [&>svg]:flex-none">
             <PackageXIcon aria-hidden />
             {p.unavailable ? t("unavailable") : t("outOfStock")}
           </span>
         ) : null}
-        <RadioPrimitive.Indicator className="absolute end-2 top-2 inline-grid size-[22px] place-items-center rounded-full bg-lime text-navy shadow-[0_2px_6px_rgb(0_0_0/0.35)] [&>svg]:size-[13px] [&>svg]:stroke-3">
+        <RadioPrimitive.Indicator className="absolute end-2 top-2 inline-grid size-[22px] place-items-center rounded-full bg-accent-solid text-white shadow-[0_2px_6px_rgb(0_0_0/0.35)] [&>svg]:size-[13px] [&>svg]:stroke-3">
           <CheckIcon aria-hidden />
         </RadioPrimitive.Indicator>
       </span>
@@ -1013,15 +1066,19 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
         {p.name}
       </span>
       {p.duration || p.bonusText ? (
-        <span className="-mt-1 flex flex-col items-center px-1 pb-1.5 text-[11.5px] leading-[1.35] font-bold group-data-disabled/pack:opacity-55 @min-[440px]/picker:text-[12.5px]">
+        <span className="-mt-1 flex flex-col items-center px-1 pb-1.5 text-[12px] leading-[1.35] font-bold group-data-disabled/pack:opacity-55 @min-[440px]/picker:text-[12.5px]">
           {p.duration ? <span className="text-fg-body">{p.duration}</span> : null}
-          {p.bonusText ? <span className="text-accent-text">{p.bonusText}</span> : null}
+          {p.bonusText ? (
+            <span className="text-accent-text">
+              <BonusLine option={p} />
+            </span>
+          ) : null}
         </span>
       ) : null}
       <span
         className={cn(
           "-mx-1 mt-auto flex min-h-9 flex-wrap @min-[440px]/picker:-mx-1.5 max-[439px]:[&_[data-slot=amount]]:text-[15px] @min-[440px]/picker:min-h-11 items-center justify-center gap-x-2 border-t border-line-subtle bg-hover px-2 py-1.5 transition-colors duration-150",
-          "group-data-[state=checked]/pack:border-transparent group-data-[state=checked]/pack:bg-accent-solid group-data-[state=checked]/pack:[&_*]:text-white",
+          "group-data-[state=checked]/pack:border-[rgb(46_111_214/0.25)] group-data-[state=checked]/pack:bg-accent-subtle",
           off && "bg-[repeating-linear-gradient(-45deg,var(--bg-hover)_0_6px,var(--bg-raised)_6px_12px)]",
         )}
       >

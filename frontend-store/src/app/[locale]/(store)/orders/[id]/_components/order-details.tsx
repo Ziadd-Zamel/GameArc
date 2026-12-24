@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CreditCardIcon, TicketIcon } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { CreditCardIcon, RotateCcwIcon, TicketIcon } from "lucide-react";
 import { Amount } from "@/components/features/catalogue/price";
 import { CardHeader, DetailsIcon, OrderIcon } from "@/components/features/order/card-header";
 import { CopyCode } from "@/components/features/order/copy-code";
@@ -12,15 +13,30 @@ import { OrderRow } from "@/components/features/order/order-row";
 import { Alert } from "@/components/ui/alert";
 import { WhatsappIcon } from "@/components/features/layout/brand-icons";
 import { whatsappHref } from "@/lib/store-contact";
-import { continueOrder } from "@/lib/purchase/draft";
-import { buttonVariants } from "@/components/ui/button";
+import { buyAgain } from "@/lib/purchase/draft";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogHeading,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { useCancelOrder, useErrorMessage, useErrorToast, usePayOrder } from "@/hooks";
 import { Link } from "@/i18n/navigation";
+import { queryKeys } from "@/lib/query/keys";
 import { toMoney } from "@/lib/utils/localize";
+import { splitCodes } from "@/lib/utils/split-codes";
 
 /*
  * What an order's page shows: the status on top, in words for what was bought (a gift card, an ID top-up or a login
  * top-up); under it the product (with the game account or the codes) and the order (number, dates, total). An unpaid
- * order has a button that continues it in the checkout; a failed one has a WhatsApp chat with its number already typed.
+ * order has a button that opens its Cashly page, one that cancels it, and says what to do when it was already
+ * paid; a finished one can be bought again. Every order has a WhatsApp chat with its number already typed.
  */
 const card = "rounded-[20px] bg-surface p-[clamp(16px,2.4vw,22px)] shadow-sm";
 
@@ -44,22 +60,108 @@ const dateText = (iso: string, locale: string) =>
 export function OrderFrame({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex w-full flex-1 flex-col bg-page">
-      <div className="container-page mx-auto flex w-full max-w-[1040px] flex-col gap-4 py-6 lg:py-10">
+      <div className="container-page mx-auto flex w-full max-w-[1200px] flex-col gap-4 py-6 lg:py-10">
         {children}
       </div>
     </div>
   );
 }
 
-/** `whatsapp`: the store's number, for help with a failed order */
+/** A gift card finished by the supplier without a code */
+const codesMissingOn = (o: MyOrder) =>
+  o.kind === "GIFT_CARD" && o.status === "COMPLETED" && o.codes.length === 0;
+
+/** Opens the order's Cashly page: the open one, or a new one when it ran out or was refused */
+function PayOrder({ id }: { id: string }) {
+  const t = useTranslations("Store.order");
+  const qc = useQueryClient();
+  const pay = usePayOrder();
+  const { message } = useErrorMessage(pay.error);
+  useErrorToast(pay.error, message);
+
+  // Back from Cashly with the browser's back button: the page returns as it was left, with the button still busy
+  const { reset } = pay;
+  React.useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      reset();
+      void qc.invalidateQueries({ queryKey: queryKeys.orders.one(id) });
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [id, qc, reset]);
+
+  return (
+    <Button
+      size="lg"
+      className="mt-4 w-full"
+      loading={pay.isPending || pay.isSuccess}
+      onClick={() =>
+        // Paid or cancelled meanwhile: the order's new status decides what the page shows
+        pay.mutate(id, { onError: () => void qc.invalidateQueries({ queryKey: queryKeys.orders.one(id) }) })
+      }
+    >
+      <CreditCardIcon aria-hidden />
+      {t("payNow")}
+    </Button>
+  );
+}
+
+/** Cancels an unpaid order, after asking once */
+function CancelOrder({ id }: { id: string }) {
+  const t = useTranslations("Store.order.cancel");
+  const cancel = useCancelOrder();
+  const { message } = useErrorMessage(cancel.error);
+  useErrorToast(cancel.error, message);
+  const [open, setOpen] = React.useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" className="mt-2 w-full">
+          {t("action")}
+        </Button>
+      </DialogTrigger>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogHeading>
+            <DialogTitle>{t("title")}</DialogTitle>
+            <DialogDescription>{t("text")}</DialogDescription>
+          </DialogHeading>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">{t("keep")}</Button>
+          </DialogClose>
+          <Button
+            variant="destructive"
+            loading={cancel.isPending}
+            onClick={() => cancel.mutate(id, { onSettled: () => setOpen(false) })}
+          >
+            {t("confirm")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** `whatsapp`: the store's number, for help with the order */
 export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp: string | null }) {
   const t = useTranslations("Store.order");
   const tp = useTranslations("Store.product");
   const locale = useLocale();
 
   const type = o.kind === "GIFT_CARD" ? "gift" : o.loginTopup ? "login" : "topup";
-  const unpaid = continueOrder(o);
+  const again = buyAgain(o);
+  const waiting = o.status === "PENDING_PAYMENT";
+  // A product no longer sold can't be paid for
+  const payable = waiting && Boolean(o.productSlug && o.packageId);
+  const refused = waiting && o.paymentFailed;
+  const needsHelp = o.status === "FAILED" || codesMissingOn(o);
   const codesComing = ["PENDING_PAYMENT", "PAID", "PROCESSING"].includes(o.status);
+  // The supplier finished without a code: support sends it, so never "your codes are here"
+  const codesMissing = codesMissingOn(o);
+  const codes = splitCodes(o.codes);
   // The password is never shown, not even hidden
   const account = Object.entries(o.fields).filter(([kind, v]) => v && kind !== "PASSWORD");
 
@@ -67,8 +169,23 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
     <>
       <h1 className="sr-only">{t("title", { n: o.number })}</h1>
 
-      <Alert tone={TONE[o.status]} title={t(`stateTitle.${o.status}`, { type })}>
-        {o.status === "REFUNDED" || o.status === "CANCELED" ? null : t(`stateText.${o.status}`, { type })}
+      <Alert
+        tone={codesMissing ? "warning" : refused ? "error" : TONE[o.status]}
+        title={
+          codesMissing
+            ? t("codesMissingTitle")
+            : refused
+              ? t("refusedTitle")
+              : t(`stateTitle.${o.status}`, { type })
+        }
+      >
+        {codesMissing
+          ? t("codesMissingText")
+          : o.status === "REFUNDED" || o.status === "CANCELED"
+            ? null
+            : refused
+              ? t(payable ? "refusedText" : "refusedGone")
+              : t(`stateText.${o.status}`, { type })}
       </Alert>
 
       <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
@@ -111,14 +228,21 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
               </OrderRow>
             ) : null}
           </dl>
-          {o.codes.length ? (
+          {codes.length ? (
             <div className="mt-3 flex flex-col gap-2.5 border-t border-divider pt-4">
               <h3 className="text-[14px] text-fg-muted">{t("codes")}</h3>
-              {o.codes.map((code, i) => (
+              {/* Several codes: said plainly, so nobody pastes them together or stops after the first */}
+              {codes.length > 1 ? (
+                <Alert size="sm" tone="info" title={t("severalCodes", { n: codes.length })}>
+                  {t("severalCodesText")}
+                </Alert>
+              ) : null}
+              {codes.map((code, i) => (
                 <CopyCode
                   key={i}
                   value={code}
-                  label={`${t("codes")} ${i + 1}`}
+                  label={codes.length > 1 ? t("codeOf", { i: i + 1, n: codes.length }) : t("codes")}
+                  showLabel={codes.length > 1}
                   texts={{ copy: t("copy"), copied: t("copied") }}
                 />
               ))}
@@ -139,7 +263,7 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
               </bdi>
             </OrderRow>
             <OrderRow label={t("state")}>
-              <OrderStatusBadge status={o.status} size="sm" />
+              <OrderStatusBadge status={o.status} refused={o.paymentFailed} size="sm" />
             </OrderRow>
             <OrderRow label={t("date")}>{dateText(o.createdAt, locale)}</OrderRow>
           </dl>
@@ -147,27 +271,38 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
             <span>{t("total")}</span>
             <Amount value={toMoney(o.totalPrice) ?? 0} size="xl" />
           </div>
-          {unpaid ? (
+          {payable ? <PayOrder id={o.id} /> : null}
+          {waiting ? (
+            <p className="mt-3 text-[13px] leading-[1.7] text-fg-muted">
+              <strong className="text-fg-body">{t("alreadyPaid")}</strong> {t("closesAlone")}
+            </p>
+          ) : null}
+          {again ? (
             <Link
-              href={unpaid.href}
-              onClick={unpaid.save}
+              href={again.href}
+              onClick={again.save}
               className={buttonVariants({ size: "lg", className: "mt-4 w-full" })}
             >
-              <CreditCardIcon aria-hidden />
-              {t("payNow")}
+              <RotateCcwIcon aria-hidden />
+              {t("buyAgain")}
             </Link>
           ) : null}
-          {o.status === "FAILED" && whatsapp ? (
+          {whatsapp ? (
             <a
               href={whatsappHref(whatsapp, t("whatsappText", { n: o.number }))}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-[#25d366] px-5 text-[16px] font-bold text-white no-underline shadow-[0_10px_22px_-12px_rgb(37_211_102/0.9)] outline-none transition-colors hover:bg-[#1fbe5b] focus-visible:ring-2 focus-visible:ring-royal focus-visible:ring-offset-2 focus-visible:ring-offset-surface dark:focus-visible:ring-focus-ring"
+              className={
+                needsHelp
+                  ? "mt-4 flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-[#25d366] px-5 text-[16px] font-bold text-navy no-underline shadow-[0_10px_22px_-12px_rgb(37_211_102/0.9)] outline-none transition-colors hover:bg-[#1fbe5b] focus-visible:ring-2 focus-visible:ring-royal focus-visible:ring-offset-2 focus-visible:ring-offset-surface dark:focus-visible:ring-focus-ring"
+                  : buttonVariants({ variant: "outline", size: "lg", className: "mt-3 w-full" })
+              }
             >
-              <WhatsappIcon className="size-6" />
-              {t("whatsapp")}
+              <WhatsappIcon className={needsHelp ? "size-6" : "size-5 text-[#1a9e4b]"} />
+              {t(needsHelp ? "whatsapp" : "help")}
             </a>
           ) : null}
+          {waiting ? <CancelOrder id={o.id} /> : null}
         </section>
       </div>
     </>

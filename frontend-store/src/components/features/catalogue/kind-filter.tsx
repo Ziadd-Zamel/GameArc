@@ -19,7 +19,14 @@ const KINDS = [
   { value: "GIFT_CARD", key: "gift", icon: <GiftIcon aria-hidden /> },
 ] as const;
 
-export default function KindFilter({ current }: { current: ProductKind | null }) {
+export default function KindFilter({
+  current,
+  onChoose,
+}: {
+  current: ProductKind | null;
+  /** Changes the list in place (the store page); without it the address changes and the server reads it */
+  onChoose?: (kind: ProductKind | null) => void;
+}) {
   const t = useTranslations("Store.category");
   const router = useRouter();
   const pathname = usePathname();
@@ -28,6 +35,7 @@ export default function KindFilter({ current }: { current: ProductKind | null })
 
   const choose = (kind: ProductKind | null) => {
     if (kind === current) return;
+    if (onChoose) return onChoose(kind);
     const next = new URLSearchParams(params.toString());
     next.delete("page");
     if (kind) next.set("kind", kind);

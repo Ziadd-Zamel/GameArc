@@ -69,7 +69,7 @@ function NavLink({
         aria-current={current ? "page" : undefined}
         className={cn(
           "flex h-10 cursor-pointer items-center gap-2.5 rounded-full px-3.5 text-[15px] font-semibold whitespace-nowrap text-fg-body no-underline outline-none transition-colors duration-(--duration-fast) group-data-[orientation=vertical]/nav:h-11 group-data-[orientation=vertical]/nav:rounded-[12px] [&_svg]:size-[18px] [&_svg]:flex-none [&_svg]:stroke-[1.75]",
-          "hover:bg-hover hover:text-fg-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring",
+          "hover:bg-hover hover:text-fg-strong focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-focus-ring",
           "aria-[current=page]:bg-accent-subtle aria-[current=page]:text-accent-text",
           className,
         )}
@@ -108,7 +108,7 @@ function PrevNext({
   className?: string;
 }) {
   const card =
-    "group/pn flex min-h-[68px] items-center gap-3 rounded-[16px] bg-surface px-4 py-3.5 no-underline shadow-[inset_0_0_0_1px_var(--card-edge)] outline-none transition-[box-shadow,background-color] duration-(--duration-fast) hover:bg-[#f8fafc] hover:shadow-[inset_0_0_0_1px_var(--border-control)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring dark:hover:bg-hover [&>svg]:size-5 [&>svg]:flex-none [&>svg]:text-accent-solid [&>svg]:rtl:-scale-x-100";
+    "group/pn flex min-h-[68px] items-center gap-3 rounded-[16px] bg-surface px-4 py-3.5 no-underline shadow-[inset_0_0_0_1px_var(--card-edge)] outline-none transition-[box-shadow,background-color] duration-(--duration-fast) hover:bg-[#f8fafc] hover:shadow-[inset_0_0_0_1px_var(--border-control)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring dark:hover:bg-hover [&>svg]:size-5 [&>svg]:flex-none [&>svg]:text-accent-solid [&>svg]:rtl:-scale-x-100";
   const text = (l: PrevNextLink, end?: boolean) => (
     <span className={cn("flex min-w-0 flex-1 flex-col gap-0.5", end && "text-end")}>
       <span className="text-[13px] font-medium text-fg-muted">{l.kicker}</span>

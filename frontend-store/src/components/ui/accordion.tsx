@@ -128,7 +128,7 @@ function AccordionTrigger({
         data-force={force}
         className={cn(
           "group/trigger flex min-h-16 w-full cursor-pointer items-center gap-3.5 rounded-[20px] px-5 py-4 text-start text-fg-strong outline-none [-webkit-tap-highlight-color:transparent]",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring disabled:cursor-not-allowed",
+          "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-solid data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring disabled:cursor-not-allowed",
           "group-data-[variant=compact]/acc:min-h-[52px] group-data-[variant=compact]/acc:gap-2.5 group-data-[variant=compact]/acc:rounded-[12px] group-data-[variant=compact]/acc:px-2.5 group-data-[variant=compact]/acc:py-2.5 group-data-[variant=compact]/acc:not-disabled:hover:bg-hover",
           "group-data-[variant=grouped]/acc:rounded-none",
           "group-data-[variant=inverse]/acc:min-h-[52px] group-data-[variant=inverse]/acc:gap-2.5 group-data-[variant=inverse]/acc:rounded-[12px] group-data-[variant=inverse]/acc:px-1 group-data-[variant=inverse]/acc:py-2.5 group-data-[variant=inverse]/acc:text-white group-data-[variant=inverse]/acc:focus-visible:outline-lime",

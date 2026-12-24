@@ -6,7 +6,8 @@ import { ClockIcon, GiftIcon, InfoIcon, KeyRoundIcon, ZapIcon } from "lucide-rea
 import { useTranslations } from "next-intl";
 import { cn } from "cn";
 
-import { RegionList } from "@/components/features/catalogue/region";
+import { KindBadge } from "@/components/features/catalogue/kind-badge";
+import { AREA, RegionList, RegionMark } from "@/components/features/catalogue/region";
 import type { Artwork, Region } from "@/components/features/types";
 import {
   Breadcrumb,
@@ -43,7 +44,7 @@ function HeroBackdrop({
         "absolute inset-x-0 top-0 -z-10 overflow-hidden bg-navy",
         fill
           ? "h-full"
-          : "h-[600px] mask-[linear-gradient(180deg,#000_0%,#000_62%,transparent_100%)] min-[861px]:h-[clamp(560px,56vw,780px)]",
+          : "h-[480px] mask-[linear-gradient(180deg,#000_0%,#000_82%,transparent_100%)] min-[861px]:h-[clamp(560px,56vw,780px)] min-[861px]:mask-[linear-gradient(180deg,#000_0%,#000_62%,transparent_100%)]",
       )}
     >
       <Image src={art.src} alt="" fill sizes="100vw" priority className="object-cover object-[50%_30%]" />
@@ -89,31 +90,44 @@ function ProductChips({
   login?: boolean;
   regions: Region[];
   category?: { name: string; href: string };
-  /** chips: the pills; eyebrow: one lime line of facts split by dots, for the dark phone hero card */
+  /** chips: the pills; eyebrow: the phone card's: the product card's badge, then its flags and how many regions */
   variant?: "chips" | "eyebrow";
   className?: string;
 }) {
   const t = useTranslations("Store");
   const gift = kind === "GIFT_CARD";
+  // As on the product card: countries first, up to four flags
+  const flags = [
+    ...regions.filter((r) => !AREA.test(r.code)),
+    ...regions.filter((r) => AREA.test(r.code)),
+  ].slice(0, 4);
   if (variant === "eyebrow")
     return (
-      <ul
-        className={cn(
-          "flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-bold text-lime [&_svg:not([data-flag])]:text-lime [&_svg]:size-[13px] [&_svg]:stroke-[2.4] [&>li+li]:before:me-2 [&>li+li]:before:size-[3px] [&>li+li]:before:rounded-full [&>li+li]:before:bg-white/35 [&>li+li]:before:content-['']",
-          className,
-        )}
-      >
-        <li className="inline-flex items-center gap-[5px]">
-          {gift ? <GiftIcon aria-hidden /> : login ? <KeyRoundIcon aria-hidden /> : <ZapIcon aria-hidden />}
-          {gift ? t("gift") : login ? t("loginShort") : t("topup")}
-        </li>
+      <div className={cn("flex flex-col items-start gap-2", className)}>
+        <KindBadge
+          kind={kind}
+          login={login}
+          className="h-[22px] shadow-[0_0_0_1px_rgb(11_31_61/0.08),0_2px_8px_rgb(4_12_32/0.16)]"
+        />
         {regions.length ? (
-          <li className="inline-flex items-center gap-[5px] text-white/80">
+          <span className="flex items-center gap-1.5 text-[13px] leading-5 font-semibold text-fg-muted [--card-ring:var(--bg-surface)] group-data-[tone=banner]/ph:text-white/85 group-data-[tone=banner]/ph:[--card-ring:var(--color-navy)]">
             <span className="sr-only">{t("region")}: </span>
-            <RegionList regions={regions} variant="summary" />
-          </li>
+            <span aria-hidden className="flex flex-none items-center">
+              {flags.map((r, i) => (
+                <RegionMark
+                  key={r.code}
+                  code={r.code}
+                  className={cn(
+                    "relative h-[13.5px] w-[18px] rounded-[3px] shadow-[0_0_0_1px_var(--card-ring)] not-first:-ms-[2.5px]",
+                    ["z-[4]", "z-[3]", "z-[2]", "z-[1]"][i],
+                  )}
+                />
+              ))}
+            </span>
+            {regions.length > 1 ? t("regions", { n: regions.length }) : regions[0].name}
+          </span>
         ) : null}
-      </ul>
+      </div>
     );
   return (
     <ul className={cn("flex flex-wrap justify-start gap-1.5", className)}>

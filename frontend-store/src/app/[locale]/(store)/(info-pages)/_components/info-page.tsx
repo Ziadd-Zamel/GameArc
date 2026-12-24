@@ -31,7 +31,7 @@ import PageSections from "./page-sections";
  *  - "On this page": the page's headings. Phones: a folding card (kit Accordion, compact) above the text.
  *    From lg: a sticky side column, with the other pages under it.
  *  - Structured data: the page (AboutPage, ContactPage or WebPage) and its breadcrumbs.
- *  - `before` puts extra content above the text (the contact page's ways to reach us and form).
+ *  - `before` and `after` put extra content around the text (the contact page's ways to reach us, and its form).
  * A page with no text is a 404; any other failure keeps the last good page.
  */
 const PAGE_ORDER: StorePageKey[] = ["about", "contact", "delivery", "terms", "privacy", "refund"];
@@ -39,7 +39,7 @@ const PAGE_ORDER: StorePageKey[] = ["about", "contact", "delivery", "terms", "pr
 const ARTICLE = cn(
   "min-w-0 text-[15px] leading-[1.9] text-fg-body sm:text-[16px]",
   "[&>*+*]:mt-4 [&_p]:text-pretty",
-  "[&_h2]:mt-10 [&_h2]:scroll-mt-28 [&_h2]:text-[19px] [&_h2]:leading-snug [&_h2]:font-bold [&_h2]:text-fg-strong sm:[&_h2]:text-[21px] [&_h2:first-child]:mt-0",
+  "[&_h2]:mt-10 [&_h2]:scroll-mt-28 [&_h2]:text-[20px] [&_h2]:leading-snug [&_h2]:font-bold [&_h2]:text-fg-strong lg:[&_h2]:text-[24px] [&_h2:first-child]:mt-0",
   "[&_h3]:mt-6 [&_h3]:text-[16px] [&_h3]:font-bold [&_h3]:text-fg-strong",
   "[&_strong]:font-bold [&_strong]:text-fg-strong [&_em]:text-fg-muted",
   "[&_ul]:list-disc [&_ol]:list-decimal [&_ul,&_ol]:space-y-2 [&_ul,&_ol]:ps-6 [&_li]:ps-1 [&_li::marker]:text-fg-muted",
@@ -47,15 +47,20 @@ const ARTICLE = cn(
   "[&_[data-table]]:overflow-x-auto [&_[data-table]]:rounded-[16px] [&_[data-table]]:ring-1 [&_[data-table]]:ring-line-subtle",
   "[&_table]:w-full [&_table]:border-collapse [&_table]:text-[14px] [&_table]:leading-6",
   "[&_th]:bg-field-panel [&_th]:px-4 [&_th]:py-3 [&_th]:text-start [&_th]:font-bold [&_th]:text-fg-strong",
+  // Phones: a table's rows become small cards, each cell under its column's name (data-label, from preparePageHtml)
+  "max-sm:[&_[data-table]]:rounded-none max-sm:[&_[data-table]]:ring-0 max-sm:[&_thead]:sr-only max-sm:[&_tbody]:flex max-sm:[&_tbody]:flex-col max-sm:[&_tbody]:gap-3 max-sm:[&_table]:block max-sm:[&_tbody_tr]:flex max-sm:[&_tbody_tr]:flex-col max-sm:[&_tbody_tr]:gap-2 max-sm:[&_tbody_tr]:rounded-[16px] max-sm:[&_tbody_tr]:bg-surface max-sm:[&_tbody_tr]:p-4 max-sm:[&_tbody_tr]:ring-1 max-sm:[&_tbody_tr]:ring-line-subtle",
+  "max-sm:[&_td]:border-0! max-sm:[&_td]:p-0! max-sm:[&_td:first-child]:text-[16px] max-sm:[&_td:first-child]:font-bold max-sm:[&_td:first-child]:text-fg-strong max-sm:[&_td:not(:first-child)]:before:block max-sm:[&_td:not(:first-child)]:before:text-[12px] max-sm:[&_td:not(:first-child)]:before:font-bold max-sm:[&_td:not(:first-child)]:before:text-fg-muted max-sm:[&_td:not(:first-child)]:before:content-[attr(data-label)]",
   "[&_td]:border-t [&_td]:border-line-subtle [&_td]:px-4 [&_td]:py-3 [&_td]:align-top",
 );
 
 export default async function InfoPage({
   pageKey,
   before,
+  after,
 }: {
   pageKey: StorePageKey;
   before?: React.ReactNode;
+  after?: React.ReactNode;
 }) {
   // Translation
   const t = await getTranslations("Store.page");
@@ -102,7 +107,7 @@ export default async function InfoPage({
 
       {/* Title band */}
       <div className="w-full border-b border-line-subtle bg-surface dark:bg-raised">
-        <div className="container-page flex flex-col gap-3 py-7 lg:py-10">
+        <div className="container-page flex flex-col gap-3 py-5 lg:py-7">
           <Breadcrumb aria-label={t("breadcrumb")}>
             <BreadcrumbList>
               <BreadcrumbItem>
@@ -110,13 +115,13 @@ export default async function InfoPage({
                   <Link href="/">{tf("home")}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
+              <BreadcrumbSeparator className="max-sm:hidden" />
+              <BreadcrumbItem className="max-sm:hidden">
                 <BreadcrumbPage>{title}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-          <h1 className="text-[26px] leading-tight font-bold text-fg-strong sm:text-[32px]">{title}</h1>
+          <h1 className="text-[24px] leading-tight font-bold text-fg-strong lg:text-[32px]">{title}</h1>
           {description ? (
             <p className="max-w-[42rem] text-[15px] leading-7 text-fg-muted">{description}</p>
           ) : null}
@@ -153,6 +158,8 @@ export default async function InfoPage({
               <article dir="auto" className={ARTICLE} dangerouslySetInnerHTML={{ __html: html }} />
             </>
           )}
+
+          {after}
 
           {/* Other pages (phones) */}
           <nav

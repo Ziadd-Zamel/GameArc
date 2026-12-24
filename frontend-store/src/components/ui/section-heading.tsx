@@ -32,7 +32,7 @@ function SectionHeading({
         {kicker ? <p className="text-[13px] font-bold text-accent-text">{kicker}</p> : null}
         <As
           id={id}
-          className="font-heading text-[clamp(21px,2.2vw,25px)] leading-[1.3] font-semibold text-fg-strong"
+          className="font-heading text-[20px] lg:text-[24px] leading-[1.3] font-semibold text-fg-strong"
         >
           {title}
         </As>

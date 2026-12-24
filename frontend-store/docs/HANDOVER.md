@@ -84,10 +84,24 @@ Cashly returns the customer to `{APP_URL}/orders/{orderId}`, so the store needs 
 1. **App shell:** done for the header and footer (in `app/[locale]/layout.tsx`). Still to do: `Toaster`, not-found and error pages on the kit `Empty`, and the pages the header links to (`/track`, `/login`, `/account`, `/products`).
 2. **Home** (`GET /store/home`): hero carousel, rails of `ProductCard`, category cards, promo banners. Port the missing parts first (COMPONENTS.md §3).
 3. **Categories and the shop** (`/categories`, `/categories/:slug`, `/shop`): `CategoryCard`, section headers, the catalogue browser with `ProductCard`, `Pagination`.
-4. **Search** (`/products?q=`): the header search and a results page with an `Empty` state.
+4. **Search** (`/shop?q=`): the header search and a results page with an `Empty` state.
 5. **Product page, top-up** (`/products/:slug`), built: layout D from `ProductHeader`, `GameIdField`, `PackageOptions`, `QuantityStepper`, a summary and buy bar, `ProductInfo`, related `ProductCard`s.
 6. **Product page, gift card:** built, the same page with the "tile" package look (the API sends no face value, so `GiftCardOptions` is not used yet).
 7. **Checkout** (`/checkout?product=:slug`), built: the choice comes from the product page through localStorage (`lib/purchase/draft.ts`, one hour; `features/order/resume-order.tsx` leads back to it from every page but product pages); signed out, the "New account" / "Log in" tabs reuse the sign-in forms (emailed code), then Pay places `POST /orders` and goes to Cashly. Was planned as: sign-in and OTP (`PhoneInput`, `InputOTP`), order review, then the order is created and the customer goes to Cashly (`docs/AUTH_AND_CHECKOUT_API.md`).
-8. **Order status** (`/orders/:id`), built for the signed-in owner (polls while the order moves; pay again or cancel while unpaid). Guest tracking (`/track`) is still to do. Planned: progress, order info, payment status, gift codes.
+8. **Order status** (`/orders/:id`), built for the signed-in owner (polls while the order moves; "pay" opens Cashly directly, or cancel, while unpaid). Guest tracking (`/track`) is still to do. Planned: progress, order info, payment status, gift codes.
 9. **Account** (`/account`), built: a navy profile band (verified email, member since, order counts that open the filtered list), orders with status chips (`?status=`), details (name, phone) and password change (`?tab=`), sign out, and help (WhatsApp, contact). Every API answer on the store is a toast (`useErrorToast`), never a box in the page. No wallet, points, favourites or saved game accounts: the backend has none.
 10. **Content pages** (`/pages/:key`), SEO (sitemap, metadata), then a final RTL/LTR, phone and accessibility pass.
+
+## 6. UI/UX audit fixes (2026-12-24, on a branch, waiting for approval)
+
+- **Headings:** two sizes on phones (24px titles, 20px sections) and two on computers (32px, 24px). No customer text under 12px.
+- **Phones:** the settings row under the lime strip and the bottom tab bar on every page stay (merging and hiding them was tried and rejected by the owner). The tab bar is frosted glass, full width and fixed to the bottom (a floating pill was rejected); the open tab has a small lime capsule behind its icon that slides.
+- **Home, "Most popular"** (`_components/home-popular.tsx`): a numbered top five, each number on its own line over the card (chosen by the owner from three looks).
+- **Cards** (`product-card.tsx`): the owner's choice after several looks: the name, then the price and the countries' flags on one line, and a white badge with a coloured disc for each kind. Rejected on the way: "+n", dots or a fading flag for more countries, round cut flags, a framed card. The Saudi flag's text is fitted inside the flag. Each region tile shows its own starting price. Gift cards sold in two currencies get one tab per currency.
+- **Sold out:** "Not available now" everywhere, with similar products first on the page.
+- **Orders:** a refused payment says so in the list and on the order. The pay button stays in the order card, under the total, never at the top; no order number or back link above the status.
+- **Several codes:** a supplier can send one package as several cards in one line ("A + B"). `lib/utils/split-codes.ts` shows each alone with its own copy button and a note, only when the parts have the same shape; the stored value is untouched.
+- **Pages:** `/faq` (the dashboard's home questions), popular products on the 404 page, tables as cards on phones (`lib/utils/page-html.ts`).
+- **Store page:** search, type and page live in the address through `nuqs` (`shop/_components/shop-browser.tsx`): only the products change, no page load, and the title band never changes. Search shows its results only; Enter in the header opens `/shop?q=`.
+- **Search:** a word with "ال" finds the same as without it (`backend/src/modules/store/store.search.ts`).
+- **Artwork** (cards with `FLAG`/`$00`, English banners, package pictures) comes from the owner; nothing was redrawn.

@@ -18,24 +18,31 @@ export default function PaymentLogos({
   names,
   className,
   logoClassName,
+  named,
 }: {
   names?: Partial<Record<PaymentKey, string>>;
   className?: string;
   logoClassName?: string;
+  /** Writes each name under its logo (the Orange Cash logo reads "Max it") */
+  named?: boolean;
 }) {
   return (
     <ul className={cn("flex flex-wrap items-center justify-center gap-2", className)}>
       {METHODS.map((m) => (
-        <li key={m.key} className="flex">
+        <li
+          key={m.key}
+          className={cn("flex", named && "flex-col items-center gap-1 text-[12px] font-semibold")}
+        >
           {/* SVG files from the store itself: served as they are (no resizing needed) */}
           <Image
             src={m.src}
-            alt={names?.[m.key] ?? m.name}
+            alt={named ? "" : (names?.[m.key] ?? m.name)}
             width={160}
             height={117}
             unoptimized
             className={cn("h-9 w-auto", logoClassName)}
           />
+          {named ? (names?.[m.key] ?? m.name) : null}
         </li>
       ))}
     </ul>

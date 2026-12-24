@@ -80,8 +80,8 @@ const clean = (v: string, charset: GameIdConfig["charset"], max: number) => {
 };
 
 /**
- * Game account ID: label + help link · field (and server field) · separate pill verify button ·
- * one message line. On narrow screens the button drops below the field. Once the account is found, its card (name, ID,
+ * Game account ID: label + help link · field (and server field) with a short verify button beside
+ * it on every width · one message line. Once the account is found, its card (name, ID,
  * edit) takes the place of all of it; edit brings the field back with the ID in it.
  * empty → entered → ready → checking → found | notfound | unavailable; invalid after leaving the field
  * or pressing verify. Any edit clears the previous result.
@@ -95,9 +95,12 @@ function GameIdField({
   defaultFound,
   demo,
   onChange,
+  error,
   className,
 }: {
   texts: GameIdTexts;
+  /** What the page found wrong when the customer went on: marks the field until it is edited */
+  error?: string | null;
   config: GameIdConfig;
   /** On review pages this is simulated; no provider is contacted. */
   lookup?: (id: string, server?: string) => Promise<LookupResult>;
@@ -174,7 +177,7 @@ function GameIdField({
     onChange?.({ state, value, server, name: foundName });
   }, [onChange, state, value, server, foundName]);
 
-  const invalid = state === "invalid";
+  const invalid = state === "invalid" || Boolean(error);
   const msgId = `${id}-msg`;
   const helpId = `${id}-help`;
   /* IDs are typed left to right; while empty the box follows the page, so an Arabic placeholder reads correctly. */
@@ -185,7 +188,7 @@ function GameIdField({
     message = (
       <FieldError id={msgId}>
         <AlertCircle aria-hidden />
-        <span>{!value ? (texts.required ?? texts.invalid) : texts.invalid}</span>
+        <span>{error ?? (!value ? (texts.required ?? texts.invalid) : texts.invalid)}</span>
       </FieldError>
     );
   } else if (state === "note" || state === "notfound") {
@@ -260,7 +263,7 @@ function GameIdField({
           aria-expanded={helpOpen}
           aria-controls={helpId}
           onClick={() => setHelpOpen((o) => !o)}
-          className="inline-flex flex-none items-center gap-1 rounded-[4px] py-0.5 text-[13px] font-semibold text-accent-text outline-none hover:underline hover:underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+          className="inline-flex flex-none items-center gap-1 rounded-[4px] py-0.5 text-[13px] font-semibold text-accent-text outline-none hover:underline hover:underline-offset-3 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
         >
           {texts.help.label}
           <ChevronDown
@@ -282,11 +285,11 @@ function GameIdField({
         </ol>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5 min-[480px]:flex-nowrap">
+      <div className="flex items-center gap-2">
         <Input
           id={id}
           autoFocus={editing}
-          className={cn(code, "flex-[1_1_60%]")}
+          className={cn(code, "min-w-0 flex-1")}
           dir={value ? "ltr" : "auto"}
           type="text"
           inputMode={config.charset === "numeric" ? "numeric" : "text"}
@@ -328,8 +331,7 @@ function GameIdField({
         {config.lookup ? (
           <Button
             variant="secondary"
-            size="lg"
-            className="flex-[1_1_100%] min-[480px]:flex-none"
+            className="h-11 flex-none px-[18px] text-[14px]"
             loading={state === "checking"}
             onClick={() => void verify()}
           >

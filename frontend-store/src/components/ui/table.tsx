@@ -21,7 +21,7 @@ function Table({
       role="region"
       aria-label={label}
       className={cn(
-        "group/table w-full overflow-x-auto rounded-[18px] bg-surface shadow-[inset_0_0_0_1px_var(--card-edge)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+        "group/table w-full overflow-x-auto rounded-[18px] bg-surface shadow-[inset_0_0_0_1px_var(--card-edge)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
         stack && "max-[639px]:overflow-visible max-[639px]:bg-transparent max-[639px]:shadow-none",
       )}
     >

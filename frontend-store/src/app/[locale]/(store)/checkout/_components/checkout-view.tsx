@@ -61,9 +61,12 @@ import type { ProductView } from "../../products/[slug]/_components/to-product-v
 const card = "rounded-[20px] bg-surface p-[clamp(16px,2.4vw,22px)] shadow-sm";
 
 // The saved choice lives in localStorage: read it after hydration (undefined until then)
-function useDraft(): PurchaseDraft | null | undefined {
+function useDraft(slug: string | undefined): PurchaseDraft | null | undefined {
   const raw = React.useSyncExternalStore(subscribeDraft, readDraftText, () => undefined);
-  return React.useMemo(() => (raw === undefined ? undefined : withPassword(parseDraft(raw))), [raw]);
+  return React.useMemo(
+    () => (raw === undefined ? undefined : withPassword(parseDraft(raw, slug))),
+    [raw, slug],
+  );
 }
 
 export default function CheckoutView({
@@ -77,6 +80,7 @@ export default function CheckoutView({
   const t = useTranslations("Store.checkout");
   const tp = useTranslations("Store.product");
   const ta = useTranslations("Store.auth");
+  const tn = useTranslations("Store.payNames");
 
   // Who is buying, and what
   // Two presses in the same instant pay once
@@ -87,7 +91,8 @@ export default function CheckoutView({
 
   const session = useSession();
   const user = session.data ?? null;
-  const draft = useDraft();
+  const draft = useDraft(view?.slug);
+  const slug = draft?.slug;
   const router = useRouter();
   const [tab, setTab] = React.useState("register");
   const [formPending, setFormPending] = React.useState(false);
@@ -110,14 +115,14 @@ export default function CheckoutView({
   const orderGone = isServiceError(existing.error) && existing.error.kind === "not_found";
   const { newAttempt } = placeOrder;
   React.useEffect(() => {
-    if (!orderId) return;
+    if (!orderId || !slug) return;
     // Cancelled (or left too long): the next press makes a new order
     if (orderStatus === "CANCELED" || orderGone) {
       newAttempt();
-      setDraftOrder(null);
+      setDraftOrder(slug, null);
     } else if (orderStatus && orderStatus !== "PENDING_PAYMENT") router.replace(`/orders/${orderId}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- newAttempt is a new function on every render
-  }, [orderId, orderStatus, orderGone, router]);
+  }, [orderId, slug, orderStatus, orderGone, router]);
 
   // Back from Cashly with the browser's back button: the page returns as it was left, with the button still busy
   const { reset: resetPlace } = placeOrder;
@@ -144,6 +149,7 @@ export default function CheckoutView({
         <div className="container-page py-10 lg:py-16">
           <CatalogueState
             illustration="products"
+            titleAs="h1"
             title={t("emptyTitle")}
             description={t("emptyText")}
             action={
@@ -209,7 +215,7 @@ export default function CheckoutView({
         // The order page clears the saved choice once it is paid
         onSuccess: (order) => {
           forgetPassword();
-          setDraftOrder(order.id);
+          setDraftOrder(view.slug, order.id);
           if (order.paymentUrl) return;
           if (order.status !== "PENDING_PAYMENT") return router.push(`/orders/${order.id}`);
           // Cashly gave no payment page: stay here, the next press asks for it again
@@ -249,7 +255,12 @@ export default function CheckoutView({
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[14px] text-fg-muted">{t("methods")}</span>
-        <PaymentLogos logoClassName="h-8" />
+        <PaymentLogos
+          named
+          names={{ vodafone: tn("vodafone"), instapay: tn("instapay"), orange: tn("orange") }}
+          className="gap-3 text-fg-body"
+          logoClassName="h-8"
+        />
       </div>
       <p className="flex items-center justify-center gap-1.5 text-[13px] text-fg-muted">
         <LockIcon aria-hidden className="size-3.5" />

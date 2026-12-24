@@ -54,11 +54,11 @@ function Toaster({
           title: "text-[15px] leading-[1.45] font-bold [overflow-wrap:anywhere]",
           description: "text-[14px] leading-[1.55] text-fg-body [overflow-wrap:anywhere]",
           actionButton:
-            "inline-flex h-8 flex-none cursor-pointer items-center rounded-full bg-hover px-4 text-[14px] font-semibold text-fg-strong outline-none self-center hover:bg-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+            "inline-flex h-8 flex-none cursor-pointer items-center rounded-full bg-hover px-4 text-[14px] font-semibold text-fg-strong outline-none self-center hover:bg-pressed focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
           cancelButton:
             "inline-flex h-8 flex-none cursor-pointer items-center rounded-full px-3 text-[14px] font-semibold text-fg-body self-center hover:bg-hover",
           closeButton:
-            "order-last relative grid size-7 flex-none cursor-pointer place-items-center self-center rounded-full text-fg-muted outline-none before:absolute before:-inset-1.5 hover:bg-hover hover:text-fg-strong focus-visible:outline-2 focus-visible:outline-focus-ring [&>svg]:size-4",
+            "order-last relative grid size-7 flex-none cursor-pointer place-items-center self-center rounded-full text-fg-muted outline-none before:absolute before:-inset-1.5 hover:bg-hover hover:text-fg-strong focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus-ring [&>svg]:size-4",
         },
       }}
     />

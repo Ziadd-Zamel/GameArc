@@ -205,7 +205,7 @@ function FoldedAbout({ text, fold }: { text: string; fold: number }) {
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex cursor-pointer items-center gap-1 rounded-[6px] text-[14px] font-semibold text-accent-text outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring [&>svg]:size-4 [&>svg]:transition-transform aria-expanded:[&>svg]:rotate-180"
+        className="inline-flex cursor-pointer items-center gap-1 rounded-[6px] text-[14px] font-semibold text-accent-text outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring [&>svg]:size-4 [&>svg]:transition-transform aria-expanded:[&>svg]:rotate-180"
       >
         {open ? t("readLess") : t("readMore")}
         <ChevronDownIcon aria-hidden />

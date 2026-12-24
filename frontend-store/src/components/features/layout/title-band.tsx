@@ -37,20 +37,21 @@ export default async function TitleBand({
 
   return (
     <div className="w-full border-b border-line-subtle bg-surface dark:bg-raised">
-      <div className="container-page flex flex-col gap-4 py-6 lg:py-9">
+      <div className="container-page flex flex-col gap-3 py-5 lg:py-7">
         <Breadcrumb aria-label={t("breadcrumb")}>
           <BreadcrumbList>
-            {[{ label: tf("home"), href: "/" }, ...crumbs].map((crumb) => (
+            {[{ label: tf("home"), href: "/" }, ...crumbs].map((crumb, i) => (
               <React.Fragment key={crumb.href}>
                 <BreadcrumbItem>
                   <BreadcrumbLink asChild>
                     <Link href={crumb.href}>{crumb.label}</Link>
                   </BreadcrumbLink>
                 </BreadcrumbItem>
-                <BreadcrumbSeparator />
+                <BreadcrumbSeparator className={i === crumbs.length ? "max-sm:hidden" : undefined} />
               </React.Fragment>
             ))}
-            <BreadcrumbItem>
+            {/* Phones leave out the page's own name: it is the title right under */}
+            <BreadcrumbItem className="max-sm:hidden">
               <BreadcrumbPage>{title}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
@@ -61,7 +62,7 @@ export default async function TitleBand({
           <div
             className={media ? "flex min-w-0 flex-col gap-1.5" : "col-span-2 flex min-w-0 flex-col gap-1.5"}
           >
-            <h1 className="text-[24px] leading-tight font-bold text-fg-strong sm:text-[34px]">{title}</h1>
+            <h1 className="text-[24px] leading-tight font-bold text-fg-strong lg:text-[32px]">{title}</h1>
             {meta}
           </div>
           {children ? (

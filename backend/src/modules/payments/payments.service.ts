@@ -286,7 +286,15 @@ export async function confirmPayment(
   source: 'webhook' | 'check',
   fetched?: ProviderPayment,
 ) {
-  if (event.status !== 'paid') return;
+  if (event.status !== 'paid') {
+    // Refused: Cashly is asked in the next round, so the customer reads it soon
+    if (event.status === 'cancelled' && event.token)
+      await prisma.order.updateMany({
+        where: { paymentInvoiceId: event.token, status: 'PENDING_PAYMENT' },
+        data: { paymentCheckedAt: null },
+      });
+    return;
+  }
   const target = await findTarget(event);
   if (target && 'checkout' in target) return confirmCheckoutPayment(target.checkout, event, source, fetched);
   if (!target) {

@@ -26,7 +26,7 @@ function Checkbox({
         "not-disabled:hover:bg-hover not-disabled:hover:shadow-[inset_0_0_0_1.5px_var(--control-edge-hover)] group-hover/field:not-disabled:bg-hover group-hover/field:not-disabled:shadow-[inset_0_0_0_1.5px_var(--control-edge-hover)] data-[force=hover]:bg-hover data-[force=hover]:shadow-[inset_0_0_0_1.5px_var(--control-edge-hover)]",
         "data-[state=checked]:bg-accent-solid! data-[state=checked]:shadow-none! data-[state=indeterminate]:bg-accent-solid! data-[state=indeterminate]:shadow-none!",
         "not-disabled:hover:data-[state=checked]:bg-accent-solid-hover! group-hover/field:not-disabled:data-[state=checked]:bg-accent-solid-hover! data-[force=hover]:data-[state=checked]:bg-accent-solid-hover!",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
+        "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-solid data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
         "aria-invalid:not-data-[state=checked]:shadow-[inset_0_0_0_2px_var(--danger)]",
         "disabled:cursor-not-allowed disabled:bg-control-disabled! disabled:shadow-[inset_0_0_0_1.5px_var(--control-disabled-edge)]! disabled:data-[state=checked]:bg-control-disabled-on! disabled:data-[state=checked]:shadow-none! disabled:data-[state=indeterminate]:bg-control-disabled-on! disabled:data-[state=indeterminate]:shadow-none! dark:disabled:data-[state=checked]:text-fg-disabled",
         className,

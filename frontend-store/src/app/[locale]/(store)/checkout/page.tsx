@@ -34,7 +34,7 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
     slug ? catchError(() => getStoreProduct(slug)) : Promise.resolve([null, null] as const),
     catchError(() => getPublicSettings()),
   ]);
-  const view = data && !isRedirect(data) ? toProductView(data.product) : null;
+  const view = data && !isRedirect(data) ? toProductView(data.product, locale) : null;
 
   return (
     <SessionBoundary>

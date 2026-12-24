@@ -37,6 +37,7 @@ type Problem = AlertLine & {
 
 const TITLES: Record<string, string> = {
   'order.failed': 'طلب مدفوع فشل تنفيذه',
+  'order.no_codes': 'بطاقة مدفوعة وصلت بدون كود',
   'payment.invoice_failed': 'تعذّر إنشاء صفحة الدفع',
   'payment.not_verified': 'دفعة لم تُقبل',
   'payment.unmatched': 'دفعة بلا طلب',

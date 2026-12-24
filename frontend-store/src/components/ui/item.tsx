@@ -29,7 +29,7 @@ function Item({ className, asChild, ...props }: React.ComponentProps<"div"> & { 
         data-slot="item"
         className={cn(
           "flex min-h-16 items-center gap-3.5 px-4 py-3 text-fg-strong no-underline outline-none group-first/li:rounded-t-[18px] group-last/li:rounded-b-[18px]",
-          "[a&]:cursor-pointer [a&]:hover:bg-[#f8fafc] dark:[a&]:hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring",
+          "[a&]:cursor-pointer [a&]:hover:bg-[#f8fafc] dark:[a&]:hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-focus-ring",
           className,
         )}
         {...props}

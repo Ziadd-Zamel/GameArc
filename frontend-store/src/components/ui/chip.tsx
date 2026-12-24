@@ -34,7 +34,7 @@ function Chip({
         "transition-[background-color,color,box-shadow] duration-(--duration-fast) has-[>[data-slot=chip-lead]]:ps-3 [&_svg]:size-4 [&_svg]:flex-none [&_svg]:stroke-[1.75]",
         "not-disabled:not-data-[state=on]:hover:bg-hover not-disabled:not-data-[state=on]:hover:shadow-[inset_0_0_0_1px_var(--border-control)] data-[force=hover]:not-data-[state=on]:bg-hover data-[force=hover]:not-data-[state=on]:shadow-[inset_0_0_0_1px_var(--border-control)]",
         "data-[state=on]:bg-navy data-[state=on]:text-white data-[state=on]:shadow-none data-[state=on]:hover:bg-deep-blue data-[state=on]:[&_svg]:stroke-[2.5] dark:data-[state=on]:bg-fg-strong dark:data-[state=on]:text-page dark:data-[state=on]:hover:bg-fg-body",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
+        "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[force=focus]:outline-2 data-[force=focus]:outline-solid data-[force=focus]:outline-offset-2 data-[force=focus]:outline-focus-ring",
         "disabled:cursor-not-allowed disabled:bg-[#f3f5f8] disabled:text-fg-disabled disabled:shadow-none dark:disabled:bg-sunken",
         className,
       )}
@@ -81,7 +81,7 @@ function RemovableChip({
         type="button"
         aria-label={removeLabel}
         onClick={onRemove}
-        className="relative grid size-7 flex-none cursor-pointer place-items-center rounded-full outline-none before:absolute before:-inset-1 hover:bg-[rgb(46_111_214/0.14)] focus-visible:outline-2 focus-visible:outline-focus-ring [&>svg]:size-4"
+        className="relative grid size-7 flex-none cursor-pointer place-items-center rounded-full outline-none before:absolute before:-inset-1 hover:bg-[rgb(46_111_214/0.14)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus-ring [&>svg]:size-4"
       >
         <XIcon aria-hidden />
       </button>

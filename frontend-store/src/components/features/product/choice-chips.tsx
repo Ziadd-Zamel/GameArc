@@ -1,25 +1,26 @@
 "use client";
 
-import * as React from "react";
-import Image from "next/image";
+import type * as React from "react";
 import { cn } from "cn";
+import { CheckIcon } from "lucide-react";
 
 import { RegionMark } from "@/components/features/catalogue/region";
-import type { Artwork } from "@/components/features/types";
 
 /*
- * ChoiceChips: the product page's one-of-many switch (the country of a gift card, a game's package groups), drawn as a
- * segmented tray: a soft track holding one tile per choice (a round flag or the group's art over its name, and an
- * optional count); the chosen tile is raised white with a lime mark. The tray scrolls sideways on phones and wraps
- * into a grid on wide screens.
+ * ChoiceChips: the product page's region switch: one tile per choice, drawn like the packages below it (white tile,
+ * thin edge; the chosen one has the royal edge, light royal fill and a check on its corner). The flag sits over the
+ * name and what it starts from. A choice with nothing to buy stays visible but greyed, and can't be chosen.
+ * Every choice always shows.
  */
 type Choice = {
   id: string;
   label: string;
   /** the full name when label is shortened */ title?: string;
-  flag?: string;
-  art?: Artwork | null;
-  count?: number;
+  flag: string;
+  /** a short line under the name (what it starts from) */
+  note?: React.ReactNode;
+  /** nothing to buy here: shown, but can't be chosen */
+  disabled?: boolean;
 };
 
 function ChoiceChips({
@@ -34,65 +35,45 @@ function ChoiceChips({
   value: string | undefined;
   onValueChange: (id: string) => void;
 }) {
-  // Countries share an even grid (short names). Package groups have long names, so each tile grows to its whole name
-  // and the tiles share the row; a tile that does not fit moves to the next row whole, never cut.
-  const groups = !choices.some((c) => c.flag);
   return (
     <div
       role="group"
       aria-label={label}
-      className={cn(
-        "gap-1 rounded-[16px] bg-hover p-1 dark:bg-white/6",
-        groups
-          ? "flex flex-wrap"
-          : "grid grid-cols-[repeat(auto-fill,minmax(78px,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(96px,1fr))]",
-      )}
+      className="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(98px,1fr))]"
     >
       {choices.map((c) => (
         <button
           key={c.id}
           type="button"
-          aria-pressed={c.id === value}
+          disabled={c.disabled}
+          aria-pressed={c.id === value && !c.disabled}
           onClick={() => onValueChange(c.id)}
           className={cn(
-            groups && "min-w-[84px] flex-[1_0_auto] px-4",
-            "group/chip relative flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[12px] px-2.5 pt-2.5 pb-2 text-center text-[12px] leading-tight font-bold text-fg-muted outline-none transition-[background-color,color,box-shadow] duration-150",
-            "hover:bg-surface/60 hover:text-fg-strong focus-visible:shadow-[0_0_0_3px_var(--focus-ring)]",
-            "aria-pressed:bg-surface aria-pressed:text-fg-strong aria-pressed:shadow-[0_1px_2px_rgb(11_31_61/0.12),0_6px_16px_-8px_rgb(11_31_61/0.35)] dark:aria-pressed:bg-white/12 dark:aria-pressed:text-white",
-            "after:absolute after:bottom-1 after:h-[3px] after:w-5 after:rounded-full after:bg-lime after:opacity-0 after:transition-opacity aria-pressed:after:opacity-100",
+            "group/chip relative flex min-w-0 cursor-pointer flex-col items-center justify-start gap-1.5 rounded-[12px] bg-surface px-1 pt-3 pb-2.5 text-center text-[13px] leading-tight font-bold text-fg-strong shadow-[inset_0_0_0_1px_var(--border-subtle)] outline-none transition-[background-color,box-shadow] duration-150",
+            "enabled:hover:not-aria-pressed:shadow-[inset_0_0_0_1px_var(--border-control),var(--shadow-sm)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-focus-ring",
+            "aria-pressed:bg-accent-subtle aria-pressed:shadow-[inset_0_0_0_2px_var(--accent-solid),0_6px_16px_-10px_rgb(46_111_214/0.7)]",
+            "disabled:cursor-not-allowed disabled:bg-[#f6f8fb] disabled:text-fg-muted disabled:shadow-none dark:disabled:bg-white/4",
           )}
         >
-          {c.flag ? (
-            <span className="grid h-[22px] w-[30px] flex-none place-items-center overflow-hidden rounded-[4px] bg-navy text-lime shadow-[0_0_0_1px_rgb(11_31_61/0.12)] has-[[data-flag]]:bg-transparent dark:shadow-[0_0_0_1px_rgb(255_255_255/0.12)]">
-              <RegionMark
-                code={c.flag}
-                className="h-[22px] w-[30px] max-w-none flex-none rounded-none [&:not([data-flag])]:size-[15px] [&:not([data-flag])]:text-lime"
-              />
-            </span>
-          ) : c.art ? (
-            <Image
-              src={c.art.src}
-              alt=""
-              width={64}
-              height={64}
-              className="size-8 flex-none rounded-[9px] object-contain"
-            />
-          ) : null}
           <span
-            dir="auto"
-            title={c.title}
-            className={cn(
-              "max-w-full pb-1 whitespace-nowrap",
-              !groups && "truncate",
-              !groups && c.label.length > 10 && "text-[10.5px] tracking-[-0.02em]",
-            )}
+            aria-hidden
+            className="absolute end-1.5 top-1.5 grid size-[18px] scale-50 place-items-center rounded-full bg-accent-solid text-white opacity-0 transition-[opacity,scale] duration-150 group-aria-pressed/chip:scale-100 group-aria-pressed/chip:opacity-100 motion-reduce:transition-none [&>svg]:size-3 [&>svg]:stroke-3"
           >
+            <CheckIcon />
+          </span>
+          <span className="grid h-[24px] w-[34px] flex-none place-items-center overflow-hidden rounded-[4px] bg-navy text-lime shadow-[0_0_0_1px_rgb(11_31_61/0.12)] group-disabled/chip:opacity-45 group-disabled/chip:grayscale has-[[data-flag]]:bg-transparent dark:shadow-[0_0_0_1px_rgb(255_255_255/0.12)]">
+            <RegionMark
+              code={c.flag}
+              className="h-[24px] w-[34px] max-w-none flex-none rounded-none [&:not([data-flag])]:size-[15px] [&:not([data-flag])]:text-lime"
+            />
+          </span>
+          <span dir="auto" title={c.title} className="line-clamp-2 max-w-full text-balance">
             {c.label}
             {c.title ? <span className="sr-only"> ({c.title})</span> : null}
           </span>
-          {c.count !== undefined ? (
-            <span className="absolute top-1.5 end-1.5 inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-surface px-1 text-[10.5px] text-fg-muted group-aria-pressed/chip:bg-lime group-aria-pressed/chip:text-navy dark:bg-white/10">
-              {c.count}
+          {c.note ? (
+            <span className="mt-auto text-[12px] leading-4 font-semibold whitespace-nowrap text-fg-muted tabular-nums group-aria-pressed/chip:text-accent-text">
+              {c.note}
             </span>
           ) : null}
         </button>

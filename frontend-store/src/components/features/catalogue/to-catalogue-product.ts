@@ -23,7 +23,10 @@ const REGION_NAMES: Record<string, { en: string; ar: string }> = {
 
 const regionName = (code: string, ar: boolean) => {
   const n = REGION_NAMES[code.toUpperCase()];
-  return n ? (ar ? n.ar : n.en) : code;
+  if (n) return ar ? n.ar : n.en;
+  // Any other country: its name as the browser knows it
+  if (!/^[A-Z]{2}$/i.test(code)) return code;
+  return new Intl.DisplayNames(ar ? "ar" : "en", { type: "region" }).of(code.toUpperCase()) ?? code;
 };
 
 export function toCatalogueProduct(p: StoreProductCard, locale: string): CatalogueProduct {

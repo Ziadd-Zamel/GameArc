@@ -57,7 +57,7 @@ export default async function AuthShell({
           ) : null}
 
           <div className="flex flex-col items-center gap-1.5 pt-1 text-center">
-            <h1 className="font-heading text-[24px] leading-[1.3] font-bold text-balance text-fg-strong sm:text-[28px]">
+            <h1 className="font-heading text-[24px] leading-[1.3] font-bold text-balance text-fg-strong lg:text-[32px]">
               {title}
             </h1>
             {subtitle ? (

@@ -7,13 +7,13 @@ import { cn } from "cn";
 import { Link, usePathname } from "@/i18n/navigation";
 
 /*
- * The page links (Store, Home, Categories) on their own light row under the navy bar, from md (phones get the bottom
+ * The page links (Home, Store, Categories) on their own light row under the navy bar, from md (phones get the bottom
  * tab bar instead, BottomNav): a pill switch on the tinted
  * panel, the current page as a lime pill.
  */
 const links = [
-  { href: "/shop", key: "shop", icon: Store },
   { href: "/", key: "home", icon: House },
+  { href: "/shop", key: "shop", icon: Store },
   { href: "/categories", key: "categories", icon: LayoutGrid },
 ] as const;
 

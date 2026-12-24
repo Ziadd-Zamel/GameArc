@@ -1,7 +1,7 @@
 import { track } from "@/lib/tracking/client";
 
 /*
- * What the customer chose on a product page, carried to /checkout: the product, the package, the quantity and the
+ * What the customer chose on each product page (one choice per product, the newest first), carried to /checkout: the product, the package, the quantity and the
  * account fields (Player ID…). Kept in this browser's localStorage, never in the address, and only for an hour, so an
  * old choice never comes back days later. Not sessionStorage: a password reset link opens a new tab, and the customer
  * must find the order there too. Signing out removes it. Prices are not kept: checkout reads them again from the API and the
@@ -34,6 +34,7 @@ export type PurchaseDraft = {
 
 export const DRAFT_KEY = "ga_purchase";
 const MAX_AGE_MS = 60 * 60_000;
+const MAX_KEPT = 5;
 
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((l) => l());
@@ -74,99 +75,128 @@ export function resumeHref() {
 
 let secret: { slug: string; packageId: string; password: string } | null = null;
 
-export function saveDraft(draft: Omit<PurchaseDraft, "savedAt">, price?: number) {
-  const { PASSWORD, ...fields } = draft.fields;
-  const before = parseDraft(readDraftText());
-  const unpaid = before?.slug === draft.slug ? (before.orderId ?? before.replaces) : undefined;
-  // Only the product and package go to the visit log, never the account fields
-  track({ type: "BEGIN_CHECKOUT", productSlug: draft.slug, packageId: draft.packageId, value: price });
-  secret = PASSWORD ? { slug: draft.slug, packageId: draft.packageId, password: PASSWORD } : null;
+/** Saves a product's choice as the newest, in place of its older one. False when storage is blocked */
+function keep(draft: Omit<PurchaseDraft, "savedAt">) {
+  const others = readDrafts(readDraftText()).filter((d) => d.slug !== draft.slug);
   try {
     localStorage.setItem(
       DRAFT_KEY,
-      JSON.stringify({ ...draft, fields, ...(unpaid && { replaces: unpaid }), savedAt: Date.now() }),
+      JSON.stringify([{ ...draft, savedAt: Date.now() }, ...others].slice(0, MAX_KEPT)),
     );
-    leaving = true;
-    changed();
     return true;
   } catch {
     return false;
   }
 }
 
-/** Ties the saved choice to the unpaid order made from it, or unties it (null: that order is gone) */
-export function setDraftOrder(orderId: string | null) {
-  const draft = parseDraft(readDraftText());
+/** The unpaid order a product's saved choice already made, cancelled when a changed choice is ordered */
+function unpaidOrder(slug: string) {
+  const before = parseDraft(readDraftText(), slug);
+  const replaces = before?.orderId ?? before?.replaces;
+  return replaces ? { replaces } : {};
+}
+
+export function saveDraft(draft: Omit<PurchaseDraft, "savedAt">, price?: number) {
+  const { PASSWORD, ...fields } = draft.fields;
+  // Only the product and package go to the visit log, never the account fields
+  track({ type: "BEGIN_CHECKOUT", productSlug: draft.slug, packageId: draft.packageId, value: price });
+  secret = PASSWORD ? { slug: draft.slug, packageId: draft.packageId, password: PASSWORD } : null;
+  if (!keep({ ...draft, fields, ...unpaidOrder(draft.slug) })) return false;
+  leaving = true;
+  changed();
+  return true;
+}
+
+/** Ties a product's saved choice to the unpaid order made from it, or unties it (null: that order is gone) */
+export function setDraftOrder(slug: string, orderId: string | null) {
+  const drafts = readDrafts(readDraftText());
+  const draft = drafts.find((d) => d.slug === slug);
   if (!draft) return;
   delete draft.orderId;
   delete draft.replaces;
+  if (orderId) draft.orderId = orderId;
   try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, ...(orderId && { orderId }) }));
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts));
     changed();
   } catch {
     // Storage blocked: the account's order list still leads back to the order
   }
 }
 
-/** Puts an unpaid order from the account back in the checkout. Null when its product is no longer sold */
-export function continueOrder(o: MyOrder) {
-  if (o.status !== "PENDING_PAYMENT" || !o.productSlug || !o.packageId) return null;
+/** An order's product, package and account as a choice, never its password. Null when it is no longer sold */
+function choiceOf(o: MyOrder) {
+  if (!o.productSlug || !o.packageId) return null;
   const { productSlug: slug, packageId, productName: name, packageName, quantity } = o;
-  const image = o.productImageUrl ?? undefined;
   const fields = { ...o.fields };
   delete fields.PASSWORD;
+  return { slug, name, image: o.productImageUrl ?? undefined, packageName, packageId, quantity, fields };
+}
+
+/** Puts an unpaid order from the account's list back in the checkout. Null when its product is no longer sold */
+export function continueOrder(o: MyOrder) {
+  const choice = o.status === "PENDING_PAYMENT" ? choiceOf(o) : null;
+  if (!choice) return null;
   return {
-    href: checkoutHref(slug),
+    href: checkoutHref(choice.slug),
     save: () => {
       secret = null;
-      try {
-        const draft: PurchaseDraft = {
-          slug,
-          name,
-          image,
-          packageName,
-          packageId,
-          quantity,
-          fields,
-          orderId: o.id,
-          savedAt: Date.now(),
-        };
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-        leaving = true;
-        changed();
-      } catch {
-        // Storage blocked
-      }
+      if (!keep({ ...choice, orderId: o.id })) return;
+      leaving = true;
+      changed();
     },
   };
 }
 
-/** The saved choice from its stored text, or null when missing, broken or older than an hour */
-export function parseDraft(raw: string | null): PurchaseDraft | null {
-  if (!raw) return null;
+/** A finished order bought again: its product page, with the same package and account filled in */
+export function buyAgain(o: MyOrder) {
+  const choice = ["COMPLETED", "CANCELED", "REFUNDED"].includes(o.status) ? choiceOf(o) : null;
+  if (!choice) return null;
+  return {
+    href: `/products/${choice.slug}`,
+    save: () => {
+      secret = null;
+      if (keep({ ...choice, ...unpaidOrder(choice.slug) })) changed();
+    },
+  };
+}
+
+/** The saved choices from their stored text, newest first, without broken ones or ones older than an hour */
+function readDrafts(raw: string | null): PurchaseDraft[] {
+  if (!raw) return [];
   try {
-    const d = JSON.parse(raw) as Partial<PurchaseDraft>;
-    const fresh = typeof d.savedAt === "number" && Date.now() - d.savedAt < MAX_AGE_MS;
-    const fields = d.fields;
-    const valid =
-      typeof d.slug === "string" &&
-      typeof d.packageId === "string" &&
-      Number.isInteger(d.quantity) &&
-      (d.quantity ?? 0) >= 1 &&
-      typeof fields === "object" &&
-      fields !== null &&
-      Object.values(fields).every((v) => typeof v === "string") &&
-      [d.name, d.image, d.packageName, d.serverListId, d.serverName, d.orderId, d.replaces].every(
-        (v) => v === undefined || typeof v === "string",
-      );
-    if (!fresh || !valid) return null;
-    // A password from an older copy of the store is never read back from storage
-    const kept: CheckoutFieldValues = { ...(fields as CheckoutFieldValues) };
-    delete kept.PASSWORD;
-    return { ...(d as PurchaseDraft), fields: kept };
+    const stored: unknown = JSON.parse(raw);
+    // One choice alone: saved by the store before it kept one per product
+    return (Array.isArray(stored) ? stored : [stored]).map(toDraft).filter((d) => d !== null);
   } catch {
-    return null;
+    return [];
   }
+}
+
+/** A product's saved choice, or the newest of all without a slug. Null when there is none */
+export function parseDraft(raw: string | null, slug?: string): PurchaseDraft | null {
+  return readDrafts(raw).find((d) => !slug || d.slug === slug) ?? null;
+}
+
+function toDraft(d: Partial<PurchaseDraft> | null): PurchaseDraft | null {
+  if (!d) return null;
+  const fresh = typeof d.savedAt === "number" && Date.now() - d.savedAt < MAX_AGE_MS;
+  const fields = d.fields;
+  const valid =
+    typeof d.slug === "string" &&
+    typeof d.packageId === "string" &&
+    Number.isInteger(d.quantity) &&
+    (d.quantity ?? 0) >= 1 &&
+    typeof fields === "object" &&
+    fields !== null &&
+    Object.values(fields).every((v) => typeof v === "string") &&
+    [d.name, d.image, d.packageName, d.serverListId, d.serverName, d.orderId, d.replaces].every(
+      (v) => v === undefined || typeof v === "string",
+    );
+  if (!fresh || !valid) return null;
+  // A password from an older copy of the store is never read back from storage
+  const kept: CheckoutFieldValues = { ...(fields as CheckoutFieldValues) };
+  delete kept.PASSWORD;
+  return { ...(d as PurchaseDraft), fields: kept };
 }
 
 /** The stored text of the saved choice (null when there is none or storage is blocked) */
@@ -189,6 +219,21 @@ export function forgetPassword() {
   secret = null;
 }
 
+/** The choice behind a paid order has done its job; the other products' choices stay */
+export function clearOrderDraft(orderId: string) {
+  const drafts = readDrafts(readDraftText());
+  const left = drafts.filter((d) => d.orderId !== orderId);
+  if (left.length === drafts.length) return;
+  secret = null;
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(left));
+    changed();
+  } catch {
+    // Storage blocked
+  }
+}
+
+/** Forgets every saved choice */
 export function clearDraft() {
   secret = null;
   try {
