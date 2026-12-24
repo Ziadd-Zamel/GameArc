@@ -57,7 +57,7 @@ export default function ContactForm({ whatsapp, email }: { whatsapp: string | nu
       className="flex flex-col gap-5 rounded-[20px] bg-field-panel p-5 sm:p-6 dark:bg-raised"
     >
       <div className="flex flex-col gap-1">
-        <h2 id="contact-form-title" className="text-[19px] font-bold text-fg-strong">
+        <h2 id="contact-form-title" className="text-[20px] font-bold text-fg-strong">
           {t("title")}
         </h2>
         <p className="text-[14px] leading-6 text-fg-muted">{t("hint")}</p>

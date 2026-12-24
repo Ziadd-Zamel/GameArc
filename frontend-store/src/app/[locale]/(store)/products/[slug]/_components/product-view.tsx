@@ -25,10 +25,11 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
+import { htmlToPlainText } from "@/lib/utils/page-html";
 import { checkoutHref, parseDraft, readDraftText, saveDraft, subscribeDraft } from "@/lib/purchase/draft";
 
 import { AccountFields, checkAccount, type AccountValues } from "./account-fields";
-import type { ProductView as View } from "./to-product-view";
+import { openingPackages, openingRegion, type ProductView as View } from "./to-product-view";
 
 /*
  * The product page (approved layout D): the banner as the page's backdrop; beside it the artwork with the order summary
@@ -49,10 +50,14 @@ function onWide(listener: () => void) {
   return () => media.removeEventListener("change", listener);
 }
 
-/** The cheapest package that can be bought in the first group that has one: the group the tiles open on */
-function firstChoice(groups: View["regions"][number]["groups"] = []) {
-  const group = groups.find((g) => g.options.some((o) => o.inStock));
-  return group?.options.filter((o) => o.inStock).sort((a, b) => a.price - b.price)[0]?.id;
+/** The package a region opens on: the cheapest of its opening packages */
+const firstChoice = (groups: View["regions"][number]["groups"] = []) => openingPackages(groups)[0]?.id;
+
+/** The long text without the short one it often opens with: that is already at the top of the page */
+function aboutText({ content, description }: View) {
+  const text = htmlToPlainText(content);
+  const lead = description.trim();
+  return lead && text.startsWith(lead) ? text.slice(lead.length).trim() : text;
 }
 
 /** A purchase step's heading; n = null when the page has one step only (no number then) */
@@ -68,7 +73,7 @@ function StepHead({ n, title }: { n: number | null; title: string }) {
           {n}
         </span>
       ) : null}
-      <h2 className="font-heading text-[19px] font-extrabold text-fg-strong">
+      <h2 className="font-heading text-[18px] font-extrabold text-fg-strong">
         {n !== null ? <span className="sr-only">{t("step", { n })}: </span> : null}
         {title}
       </h2>
@@ -131,15 +136,12 @@ export default function ProductView({
   const t = useTranslations("Store.product");
   const pay = useTranslations("Store.payNames");
   const tShort = useTranslations("Store.regionShort");
+  const ts = useTranslations("Store");
   const router = useRouter();
 
   // Purchase state
   // Opens on the first region that has something to buy
-  const [regionId, setRegionId] = React.useState(
-    () =>
-      (view.regions.find((r) => r.groups.some((g) => g.options.some((o) => o.inStock))) ?? view.regions[0])
-        ?.id,
-  );
+  const [regionId, setRegionId] = React.useState(() => openingRegion(view.regions)?.id);
   const region = view.regions.find((r) => r.id === regionId) ?? view.regions[0];
   const options = region?.groups.flatMap((g) => g.options) ?? [];
   // A package is chosen from the start (and again when the region changes)
@@ -177,6 +179,8 @@ export default function ProductView({
   const total = pkg ? pkg.price : null;
   // The buy bar's picture: the package's own, else the game's
   const barArt = pkg?.art ?? view.thumb;
+  // The cover's real shape (height over width), read from the picture; until then the usual one: cards 5:7, covers 2:3
+  const [tall, setTall] = React.useState(view.kind === "GIFT_CARD" ? 1.4 : 1.5);
 
   // The buy bar shows once the purchase part of the page is above the screen (the floating header covers its last 80px)
   const purchaseRef = React.useRef<HTMLElement>(null);
@@ -295,6 +299,26 @@ export default function ProductView({
       ),
     },
   ];
+  const regionNote = view.regionNote ? (
+    <p
+      className={cn(
+        "flex gap-2 text-[12.5px] leading-[1.55] [grid-area:note] min-[861px]:text-[13px] min-[861px]:[grid-area:auto] [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:flex-none",
+        banner ? "text-white/80 [&>svg]:text-lime" : "text-fg-muted [&>svg]:text-royal",
+      )}
+    >
+      <InfoIcon aria-hidden />
+      {view.regionNote}
+    </p>
+  ) : null;
+  const similarRow = (
+    <ul className="-mx-gutter sm:-mx-gutter-sm grid snap-x snap-mandatory auto-cols-[42%] grid-flow-col gap-3 overflow-x-auto scroll-px-gutter px-gutter sm:scroll-px-gutter-sm sm:px-gutter-sm pb-1 [scrollbar-width:none] sm:auto-cols-[28%] lg:mx-0 lg:grid-flow-row lg:grid-cols-5 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
+      {similar.map((p) => (
+        <li key={p.id} className="snap-start">
+          <ProductCard product={p} sizes="(min-width: 1024px) 220px, 45vw" />
+        </li>
+      ))}
+    </ul>
+  );
   const asksAccount = view.fields.length > 0 && !soldOut;
 
   // Steps are numbered only when there are several (region, package, account)
@@ -306,28 +330,49 @@ export default function ProductView({
         {bannerArt ? <HeroBackdrop art={bannerArt} /> : null}
         <div
           data-tone={banner ? "banner" : "plain"}
+          // Rows above the steps on wide screens: the side column covers exactly these and the steps, so it ends with them
+          style={
+            {
+              "--head": banner ? 2 : 3 + Number(Boolean(view.description)) + Number(Boolean(view.regionNote)),
+            } as React.CSSProperties
+          }
           className={cn(
             "group/ph container-page grid items-center gap-x-3.5 gap-y-2.5 [grid-template-areas:'crumbs''hero''note''flow''sum'] grid-cols-[minmax(0,1fr)]",
-            "min-[861px]:grid-cols-[minmax(0,340px)_minmax(0,1fr)] min-[861px]:items-start min-[861px]:gap-x-[clamp(24px,3.4vw,44px)] min-[861px]:[grid-template-areas:none]",
+            "min-[861px]:grid-cols-[minmax(0,340px)_minmax(0,1fr)] min-[861px]:items-start min-[861px]:gap-x-[clamp(24px,3.4vw,44px)] min-[861px]:[grid-template-areas:none] min-[861px]:[grid-template-rows:repeat(var(--head),auto)_1fr]",
           )}
         >
           {/* Side (wide screens): the artwork, then the summary, which stays in view (below the floating header) until the packages end */}
-          <div className="contents min-[861px]:row-span-6 min-[861px]:flex min-[861px]:flex-col min-[861px]:gap-4 min-[861px]:self-stretch min-[861px]:pt-[52px]">
+          <div className="contents min-[861px]:row-[1/-1] min-[861px]:flex min-[861px]:flex-col min-[861px]:gap-4 min-[861px]:self-stretch min-[861px]:pt-[38px]">
             {view.art ? (
-              <Image
-                src={view.art.src}
-                alt={view.art.alt}
-                width={view.art.width}
-                height={view.art.height}
-                sizes="(min-width: 861px) 340px, 84px"
-                priority
+              // Takes the height the steps leave above the summary, up to its own: both columns end together. When
+              // that is less, the whole picture sits on a blurred copy of itself
+              <div
+                style={{ maxHeight: 340 * tall }}
                 className={cn(
-                  "block h-auto w-full rounded-[22px] max-[860px]:hidden",
+                  "relative isolate min-h-[220px] w-full flex-[1_1_0] overflow-hidden rounded-[22px] bg-navy max-[860px]:hidden",
                   banner
                     ? "shadow-[0_0_0_1px_rgb(255_255_255/0.14),0_26px_50px_-14px_rgb(0_0_0/0.6)]"
                     : "shadow-[0_18px_36px_-18px_rgb(11_31_61/0.45)]",
                 )}
-              />
+              >
+                <Image
+                  src={view.art.src}
+                  alt=""
+                  aria-hidden
+                  fill
+                  sizes="84px"
+                  className="-z-10 scale-125 object-cover blur-[18px]"
+                />
+                <Image
+                  src={view.art.src}
+                  alt={view.art.alt}
+                  fill
+                  sizes="(min-width: 861px) 340px, 84px"
+                  priority
+                  onLoad={(e) => setTall(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth)}
+                  className="object-contain"
+                />
+              </div>
             ) : (
               <span aria-hidden className="aspect-[3/4] rounded-[22px] bg-hover max-[860px]:hidden" />
             )}
@@ -395,29 +440,33 @@ export default function ProductView({
               <div className={cn("mt-3 empty:hidden", !atBuy && "max-[860px]:hidden")}>{noticeLine}</div>
 
               {/* 3. What backs it */}
-              <ul className="mt-4 flex flex-col gap-2 text-[13px] leading-5 min-[861px]:mt-5 min-[861px]:gap-3 whitespace-nowrap text-fg-body max-[359px]:text-[11px]">
-                {promises.map((p, i) => (
-                  <li
-                    key={i}
-                    className="flex items-center gap-2.5 [&>svg]:size-[18px] [&>svg]:flex-none [&>svg]:text-accent-text"
-                  >
-                    {p.icon}
-                    <span>{p.text}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-4 flex items-center justify-between gap-3 border-t border-divider pt-3.5 min-[861px]:mt-5 min-[861px]:pt-4">
-                <span className="text-[13px] text-fg-muted">{t("payWith")}</span>
-                <PaymentLogos
-                  names={{
-                    vodafone: pay("vodafone"),
-                    instapay: pay("instapay"),
-                    orange: pay("orange"),
-                  }}
-                  className="flex-nowrap"
-                  logoClassName="h-7 rounded-[6px] shadow-[0_0_0_1px_rgb(11_31_61/0.1)]"
-                />
-              </div>
+              {soldOut ? null : (
+                <>
+                  <ul className="mt-4 flex flex-col gap-2 text-[13px] leading-5 min-[861px]:mt-5 min-[861px]:gap-3 text-fg-body">
+                    {promises.map((p, i) => (
+                      <li
+                        key={i}
+                        className="flex items-center gap-2.5 [&>svg]:size-[18px] [&>svg]:flex-none [&>svg]:text-accent-text"
+                      >
+                        {p.icon}
+                        <span>{p.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-4 flex items-center justify-between gap-3 border-t border-divider pt-3.5 min-[861px]:mt-5 min-[861px]:pt-4">
+                    <span className="text-[13px] text-fg-muted">{t("payWith")}</span>
+                    <PaymentLogos
+                      names={{
+                        vodafone: pay("vodafone"),
+                        instapay: pay("instapay"),
+                        orange: pay("orange"),
+                      }}
+                      className="flex-nowrap"
+                      logoClassName="h-9 rounded-[7px] shadow-[0_0_0_1px_rgb(11_31_61/0.1)]"
+                    />
+                  </div>
+                </>
+              )}
             </section>
           </div>
 
@@ -425,7 +474,8 @@ export default function ProductView({
           <Breadcrumb
             aria-label={t("crumbs")}
             className={cn(
-              "[grid-area:crumbs] min-[861px]:[grid-area:auto]",
+              // 28px and the 10px gap: the artwork beside it starts level with the title
+              "[grid-area:crumbs] min-[861px]:flex min-[861px]:h-7 min-[861px]:items-center min-[861px]:[grid-area:auto]",
               banner &&
                 "[&_a]:text-white/80 [&_a:hover]:text-white [&_[aria-current]]:text-white [&_li>svg]:text-white/60 [&_button]:text-white/80",
             )}
@@ -435,7 +485,7 @@ export default function ProductView({
                 const last = i === crumbs.length - 1;
                 return (
                   <React.Fragment key={i}>
-                    <BreadcrumbItem>
+                    <BreadcrumbItem className={last ? "max-sm:hidden" : undefined}>
                       {last || !c.href ? (
                         <BreadcrumbPage>{c.label}</BreadcrumbPage>
                       ) : (
@@ -444,7 +494,11 @@ export default function ProductView({
                         </BreadcrumbLink>
                       )}
                     </BreadcrumbItem>
-                    {last ? null : <BreadcrumbSeparator />}
+                    {last ? null : (
+                      <BreadcrumbSeparator
+                        className={i === crumbs.length - 2 ? "max-sm:hidden" : undefined}
+                      />
+                    )}
                   </React.Fragment>
                 );
               })}
@@ -452,37 +506,35 @@ export default function ProductView({
           </Breadcrumb>
           {/*
             Phones: one card, glass over the banner or white on the plain page: the cover beside the name and the facts, the summary full width under them.
-            Wide screens: the card melts away (display: contents) and its name, chips and description become the
-            column's own rows, so the page has one h1 and one description on every width.
+            Wide screens: over a banner the glass stays, so the words never sit on the picture itself; on the plain page
+            the card melts away (display: contents) and its parts become the column's own rows.
           */}
           <div
             className={cn(
-              "relative isolate flex flex-col gap-3 overflow-hidden rounded-[20px] p-3 [grid-area:hero] sm:gap-3.5 sm:p-4 min-[861px]:contents",
+              "relative isolate flex flex-col gap-3 overflow-hidden rounded-[20px] p-3 [grid-area:hero] sm:gap-3.5 sm:p-4",
               banner
-                ? "bg-white/12 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)] backdrop-blur-[14px]"
-                : "bg-surface shadow-md",
+                ? "bg-white/12 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)] backdrop-blur-[14px] min-[861px]:gap-3.5 min-[861px]:rounded-[24px] min-[861px]:bg-navy/55 min-[861px]:p-6 min-[861px]:[grid-area:auto]"
+                : "bg-surface shadow-md min-[861px]:contents",
             )}
           >
-            <div className="flex items-center gap-3 sm:gap-4 min-[861px]:contents">
+            <div className="flex items-center gap-3.5 sm:gap-4 min-[861px]:contents">
               {view.art ? (
                 <Image
                   src={view.art.src}
                   alt={view.art.alt}
                   width={view.art.width}
                   height={view.art.height}
-                  sizes="(min-width: 640px) 96px, 64px"
+                  sizes="(min-width: 640px) 120px, 96px"
                   priority
-                  className="block h-auto w-[64px] flex-none rounded-[11px] shadow-[0_10px_20px_-10px_rgb(0_0_0/0.7)] sm:w-[96px] sm:rounded-[14px] min-[861px]:hidden"
+                  className="block h-auto w-[96px] flex-none rounded-[12px] shadow-[0_10px_20px_-10px_rgb(0_0_0/0.7)] sm:w-[120px] sm:rounded-[14px] min-[861px]:hidden"
                 />
               ) : null}
-              <div className="flex min-w-0 flex-col gap-1.5 min-[861px]:contents">
+              <div className="flex min-w-0 flex-1 flex-col gap-2.5 min-[861px]:contents">
                 <h1
                   dir="auto"
                   className={cn(
-                    "font-heading text-[22px] leading-[1.2] font-extrabold sm:text-[28px] min-[861px]:text-[clamp(28px,4vw,46px)]",
-                    banner
-                      ? "text-white min-[861px]:[text-shadow:0_2px_18px_rgb(0_0_0/0.35)]"
-                      : "text-fg-strong",
+                    "font-heading text-[20px] leading-[1.25] font-extrabold sm:text-[24px] lg:text-[32px]",
+                    banner ? "text-white" : "text-fg-strong",
                   )}
                 >
                   {view.name}
@@ -502,29 +554,18 @@ export default function ProductView({
                 dir="auto"
                 className={cn(
                   "text-[13.5px] leading-[1.7] min-[861px]:max-w-[62ch] min-[861px]:text-[15px]",
-                  banner
-                    ? "text-white/88 min-[861px]:[text-shadow:0_1px_10px_rgb(11_31_61/0.9)]"
-                    : "text-fg-body",
+                  banner ? "text-white/88" : "text-fg-body",
                 )}
               >
                 {view.description}
               </p>
             ) : null}
+            {banner ? regionNote : null}
           </div>
-          {view.regionNote ? (
-            <p
-              className={cn(
-                "flex gap-2 text-[12.5px] leading-[1.55] text-fg-muted [grid-area:note] min-[861px]:text-[13px] min-[861px]:[grid-area:auto] [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:flex-none [&>svg]:text-royal",
-                banner && "text-white/72 [text-shadow:0_1px_10px_rgb(11_31_61/0.9)] [&>svg]:text-lime",
-              )}
-            >
-              <InfoIcon aria-hidden />
-              {view.regionNote}
-            </p>
-          ) : null}
+          {banner ? null : regionNote}
 
           {/* Purchase steps */}
-          <div className="mt-2 flex min-w-0 flex-col gap-3.5 [grid-area:flow] min-[861px]:mt-1 min-[861px]:[grid-area:auto]">
+          <div className="mt-2 flex min-w-0 flex-col gap-3.5 [grid-area:flow] min-[861px]:mt-1 min-[861px]:self-stretch min-[861px]:[grid-area:auto] min-[861px]:[&>:last-child]:grow">
             {view.regions.length > 1 ? (
               <section id="step-region" className={cn(card, "scroll-mt-24")}>
                 <StepHead n={++step} title={t("regionStep")} />
@@ -537,20 +578,46 @@ export default function ProductView({
                     setPkgId(firstChoice(r?.groups));
                     setNotice(null);
                   }}
-                  moreLabel={t("allRegions", { n: view.regions.length })}
-                  // The API's order: the regions used in Egypt first
-                  choices={view.regions.map((r) => {
-                    const code = r.code.toUpperCase();
-                    const short = tShort.has(code) ? tShort(code) : null;
-                    return {
-                      id: r.id,
-                      label: short ?? r.name,
-                      title: short ? r.name : undefined,
-                      flag: r.code,
-                    };
-                  })}
+                  // The API's order (the regions used in Egypt first), then the ones with nothing to buy now
+                  choices={view.regions
+                    .map((r) => {
+                      const code = r.code.toUpperCase();
+                      const short = tShort.has(code) ? tShort(code) : null;
+                      const price = openingPackages(r.groups)[0]?.price;
+                      return {
+                        id: r.id,
+                        label: short ?? r.name,
+                        title: short ? r.name : undefined,
+                        flag: r.code,
+                        disabled: !price,
+                        note: price ? (
+                          <>
+                            {ts("fromShort")} <bdi>{price.toLocaleString("en-US")}</bdi> {ts("currency")}
+                          </>
+                        ) : (
+                          ts("unavailableShort")
+                        ),
+                      };
+                    })
+                    .sort((a, b) => Number(a.disabled) - Number(b.disabled))}
                 />
                 <RegionHelp gift={view.kind === "GIFT_CARD"} />
+              </section>
+            ) : null}
+
+            {/* Nothing to buy here: what can be bought instead comes before the packages */}
+            {soldOut && similar.length ? (
+              <section aria-labelledby="instead-h" className={cn(card, "overflow-hidden")}>
+                <h2 id="instead-h" className="mb-3.5 font-heading text-[18px] font-extrabold text-fg-strong">
+                  {t("instead")}
+                </h2>
+                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {similar.slice(0, 4).map((p) => (
+                    <li key={p.id} className="min-w-0">
+                      <ProductCard product={p} sizes="(min-width: 640px) 190px, 42vw" />
+                    </li>
+                  ))}
+                </ul>
               </section>
             ) : null}
 
@@ -607,38 +674,33 @@ export default function ProductView({
         <div className="mx-auto w-full max-w-[900px]">
           <ProductInfo
             kind={view.kind}
-            about={view.content || undefined}
+            about={aboutText(view) || undefined}
             steps={view.steps}
             faqs={view.faqs}
           />
         </div>
-        {similar.length ? (
+        {similar.length && !soldOut ? (
           <section aria-labelledby="related-h">
-            <h2 id="related-h" className="mb-3.5 font-heading text-[20px] font-bold text-fg-strong">
+            <h2
+              id="related-h"
+              className="mb-3.5 font-heading text-[20px] font-bold text-fg-strong lg:text-[24px]"
+            >
               {t("related")}
             </h2>
             {/* One row: five that can be bought now; phones scroll it sideways */}
-            <ul className="-mx-gutter sm:-mx-gutter-sm grid snap-x snap-mandatory auto-cols-[42%] grid-flow-col gap-3 overflow-x-auto scroll-px-gutter px-gutter sm:scroll-px-gutter-sm sm:px-gutter-sm pb-1 [scrollbar-width:none] sm:auto-cols-[28%] lg:mx-0 lg:grid-flow-row lg:grid-cols-5 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
-              {similar.map((p) => (
-                <li key={p.id} className="snap-start">
-                  <ProductCard product={p} sizes="(min-width: 1024px) 220px, 45vw" />
-                </li>
-              ))}
-            </ul>
+            {similarRow}
           </section>
         ) : null}
       </div>
 
-      {/* Buy bar: once the packages and the summary are scrolled past (above the tab bar on phones). The footer leaves room for it */}
+      {/* Buy bar: once the packages and the summary are scrolled past (on phones it stands on the tab bar). The footer leaves room for it */}
       <div
         data-buy-bar
         inert={wide ? !passed : atBuy}
         className={cn(
           "fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 bg-surface/95 py-2.5 shadow-[0_-6px_24px_-12px_rgb(11_31_61/0.3)] backdrop-blur-md transition-[translate,visibility] duration-300 ease-out motion-reduce:transition-none md:bottom-0 md:pb-[calc(10px+env(safe-area-inset-bottom))]",
-          !passed &&
-            "min-[861px]:invisible min-[861px]:translate-y-[calc(100%+64px+env(safe-area-inset-bottom))]",
-          atBuy &&
-            "max-[860px]:invisible max-[860px]:translate-y-[calc(100%+64px+env(safe-area-inset-bottom))]",
+          !passed && "min-[861px]:invisible min-[861px]:translate-y-full",
+          atBuy && "max-[860px]:invisible max-[860px]:translate-y-full",
         )}
       >
         <div className="container-page flex items-center gap-3 lg:gap-4">
@@ -654,15 +716,15 @@ export default function ProductView({
           <div className="flex min-w-0 flex-1 flex-col">
             <strong
               dir="auto"
-              className="truncate text-start text-[14px] leading-5 text-fg-strong lg:text-[16px] lg:leading-6"
+              className="line-clamp-2 text-start text-[14px] leading-5 text-fg-strong lg:text-[16px] lg:leading-6"
             >
-              {view.name}
+              {pkg?.name ?? view.name}
             </strong>
             <span
               dir="auto"
               className="truncate text-start text-[12.5px] leading-[18px] text-fg-muted lg:text-[14px]"
             >
-              {pkg?.name ?? (soldOut ? null : t("none"))}
+              {pkg ? view.name : soldOut ? null : t("none")}
             </span>
           </div>
           {total !== null ? (

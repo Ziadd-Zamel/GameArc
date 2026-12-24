@@ -46,6 +46,9 @@ const SAME_WORD: Record<string, string> = {
   codes: 'gift',
 };
 
+/** The word without its "ال" (الجواهر → جواهر) */
+const bare = (word: string) => word.replace(/^ال(?=.{3})/, '');
+
 const compact = (text: string) => text.replaceAll(' ', '');
 /** Foreign names are spelled with or without their long vowels (ببجي, بابجي): only the other letters count */
 const skeleton = (text: string) => (/[؀-ۿ]/.test(text) ? compact(text).replace(/[اويء]/g, '') : '');
@@ -73,11 +76,7 @@ export function searchProducts(entries: SearchEntry[], search: string): string[]
 
   const items = entries.map((e) => {
     const names = e.names.map(fold);
-    const extras = [
-      ...new Set(
-        (e.extras ?? []).flatMap((x) => fold(x).split(' ')).map((x) => x.replace(/^ال(?=.{3})/, '')),
-      ),
-    ];
+    const extras = [...new Set((e.extras ?? []).flatMap((x) => fold(x).split(' ')).map(bare))];
     return { id: e.id, names, extras, text: [...names, ...e.category.map(fold)].join(' | ') };
   });
   const like = (names: string[], word: string) => {
@@ -91,7 +90,8 @@ export function searchProducts(entries: SearchEntry[], search: string): string[]
 
   const ways: ((item: (typeof items)[number], i: number) => boolean)[] = [
     (item) => words.every((w) => has(item, w)),
-    (item) => words.every((w) => has(item, SAME_WORD[w] ?? w)),
+    (item) => words.every((w) => has(item, w) || has(item, bare(w))),
+    (item) => words.every((w) => has(item, SAME_WORD[w] ?? SAME_WORD[bare(w)] ?? w)),
     ({ names }) => joined.length >= 3 && names.some((n) => startsAtWord(n, compact, joined)),
     ({ names }) => joined.length >= 2 && names.some((n) => initials(n).startsWith(joined)),
     ({ names }) => bones.length >= 3 && names.some((n) => startsAtWord(n, skeleton, bones)),

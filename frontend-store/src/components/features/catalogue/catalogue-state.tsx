@@ -34,7 +34,12 @@ export default function CatalogueState({
         <Illustration name={illustration} size={112} />
       </EmptyMedia>
       <EmptyHeader>
-        <EmptyTitle as={titleAs}>{title}</EmptyTitle>
+        <EmptyTitle
+          as={titleAs}
+          className={titleAs === "h1" ? "font-heading text-[24px] lg:text-[32px]" : undefined}
+        >
+          {title}
+        </EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
       {action ? <EmptyContent>{action}</EmptyContent> : null}

@@ -89,10 +89,12 @@ const FLAGS: Record<string, (c?: string) => React.ReactNode> = {
       <rect width="24" height="18" fill="#006c35" />
       <text
         x="12"
-        y="8.6"
+        y="8.4"
         fill="#fff"
-        fontSize="4.1"
+        fontSize="2.6"
         fontWeight="700"
+        textLength="14"
+        lengthAdjust="spacingAndGlyphs"
         textAnchor="middle"
         direction="rtl"
         fontFamily="var(--font-body), sans-serif"
@@ -412,7 +414,7 @@ function RegionTag({
   return (
     <span
       title={codeOnly ? region.name : undefined}
-      className={cn(pill, size === "md" ? "h-7 px-2.5 text-[13px]" : "h-[22px] px-[7px] text-[11.5px]")}
+      className={cn(pill, size === "md" ? "h-7 px-2.5 text-[13px]" : "h-[22px] px-[7px] text-[12px]")}
     >
       {area ? (
         <Globe2Icon aria-hidden className="size-3 text-accent-text" />
@@ -505,7 +507,7 @@ function RegionList({
           className={cn(
             pill,
             "bg-transparent shadow-[inset_0_0_0_1px_var(--border-subtle)]",
-            size === "md" ? "h-7 px-2.5 text-[13px]" : "h-[22px] px-[7px] text-[11.5px]",
+            size === "md" ? "h-7 px-2.5 text-[13px]" : "h-[22px] px-[7px] text-[12px]",
           )}
         >
           <bdi dir="ltr" aria-hidden>
@@ -541,4 +543,7 @@ function PlatformTag({ children }: { children: React.ReactNode }) {
   );
 }
 
-export { FlagStack, KindTag, PlatformTag, RegionList, RegionMark, RegionTag };
+/** Region codes that are an area, not a country (tested in any case) */
+const AREA = /^(GLB|GLOBAL|WW|ME|MENA|EU|LATAM|ASIA|SEA|CIS)$/i;
+
+export { AREA, FlagStack, KindTag, PlatformTag, RegionList, RegionMark, RegionTag };

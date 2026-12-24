@@ -1,16 +1,14 @@
-import { ArrowLeft, Mail, Phone } from "lucide-react";
+import { ChevronLeft, Mail, Phone } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { cn } from "cn";
 
 import { SocialIcon, WhatsappIcon } from "@/components/features/layout/brand-icons";
 import type { StoreContact } from "@/lib/store-contact";
 
-import ContactForm from "./contact-form";
-
 /*
- * The contact page's top: one card per way to reach us (WhatsApp, email, and the phone once set): a brand-coloured
- * icon, the channel and a line, the number or address on its own, and a clear action button. Then the
- * social links, then the contact form. All from storeContact (the dashboard settings, or the store fallbacks).
+ * The contact page's top: one row per way to reach us (WhatsApp, email, and the phone once set): a brand-coloured
+ * icon, the channel with its number or address, and what pressing it does. Then the social links. All from
+ * storeContact (the dashboard settings, or the store fallbacks).
  */
 const BRAND: Partial<Record<string, string>> = {
   facebook: "bg-[#1877f2]",
@@ -29,7 +27,6 @@ export default async function ContactMethods({ contact }: { contact: StoreContac
           external: true,
           title: tf("whatsapp"),
           value: contact.whatsapp.shown,
-          hint: t("whatsappHint"),
           cta: t("startChat"),
           icon: <WhatsappIcon className="size-6" />,
           disc: "bg-[#25d366] text-white shadow-[0_10px_24px_-12px_rgb(37_211_102/0.9)]",
@@ -44,7 +41,6 @@ export default async function ContactMethods({ contact }: { contact: StoreContac
           external: false,
           title: tf("email"),
           value: contact.email.shown,
-          hint: t("emailHint"),
           cta: t("sendMail"),
           icon: <Mail className="size-6" />,
           disc: "bg-navy text-white shadow-[0_10px_24px_-12px_rgb(11_31_61/0.8)] dark:bg-white dark:text-navy",
@@ -59,7 +55,6 @@ export default async function ContactMethods({ contact }: { contact: StoreContac
           external: false,
           title: tf("callUs"),
           value: contact.phone.shown,
-          hint: t("callHint"),
           cta: t("callNow"),
           icon: <Phone className="size-6" />,
           disc: "bg-lime text-navy shadow-[0_10px_24px_-12px_rgb(184_230_62/0.9)]",
@@ -75,46 +70,42 @@ export default async function ContactMethods({ contact }: { contact: StoreContac
     <div className="flex flex-col gap-6">
       {cards.length ? (
         <section aria-label={t("contactWays")}>
-          <ul className="grid gap-4 sm:grid-cols-2">
+          <ul className="grid gap-3 sm:grid-cols-2">
             {cards.map((c) => (
-              <li
-                key={c.key}
-                className={cn(
-                  "flex flex-col gap-5 rounded-[24px] bg-surface p-5 ring-1 ring-line-subtle dark:bg-raised",
-                  c.glow,
-                )}
-              >
-                <div className="flex items-start gap-4">
+              <li key={c.key}>
+                {/* One row, one link: the channel, its number or address, and what pressing it does */}
+                <a
+                  href={c.href}
+                  {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  className={cn(
+                    "flex h-full items-center gap-3.5 rounded-[20px] bg-surface p-3.5 text-fg-strong no-underline ring-1 ring-line-subtle outline-none transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-focus-ring dark:bg-raised",
+                    c.glow,
+                  )}
+                >
                   <span
                     aria-hidden
                     className={cn(
-                      "flex size-13 flex-none items-center justify-center rounded-[18px]",
+                      "flex size-12 flex-none items-center justify-center rounded-[16px]",
                       c.disc,
                     )}
                   >
                     {c.icon}
                   </span>
-                  <div className="flex min-w-0 flex-col gap-1 pt-0.5">
-                    <h2 className="text-[17px] font-bold text-fg-strong">{c.title}</h2>
-                    <p className="text-[13px] leading-5 text-fg-muted">{c.hint}</p>
-                  </div>
-                </div>
-                <p
-                  dir="ltr"
-                  className="truncate rounded-[14px] bg-field-panel px-4 py-3 text-start text-[16px] font-bold tracking-wide text-fg-strong"
-                >
-                  {c.value}
-                </p>
-                <a
-                  href={c.href}
-                  {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                  className={cn(
-                    "inline-flex h-11 items-center justify-center gap-2 rounded-full text-[15px] font-bold no-underline outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2",
-                    c.button,
-                  )}
-                >
-                  {c.cta}
-                  <ArrowLeft aria-hidden className="size-4 ltr:rotate-180" />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-[13px] leading-5 text-fg-muted">{c.title}</span>
+                    <bdi dir="ltr" className="truncate text-[16px] font-bold rtl:text-right">
+                      {c.value}
+                    </bdi>
+                  </span>
+                  <span
+                    className={cn(
+                      "inline-flex h-9 flex-none items-center rounded-full px-3.5 text-[13px] font-bold transition-colors max-[479px]:size-9 max-[479px]:justify-center max-[479px]:p-0",
+                      c.button,
+                    )}
+                  >
+                    <span className="max-[479px]:sr-only">{c.cta}</span>
+                    <ChevronLeft aria-hidden className="size-4 min-[480px]:hidden ltr:rotate-180" />
+                  </span>
                 </a>
               </li>
             ))}
@@ -148,11 +139,6 @@ export default async function ContactMethods({ contact }: { contact: StoreContac
           })}
         </div>
       ) : null}
-
-      <ContactForm
-        whatsapp={contact.whatsapp?.shown ?? null}
-        email={contact.email ? contact.email.href.replace(/^mailto:/, "") : null}
-      />
     </div>
   );
 }

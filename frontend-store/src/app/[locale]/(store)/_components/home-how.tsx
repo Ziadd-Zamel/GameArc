@@ -41,7 +41,7 @@ export default async function HomeHow() {
           <p className="text-[13px] font-bold text-accent-text">{t("kicker")}</p>
           <h2
             id="home-how"
-            className="font-heading text-[clamp(22px,2.6vw,30px)] leading-[1.25] font-bold text-fg-strong"
+            className="font-heading text-[20px] lg:text-[24px] leading-[1.25] font-bold text-fg-strong"
           >
             {t("title")}
           </h2>

@@ -36,7 +36,7 @@ export default async function HomeAbout({ seo }: { seo: SeoTexts }) {
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <h2
             id="home-about"
-            className="font-heading text-[20px] leading-snug font-bold text-fg-strong sm:text-[22px]"
+            className="font-heading text-[20px] leading-snug font-bold text-fg-strong lg:text-[24px]"
           >
             {t("title")}
           </h2>

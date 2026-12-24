@@ -95,9 +95,12 @@ function GameIdField({
   defaultFound,
   demo,
   onChange,
+  error,
   className,
 }: {
   texts: GameIdTexts;
+  /** What the page found wrong when the customer went on: marks the field until it is edited */
+  error?: string | null;
   config: GameIdConfig;
   /** On review pages this is simulated; no provider is contacted. */
   lookup?: (id: string, server?: string) => Promise<LookupResult>;
@@ -174,7 +177,7 @@ function GameIdField({
     onChange?.({ state, value, server, name: foundName });
   }, [onChange, state, value, server, foundName]);
 
-  const invalid = state === "invalid";
+  const invalid = state === "invalid" || Boolean(error);
   const msgId = `${id}-msg`;
   const helpId = `${id}-help`;
   /* IDs are typed left to right; while empty the box follows the page, so an Arabic placeholder reads correctly. */
@@ -185,7 +188,7 @@ function GameIdField({
     message = (
       <FieldError id={msgId}>
         <AlertCircle aria-hidden />
-        <span>{!value ? (texts.required ?? texts.invalid) : texts.invalid}</span>
+        <span>{error ?? (!value ? (texts.required ?? texts.invalid) : texts.invalid)}</span>
       </FieldError>
     );
   } else if (state === "note" || state === "notfound") {

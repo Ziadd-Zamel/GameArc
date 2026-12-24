@@ -40,6 +40,8 @@ describe('store search', () => {
     ['شدات', ['pubg-mobile']],
     ['uc', ['pubg-mobile']],
     ['جواهر', ['free-fire']],
+    ['الجواهر', ['free-fire']],
+    ['الشدات', ['pubg-mobile']],
     ['روبوكس', ['roblox']],
     ['robux', ['roblox']],
     ['روبلكس', ['roblox']],

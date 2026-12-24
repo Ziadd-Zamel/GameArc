@@ -16,8 +16,8 @@ import { Link } from "@/i18n/navigation";
  * favourite, the whole card is one link, and the 4:5 category artwork is shown whole and stays dominant.
  * Two looks:
  *  - "editorial" (default): the artwork untouched, a strong title beneath with a lime rule that grows on hover, and
- *    optionally a line naming some of the games inside (`games`). The name always stays on one line, a size smaller in narrow
- *    tiles (≤ 200px, ≤ 160px); in the narrowest the game names are left out.
+ *    optionally a line naming some of the games inside (`games`). The name stays on one line, a size smaller in narrow
+ *    tiles (≤ 200px); the narrowest (≤ 160px) allow two lines and leave the game names out.
  *  - "framed": the artwork inset in a light tile, the title and count beneath, a direction cue that turns lime on hover
  */
 const CATEGORY_CARD_VARIANTS = ["editorial", "framed"] as const;
@@ -80,7 +80,7 @@ function Editorial({ category, sizes = SIZES, force, priority, count, games }: P
         )}
       </span>
       <span className="flex flex-col items-start gap-1.5 px-0.5 pt-3 @max-[160px]/cat:gap-1 @max-[160px]/cat:pt-2.5">
-        <span className="relative pb-2 font-heading text-[18px] leading-[1.25] max-w-full truncate font-extrabold whitespace-nowrap text-fg-strong @max-[200px]/cat:text-[15px] @max-[160px]/cat:pb-1.5 @max-[160px]/cat:text-[14px] @max-[160px]/cat:leading-[1.35] after:absolute after:start-0 after:bottom-0 after:h-[3px] after:w-[22px] after:rounded-[3px] after:bg-lime after:transition-[width] after:duration-[260ms] group-hover/cat:after:w-full group-data-[force=hover]/cat:after:w-full motion-reduce:after:transition-none">
+        <span className="relative pb-2 font-heading text-[18px] leading-[1.25] max-w-full truncate font-extrabold whitespace-nowrap text-fg-strong @max-[200px]/cat:text-[15px] @max-[160px]/cat:pb-1.5 @max-[160px]/cat:text-[14px] @max-[160px]/cat:leading-[1.35] @max-[160px]/cat:line-clamp-2 @max-[160px]/cat:whitespace-normal after:absolute after:start-0 after:bottom-0 after:h-[3px] after:w-[22px] after:rounded-[3px] after:bg-lime after:transition-[width] after:duration-[260ms] group-hover/cat:after:w-full group-data-[force=hover]/cat:after:w-full motion-reduce:after:transition-none">
           {category.name}
         </span>
         {count ? (

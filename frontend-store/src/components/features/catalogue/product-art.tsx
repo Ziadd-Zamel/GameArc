@@ -197,7 +197,7 @@ function ArtFrame({
         </span>
       )}
       {showTemporary && art?.temporary ? (
-        <span className="absolute end-1.5 top-1.5 z-[1] rounded-full bg-white/92 px-[7px] py-0.5 text-[11px] leading-[1.5] font-bold text-warning-text">
+        <span className="absolute end-1.5 top-1.5 z-[1] rounded-full bg-white/92 px-[7px] py-0.5 text-[12px] leading-[1.5] font-bold text-warning-text">
           {t("tempArt")}
         </span>
       ) : null}
@@ -229,7 +229,7 @@ function ArtPending({ ratio, name, className }: { ratio: ArtRatio; name: string;
         >
           {name}
         </span>
-        <span className="text-[11px] font-semibold tracking-[0.04em] text-fg-muted">{r}</span>
+        <span className="text-[12px] font-semibold tracking-[0.04em] text-fg-muted">{r}</span>
       </span>
     </span>
   );

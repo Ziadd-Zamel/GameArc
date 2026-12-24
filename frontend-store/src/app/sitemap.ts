@@ -8,7 +8,7 @@ import { absoluteUrl, hreflangLanguages } from "@/lib/meta/seo-host";
 /*
  * /sitemap.xml: every public page in both languages, each entry pointing at its Arabic and English twins.
  *  - Home.
- *  - The store page (/shop).
+ *  - The store page (/shop) and the common questions (/faq).
  *  - The categories page, and each category with products (GET /store/sitemap gives when each last changed).
  *  - Every live product (the same endpoint), with its card artwork as an image entry (read from the product list).
  *  - The store text pages that have text (the same endpoint lists them).
@@ -60,6 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...entries("", { changeFrequency: "daily", priority: 1 }),
     ...entries("shop", { changeFrequency: "daily", priority: 0.9 }),
+    ...entries("faq", { changeFrequency: "monthly", priority: 0.5 }),
     ...(categories.length ? entries("categories", { changeFrequency: "weekly", priority: 0.8 }) : []),
     ...categories.flatMap((c) =>
       entries(`categories/${c.slug}`, {

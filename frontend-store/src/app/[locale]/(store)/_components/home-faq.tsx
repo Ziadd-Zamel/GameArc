@@ -19,7 +19,16 @@ import { storeContact } from "@/lib/store-contact";
  * page) sits under the heading in a sticky column from lg, and under the questions on phones. The same questions and answers go to search engines as FAQPage structured data (only what is shown).
  * Hidden when the dashboard has no questions.
  */
-export default async function HomeFaq({ faqs, locale }: { faqs: StoreFaq[]; locale: string }) {
+export default async function HomeFaq({
+  faqs,
+  locale,
+  heading = true,
+}: {
+  faqs: StoreFaq[];
+  locale: string;
+  /** false on /faq, where the page's title already says it */
+  heading?: boolean;
+}) {
   // Translation
   const t = await getTranslations("Store.home.faq");
 
@@ -44,13 +53,14 @@ export default async function HomeFaq({ faqs, locale }: { faqs: StoreFaq[]; loca
 
   return (
     <section
-      aria-labelledby="home-faq"
+      aria-labelledby={heading ? "home-faq" : undefined}
+      aria-label={heading ? undefined : t("title")}
       className="container-page grid gap-6 py-9 sm:py-11 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-12 lg:py-14"
     >
-      <JsonLd data={buildFaqJsonLd(absoluteUrl(locale), items)} />
+      <JsonLd data={buildFaqJsonLd(absoluteUrl(locale, heading ? "" : "faq"), items)} />
 
       <div className="flex flex-col gap-5 lg:sticky lg:top-28 lg:self-start">
-        <SectionHeading id="home-faq" title={t("title")} subtitle={t("subtitle")} />
+        {heading ? <SectionHeading id="home-faq" title={t("title")} subtitle={t("subtitle")} /> : null}
         {card("hidden lg:flex")}
       </div>
 

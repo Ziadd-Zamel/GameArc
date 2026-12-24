@@ -9,7 +9,8 @@
     "title": "Page not found",
     "description": "The link may be wrong, or the product is no longer available.",
     "shop": "Browse the store",
-    "home": "Home"
+    "home": "Home",
+    "popular": "Most popular"
   },
   "PageError": {
     "title": "This page could not load",
@@ -26,7 +27,7 @@
     "off": "{pct}% off",
     "save": "Save",
     "unavailable": "Unavailable right now",
-    "outOfStock": "Out of stock",
+    "outOfStock": "Unavailable right now",
     "loadingPrice": "Loading price",
     "addFav": "Add {name} to favourites",
     "removeFav": "Remove {name} from favourites",
@@ -78,7 +79,7 @@
     "about": "About the game",
     "howTo": "How to top up",
     "aboutCard": "About the card",
-    "howToRedeem": "How to redeem",
+    "howToRedeem": "How to use the code",
     "faq": "Questions",
     "readMore": "Read more",
     "readLess": "Show less",
@@ -146,7 +147,8 @@
       "helpCardText": "Our support team is here to help with your orders, top-ups, codes and account.",
       "whatsappCta": "Message us on WhatsApp",
       "home": "Home",
-      "paymentMethods": "We accept"
+      "paymentMethods": "We accept",
+      "faq": "Common questions"
     },
     "currency": "EGP",
     "unavailableShort": "Unavailable",
@@ -317,11 +319,6 @@
       "noResultsTitle": "No results for “{q}”",
       "noResultsText": "Try another word or a shorter name."
     },
-    "cardDelivery": {
-      "playerId": "To your player ID",
-      "code": "Digital code",
-      "login": "Login · up to 1 hour"
-    },
     "rank": "Number {n}",
     "auth": {
       "fields": {
@@ -446,8 +443,7 @@
         "phone": "01012345678",
         "loginPassword": "••••••••",
         "newPassword": "8+ characters, letters and numbers",
-        "confirm": "Type it again",
-        "newPasswordShort": "Password (8+ characters)"
+        "confirm": "Type it again"
       }
     },
     "product": {
@@ -471,7 +467,7 @@
       "buy": "Buy now",
       "pick": "Choose a package first",
       "fixFields": "Fill in the account details first",
-      "outOfStock": "This package isn't available right now, choose another",
+      "outOfStock": "This package isn't available right now, pick another",
       "closed": "Orders are paused right now, try again shortly",
       "noPackages": "No packages are available in your country right now",
       "related": "Similar products",
@@ -490,10 +486,11 @@
       },
       "server": {
         "choose": "Choose the server",
-        "type": "Type the server",
+        "type": "Enter {name}",
         "loading": "Loading servers",
         "search": "Search servers",
-        "none": "No server with this name"
+        "none": "No server with this name",
+        "typeHint": "Write it as it shows on your profile in the game"
       },
       "id": {
         "placeholder": "e.g. 51xxxxxxxx",
@@ -504,11 +501,10 @@
         "checking": "Checking",
         "found": "Account found",
         "accountName": "Account name",
-        "accountId": "ID",
+        "accountId": "Player ID",
         "edit": "Edit the ID",
         "notFound": "We couldn't confirm this ID. Review it before paying",
         "unavailable": "Can't check right now, make sure the ID is right",
-        "unsupported": "This game has no ID check, so read your ID again before paying",
         "serverFirst": "Enter the server first, then press Check",
         "wait": "Too many tries. Wait a minute, then press Check",
         "error": "Couldn't check, try again",
@@ -517,7 +513,8 @@
           "label": "Where is it?",
           "title": "How to find your Player ID",
           "steps": ["Open the game and sign in", "Tap your profile picture", "Copy the number next to ID"]
-        }
+        },
+        "example": "e.g. {id}"
       },
       "login": {
         "title": "Top-up by account login",
@@ -527,14 +524,15 @@
           "password": "Use a password for this game only; change it after.",
           "time": "Stay logged out; delivered within 1 hour at most.",
           "safe": "Encrypted, never shown, deleted within 3 days at most."
-        }
+        },
+        "more": "More",
+        "less": "Less"
       },
       "regionStep": "Choose a region",
       "metaTitleTopup": "{name} top-up in Egypt (EGP) · GameArc",
       "metaTitleGift": "{name} gift card – digital code in EGP · GameArc",
       "metaFrom": "From EGP {price}.",
-      "soldOut": "Sold out",
-      "allRegions": "Show all regions ({n})",
+      "soldOut": "Unavailable right now",
       "promise": {
         "topup": "Top-up in seconds, 10 minutes at most",
         "code": "Code in seconds, 10 minutes at most",
@@ -547,7 +545,8 @@
         "topup": "Choose the region or server your account was made on; it’s usually in the game’s settings or on your in-game profile.",
         "ask": "Not sure? Ask us before you buy"
       },
-      "payWith": "Pay with"
+      "payWith": "Pay with",
+      "instead": "Available now instead"
     },
     "checkout": {
       "metaTitle": "Checkout · GameArc",
@@ -601,7 +600,8 @@
         "COMPLETED": "Completed",
         "FAILED": "Couldn't be completed",
         "REFUNDED": "Refunded",
-        "CANCELED": "Cancelled"
+        "CANCELED": "Cancelled",
+        "REFUSED": "Payment not completed"
       },
       "total": "Total",
       "date": "Ordered on",
@@ -609,6 +609,9 @@
       "codes": "Card codes",
       "copy": "Copy",
       "copied": "Copied",
+      "severalCodes": "Your order has {n} codes",
+      "severalCodesText": "Copy and redeem each one on its own. Your card reaches its full value after the last one.",
+      "codeOf": "Code {i} of {n}",
       "codesNote": "Keep these codes to yourself and never share them",
       "myOrders": "All my orders",
       "login": "Log in to see your order",
@@ -656,7 +659,8 @@
         "text": "If you have already paid, don’t cancel it: message us first.",
         "keep": "Keep it",
         "confirm": "Yes, cancel it"
-      }
+      },
+      "refusedGone": "The payment was cancelled or ran out, and this product is no longer available. Message us if you already paid."
     },
     "account": {
       "metaTitle": "My account · GameArc",
@@ -752,13 +756,21 @@
       "MENA": "MENA",
       "LATAM": "LATAM",
       "NA": "N. America",
-      "EU": "Europe"
+      "EU": "Europe",
+      "AE": "UAE"
     },
-    "showSoldOut": "Show sold-out packages ({n})",
+    "showSoldOut": "Show unavailable packages ({n})",
     "payNames": {
       "vodafone": "Vodafone Cash",
       "instapay": "InstaPay",
       "orange": "Orange Cash"
-    }
+    },
+    "faqPage": {
+      "metaTitle": "Common questions about top-ups, payment and refunds · GameArc",
+      "metaDescription": "Clear answers about game top-ups and gift cards on GameArc: delivery, ways to pay, codes and refunds.",
+      "text": "Quick answers about top-ups, payment, codes and refunds.",
+      "policies": "The policies in full"
+    },
+    "cardLogin": "Login"
   }
 }

@@ -38,7 +38,7 @@ export default function OrdersSection({ status }: { status: Filter }) {
   return (
     <section aria-labelledby="orders-title" className="@container flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 id="orders-title" className="font-heading text-[20px] font-bold text-fg-strong sm:text-[22px]">
+        <h2 id="orders-title" className="font-heading text-[20px] font-bold text-fg-strong lg:text-[24px]">
           {t("title")}
         </h2>
         <p className="text-[14px] leading-6 text-fg-muted">{t("subtitle")}</p>
@@ -155,7 +155,7 @@ function OrderCard({ order: o }: { order: MyOrder }) {
     >
       <div className="flex items-center justify-between gap-2">
         <OrderTypeTag order={o} />
-        <OrderStatusBadge status={o.status} size="sm" />
+        <OrderStatusBadge status={o.status} refused={o.paymentFailed} size="sm" />
       </div>
 
       <div className="flex items-center gap-3">

@@ -12,7 +12,7 @@ import { Link } from "@/i18n/navigation";
  * "editorial": no box around it), its product count, and the names of some games inside it (from the products the
  * home page already has), in one row that scrolls sideways.
  *  - Phones: the title and "View all" on one row (the line under the title from sm).
- *  - Compact tiles: about two and a half in view on phones (the next one peeking in), six on wide screens, with the
+ *  - Compact tiles: about three in view on phones (the next one peeking in), six on wide screens, with the
  *    arrows beside "View all" when the row overflows.
  * Hidden when the store has no categories with products yet.
  */
@@ -54,7 +54,7 @@ export default async function HomeCategories({ home }: { home: StoreHome }) {
     >
       <Rail
         label={t("title")}
-        itemClassName="w-[40%] sm:w-[24%] md:w-[19%] lg:w-[calc((100%-5*1.25rem)/6)]"
+        itemClassName="w-[30%] sm:w-[24%] md:w-[19%] lg:w-[calc((100%-5*1.25rem)/6)]"
         heading={{
           title: t("title"),
           subtitle: <span className="max-sm:hidden">{t("subtitle")}</span>,
@@ -67,7 +67,7 @@ export default async function HomeCategories({ home }: { home: StoreHome }) {
             category={category}
             showCount
             games={games.get(category.slug)}
-            sizes="(min-width: 1024px) 190px, (min-width: 768px) 19vw, (min-width: 640px) 24vw, 36vw"
+            sizes="(min-width: 1024px) 190px, (min-width: 768px) 19vw, (min-width: 640px) 24vw, 30vw"
             priority={i < 3}
           />
         ))}

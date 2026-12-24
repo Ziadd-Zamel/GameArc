@@ -30,6 +30,7 @@ import { useCancelOrder, useErrorMessage, useErrorToast, usePayOrder } from "@/h
 import { Link } from "@/i18n/navigation";
 import { queryKeys } from "@/lib/query/keys";
 import { toMoney } from "@/lib/utils/localize";
+import { splitCodes } from "@/lib/utils/split-codes";
 
 /*
  * What an order's page shows: the status on top, in words for what was bought (a gift card, an ID top-up or a login
@@ -59,7 +60,7 @@ const dateText = (iso: string, locale: string) =>
 export function OrderFrame({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex w-full flex-1 flex-col bg-page">
-      <div className="container-page mx-auto flex w-full max-w-[1040px] flex-col gap-4 py-6 lg:py-10">
+      <div className="container-page mx-auto flex w-full max-w-[1200px] flex-col gap-4 py-6 lg:py-10">
         {children}
       </div>
     </div>
@@ -160,6 +161,7 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
   const codesComing = ["PENDING_PAYMENT", "PAID", "PROCESSING"].includes(o.status);
   // The supplier finished without a code: support sends it, so never "your codes are here"
   const codesMissing = codesMissingOn(o);
+  const codes = splitCodes(o.codes);
   // The password is never shown, not even hidden
   const account = Object.entries(o.fields).filter(([kind, v]) => v && kind !== "PASSWORD");
 
@@ -182,7 +184,7 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
           : o.status === "REFUNDED" || o.status === "CANCELED"
             ? null
             : refused
-              ? t("refusedText")
+              ? t(payable ? "refusedText" : "refusedGone")
               : t(`stateText.${o.status}`, { type })}
       </Alert>
 
@@ -226,14 +228,21 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
               </OrderRow>
             ) : null}
           </dl>
-          {o.codes.length ? (
+          {codes.length ? (
             <div className="mt-3 flex flex-col gap-2.5 border-t border-divider pt-4">
               <h3 className="text-[14px] text-fg-muted">{t("codes")}</h3>
-              {o.codes.map((code, i) => (
+              {/* Several codes: said plainly, so nobody pastes them together or stops after the first */}
+              {codes.length > 1 ? (
+                <Alert size="sm" tone="info" title={t("severalCodes", { n: codes.length })}>
+                  {t("severalCodesText")}
+                </Alert>
+              ) : null}
+              {codes.map((code, i) => (
                 <CopyCode
                   key={i}
                   value={code}
-                  label={`${t("codes")} ${i + 1}`}
+                  label={codes.length > 1 ? t("codeOf", { i: i + 1, n: codes.length }) : t("codes")}
+                  showLabel={codes.length > 1}
                   texts={{ copy: t("copy"), copied: t("copied") }}
                 />
               ))}
@@ -254,7 +263,7 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
               </bdi>
             </OrderRow>
             <OrderRow label={t("state")}>
-              <OrderStatusBadge status={o.status} size="sm" />
+              <OrderStatusBadge status={o.status} refused={o.paymentFailed} size="sm" />
             </OrderRow>
             <OrderRow label={t("date")}>{dateText(o.createdAt, locale)}</OrderRow>
           </dl>

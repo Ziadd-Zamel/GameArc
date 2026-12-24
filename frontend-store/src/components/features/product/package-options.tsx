@@ -23,6 +23,7 @@ import type { Artwork, PackageOption } from "@/components/features/types";
 import { Amount, DiscountTag, Price, PriceLoading } from "@/components/features/catalogue/price";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Chip, ChipGroup } from "@/components/ui/chip";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { track } from "@/lib/tracking/client";
 import { isRtl } from "@/i18n/routing";
@@ -459,7 +460,7 @@ function Flag({ option }: { option: PackageOption }) {
   return (
     <span
       className={cn(
-        "absolute -top-[9px] start-2.5 inline-flex h-[19px] items-center gap-[3px] rounded-full px-[7px] text-[11px] font-bold whitespace-nowrap text-white shadow-[0_0_0_2px_var(--bg-surface)] [&>svg]:size-[11px]",
+        "absolute -top-[9px] start-2.5 inline-flex h-[19px] items-center gap-[3px] rounded-full px-[7px] text-[12px] font-bold whitespace-nowrap text-white shadow-[0_0_0_2px_var(--bg-surface)] [&>svg]:size-[11px]",
         "group-data-[comp=chip]/pkg:start-1/2 group-data-[comp=chip]/pkg:-translate-x-1/2 rtl:group-data-[comp=chip]/pkg:translate-x-1/2",
         !option.badge
           ? "bg-lime text-navy"
@@ -550,7 +551,7 @@ function ListBody({
         {option.bonusText || option.bonusUnits ? (
           <span
             className={cn(
-              "mt-0.5 inline-flex max-w-full items-center gap-1 self-start rounded-[10px] bg-lime-subtle px-2 py-px text-[11.5px] leading-[1.6] font-bold text-lime-text [&>svg]:size-3 [&>svg]:flex-none",
+              "mt-0.5 inline-flex max-w-full items-center gap-1 self-start rounded-[10px] bg-lime-subtle px-2 py-px text-[12px] leading-[1.6] font-bold text-lime-text [&>svg]:size-3 [&>svg]:flex-none",
               composition === "chip" && "self-center",
             )}
           >
@@ -794,9 +795,19 @@ function AmountPackages({
     options: hidden ? [...ready, ...(showOff ? sorted.filter(isOff) : [])] : sorted,
   };
   const stack = tiles === "stack";
+  // Phones show two in a row: a last one left alone takes the whole row
+  const lone = group.options.length % 2 === 1 && group.options.length > 1;
   return (
     <div className="@container/picker flex flex-col gap-3.5">
-      {groups.length > 1 ? (
+      {groups.length > 4 ? (
+        <ChipGroup label={t("packageGroups")} scroll>
+          {groups.map((g) => (
+            <Chip key={g.id} pressed={g.id === group.id} onPressedChange={() => setGid(g.id)}>
+              {g.title}
+            </Chip>
+          ))}
+        </ChipGroup>
+      ) : groups.length > 1 ? (
         <ToggleGroup
           block
           variant="solid"
@@ -809,7 +820,9 @@ function AmountPackages({
             <ToggleGroupItem
               key={g.id}
               value={g.id}
-              className={groups.length > 2 ? "flex-auto text-[14px]" : undefined}
+              className={
+                groups.length > 2 ? "flex-auto text-[13px] @min-[400px]/picker:text-[14px]" : undefined
+              }
             >
               {g.title}
             </ToggleGroupItem>
@@ -825,6 +838,7 @@ function AmountPackages({
         className={cn(
           "grid grid-cols-2 gap-x-2 gap-y-3 pt-2 @min-[440px]/picker:grid-cols-3 @min-[440px]/picker:gap-x-2.5 @min-[440px]/picker:gap-y-3.5",
           columns === "wide" && "@min-[700px]/picker:grid-cols-4",
+          lone && "@max-[439px]/picker:[&>:last-child]:col-span-2",
         )}
       >
         {tiles === "voucher"
@@ -857,7 +871,7 @@ function AmountPackages({
                   {badge ? (
                     <span
                       className={cn(
-                        "absolute -top-3 start-1/2 inline-flex h-6 -translate-x-1/2 items-center gap-1 overflow-hidden rounded-full px-2.5 text-[11.5px] font-extrabold whitespace-nowrap shadow-[0_4px_10px_-3px_rgb(4_12_32/0.35)] rtl:translate-x-1/2 [&>svg]:size-3.5 [&>svg]:flex-none",
+                        "absolute -top-3 start-1/2 inline-flex h-6 -translate-x-1/2 items-center gap-1 overflow-hidden rounded-full px-2.5 text-[12px] font-extrabold whitespace-nowrap shadow-[0_4px_10px_-3px_rgb(4_12_32/0.35)] rtl:translate-x-1/2 [&>svg]:size-3.5 [&>svg]:flex-none",
                         "before:absolute before:inset-y-0 before:start-0 before:w-1/3 before:animate-shine before:bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.75),transparent)] before:content-[''] rtl:[--flip:-1] motion-reduce:before:hidden",
                         special === "hot"
                           ? "bg-[linear-gradient(90deg,#ffa53d,#ff5f2e)] text-white"
@@ -958,7 +972,7 @@ function AmountPackages({
 
 /**
  * A package as a small card: its artwork on a stage, the name under it and a full-width price band that turns royal
- * when chosen. One badge at most, as on the other tiles.
+ * light when chosen. One badge at most, as on the other tiles.
  * look "card": a gift card on a dark stage tinted by a blurred copy of itself.
  * look "item": a top-up's item art (gems, coins, a pass) floating on a soft light stage with a glow behind it.
  */
@@ -1025,7 +1039,7 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
         {badge ? (
           <span
             className={cn(
-              "absolute start-2 top-2 inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-[11px] font-extrabold whitespace-nowrap [&>svg]:size-3 [&>svg]:flex-none",
+              "absolute start-2 top-2 inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-[12px] font-extrabold whitespace-nowrap [&>svg]:size-3 [&>svg]:flex-none",
               special === "hot"
                 ? "bg-[linear-gradient(90deg,#ffa53d,#ff5f2e)] text-white"
                 : "bg-lime text-navy",
@@ -1036,12 +1050,12 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
           </span>
         ) : null}
         {off ? (
-          <span className="absolute inset-x-2 top-1/2 inline-flex -translate-y-1/2 -rotate-6 items-center justify-center gap-1 rounded-[8px] border border-dashed border-white/55 bg-[rgb(11_31_61/0.82)] py-1 text-[11.5px] font-extrabold whitespace-nowrap text-white shadow-[0_6px_14px_-6px_rgb(0_0_0/0.6)] backdrop-blur-[2px] [&>svg]:size-3.5 [&>svg]:flex-none">
+          <span className="absolute inset-x-2 top-1/2 inline-flex -translate-y-1/2 -rotate-6 items-center justify-center gap-1 rounded-[8px] border border-dashed border-white/55 bg-[rgb(11_31_61/0.82)] py-1 text-[12px] font-extrabold whitespace-nowrap text-white shadow-[0_6px_14px_-6px_rgb(0_0_0/0.6)] backdrop-blur-[2px] [&>svg]:size-3.5 [&>svg]:flex-none">
             <PackageXIcon aria-hidden />
             {p.unavailable ? t("unavailable") : t("outOfStock")}
           </span>
         ) : null}
-        <RadioPrimitive.Indicator className="absolute end-2 top-2 inline-grid size-[22px] place-items-center rounded-full bg-lime text-navy shadow-[0_2px_6px_rgb(0_0_0/0.35)] [&>svg]:size-[13px] [&>svg]:stroke-3">
+        <RadioPrimitive.Indicator className="absolute end-2 top-2 inline-grid size-[22px] place-items-center rounded-full bg-accent-solid text-white shadow-[0_2px_6px_rgb(0_0_0/0.35)] [&>svg]:size-[13px] [&>svg]:stroke-3">
           <CheckIcon aria-hidden />
         </RadioPrimitive.Indicator>
       </span>
@@ -1052,7 +1066,7 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
         {p.name}
       </span>
       {p.duration || p.bonusText ? (
-        <span className="-mt-1 flex flex-col items-center px-1 pb-1.5 text-[11.5px] leading-[1.35] font-bold group-data-disabled/pack:opacity-55 @min-[440px]/picker:text-[12.5px]">
+        <span className="-mt-1 flex flex-col items-center px-1 pb-1.5 text-[12px] leading-[1.35] font-bold group-data-disabled/pack:opacity-55 @min-[440px]/picker:text-[12.5px]">
           {p.duration ? <span className="text-fg-body">{p.duration}</span> : null}
           {p.bonusText ? (
             <span className="text-accent-text">
@@ -1064,7 +1078,7 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
       <span
         className={cn(
           "-mx-1 mt-auto flex min-h-9 flex-wrap @min-[440px]/picker:-mx-1.5 max-[439px]:[&_[data-slot=amount]]:text-[15px] @min-[440px]/picker:min-h-11 items-center justify-center gap-x-2 border-t border-line-subtle bg-hover px-2 py-1.5 transition-colors duration-150",
-          "group-data-[state=checked]/pack:border-transparent group-data-[state=checked]/pack:bg-accent-solid group-data-[state=checked]/pack:[&_*]:text-white",
+          "group-data-[state=checked]/pack:border-[rgb(46_111_214/0.25)] group-data-[state=checked]/pack:bg-accent-subtle",
           off && "bg-[repeating-linear-gradient(-45deg,var(--bg-hover)_0_6px,var(--bg-raised)_6px_12px)]",
         )}
       >

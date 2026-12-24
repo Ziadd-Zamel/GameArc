@@ -14,7 +14,7 @@ import { errorMessage } from "@/lib/errors";
 
 /*
  * Search results shown as the store's own ProductCards, so search looks like the rest of the catalogue.
- *  - under two letters: the shop's first products to pick from (a short start message until they load);
+ *  - under two letters: the shop's first six products (a short start message until they load);
  *  - loading: one row of card skeletons (so the panel never scrolls while it waits);
  *  - results: a heading with the words and the count, the cards, and "See all results" only when there are more;
  *  - nothing found: a message, a way to ask us, and the same products; an error: a message (never the API's own words).
@@ -142,7 +142,7 @@ function SearchResults({
         </p>
         {total > shown.length ? (
           <Link
-            href={{ pathname: "/products", query: { q: term } }}
+            href={{ pathname: "/shop", query: { q: term } }}
             onClick={onPick}
             className="flex-none rounded-[6px] text-[13px] font-bold text-fg-link no-underline outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus-ring"
           >

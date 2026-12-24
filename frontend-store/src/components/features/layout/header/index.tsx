@@ -18,7 +18,7 @@ import StickyBar from "./sticky-bar";
  *  1. the lime announcement strip: the store settings' announcement, or the standing line, with "learn more";
  *  (phones only: a slim row with language and light/dark, PhoneSettingsBar)
  *  2. the navy bar: on phones its own PhoneBar (logo on the left, search and Log in); from md logo | search | Log in;
- *  3. the white page links row (Store, Home, Categories).
+ *  3. the white page links row (Home, Store, Categories).
  * A sticky copy of the navy bar alone (logo, search icon, actions) slides in once the page scrolls.
  */
 export default async function Header() {

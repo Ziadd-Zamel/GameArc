@@ -40,7 +40,10 @@ export default async function Footer() {
         { href: "/categories", label: t("categories") },
       ],
     },
-    { title: t("helpTitle"), links: HELP_PAGES.filter((k) => pages.includes(k)).map(page) },
+    {
+      title: t("helpTitle"),
+      links: [{ href: "/faq", label: t("faq") }, ...HELP_PAGES.filter((k) => pages.includes(k)).map(page)],
+    },
     { title: t("policiesTitle"), links: POLICY_PAGES.filter((k) => pages.includes(k)).map(page) },
   ];
   const contact = storeContact(settings);

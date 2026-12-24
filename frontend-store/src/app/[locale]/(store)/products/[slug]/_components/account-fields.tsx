@@ -9,7 +9,7 @@ import {
   type LookupResult,
 } from "@/components/features/product/game-id-input";
 import { Alert } from "@/components/ui/alert";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { latinDigits } from "@/lib/utils/latin-digits";
 import { SearchableSelect } from "@/components/ui/combobox";
@@ -70,6 +70,35 @@ export function checkAccount(
     if (f.kind === "PHONE" && !PHONE.test(value)) out[f.kind] = "invalidPhone";
   }
   return out;
+}
+
+/** What a login top-up means: the two lines to know before typing, the rest behind "more" */
+function LoginPoints() {
+  const t = useTranslations("Store.product.login");
+  const [all, setAll] = React.useState(false);
+  const shown = (["how", "password", "time", "safe"] as const).slice(0, all ? 4 : 2);
+  return (
+    <>
+      <ul className="mt-0.5 flex flex-col gap-0.5 text-[13px] leading-[1.55] sm:mt-1 sm:gap-1.5 sm:text-[13.5px]">
+        {shown.map((k) => (
+          <li
+            key={k}
+            className="flex gap-2 before:mt-[8px] before:size-1 before:flex-none before:rounded-full before:bg-current before:opacity-50 before:content-['']"
+          >
+            {t(`points.${k}`)}
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        aria-expanded={all}
+        onClick={() => setAll((v) => !v)}
+        className="mt-1 inline-flex min-h-8 items-center rounded-[4px] text-[13px] font-bold underline underline-offset-3 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-focus-ring"
+      >
+        {t(all ? "less" : "more")}
+      </button>
+    </>
+  );
 }
 
 export function AccountFields({
@@ -198,16 +227,7 @@ export function AccountFields({
           title={t("login.title")}
           className="gap-x-2 px-3 py-2.5 sm:gap-x-3 sm:px-[18px] sm:py-4 max-sm:[&_[data-slot=alert-title]]:text-[14px] max-sm:[&_[data-slot=alert-title]]:leading-5"
         >
-          <ul className="mt-0.5 flex flex-col gap-0.5 text-[12.5px] leading-[1.55] sm:mt-1 sm:gap-1.5 sm:text-[13.5px]">
-            {(["how", "password", "time", "safe"] as const).map((k) => (
-              <li
-                key={k}
-                className="flex gap-2 before:mt-[8px] before:size-1 before:flex-none before:rounded-full before:bg-current before:opacity-50 before:content-['']"
-              >
-                {t(`login.points.${k}`)}
-              </li>
-            ))}
-          </ul>
+          <LoginPoints />
         </Alert>
       ) : null}
       {fields.map((f) => {
@@ -215,30 +235,28 @@ export function AccountFields({
         const err = errorOf(f.kind);
         if (f.kind === "PLAYER_ID")
           return (
-            <div key={f.kind} className="flex flex-col gap-1.5">
-              <GameIdField
-                key={`${value.fields.SERVER_ID ?? ""}|${value.fields.USERNAME ?? ""}`}
-                texts={{
-                  ...t.raw("id"),
-                  label: labelOf(f),
-                  placeholder: f.placeholder || t("id.placeholder"),
-                  ...(noCheck && !login ? { helper: t("id.unsupported") } : {}),
-                }}
-                config={{
-                  charset: "text",
-                  pattern: playerIdPattern(slug),
-                  maxLength: 64,
-                  lookup: Boolean(packageId) && !login && !noCheck,
-                }}
-                lookup={lookup}
-                defaultValue={value.fields.PLAYER_ID ?? ""}
-                defaultFound={value.idState === "found" ? value.playerName : undefined}
-                onChange={onIdChange}
-              />
-              {err && value.idState !== "invalid" ? (
-                <FieldError>{errors.PLAYER_ID === "invalidText" ? t("id.invalid") : err}</FieldError>
-              ) : null}
-            </div>
+            <GameIdField
+              key={`${f.kind}|${value.fields.SERVER_ID ?? ""}|${value.fields.USERNAME ?? ""}`}
+              error={err ? t(errors.PLAYER_ID === "invalidText" ? "id.invalid" : "id.required") : null}
+              texts={{
+                ...t.raw("id"),
+                label: labelOf(f),
+                // The dashboard gives a sample ID: it is always introduced as an example
+                placeholder: /^\d/.test(f.placeholder ?? "")
+                  ? t("id.example", { id: f.placeholder! })
+                  : f.placeholder || t("id.placeholder"),
+              }}
+              config={{
+                charset: "text",
+                pattern: playerIdPattern(slug),
+                maxLength: 64,
+                lookup: Boolean(packageId) && !login && !noCheck,
+              }}
+              lookup={lookup}
+              defaultValue={value.fields.PLAYER_ID ?? ""}
+              defaultFound={value.idState === "found" ? value.playerName : undefined}
+              onChange={onIdChange}
+            />
           );
         if (f.kind === "SERVER_ID" && list.length > 0) {
           const pick = (v: string) =>
@@ -300,7 +318,7 @@ export function AccountFields({
               placeholder={
                 (f.kind === "SERVER_ID" && loadingServers ? t("server.loading") : undefined) ||
                 f.placeholder ||
-                (f.kind === "SERVER_ID" && !f.label ? t("server.type") : undefined)
+                (f.kind === "SERVER_ID" ? t("server.type", { name: labelOf(f) }) : undefined)
               }
               maxLength={f.kind === "PASSWORD" ? 128 : 64}
               value={value.fields[f.kind] ?? ""}
@@ -313,6 +331,10 @@ export function AccountFields({
               }
               aria-invalid={Boolean(err) || undefined}
             />
+            {/* No list to pick from (or it could not be loaded): never an empty box with no word on what goes in it */}
+            {f.kind === "SERVER_ID" && !loadingServers ? (
+              <FieldDescription>{t("server.typeHint")}</FieldDescription>
+            ) : null}
             {err ? <FieldError>{err}</FieldError> : null}
           </Field>
         );

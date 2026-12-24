@@ -35,7 +35,7 @@ export default function PCSearch() {
           const words = q.trim();
           if (!words) return;
           setOpen(false);
-          router.push({ pathname: "/products", query: { q: words } });
+          router.push({ pathname: "/shop", query: { q: words } });
         }}
       >
         <SearchInput

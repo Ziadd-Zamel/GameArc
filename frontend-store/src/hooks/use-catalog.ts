@@ -58,6 +58,18 @@ export function useSuggested(enabled: boolean) {
   });
 }
 
+/** The store page's list, a page at a time: starts from the server's copy, and keeps the last products on screen while
+ *  the next ones load */
+export function useShopProducts(query: ProductsInput, initialData?: StoreProductsPage) {
+  return useQuery({
+    queryKey: queryKeys.catalog.products({ paged: true, ...query }),
+    queryFn: () => callAction(searchProductsService, query),
+    initialData,
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}
+
 /** Every product (or a search), with "load more" */
 export function useProducts(query: Omit<ProductsInput, "page"> = {}, initialPage?: StoreProductsPage) {
   return useInfiniteQuery({

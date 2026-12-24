@@ -143,15 +143,19 @@ type CardRow = Prisma.ProductGetPayload<{ select: ReturnType<typeof cardSelect> 
 function toCard(p: CardRow, zone: StoreZone, rates: ExchangeRates | null) {
   let from: { price: Prisma.Decimal; compareAtPrice: Prisma.Decimal | null } | null = null;
   let onSale = false;
+  let opensOn: string | null = null;
+  const links = nearestFirst(p.regions);
   // The page opens on the first region, and there the first group, with something to buy: the card says that price
-  for (const link of nearestFirst(p.regions)) {
+  for (const link of links) {
     const packs = link.packages.filter((pack) => pack.prices[0] && sellable(pack.offers, rates));
     for (const { prices } of packs) if (prices[0]!.compareAtPrice?.gt(prices[0]!.price)) onSale = true;
     if (from) continue;
     const group = link.packages.find((x) => packs.some((s) => s.groupId === x.groupId))?.groupId;
     for (const { groupId, prices } of packs)
       if (groupId === group && (!from || prices[0]!.price.lt(from.price))) from = prices[0]!;
+    if (from) opensOn = link.region.code;
   }
+  const regionCodes = links.filter((r) => r.packages.length > 0).map((r) => r.region.code);
   return {
     id: p.id,
     slug: p.slug,
@@ -166,7 +170,8 @@ function toCard(p: CardRow, zone: StoreZone, rates: ExchangeRates | null) {
     tags: p.tags,
     /** Delivered by signing in to the customer's game account (asks for a password) */
     loginTopup: p.checkoutFields.length > 0,
-    regionCodes: [...new Set(p.regions.filter((r) => r.packages.length > 0).map((r) => r.region.code))],
+    /** The region fromPrice belongs to comes first */
+    regionCodes: [...new Set(opensOn ? [opensOn, ...regionCodes] : regionCodes)],
     /** null = nothing can be bought in this country right now */
     fromPrice: from?.price.toString() ?? null,
     compareAtPrice:
