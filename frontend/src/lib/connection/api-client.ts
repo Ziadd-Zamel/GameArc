@@ -1,7 +1,10 @@
 import "server-only";
 
+import { headers as requestHeaders } from "next/headers";
+
 import { getSessionToken } from "@/lib/auth/session";
 import { logRequest, logResponse } from "@/lib/connection/api-logger";
+import { clientIpHeaders } from "@/lib/connection/client-ip";
 import { apiBaseUrl } from "@/lib/connection/config";
 
 /**
@@ -87,6 +90,8 @@ async function request<T>(
 
   const headers = new Headers(opts.headers);
   headers.set("Accept", "application/json");
+  for (const [name, value] of Object.entries(clientIpHeaders(await requestHeaders())))
+    headers.set(name, value);
 
   if (auth) {
     const token = tokenOpt ?? (await getSessionToken())?.accessToken;

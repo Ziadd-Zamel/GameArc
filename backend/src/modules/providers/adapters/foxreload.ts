@@ -49,7 +49,8 @@ const SKIP_TAGS = new Set(['esim']);
  * 4 a second stays under both; a 429 anyway is waited out by requestJson.
  */
 const throttle = createThrottle(250);
-const call = (url: string, init: RequestInit) => requestJson(NAME, url, init, { throttle });
+const call = (url: string, init: RequestInit, once = false) =>
+  requestJson(NAME, url, init, { throttle, once });
 
 type Node = { id: string; name: string; imageUrl: string | null; tags: string[] };
 /** Where a category sits: its brand/game (level 1 under the section) and region (level 2) */
@@ -345,6 +346,28 @@ Object.assign(foxreload, {
         body: '{}',
       }).catch(() => undefined);
 
+    const read = (id: string) => call(`${base}/api/orders/${encodeURIComponent(id)}`, init);
+    const statusOf = (body: unknown) => (isObject(body) ? str(body.status)?.toLowerCase() : undefined);
+    /**
+     * Paying answered "busy": paid or not? The order itself says. Still unpaid: cancelled, and only once FoxReload
+     * confirms that may another supplier be tried. Anything unclear stays UNKNOWN
+     */
+    const settleBusyPay = async (id: string, err: unknown): Promise<OrderResult> => {
+      try {
+        const now = await read(id);
+        if (statusOf(now) !== 'active') return fromFoxOrder(now);
+        await cancel(id);
+        if (statusOf(await read(id)) === 'cancelled')
+          return result('REJECTED', {
+            providerOrderId: id,
+            error: 'FoxReload: busy, cancelled before paying',
+          });
+      } catch {
+        // Still no clear answer
+      }
+      return writeFailure(err, id);
+    };
+
     // 1. Live price, stock and note fields
     let p: Record<string, unknown>;
     try {
@@ -411,13 +434,16 @@ Object.assign(foxreload, {
 
     // 3. Pay from our balance. Refused (no balance…): cancel so nothing is left hanging
     try {
-      await call(`${base}/api/orders/${encodeURIComponent(orderId)}/pay`, {
-        ...init,
-        method: 'POST',
-        body: '{}',
-      });
+      await call(
+        `${base}/api/orders/${encodeURIComponent(orderId)}/pay`,
+        { ...init, method: 'POST', body: '{}' },
+        true,
+      );
     } catch (err) {
-      const failure = writeFailure(err, orderId);
+      const failure =
+        err instanceof ProviderError && err.status === 503
+          ? await settleBusyPay(orderId, err)
+          : writeFailure(err, orderId);
       if (failure.state === 'REJECTED') await cancel(orderId);
       return failure;
     }

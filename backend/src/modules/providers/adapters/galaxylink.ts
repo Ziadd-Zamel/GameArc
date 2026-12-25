@@ -470,7 +470,9 @@ Object.assign(galaxylink, {
         if (err.code === ORDER_EXISTS) {
           // Sent before (a retry): read what happened to the first one
           try {
-            return await infoByPartnerId(base, input.kind, input.transactionId, live.login);
+            const first = await infoByPartnerId(base, input.kind, input.transactionId, live.login);
+            // It just said this order exists: "not found" now only means it isn't listed yet
+            return first.state === 'REJECTED' ? { ...first, state: 'UNKNOWN' } : first;
           } catch (inner) {
             return writeFailure(inner);
           }

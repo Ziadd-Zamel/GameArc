@@ -33,6 +33,8 @@ import { env } from '../../config/env';
 
 /** A customer may leave at most this many orders unpaid at once */
 const MAX_UNPAID = 5;
+/** A purchase call (retries and waits included) is over by then */
+const STILL_SENDING_MS = 15 * 60 * 1000;
 const FIELD_KINDS = ['PLAYER_ID', 'SERVER_ID', 'USERNAME', 'EMAIL', 'PHONE', 'PASSWORD'] as const;
 /** Shown in place of a password: views say one was given, never what it is */
 const HIDDEN = '********';
@@ -271,7 +273,8 @@ async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
   }
   const { pack, product, region } = await packageForSale(body.packageId, zoneId, staff);
   const unitPrice = pack.prices[0]?.price;
-  if (!unitPrice)
+  // 0 is a price someone forgot to fill, never a free package
+  if (!unitPrice?.gt(0))
     throw ApiError.badRequest('This package is not sold in your country', { code: 'NOT_SOLD_HERE' });
 
   const checkoutData: Record<string, string> = checkFields(product.checkoutFields, body.fields);
@@ -424,19 +427,25 @@ export async function place(
 
   const draft = await orderDraft(user.zone, body, staff);
 
-  const unpaid = await prisma.order.count({ where: { userId, status: 'PENDING_PAYMENT' } });
-  if (unpaid >= MAX_UNPAID)
-    throw ApiError.conflict('Pay or cancel your unpaid orders first', { code: 'UNPAID_LIMIT' });
-
   let order: Order;
   try {
-    order = await prisma.order.create({
-      data: { ...draft, userId, idempotencyKey, ...(body.tracking && { tracking: body.tracking }) },
+    order = await prisma.$transaction(async (tx) => {
+      // One order of a customer at a time, so parallel requests can't each pass the count
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`place-order:${userId}`}))`;
+      const unpaid = await tx.order.count({ where: { userId, status: 'PENDING_PAYMENT' } });
+      if (unpaid >= MAX_UNPAID)
+        throw ApiError.conflict('Pay or cancel your unpaid orders first', { code: 'UNPAID_LIMIT' });
+      return tx.order.create({
+        data: { ...draft, userId, idempotencyKey, ...(body.tracking && { tracking: body.tracking }) },
+      });
     });
   } catch (err) {
-    // A parallel copy of the same request made it first: answer with that one
+    // A parallel copy of the same request made it first (and may have been the last the limit allows): answer with
+    // that one
     const again =
-      idempotencyKey && err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002'
+      idempotencyKey &&
+      ((err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') ||
+        err instanceof ApiError)
         ? await replayOrder(userId, idempotencyKey)
         : null;
     if (again) return again;
@@ -809,6 +818,18 @@ export async function setNote(id: string, note: string) {
  * the next provider may be tried.
  */
 export async function markAttemptFailed(id: string, attemptId: string) {
+  // No answer saved yet and just made: the purchase call may still be running, and failing it now would buy twice
+  const sending = await prisma.orderAttempt.count({
+    where: {
+      id: attemptId,
+      orderId: id,
+      status: 'UNKNOWN',
+      checkedAt: null,
+      createdAt: { gt: new Date(Date.now() - STILL_SENDING_MS) },
+    },
+  });
+  if (sending > 0)
+    throw ApiError.conflict('This provider order is still being sent, try again in a few minutes');
   const { count } = await prisma.orderAttempt.updateMany({
     where: { id: attemptId, orderId: id, status: { in: ['PROCESSING', 'UNKNOWN'] } },
     data: { status: 'FAILED', error: 'Marked as failed by support' },

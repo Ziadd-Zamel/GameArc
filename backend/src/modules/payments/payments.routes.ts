@@ -12,6 +12,10 @@ import { confirmPayment } from './payments.service';
  */
 export const paymentWebhookRoutes = Router();
 
+/** Anyone can send a wrong signature: one row a minute, so nobody can fill the activity log */
+const BAD_SIGNATURE_LOG_MS = 60_000;
+let badSignatureLoggedAt = 0;
+
 paymentWebhookRoutes.post(
   '/cashly/webhook',
   express.raw({ type: '*/*', limit: '32kb' }),
@@ -19,12 +23,15 @@ paymentWebhookRoutes.post(
     const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
     if (!signatureValid(raw, req.get('x-cashly-signature'))) {
       logger.warn({ ip: req.ip }, 'Cashly webhook with a bad signature');
-      recordActivity({
-        area: 'PAYMENT',
-        action: 'payment.bad_signature',
-        level: 'WARNING',
-        message: `Refused a payment webhook with a wrong or stale signature (from ${req.ip})`,
-      });
+      if (Date.now() - badSignatureLoggedAt > BAD_SIGNATURE_LOG_MS) {
+        badSignatureLoggedAt = Date.now();
+        recordActivity({
+          area: 'PAYMENT',
+          action: 'payment.bad_signature',
+          level: 'WARNING',
+          message: `Refused a payment webhook with a wrong or stale signature (from ${req.ip})`,
+        });
+      }
       res.status(401).json({ ok: false });
       return;
     }

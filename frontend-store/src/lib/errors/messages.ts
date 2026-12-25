@@ -16,6 +16,10 @@ const BY_CODE: Record<string, Words> = {
     ar: "الباقة غير متوفرة الآن، اختر باقة أخرى",
     en: "This package is out of stock, pick another one",
   },
+  PRICE_CHANGED: {
+    ar: "سعر الباقة تغيّر، اطلبها من جديد بالسعر الحالي",
+    en: "The price of this package changed, order it again at the current price",
+  },
   SERVER_OUTDATED: {
     ar: "ارجع إلى صفحة المنتج واختر السيرفر من جديد",
     en: "Go back to the product and choose the server again",

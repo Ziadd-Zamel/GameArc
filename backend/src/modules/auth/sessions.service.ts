@@ -25,9 +25,18 @@ export function tokenPolicy(role: Role) {
     ? {
         accessTtl: env.CUSTOMER_ACCESS_TOKEN_EXPIRES_IN,
         refreshDays: env.CUSTOMER_REFRESH_TOKEN_EXPIRES_DAYS,
+        sessionDays: env.CUSTOMER_SESSION_MAX_DAYS,
       }
-    : { accessTtl: env.JWT_ACCESS_EXPIRES_IN, refreshDays: env.REFRESH_TOKEN_EXPIRES_DAYS };
+    : {
+        accessTtl: env.JWT_ACCESS_EXPIRES_IN,
+        refreshDays: env.REFRESH_TOKEN_EXPIRES_DAYS,
+        sessionDays: env.STAFF_SESSION_MAX_DAYS,
+      };
 }
+
+/** Past the longest a sign-in may last (tokenPolicy sessionDays): neither its access nor its refresh token works */
+export const sessionTooOld = (session: { createdAt: Date }, role: Role) =>
+  Date.now() - session.createdAt.getTime() > tokenPolicy(role).sessionDays * DAY_MS;
 
 function signAccessToken(user: TokenSubject, sessionId: string) {
   return jwt.sign({ role: user.role, sid: sessionId }, env.JWT_ACCESS_SECRET, {
@@ -111,7 +120,19 @@ export async function revokeAllSessions(userId: string, keep?: string) {
 export async function sessionIsValid(sessionId: string, userId: string, role: Role) {
   const s = await prisma.userSession.findUnique({
     where: { id: sessionId },
-    select: { userId: true, revokedAt: true, user: { select: { isActive: true, role: true } } },
+    select: {
+      userId: true,
+      revokedAt: true,
+      createdAt: true,
+      user: { select: { isActive: true, role: true } },
+    },
   });
-  return !!s && !s.revokedAt && s.userId === userId && s.user.isActive && s.user.role === role;
+  return (
+    !!s &&
+    !s.revokedAt &&
+    s.userId === userId &&
+    s.user.isActive &&
+    s.user.role === role &&
+    !sessionTooOld(s, role)
+  );
 }

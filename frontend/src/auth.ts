@@ -89,7 +89,7 @@ export const authOptions: AuthOptions = {
         phone: token.phone ?? null,
         role: token.role,
       };
-      session.accessToken = token.accessToken;
+      // Never the access token: this object is sent to the browser (/api/auth/session)
       session.error = token.error;
       return session;
     },

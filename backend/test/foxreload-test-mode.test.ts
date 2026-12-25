@@ -13,6 +13,9 @@ import type { PlaceOrderInput } from '../src/modules/providers/adapters/types';
 type Call = { method: string; path: string; body: Record<string, unknown> | null };
 let calls: Call[] = [];
 let answeredMock: boolean | undefined = undefined;
+let payStatus = 200;
+/** What the order says after a busy pay, read by read */
+let reads: string[] = [];
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -20,6 +23,8 @@ const json = (body: unknown, status = 200) =>
 beforeEach(() => {
   calls = [];
   answeredMock = undefined;
+  payStatus = 200;
+  reads = [];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init: RequestInit = {}) => {
@@ -34,7 +39,8 @@ beforeEach(() => {
         return json({ id: 'FX1', status: 'active', isMock: mock, items: [] });
       }
       if (path === '/api/orders/FX1')
-        return json({ id: 'FX1', status: 'completed', isMock: true, items: [] });
+        return json({ id: 'FX1', status: reads.shift() ?? 'completed', isMock: true, items: [] });
+      if (path === '/api/orders/FX1/pay') return json({}, payStatus);
       return json({});
     }),
   );
@@ -130,5 +136,30 @@ describe('FOXRELOAD_TEST_MODE', () => {
     expect(res.state).toBe('REJECTED');
     expect(paid()).toBe(false);
     expect(cancelled()).toBe(true);
+  });
+});
+
+describe('paying a FoxReload order (GA-SEC-06)', () => {
+  const busyPay = async (...answers: string[]) => {
+    env.FOXRELOAD_TEST_MODE = 'false';
+    payStatus = 503;
+    reads = answers;
+    const res = await foxreload.placeOrder!(config, input(false));
+    expect(calls.filter((c) => c.path.endsWith('/pay'))).toHaveLength(1); // never paid twice
+    return res;
+  };
+
+  it('a 503 on an order that was paid after all: kept, not cancelled', async () => {
+    expect((await busyPay('processing')).state).toBe('PROCESSING');
+    expect(cancelled()).toBe(false);
+  });
+
+  it('a 503 on an unpaid order: another supplier may be tried once FoxReload confirms it is cancelled', async () => {
+    expect((await busyPay('active', 'cancelled')).state).toBe('REJECTED');
+    expect(cancelled()).toBe(true);
+  });
+
+  it('a 503 whose order stays unclear is unknown: nothing else is bought', async () => {
+    expect(await busyPay('active', 'active')).toMatchObject({ state: 'UNKNOWN', providerOrderId: 'FX1' });
   });
 });

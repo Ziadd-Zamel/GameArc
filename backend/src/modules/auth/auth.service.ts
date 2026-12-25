@@ -21,6 +21,7 @@ import {
   revokeAllSessionsOps,
   revokeSession,
   rotateInSession,
+  sessionTooOld,
   startSession,
 } from './sessions.service';
 
@@ -249,13 +250,14 @@ export async function refresh(
     where: { tokenHash: hashToken(refreshToken) },
     include: {
       user: { select: { id: true, role: true, isActive: true } },
-      session: { select: { revokedAt: true } },
+      session: { select: { revokedAt: true, createdAt: true } },
     },
   });
 
   if (!stored || stored.expiresAt < new Date() || !stored.user.isActive || stored.session?.revokedAt) {
     throw invalid;
   }
+  if (stored.session && sessionTooOld(stored.session, stored.user.role)) throw invalid;
 
   // Rotated seconds ago in a still-open session: a parallel copy of the same refresh, not theft. Refused
   // without ending anything; the copy that won already holds the new tokens. Nothing new is issued here.

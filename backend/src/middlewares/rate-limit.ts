@@ -69,15 +69,19 @@ export const codeCheckLimiter = rateLimit({
 /**
  * Login, per email: only failed attempts count. Stops guessing one account's password from many IPs, which the
  * per-IP loginLimiter can't see. Higher than the IP limit so a stranger can't easily lock someone out.
+ * Each login has its own count: wrong tries on the public store login never lock staff out of the dashboard.
  */
-export const loginEmailLimiter = rateLimit({
-  ...base,
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
-  skipSuccessfulRequests: true,
-  skip: (req) => typeof req.body?.email !== 'string',
-  keyGenerator: (req) => `email:${String(req.body.email).trim().toLowerCase().slice(0, 254)}`,
-});
+const perEmailLimiter = () =>
+  rateLimit({
+    ...base,
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    skipSuccessfulRequests: true,
+    skip: (req) => typeof req.body?.email !== 'string',
+    keyGenerator: (req) => `email:${String(req.body.email).trim().toLowerCase().slice(0, 254)}`,
+  });
+export const loginEmailLimiter = perEmailLimiter();
+export const adminLoginEmailLimiter = perEmailLimiter();
 
 /**
  * Anonymous visitor events from the store (POST /store/events): per shopper IP (the store's server forwards it).

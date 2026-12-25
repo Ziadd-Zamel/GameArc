@@ -55,6 +55,11 @@ type RequestOptions = {
   timeoutMs?: number;
   /** A POST that only reads (a catalog listing), so it is retried like a GET */
   read?: boolean;
+  /**
+   * A write the provider can't recognise as a repeat (paying an order): a 503 may come after it went through, so it
+   * is an answer, not a reason to send it again. A 429 is refused up front and still waited out
+   */
+  once?: boolean;
 };
 
 /**
@@ -66,7 +71,7 @@ export async function requestJson(
   provider: string,
   url: string,
   init: RequestInit = {},
-  { throttle, timeoutMs = TIMEOUT_MS, read }: RequestOptions = {},
+  { throttle, timeoutMs = TIMEOUT_MS, read, once }: RequestOptions = {},
 ): Promise<unknown> {
   let res: Response;
   for (let attempt = 0; ; attempt++) {
@@ -90,7 +95,8 @@ export async function requestJson(
       continue;
     }
 
-    if ((res.status !== 429 && res.status !== 503) || attempt >= MAX_RETRIES) break;
+    const busy = res.status === 429 || (res.status === 503 && !once);
+    if (!busy || attempt >= MAX_RETRIES) break;
     const wait = Math.min(retryDelay(res, attempt) + 100, MAX_WAIT_MS);
     logger.warn({ provider, status: res.status, waitMs: wait }, 'Provider busy, retrying');
     await res.body?.cancel();

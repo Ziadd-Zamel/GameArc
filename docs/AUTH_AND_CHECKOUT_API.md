@@ -27,6 +27,8 @@ back to the other language when one is empty. This applies to `/store/*`, `GET /
   So these take effect on the **next request**, even though the token hasn't expired:
   blocking, deletion, a role change, logout, logout-all, a password change or reset, account recovery and
   refresh-token reuse. Unblocking does not reopen old sessions.
+- The longest one sign-in lasts, however often it is refreshed: customers 180 days (`CUSTOMER_SESSION_MAX_DAYS`), staff
+  30 days (`STAFF_SESSION_MAX_DAYS`), counted from the sign-in. Then both tokens answer 401 and the password is asked again.
 - Rolling session: each refresh returns a new pair with full lifetimes (7 days and 15 days). The old refresh
   token stops working at once. Presenting an already-used refresh token is treated as theft and ends every
   session of the account. If the refresh token expires (15 days without a refresh), the customer logs in again.

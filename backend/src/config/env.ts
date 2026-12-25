@@ -75,6 +75,12 @@ export const envSchema = z
       .default('7d'),
     /** Customers: refresh token lifetime in days. Every refresh rotates it and starts the days again */
     CUSTOMER_REFRESH_TOKEN_EXPIRES_DAYS: z.coerce.number().int().positive().max(365).default(15),
+    /**
+     * The longest one sign-in lasts, in days, however often it is refreshed: after it the password is asked again,
+     * so a stolen session can't be kept alive for good. Counted from the sign-in
+     */
+    CUSTOMER_SESSION_MAX_DAYS: z.coerce.number().int().min(1).max(3650).default(180),
+    STAFF_SESSION_MAX_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
     /** Emailed 6-digit codes (email verification, account recovery) */
     EMAIL_CODE_EXPIRES_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
     EMAIL_CODE_RESEND_SECONDS: z.coerce.number().int().min(10).max(3600).default(60),

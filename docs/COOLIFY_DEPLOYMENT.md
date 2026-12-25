@@ -205,11 +205,11 @@ Some values are read when an image is **built**, the rest when a container **run
 | When                           | Dashboard (`web`)                                           | Store (`store`)                       | API                |
 | ------------------------------ | ----------------------------------------------------------- | ------------------------------------- | ------------------ |
 | Build time (change = redeploy) | `API_URL` (fixed), `R2_PUBLIC_URL`, `NEXT_PUBLIC_STORE_URL` | `API_URL` (fixed), `R2_PUBLIC_URL`    | none               |
-| Run time                       | `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `R2_PUBLIC_URL`          | `API_URL` (fixed), `STORE_SERVER_KEY` | every API variable |
+| Run time                       | `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `R2_PUBLIC_URL`, `STORE_SERVER_KEY` | `API_URL` (fixed), `STORE_SERVER_KEY` | every API variable |
 
 No build value is secret, and the Dockerfiles declare no other build value, so no secret ends up inside an
 image or in browser code. Only variables named `NEXT_PUBLIC_*` are put into browser code: the dashboard has
-one (the store's address), the store has none. Backend secrets are given only to the `api` container, except `STORE_SERVER_KEY`, which the store needs too
+one (the store's address), the store has none. Backend secrets are given only to the `api` container, except `STORE_SERVER_KEY`, which the store and the dashboard need too
 (at run time, never in its image).
 
 Copy-ready template (placeholders only):
@@ -284,7 +284,7 @@ Every variable:
 | `JWT_ACCESS_SECRET`                           | yes            | generated (5.1)                                 | 43+ characters (256 bits), never the example. Changing it signs everyone out                                         |
 | `NEXTAUTH_SECRET`                             | yes            | generated (5.1), different from the above       | Changing it signs everyone out                                                                                       |
 | `CODES_ENCRYPTION_KEY`                        | yes            | generated (5.1)                                 | Never change it once orders exist; keep a copy off the server                                                        |
-| `STORE_SERVER_KEY`                            | yes            | generated (5.1)                                 | Given to the API and the store. Without it every shopper shares the store's IP in the rate limits                    |
+| `STORE_SERVER_KEY`                            | yes            | generated (5.1)                                 | Given to the API, the store and the dashboard. Without it all visitors share one IP in the rate limits                    |
 | `R2_ACCOUNT_ID`                               | yes            | R2 overview page                                |                                                                                                                      |
 | `R2_ACCESS_KEY_ID`                            | yes            | R2 API token                                    |                                                                                                                      |
 | `R2_SECRET_ACCESS_KEY`                        | yes            | R2 API token                                    |                                                                                                                      |
@@ -312,7 +312,7 @@ Every variable:
 | `LOG_LEVEL`                                   | no             | default `info`                                  |                                                                                                                      |
 
 Fixed in `docker-compose.prod.yml`, not to be set in Coolify: `NODE_ENV=production`, `PORT`,
-`DATABASE_URL`, `TRUST_PROXY=1`, `STORE_TRUST_PROXY=1`, `CLUSTER_WORKERS=1`, `API_URL` (the dashboard and the store reach the API at
+`DATABASE_URL`, `TRUST_PROXY=1`, `STORE_TRUST_PROXY=1`, `DASHBOARD_TRUST_PROXY=1`, `CLUSTER_WORKERS=1`, `API_URL` (the dashboard and the store reach the API at
 `http://api:3000/api/v1` inside the stack), `API_LOG=basic`.
 
 **Leave Cashly and the provider keys empty for the first deploy.** Turn them on one at a time once the
