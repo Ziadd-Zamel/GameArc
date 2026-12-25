@@ -102,6 +102,7 @@ function Indicator() {
 /**
  * Header button. Optional: a leading `icon`, a `subtitle`, a `count` beside the title, a `status`
  * (a badge) and a `trailing` value at the end (a total or a status, for summaries).
+ * `level`: its heading level for screen readers, 3 unless it stands right under the page's title (2).
  */
 function AccordionTrigger({
   className,
@@ -111,6 +112,7 @@ function AccordionTrigger({
   count,
   status,
   trailing,
+  level,
   force,
   ...props
 }: React.ComponentProps<typeof AccordionPrimitive.Trigger> & {
@@ -119,10 +121,11 @@ function AccordionTrigger({
   count?: number;
   status?: React.ReactNode;
   trailing?: React.ReactNode;
+  level?: 2;
   force?: "focus";
 }) {
   return (
-    <AccordionPrimitive.Header className="m-0 flex font-sans">
+    <AccordionPrimitive.Header aria-level={level} className="m-0 flex font-sans">
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         data-force={force}

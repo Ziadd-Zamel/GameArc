@@ -21,10 +21,7 @@ export default async function SiteJsonLd() {
   };
 
   // Structured data
-  const graph = [
-    buildOrganizationJsonLd(locale, storeContact(settings), names),
-    buildWebSiteJsonLd(locale, locale === "ar" ? names.ar : names.en),
-  ];
+  const graph = [buildOrganizationJsonLd(storeContact(settings), names), buildWebSiteJsonLd(locale, names)];
 
   return <JsonLd data={{ "@context": "https://schema.org", "@graph": graph }} />;
 }

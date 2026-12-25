@@ -1,12 +1,11 @@
 /*
  * The store's ways to reach it, for the header, footer and contact page.
  * The dashboard's store settings come first; until they are filled in, these fallbacks are used.
- * Email: the address shown can differ from the one the link writes to (shown "support@", delivered to the owner).
  * Facebook and Instagram point to the sites themselves until the store pages are set here or in the dashboard.
  */
 const FALLBACK = {
   whatsapp: "+201204143067",
-  email: { shown: "support@gamearck.com", address: "ziadzamel@gamearck.com" },
+  email: "support@gamearck.com",
   facebook: "https://www.facebook.com/",
   instagram: "https://www.instagram.com/",
 };
@@ -36,9 +35,7 @@ export const whatsappHref = (number: string, text?: string) =>
 
 export function storeContact(settings: PublicSettings | null): StoreContact {
   const wa = settings?.whatsapp || FALLBACK.whatsapp;
-  const email = settings?.supportEmail
-    ? { shown: settings.supportEmail, address: settings.supportEmail }
-    : FALLBACK.email;
+  const email = settings?.supportEmail || FALLBACK.email;
   const phone = settings?.supportPhone;
 
   const links: Record<keyof PublicSettings["social"], string | null> = {
@@ -65,7 +62,7 @@ export function storeContact(settings: PublicSettings | null): StoreContact {
   return {
     whatsapp: wa ? { shown: wa, href: whatsappHref(wa) } : null,
     phone: phone ? { shown: phone, href: `tel:${phone.replace(/\s/g, "")}` } : null,
-    email: email ? { shown: email.shown, href: `mailto:${email.address}` } : null,
+    email: email ? { shown: email, href: `mailto:${email}` } : null,
     social,
   };
 }

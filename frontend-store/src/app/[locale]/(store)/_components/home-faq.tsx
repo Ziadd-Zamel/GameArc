@@ -68,7 +68,7 @@ export default async function HomeFaq({
         <Accordion type="single" collapsible variant="grouped" defaultValue={items[0].id}>
           {items.map((item) => (
             <AccordionItem key={item.id} value={item.id}>
-              <AccordionTrigger>
+              <AccordionTrigger level={heading ? undefined : 2}>
                 <span dir="auto">{item.question}</span>
               </AccordionTrigger>
               {/* Every answer is in the HTML (closed ones hidden), matching the FAQPage data */}

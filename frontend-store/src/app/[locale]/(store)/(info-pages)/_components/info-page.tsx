@@ -146,7 +146,7 @@ export default async function InfoPage({
                   className="rounded-[16px] bg-surface px-2 ring-1 ring-line-subtle lg:hidden dark:bg-raised"
                 >
                   <AccordionItem value="toc">
-                    <AccordionTrigger>{t("onThisPage")}</AccordionTrigger>
+                    <AccordionTrigger level={2}>{t("onThisPage")}</AccordionTrigger>
                     <AccordionContent>
                       <PageSections sections={sections} />
                     </AccordionContent>

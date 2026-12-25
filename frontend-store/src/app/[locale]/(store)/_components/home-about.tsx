@@ -46,6 +46,7 @@ export default async function HomeAbout({ seo }: { seo: SeoTexts }) {
         </div>
         <Link href="/about" className={`${buttonVariants({ variant: "outline" })} flex-none`}>
           {t("more")}
+          <span className="sr-only">: {t("title")}</span>
           <ChevronLeftIcon aria-hidden className="ltr:rotate-180" />
         </Link>
       </div>

@@ -143,6 +143,7 @@ function Browser({ initial, limit }: Props) {
         </div>
       ) : products.length ? (
         <>
+          <h2 className="sr-only">{t("listLabel")}</h2>
           <ul aria-label={t("listLabel")} className={GRID}>
             {products.map((p, i) => (
               <li key={p.id}>

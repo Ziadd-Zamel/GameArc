@@ -6,7 +6,7 @@ import { toMoney } from "@/lib/utils/localize";
  * Turns the API's product (StoreProduct, already in the page's language) into what the product page shows: the
  * artwork, and per region its packages in groups (UC packs, Prime…) as PackageOption, prices as numbers.
  * A package that can't be bought now stays in the list, marked out of stock. Artwork sizes follow the content
- * team's templates (gift cards 5:7, top-ups 3:4, banners 16:5); artwork is always shown whole.
+ * team's templates (gift cards 5:7, top-ups mostly 2:3, banners 16:5); artwork is always shown whole.
  */
 export type ProductRegion = { id: string; code: string; name: string; groups: PackageGroup[] };
 
@@ -42,6 +42,15 @@ export const openingPackages = (groups: PackageGroup[] = []) =>
   (groups.find((g) => g.options.some((o) => o.inStock))?.options ?? [])
     .filter((o) => o.inStock)
     .sort((a, b) => a.price - b.price);
+
+/**
+ * The package the page opens on, already chosen, with its price in the summary. Null when nothing can be bought.
+ */
+export function openingChoice(regions: ProductRegion[]) {
+  const region = openingRegion(regions);
+  const pack = openingPackages(region?.groups)[0];
+  return region && pack ? { region, pack } : null;
+}
 
 const toPackage = (p: StorePackage, art: Artwork | null): PackageOption => ({
   id: p.id,
@@ -95,7 +104,7 @@ function byUnit(group: PackageGroup, locale: string): PackageGroup[] {
 export function toProductView(p: StoreProduct, locale: string): ProductView {
   const gift = p.kind === "GIFT_CARD";
   const art = p.cardImageUrl
-    ? { src: p.cardImageUrl, alt: p.imageAlt ?? p.name, width: gift ? 500 : 600, height: gift ? 700 : 800 }
+    ? { src: p.cardImageUrl, alt: p.imageAlt ?? p.name, width: gift ? 500 : 600, height: gift ? 700 : 900 }
     : null;
   // A gift card's values always carry a picture: their own, or the product's master card
   const master = gift

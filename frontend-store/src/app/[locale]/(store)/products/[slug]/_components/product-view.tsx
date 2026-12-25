@@ -523,7 +523,7 @@ export default function ProductView({
                   src={view.art.src}
                   alt={view.art.alt}
                   width={view.art.width}
-                  height={view.art.height}
+                  height={Math.round(view.art.width * tall)}
                   sizes="(min-width: 640px) 120px, 96px"
                   priority
                   className="block h-auto w-[96px] flex-none rounded-[12px] shadow-[0_10px_20px_-10px_rgb(0_0_0/0.7)] sm:w-[120px] sm:rounded-[14px] min-[861px]:hidden"

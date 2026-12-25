@@ -22,7 +22,7 @@ export default function FooterLinks({ label, groups }: { label: string; groups: 
       <Accordion type="multiple" variant="inverse" className="border-y border-white/10 md:hidden">
         {shown.map((g) => (
           <AccordionItem key={g.title} value={g.title}>
-            <AccordionTrigger>{g.title}</AccordionTrigger>
+            <AccordionTrigger level={2}>{g.title}</AccordionTrigger>
             <AccordionContent>
               <ul className="flex flex-col gap-3.5">
                 {g.links.map((l) => (
