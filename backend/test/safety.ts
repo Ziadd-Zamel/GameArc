@@ -1,28 +1,9 @@
 import net from 'node:net';
+import { LOCAL_HOSTS, assertIsolatedDatabase } from '../src/lib/isolated-database';
 
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', 'postgres']);
-
-/**
- * Refuses any database that isn't a local throwaway one: tests empty every table they touch.
- * Never prints the URL (it holds a password).
- */
-export function assertSafeTestDatabase(url: string | undefined) {
-  if (!url) throw new Error('Tests need TEST_DATABASE_URL (a local database ending in _test or _ci)');
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    throw new Error('TEST_DATABASE_URL is not a valid URL');
-  }
-  const name = parsed.pathname.replace(/^\//, '');
-  if (!LOCAL_HOSTS.has(parsed.hostname) || !/(_test|_ci)$/.test(name)) {
-    throw new Error(
-      `Refusing to run tests against host "${parsed.hostname}", database "${name}": ` +
-        'tests only run on a local database whose name ends in _test or _ci',
-    );
-  }
-  return parsed;
-}
+/** Tests empty every table they touch: a local throwaway database only */
+export const assertSafeTestDatabase = (url: string | undefined) =>
+  assertIsolatedDatabase(url, 'TEST_DATABASE_URL');
 
 /** Hosts something tried to reach during the tests (blocked) */
 export const blockedConnections: string[] = [];

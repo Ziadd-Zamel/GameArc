@@ -130,6 +130,36 @@ describe('environment validation', () => {
     SMS_PROVIDER: 'off',
   };
 
+  /** A valid environment for a backend on a computer */
+  const local = {
+    NODE_ENV: 'development',
+    DATABASE_URL: 'postgresql://u:p@127.0.0.1:5432/gamearc_local_test',
+    JWT_ACCESS_SECRET: 'x'.repeat(48),
+  };
+
+  it('a local backend starts with a throwaway database and nothing else', () => {
+    expect(envSchema.safeParse(local).error?.issues ?? []).toEqual([]);
+  });
+
+  it.each([
+    ['a remote database', { DATABASE_URL: 'postgresql://u:p@db.example.test:5432/gamearc_test' }],
+    ['a lasting local database', { DATABASE_URL: 'postgresql://u:p@localhost:5432/app_db' }],
+    [
+      'R2 keys (its uploads would land beside the real pictures)',
+      {
+        R2_ACCOUNT_ID: 'acc',
+        R2_ACCESS_KEY_ID: 'key',
+        R2_SECRET_ACCESS_KEY: 'secret',
+        R2_BUCKET: 'bucket',
+        R2_PUBLIC_URL: 'https://cdn.example.test',
+        R2_KEY_PREFIX: 'local',
+      },
+    ],
+    ['a live Cashly key', { CASHLY_SECRET_KEY: 'sk_live_abc' }],
+  ])('a local backend refuses %s', (_name, change) => {
+    expect(envSchema.safeParse({ ...local, ...change }).success).toBe(false);
+  });
+
   it('the dummy production environment is valid (so the refusals below are for the reason given)', () => {
     const r = envSchema.safeParse(prod);
     expect(r.error?.issues ?? []).toEqual([]);
@@ -260,20 +290,20 @@ describe('environment validation', () => {
 
   it('real GamesDrop purchases are refused outside production', () => {
     for (const NODE_ENV of ['development', 'test']) {
-      expect(envSchema.safeParse({ ...prod, NODE_ENV, GAMESDROP_TEST_MODE: 'false' }).success).toBe(false);
-      expect(envSchema.safeParse({ ...prod, NODE_ENV, GAMESDROP_SHOP_TOKEN: 't' }).success).toBe(true);
+      expect(envSchema.safeParse({ ...local, NODE_ENV, GAMESDROP_TEST_MODE: 'false' }).success).toBe(false);
+      expect(envSchema.safeParse({ ...local, NODE_ENV, GAMESDROP_SHOP_TOKEN: 't' }).success).toBe(true);
     }
   });
 
   it('real FoxReload purchases are refused outside production', () => {
     for (const NODE_ENV of ['development', 'test']) {
-      expect(envSchema.safeParse({ ...prod, NODE_ENV, FOXRELOAD_TEST_MODE: 'false' }).success).toBe(false);
-      expect(envSchema.safeParse({ ...prod, NODE_ENV, FOXRELOAD_API_KEY: 'k' }).success).toBe(true);
+      expect(envSchema.safeParse({ ...local, NODE_ENV, FOXRELOAD_TEST_MODE: 'false' }).success).toBe(false);
+      expect(envSchema.safeParse({ ...local, NODE_ENV, FOXRELOAD_API_KEY: 'k' }).success).toBe(true);
     }
   });
 
   it('NODE_ENV=test is accepted', () => {
-    expect(envSchema.safeParse({ ...prod, NODE_ENV: 'test' }).success).toBe(true);
+    expect(envSchema.safeParse({ ...local, NODE_ENV: 'test' }).success).toBe(true);
   });
 });
 

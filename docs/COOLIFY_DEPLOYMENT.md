@@ -302,7 +302,7 @@ Every variable:
 | `CASHLY_SANDBOX`                              | no             | empty in production; `true` for development     | `true` = sandbox key only (live refused). Each payment page sends its webhook to its own `PUBLIC_URL`                |
 | `FOXRELOAD_API_KEY`                           | no             | provider panel                                  |                                                                                                                      |
 | `FOXRELOAD_TEST_MODE`                         | with FoxReload | `false` in production; `true` for development   | `true` = mock orders only (`isMock`), real orders skip FoxReload. The API won't start without it when the key is set |
-| `GALAXYLINK_CLIENT_ID` / `GALAXYLINK_API_KEY` | no             | provider panel                                  | No test mode: every order is real                                                                                    |
+| `GALAXYLINK_CLIENT_ID` / `GALAXYLINK_API_KEY` | no             | provider panel                                  | No test mode: sells only on production, never with `CASHLY_SANDBOX=true`                                             |
 | `GAMESDROP_SHOP_TOKEN`                        | no             | provider panel                                  | Test orders: use offer 999 only                                                                                      |
 | `GAMESDROP_TEST_MODE`                         | with GamesDrop | `false` in production; `true` for development   | `true` = orders buy test offer 999 only, real orders skip GamesDrop; sync stays real. Required when the token is set |
 | `G2BULK_API_KEY`                              | no             | G2Bulk API Access                               | Server-only. Required for authenticated G2Bulk operations.                                                           |
@@ -336,7 +336,7 @@ What Coolify's documentation says, and why it matters here:
 If you ever want previews: set access to **Repository members only**, add a wildcard `A` record, and add
 a **preview** value for **every** secret in 5.3: all provider keys and both Cashly keys empty, and new
 `JWT_ACCESS_SECRET`, `NEXTAUTH_SECRET`, `CODES_ENCRYPTION_KEY` and `POSTGRES_PASSWORD` values.
-There is no staging environment; test risky changes locally with Docker first.
+Development (section 11) is where changes are tested before Production.
 
 ### 5.5 Deploy **[Coolify]**
 
@@ -586,12 +586,13 @@ backup (8.5). Never run `prisma migrate reset`, `prisma db push` or the seed aga
 
 ## 11. Live development environment
 
-Coolify automatically deploys the dev branch to Dev. Production follows main. Dev has its own Postgres database, origins, credentials and application secrets. Keep the stacks separate when rotating configuration.
+Coolify automatically deploys the dev branch to Dev. Production follows main. These are the only two lasting environments. Dev is the source of truth for the catalogue: edit it there and publish it with [CATALOGUE_MIGRATION.md](CATALOGUE_MIGRATION.md). The store and dashboard on a computer use the Dev API ([DEVELOPMENT.md](DEVELOPMENT.md)): they call it from their own server, so CORS_ORIGIN needs no localhost entry. Dev has its own Postgres database, origins, credentials and application secrets. Keep the stacks separate when rotating configuration.
 
 - Set NEXT_PUBLIC_STORE_URL for each storefront and PUBLIC_URL for its API. Cashly payment pages use the local stack’s notification URL. Leave the global webhook unchanged.
-- Dev and Production share the image bucket. R2_KEY_PREFIX isolates new Dev uploads. Copied production paths still resolve to their original objects, and Dev cleanup skips them. Keep the production prefix empty.
+- Dev and Production share the image bucket. R2_KEY_PREFIX isolates new Dev uploads. Copied production paths still resolve to their original objects, and Dev cleanup skips them. Keep the production prefix empty and Dev’s `dev`: these are the only two folders in use. The old `local/` folder is no longer written; nothing uses it.
 - Dev uses Cashly sandbox credentials and CASHLY_SANDBOX. Production uses live credentials. Keep the webhook signing secret consistent with the associated account.
 - Dev restricts purchases with FOXRELOAD_TEST_MODE and GAMESDROP_TEST_MODE. FoxReload uses mock orders and GamesDrop substitutes its test offer. Catalog, balance and player lookups can still contact suppliers. Only enable test-capable suppliers for test orders.
+- G2Bulk and GalaxyLink have no test mode. With CASHLY_SANDBOX=true they sell nothing, whatever the test-order setting says.
 - Verify the store’s test-order setting separately. A real order cannot use a mock-only adapter, even on Dev. Production purchases require live supplier configuration.
 
 Use an independently revocable Dev R2 token. New object names are unique. GamesDrop test orders are held in memory and can disappear after a supplier restart. Treat a missing test order as a test failure.

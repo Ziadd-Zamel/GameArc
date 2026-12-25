@@ -1,5 +1,67 @@
 # Local development and testing
 
+## Environments
+
+Two lasting environments, each with its own database, secrets and image folder. A computer has none.
+
+| Environment     | Runs                                                   | Branch | For                                                                                                              |
+| --------------- | ------------------------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------- |
+| **Development** | https://dev.gamearck.com, https://dev.api.gamearck.com | `dev`  | **The source of truth for the catalogue**: products, prices, texts, SEO, pictures. Test orders, sandbox payments |
+| **Production**  | https://gamearck.com, https://api.gamearck.com         | `main` | Real customers, payments and purchases. Its catalogue is published from Development                              |
+
+- Code: computer → `dev` → `main`. Catalogue: Development → Production ([CATALOGUE_MIGRATION.md](CATALOGUE_MIGRATION.md)).
+- Never point anything local at Production: the store and dashboard refuse its API address.
+- No remote database is reachable or needed from a computer. Postgres is never published.
+
+## Working on the store or the dashboard
+
+They run on your computer and use the Development API, so you see and edit the real Development catalogue. No backend, Postgres or Docker.
+
+1. Copy `.env.example` to `.env.local` in `frontend-store/` and `frontend/`. The values are ready; only `NEXTAUTH_SECRET` (dashboard) needs a random string of your own.
+2. Start either one:
+
+   ```powershell
+   npm --prefix frontend-store run dev
+   ```
+
+   ```powershell
+   npm --prefix frontend run dev
+   ```
+
+   Store: http://localhost:3002. Dashboard: http://localhost:3001 (sign in with your Development staff account).
+
+- **Edits are real on Development.** A price saved in the local dashboard is saved for everyone on Development.
+- **Sign-in needs no CORS or cookie changes.** The browser talks only to `localhost`; the app's own server calls the API and keeps the tokens in httpOnly cookies. Never add `localhost` to Development's `CORS_ORIGIN`.
+- **Images** are uploaded through the Development API into its `dev/` folder. No R2 key is needed on a computer.
+- **Paying** opens Cashly's sandbox and returns to https://dev.gamearck.com, not to localhost: sign in there to see the order.
+- Your requests count in Development's rate limits under your own IP. Leave `STORE_SERVER_KEY` empty.
+- The first load of a page is slow (pictures are fetched and resized once); a picture that timed out loads on refresh.
+
+## Working on the backend
+
+A local backend runs on a throwaway PostgreSQL database with made-up data. It refuses to start on any other database (it must be local, with a name ending in `_test` or `_ci`), with R2 keys, or with a live Cashly key.
+
+1. Copy `backend/.env.example` to `backend/.env` and set `JWT_ACCESS_SECRET`. Leave supplier, payment and R2 keys empty: the tests use fakes.
+2. Create the database, fill it and start:
+
+   ```powershell
+   npm --prefix backend run db:deploy
+   ```
+
+   ```powershell
+   npm --prefix backend run db:seed
+   ```
+
+   ```powershell
+   npm --prefix backend run dev
+   ```
+
+3. To see it in the store or dashboard, set `API_URL=http://localhost:3000/api/v1` in that app's `.env.local` for the moment, then put Development back.
+
+A database change: `npm run db:migrate -- --name <what_changed>` on that database, commit the migration, and the pull request to `dev` applies it to Development. All `db:*` commands check the database first. Call them, not `npx prisma` directly. The seed makes test accounts only; it is not a catalogue.
+
+## Checking your work
+
 Three levels of checking. Pick the smallest one that covers your change; GitHub Actions always runs the full one.
 
 | Level     | When                       | Command (in `backend/`)                                | Typical time\* |
@@ -52,12 +114,12 @@ Three levels of checking. Pick the smallest one that covers your change; GitHub 
    container. If `npm install` fails at `prisma generate` with `EPERM`, the running dev server holds the Prisma
    engine file: stop `npm run dev` and run it again.
 
-3. **Docker Desktop** for Postgres only. The test database is separate from the dev database:
+3. **Docker Desktop** (or your own PostgreSQL 17), for backend work only. Both databases are throwaway, and separate:
 
-   | Database | Compose file              | Port           | Name           |
-   | -------- | ------------------------- | -------------- | -------------- |
-   | dev      | `docker-compose.yml`      | 127.0.0.1:5432 | `app_db`       |
-   | tests    | `docker-compose.test.yml` | 127.0.0.1:5433 | `gamearc_test` |
+   | Database        | Compose file              | Port           | Name                 |
+   | --------------- | ------------------------- | -------------- | -------------------- |
+   | local backend   | `docker-compose.yml`      | 127.0.0.1:5432 | `gamearc_local_test` |
+   | automated tests | `docker-compose.test.yml` | 127.0.0.1:5433 | `gamearc_test`       |
 
 ## Commands (run in `backend/`)
 

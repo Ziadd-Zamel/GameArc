@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { z } from 'zod';
+import { assertIsolatedDatabase } from '../lib/isolated-database';
 
 /** Empty strings in .env count as "not set". */
 const optionalString = z
@@ -209,7 +210,24 @@ export const envSchema = z
         issue(`CASHLY_SANDBOX=true (development) takes ${mode}=true only`);
     }
 
-    if (e.NODE_ENV !== 'production') return;
+    if (e.NODE_ENV !== 'production') {
+      // A backend on a computer: throwaway database, images on disk, no real money. Development and Production run
+      // with NODE_ENV=production, and only they may touch their databases and image folders
+      const issue = (path: string, message: string) =>
+        ctx.addIssue({ code: 'custom', path: [path], message });
+      try {
+        assertIsolatedDatabase(e.DATABASE_URL);
+      } catch (err) {
+        issue('DATABASE_URL', (err as Error).message);
+      }
+      if (r2Set.length > 0) {
+        issue('R2_BUCKET', 'leave every R2_* empty: a local backend keeps images on disk (UPLOAD_DIR)');
+      }
+      if (e.CASHLY_SECRET_KEY && !e.CASHLY_SECRET_KEY.startsWith('sk_test_')) {
+        issue('CASHLY_SECRET_KEY', 'a local backend takes a sandbox key (sk_test_) only');
+      }
+      return;
+    }
     if (!e.APP_URL.startsWith('https://')) {
       ctx.addIssue({
         code: 'custom',
@@ -294,5 +312,10 @@ export const isProd = env.NODE_ENV === 'production';
 export const corsOrigins = env.CORS_ORIGIN.split(',').map((o) => o.trim());
 /** This API's base URL: PUBLIC_URL, else this server on localhost */
 export const publicUrl = (env.PUBLIC_URL ?? `http://localhost:${env.PORT}`).replace(/\/+$/, '');
+/**
+ * Real supplier purchases are possible on Production only: never on Development (Cashly's sandbox) or a computer.
+ * Suppliers without a test mode sell nothing where this is false, whatever the dashboard's test-orders switch says.
+ */
+export const realPurchases = isProd && !env.CASHLY_SANDBOX;
 /** Images are kept in Cloudflare R2 (else on local disk, development only) */
 export const useR2 = Boolean(env.R2_BUCKET);

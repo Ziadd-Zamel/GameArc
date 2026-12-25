@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { apiBaseUrl } from "./src/lib/connection/config";
 
 const isProd = process.env.NODE_ENV === "production";
-const apiOrigin = new URL(process.env.API_URL ?? "http://localhost:3000").origin;
+const apiOrigin = process.env.API_URL ? new URL(apiBaseUrl()).origin : "http://localhost:3000";
 // Our uploaded images live in Cloudflare R2, served from its public domain (the backend's R2_PUBLIC_URL)
 const imagesOrigin = process.env.IMAGES_URL ? new URL(process.env.IMAGES_URL).origin : "";
 

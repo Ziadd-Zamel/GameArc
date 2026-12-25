@@ -10,7 +10,7 @@ Customers pay the configured Egyptian zone price in EGP. Cashly handles online c
 
 FoxReload, GalaxyLink and GamesDrop support ordering. G2Bulk supports account and inventory discovery. Credentials, stock, settings, buyer inputs and purchase mode constrain routing. A paid order can wait for manual release, and an uncertain purchase blocks another attempt.
 
-Local development, Coolify Dev from `dev` and Production from `main` are the operating environments. Dev automatically deploys pushes to dev. Deployments share image storage with separate write paths. Payment modes must remain separate (docs/COOLIFY_DEPLOYMENT.md:588–599). See §9 for configuration details.
+Coolify Dev from `dev` and Production from `main` are the only two lasting environments. Dev is the source of truth for the commercial catalogue, published to Production with `ops/catalogue` (docs/CATALOGUE_MIGRATION.md). Local storefront and dashboard use the Dev API; a local backend uses a throwaway `*_test` database (docs/DEVELOPMENT.md). Dev automatically deploys pushes to dev. Deployments share image storage with separate write paths. Payment modes must remain separate (docs/COOLIFY_DEPLOYMENT.md:588–599). See §9 for configuration details.
 
 ### Current supplier plan
 
@@ -533,7 +533,7 @@ Pattern | Entry | Local imports and rendered components
 
 ## 7. Configuration
 
-Local uses backend/docker-compose.yml:2–42 or a dedicated test DB on port 5433 (backend/docker-compose.test.yml:7–20). Local uploads can use disk. Keep real SMTP and live purchases out of testing. Dev needs its own database, origins, secrets, shared store/API trust key for that stack, prefixed R2 writes, Cashly sandbox and restricted supplier purchases. Production uses live payments, live suppliers and unprefixed R2 objects. See docs/COOLIFY_DEPLOYMENT.md:286–307,588–599 and backend/src/config/env.ts:188–210,265–271. This is intended configuration. Deployed settings are not verified.
+A local store or dashboard needs only its own .env.local with the Dev API_URL. A local backend is for isolated work: a throwaway database (backend/docker-compose.yml, or port 5433 for tests), uploads on disk, no R2 and no live Cashly key, enforced in backend/src/config/env.ts and backend/src/lib/isolated-database.ts. Keep real SMTP and live purchases out of testing. Dev needs its own database, origins, secrets, shared store/API trust key for that stack, prefixed R2 writes, Cashly sandbox and restricted supplier purchases. Production uses live payments, live suppliers and unprefixed R2 objects. See docs/COOLIFY_DEPLOYMENT.md:286–307,588–599 and backend/src/config/env.ts:188–210,265–271. This is intended configuration. Deployed settings are not verified.
 
 API variables are declared in backend/src/config/env.ts. Compose lines refer to docker-compose.prod.yml and indicate explicit wiring, not actual deployed settings.
 
@@ -603,7 +603,7 @@ NEXT_PUBLIC_STORE_URL | Dashboard build link to store | docker-compose.prod.yml:
 API_LOG, NODE_ENV | Logging and runtime behavior across frontends | frontend/src/lib/connection/api-logger.ts:19–21, frontend-store/src/lib/connection/api-logger.ts:7
 STORE_URL | Store canonical origin from NEXT_PUBLIC_STORE_URL at build and runtime | frontend-store/src/config/site.ts:12
 STORE_SERVER_KEY, STORE_TRUST_PROXY | Store request trust and forwarded IP hops | frontend-store/src/lib/connection/client-ip.ts:11–26
-TEST_DATABASE_URL | Disposable test database only | backend/test/safety.ts:5–15, backend/scripts/verify.mjs:91–92
+TEST_DATABASE_URL | Disposable test database only | backend/src/lib/isolated-database.ts, backend/scripts/verify.mjs:91–92
 
 ## 8. Working agreements and enforcement
 

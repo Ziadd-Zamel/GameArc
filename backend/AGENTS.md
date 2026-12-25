@@ -89,12 +89,14 @@ src/
 
 - Edit `prisma/schema.prisma`, then `npm run db:migrate -- --name <what_changed>`. Commit the migration.
 - Never edit an applied migration. Never run `db:reset` against shared or production data.
+- Only Development and Production are lasting databases, and only their own servers reach them. Local work uses a throwaway database (local host, name ending in `_test` or `_ci`); `config/env.ts` and every `db:*` command refuse others. Use those commands, never `npx prisma migrate`/`db push` directly.
+- Catalogue data (products, prices, texts, images) is edited on Development and published with `ops/catalogue` (`docs/CATALOGUE_MIGRATION.md`). Never by seed, migration or a local database. A new catalogue table must be added there too.
 - Tables `snake_case` via `@@map`, fields camelCase, ids `uuid()`, always `createdAt` / `updatedAt`.
 
 ## Commands
 
 ```bash
-npm run dev          # dev server with reload
+npm run dev          # dev server with reload (throwaway local database)
 npm run check        # typecheck + lint + format check: must pass before you finish
 npm run db:migrate   # after schema changes
 npm run db:studio    # browse data

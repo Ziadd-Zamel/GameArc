@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { env } from '../src/config/env';
+import { type SellOffer, eligibleOffers } from '../src/modules/orders/orders.offers';
 import { foxreload } from '../src/modules/providers/adapters/foxreload';
+import { g2bulk } from '../src/modules/providers/adapters/g2bulk';
+import { galaxylink } from '../src/modules/providers/adapters/galaxylink';
 import type { PlaceOrderInput } from '../src/modules/providers/adapters/types';
 
 /**
@@ -57,6 +60,13 @@ const input = (testMode: boolean): PlaceOrderInput => ({
 const created = () => calls.find((c) => c.method === 'POST' && c.path === '/api/orders/');
 const paid = () => calls.some((c) => c.path.endsWith('/pay'));
 const cancelled = () => calls.some((c) => c.path.endsWith('/cancel'));
+
+describe('suppliers without a test mode', () => {
+  it.each([true, false])('sell nothing outside Production (test order: %s)', (isTest) => {
+    const offers = [g2bulk, galaxylink].map((adapter) => ({ adapter, provider: { id: 'p' } }));
+    expect(eligibleOffers(offers as unknown as SellOffer[], isTest)).toEqual([]);
+  });
+});
 
 describe('FOXRELOAD_TEST_MODE', () => {
   it('is on when not set (the safe default)', () => {
