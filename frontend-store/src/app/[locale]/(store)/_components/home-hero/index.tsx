@@ -67,14 +67,15 @@ export default async function HomeHero({ home }: { home: StoreHome }) {
 
   return (
     // The hero always uses the dark look (the .dark class switches the colour tokens inside it), in both themes
-    <section className="dark relative isolate w-full overflow-hidden">
-      <HeroWall images={images} />
+    <section className="dark relative isolate w-full overflow-hidden bg-raised">
       <div className="container-page relative py-5 sm:py-12 lg:py-16">
         <h1 className="sr-only">{t("description")}</h1>
         <div className="-mx-2 sm:mx-0">
           <HeroSlider slides={slides} />
         </div>
       </div>
+      {/* Behind the slides but after them in the HTML: they give the section its height, which the wall centres in */}
+      <HeroWall images={images} />
     </section>
   );
 }

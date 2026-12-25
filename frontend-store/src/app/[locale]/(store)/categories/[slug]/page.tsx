@@ -186,6 +186,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
         {products.length ? (
           <>
+            <h2 className="sr-only">{t("listLabel", { name })}</h2>
             <ul
               aria-label={t("listLabel", { name })}
               className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-8 xl:grid-cols-5"
@@ -195,7 +196,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
                   <ProductCard
                     product={product}
                     sizes="(min-width: 1280px) 220px, (min-width: 1024px) 23vw, (min-width: 640px) 31vw, 46vw"
-                    priority={i < 4}
+                    priority={i < 4 && (i < 2 ? "high" : true)}
                   />
                 </li>
               ))}

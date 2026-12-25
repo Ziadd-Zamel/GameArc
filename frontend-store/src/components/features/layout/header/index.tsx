@@ -37,6 +37,7 @@ export default async function Header() {
         text={text}
         short={announcement?.text ? undefined : t("announcementShort")}
         href={href}
+        about={announcement?.url ? text : t("announcementAbout")}
       />
       <PhoneSettingsBar whatsapp={whatsapp} />
 

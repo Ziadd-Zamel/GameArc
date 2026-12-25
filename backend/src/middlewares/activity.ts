@@ -360,7 +360,9 @@ function labelOf(...sources: unknown[]) {
 
 export const logAdminChanges: RequestHandler = (req, res, next) => {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
-  const found = RULES.find((r) => r.method === req.method && r.path.test(req.path));
+  // The router also takes /Users/<id>/ for /users/<id>: compared the way it matches, so no change goes unlogged
+  const path = req.path.toLowerCase().replace(/\/+$/, '');
+  const found = RULES.find((r) => r.method === req.method && r.path.test(path));
   if (!found) return next();
 
   // What the API answered: the changed thing, with its name
@@ -374,7 +376,7 @@ export const logAdminChanges: RequestHandler = (req, res, next) => {
   res.on('finish', () => {
     if (res.statusCode >= 400 || req.user?.role !== 'ADMIN') return;
     const label = labelOf(answer, req.body);
-    const id = req.path.split('/')[2] ?? (answer as { id?: string } | undefined)?.id ?? '';
+    const id = path.split('/')[2] ?? (answer as { id?: string } | undefined)?.id ?? '';
     const body = clean(req.body);
     // Blocking a customer and turning a provider off or on get their own line
     const active = (req.body as { isActive?: unknown } | undefined)?.isActive;

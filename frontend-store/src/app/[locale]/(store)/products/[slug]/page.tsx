@@ -18,34 +18,29 @@ import catchError from "@/lib/utils/catch-error";
 import { isRedirect } from "@/lib/utils/is-redirect";
 
 import ProductView from "./_components/product-view";
-import { toProductView } from "./_components/to-product-view";
+import { openingChoice, toProductView } from "./_components/to-product-view";
 
 /*
  * /products/:slug: one product (GET /store/products/:slug) with its packages, priced for Egypt, and similar products.
  *  - The purchase itself is the client ProductView (layout D); buying continues on /checkout.
  *  - An old slug answers { redirect } and moves permanently to the new one; an unknown slug is a 404.
  *  - Orders switched off (public settings) keep the page readable; the buy button explains instead of continuing.
- *  - Structured data: the breadcrumbs, the Product with an AggregateOffer (the packages' real prices) and the
- *    product's FAQPage (the answers are in the HTML: the FAQ tab is always rendered, hidden when closed).
+ *  - Structured data: the breadcrumbs, the Product with one Offer (the package the page opens on, at the price its
+ *    summary shows; none when nothing can be bought or ordering is off) and the product's FAQPage (the answers are in the HTML: the FAQ tab is always rendered, hidden when closed).
  *  - Rendered per request for now (its API reads are cached 60s). ISR (revalidate 60) needs every layout above it
  *    to call setRequestLocale first: the store layout's parts read the locale via next-intl, which otherwise reads
  *    the request headers, and an ISR page doing that fails with DYNAMIC_SERVER_USAGE at runtime.
  */
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
-/** Every price the page shows (all regions), and whether any package can be bought now */
-function packagePrices(product: StoreProduct) {
+/** The lowest price of a package that can be bought now (all regions), else of any package */
+function lowestPrice(product: StoreProduct) {
   const packs = product.regions.flatMap((r) => r.packages);
-  const prices = packs.map((p) => Number(p.price)).filter((n) => Number.isFinite(n) && n > 0);
-  const buyable = packs
-    .filter((p) => p.inStock)
-    .map((p) => Number(p.price))
-    .filter((n) => Number.isFinite(n) && n > 0);
-  return {
-    prices,
-    inStock: buyable.length > 0,
-    from: buyable.length ? Math.min(...buyable) : prices.length ? Math.min(...prices) : null,
-  };
+  const priced = (list: StorePackage[]) =>
+    list.map((p) => Number(p.price)).filter((n) => Number.isFinite(n) && n > 0);
+  const buyable = priced(packs.filter((p) => p.inStock));
+  const prices = buyable.length ? buyable : priced(packs);
+  return prices.length ? Math.min(...prices) : null;
 }
 
 /** A price as the page writes it: 63, 1,250, 99.5 */
@@ -61,7 +56,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const gift = p.kind === "GIFT_CARD";
   // Texts: the dashboard's SEO fields, else words buyers search for ("شحن … في مصر بالجنيه", "بطاقة … كود")
   // and the real lowest price when there is one
-  const { from } = packagePrices(p);
+  const from = lowestPrice(p);
   const fromLine = from !== null ? t("metaFrom", { price: priceText(from) }) : "";
   const fallbackTitle = gift ? t("metaTitleGift", { name: p.name }) : t("metaTitleTopup", { name: p.name });
   const fallbackDescription = [
@@ -76,7 +71,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: p.metaTitle || fallbackTitle,
     description: p.metaDescription || fallbackDescription,
     image: p.cardImageUrl
-      ? { url: p.cardImageUrl, width: gift ? 500 : 600, height: gift ? 700 : 800, alt: p.imageAlt || p.name }
+      ? { url: p.cardImageUrl, width: gift ? 500 : 600, height: gift ? 700 : 900, alt: p.imageAlt || p.name }
       : null,
   });
 }
@@ -137,8 +132,8 @@ export default async function ProductPage({ params }: Props) {
       : [null];
   const url = absoluteUrl(locale, `products/${view.slug}`);
 
-  // Structured data: breadcrumbs, the product and its offers, and its questions (all shown on the page)
-  const { prices, inStock } = packagePrices(data.product);
+  // Structured data: breadcrumbs, the product and its offer, and its questions (all shown on the page)
+  const choice = (settings?.ordersEnabled ?? true) ? openingChoice(view.regions) : null;
   const faqs = view.faqs.filter((f) => f.q && f.a);
   const graph = [
     buildBreadcrumbJsonLd(`${url}#breadcrumb`, [
@@ -151,13 +146,15 @@ export default async function ProductPage({ params }: Props) {
       name: view.name,
       description: shortText(view.description || view.content, 500) || null,
       image: data.product.cardImageUrl ?? data.product.imageUrl,
-      // The store keeps no publisher field: the product's own name is its brand (PUBG Mobile, Steam…)
-      brand: view.name,
       category: view.category.name,
       sku: view.id,
-      currency: data.zone.currencyCode || "EGP",
-      prices,
-      inStock,
+      offer: choice && {
+        id: choice.pack.id,
+        // The region too when the product has several: a card for one country is not for sale in another
+        name: view.regions.length > 1 ? `${choice.pack.name} · ${choice.region.name}` : choice.pack.name,
+        price: choice.pack.price,
+        currency: data.zone.currencyCode || "EGP",
+      },
     }),
     ...(faqs.length
       ? [

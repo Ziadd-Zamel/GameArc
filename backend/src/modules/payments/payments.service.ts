@@ -73,6 +73,40 @@ export async function pageStillOpen(token: string | null) {
 }
 
 /**
+ * An unpaid order may ask for a new page for a day. By then the package may be off sale or its price corrected:
+ * an old order must not buy it at a price the store no longer offers. Staff may still order hidden products.
+ */
+async function assertStillOnSale(order: Order) {
+  const pack = order.packageId
+    ? await prisma.productPackage.findUnique({
+        where: { id: order.packageId },
+        select: {
+          isActive: true,
+          prices: { where: { zoneId: order.zoneId ?? '' }, select: { price: true } },
+          productRegion: {
+            select: {
+              isActive: true,
+              product: { select: { isActive: true, category: { select: { isActive: true } } } },
+            },
+          },
+        },
+      })
+    : null;
+  const product = pack?.productRegion.product;
+  const visible = product?.isActive && product.category.isActive;
+  const price = pack?.prices[0]?.price;
+  const onSale =
+    pack?.isActive &&
+    pack.productRegion.isActive &&
+    price &&
+    price.gt(0) &&
+    (visible || (await prisma.user.count({ where: { id: order.userId, role: { not: 'USER' } } })) > 0);
+  if (!onSale) throw ApiError.conflict('This package is no longer sold', { code: 'OUT_OF_STOCK' });
+  if (price.gt(order.unitPrice))
+    throw ApiError.conflict('The price changed, place the order again', { code: 'PRICE_CHANGED' });
+}
+
+/**
  * Creates the order's payment page and keeps its link. An order that already has one keeps it.
  * A failure leaves the order unpaid without a link: the customer can ask again (payLink) and an admin can
  * still mark it paid.
@@ -81,6 +115,7 @@ export async function pageStillOpen(token: string | null) {
  */
 export async function createPayment(order: Order, { justQuoted = false } = {}): Promise<Order> {
   if (order.paymentUrl || order.status !== 'PENDING_PAYMENT' || !canPayOnline(order)) return order;
+  if (!justQuoted) await assertStillOnSale(order);
   const checkout = (order.checkoutData ?? {}) as Record<string, unknown>;
   if (checkout.liveSupplierQuote === 'required' && !justQuoted) {
     const providerId = typeof checkout.serverProviderId === 'string' ? checkout.serverProviderId : null;
@@ -142,7 +177,12 @@ export async function payLink(userId: string, orderId: string) {
       code: 'PAYMENT_UNAVAILABLE',
     });
   if (order.paymentUrl && !(await pageStillOpen(order.paymentInvoiceId))) {
-    order = await prisma.order.update({ where: { id: order.id }, data: { paymentUrl: null } });
+    // Only the page just checked: a parallel request may have put a new one in its place already
+    await prisma.order.updateMany({
+      where: { id: order.id, paymentInvoiceId: order.paymentInvoiceId },
+      data: { paymentUrl: null },
+    });
+    order = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
   }
   const withLink = await createPayment(order);
   if (!withLink.paymentUrl)
@@ -411,7 +451,8 @@ async function paymentMissedTheOrder(orderId: string, ref: string) {
       paidAt: null,
       OR: [{ adminNote: null }, { adminNote: { not: note } }],
     },
-    data: { adminNote: note },
+    // Without its link the status check stops asking about this page
+    data: { adminNote: note, paymentUrl: null },
   });
   if (count === 0) return;
   logger.warn({ orderId }, 'Cashly payment for an order that was cancelled');
@@ -425,15 +466,25 @@ async function paymentMissedTheOrder(orderId: string, ref: string) {
 }
 
 let lastCheck = 0;
+let checking = false;
 
 /**
  * The backup to the webhook (Cashly's phone was offline, a webhook was lost or could not be verified): open
  * payment pages are asked about every few minutes. An expired page loses its link, so the next pay request makes
  * a new one, and stops being checked (a payment Cashly matches by hand later still comes by webhook).
- * Runs in the fulfilment loop; does its own pacing.
+ * Started by the fulfilment loop, which doesn't wait for it; does its own pacing, one check at a time.
  */
 export async function checkUnpaidInvoices() {
-  if (!cashlyConfigured() || Date.now() - lastCheck < 30_000) return;
+  if (checking || !cashlyConfigured() || Date.now() - lastCheck < 30_000) return;
+  checking = true;
+  try {
+    await checkOpenPages();
+  } finally {
+    checking = false;
+  }
+}
+
+async function checkOpenPages() {
   lastCheck = Date.now();
   const now = Date.now();
   const due = await prisma.order.findMany({
@@ -442,12 +493,12 @@ export async function checkUnpaidInvoices() {
       paymentUrl: { not: null },
       paidAt: null,
       createdAt: { gt: new Date(now - CHECK_FOR_MS) },
-      OR: [{ status: 'PENDING_PAYMENT' }, { status: 'CANCELED', failureReason: NOT_PAID_IN_TIME }],
-      AND: [
-        { OR: [{ paymentCheckedAt: null }, { paymentCheckedAt: { lt: new Date(now - CHECK_EVERY_MS) } }] },
-      ],
+      // Cancelled ones too: the customer may have paid the page just before, and support must hear of it
+      status: { in: ['PENDING_PAYMENT', 'CANCELED'] },
+      OR: [{ paymentCheckedAt: null }, { paymentCheckedAt: { lt: new Date(now - CHECK_EVERY_MS) } }],
     },
-    orderBy: { paymentCheckedAt: { sort: 'asc', nulls: 'first' } },
+    // Waiting orders before cancelled ones, so nobody can crowd out real payments by placing and cancelling
+    orderBy: [{ status: 'asc' }, { paymentCheckedAt: { sort: 'asc', nulls: 'first' } }],
     take: CHECK_BATCH,
   });
   for (const order of due) {

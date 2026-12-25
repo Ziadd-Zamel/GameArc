@@ -4,7 +4,8 @@ import type { StoreContact } from "@/lib/store-contact";
 
 /*
  * schema.org builders for the store's structured data. Every node has a stable @id, so pages point at the one
- * Organization and WebSite (written once by the store layout) instead of repeating them.
+ * Organization and WebSite (written once by the store layout) instead of repeating them. An @id means the same thing on
+ * every page, so the store's name is the same in both languages (GameArc, also known as جيم آرك).
  * Only facts the store really has go in: no ratings, reviews, opening hours or prices that aren't shown.
  */
 
@@ -24,7 +25,6 @@ const isProfileUrl = (href: string) => {
 
 /** The store itself: an online store in Egypt, its logo, how to reach support, and its social profiles */
 export function buildOrganizationJsonLd(
-  locale: string,
   contact: StoreContact,
   names: { en: string; ar: string },
 ): JsonLdNode {
@@ -35,8 +35,8 @@ export function buildOrganizationJsonLd(
   return {
     "@type": "OnlineStore",
     "@id": ORGANIZATION_ID,
-    name: locale === "ar" ? names.ar : names.en,
-    alternateName: locale === "ar" ? names.en : names.ar,
+    name: names.en,
+    alternateName: names.ar,
     url: `${storeUrl}/`,
     logo: { "@type": "ImageObject", url: `${storeUrl}/brand/logo-lockup.png`, width: 773, height: 202 },
     image: `${storeUrl}/brand/logo-stacked.png`,
@@ -57,13 +57,14 @@ export function buildOrganizationJsonLd(
 }
 
 /** The website, published by the store, with its search (the /shop?q= search box) for the sitelinks search box */
-export function buildWebSiteJsonLd(locale: string, name: string): JsonLdNode {
+export function buildWebSiteJsonLd(locale: string, names: { en: string; ar: string }): JsonLdNode {
   return {
     "@type": "WebSite",
     "@id": WEBSITE_ID,
     url: `${storeUrl}/`,
-    name,
-    inLanguage: locale === "ar" ? "ar-EG" : "en-EG",
+    name: names.en,
+    alternateName: names.ar,
+    inLanguage: ["ar-EG", "en-EG"],
     publisher: { "@id": ORGANIZATION_ID },
     potentialAction: {
       "@type": "SearchAction",
@@ -136,24 +137,21 @@ export function buildCollectionPageJsonLd(input: {
 }
 
 /**
- * A product page: the Product with an AggregateOffer over the packages the page shows (their real prices, in the
- * zone's currency), in stock when any package can be bought now. Nothing else is claimed (no ratings, no reviews).
- * `prices` are the visible packages' prices; with none, the product goes in without an offer.
+ * A product page: the Product with one Offer, a package a visitor can buy now at the price the page shows for it.
+ * Not an AggregateOffer over every package: that is for one item sold by several sellers, while our packages are
+ * different amounts. Without such a package the product goes in with no offer. No brand (the catalogue has no
+ * publisher field), ratings or reviews are claimed.
  */
 export function buildProductJsonLd(input: {
   url: string;
   name: string;
   description: string | null;
   image: string | null;
-  brand: string;
   category: string;
   sku: string;
-  currency: string;
-  prices: number[];
-  inStock: boolean;
+  offer: { id: string; name: string; price: number; currency: string } | null;
 }): JsonLdNode {
-  const prices = input.prices.filter((n) => Number.isFinite(n) && n > 0);
-  const money = (n: number) => n.toFixed(2);
+  const { offer } = input;
   return {
     "@type": "Product",
     "@id": `${input.url}#product`,
@@ -163,17 +161,16 @@ export function buildProductJsonLd(input: {
     category: input.category,
     ...(input.description ? { description: input.description } : {}),
     ...(input.image ? { image: input.image } : {}),
-    brand: { "@type": "Brand", name: input.brand },
-    ...(prices.length
+    ...(offer && Number.isFinite(offer.price) && offer.price > 0
       ? {
           offers: {
-            "@type": "AggregateOffer",
+            "@type": "Offer",
             url: input.url,
-            priceCurrency: input.currency,
-            lowPrice: money(Math.min(...prices)),
-            highPrice: money(Math.max(...prices)),
-            offerCount: prices.length,
-            availability: input.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            name: offer.name,
+            sku: offer.id,
+            price: offer.price.toFixed(2),
+            priceCurrency: offer.currency,
+            availability: "https://schema.org/InStock",
             seller: { "@id": ORGANIZATION_ID },
           },
         }

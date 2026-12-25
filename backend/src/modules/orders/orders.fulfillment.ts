@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { recordActivity } from '../../lib/activity';
 import { logOrder } from './orders.activity';
 import { canAfford, isNoFunds, markEmpty, spend } from '../providers/providers.balance';
@@ -117,6 +117,7 @@ async function tickAlone() {
 }
 
 async function tick() {
+  const startedAt = Date.now();
   // Unpaid for a day: cancelled. A Cashly payment that still arrives later revives it (payments.service)
   const expired = await prisma.order.updateMany({
     where: { status: 'PENDING_PAYMENT', createdAt: { lt: new Date(Date.now() - PAY_WINDOW_MS) } },
@@ -144,23 +145,36 @@ async function tick() {
     lastPurchaseReport = Date.now();
     void reportPaidOrders().catch((err: unknown) => logger.error({ err }, 'Purchase report failed'));
   }
-  // Backup to Cashly's webhook: ask about open payment pages (paced inside)
-  await checkUnpaidInvoices().catch((err) => logger.error({ err }, 'Cashly payment check failed'));
+  // Backup to Cashly's webhook: ask about open payment pages (paced inside). Not awaited: a slow or unreachable
+  // Cashly never holds up the deliveries of orders already paid
+  void checkUnpaidInvoices().catch((err: unknown) => logger.error({ err }, 'Cashly payment check failed'));
 
   const settings = await getSettings();
-  const orders = await prisma.order.findMany({
-    where: {
-      OR: [
-        // Auto fulfil off: paid orders wait for "Fulfil now" in the dashboard (test orders always go)
-        { status: 'PAID', ...(!settings.autoFulfill && { isTest: true }) },
-        { status: 'PROCESSING' },
-      ],
-    },
-    orderBy: { paidAt: 'asc' },
-    select: { id: true },
-    take: BATCH,
-  });
-  for (const { id } of orders) await advance(id);
+  // Two batches: orders waiting for a supplier's answer never keep new paid ones from being bought
+  const next = (where: Prisma.OrderWhereInput) =>
+    prisma.order.findMany({ where, orderBy: { paidAt: 'asc' }, select: { id: true }, take: BATCH });
+  const [paid, processing] = await Promise.all([
+    // Auto fulfil off: paid orders wait for "Fulfil now" in the dashboard (test orders always go)
+    next({ status: 'PAID', ...(!settings.autoFulfill && { isTest: true }) }),
+    next({ status: 'PROCESSING' }),
+  ]);
+  for (const { id } of [...paid, ...processing]) {
+    // Well before the lock's time is up: the rest go in the next round, under a fresh lock
+    if (Date.now() - startedAt > ROUND_LOCK_TIMEOUT_MS / 2) break;
+    await advance(id);
+  }
+}
+
+/**
+ * Our id for the order's nth purchase. Always the same for the same purchase, and unique in the database: were two
+ * rounds ever to run at once, the second could not record it, so it never buys. Test orders have ids of their own:
+ * Development and Production may use the same supplier account, where a repeated id answers with the first order made.
+ */
+function transactionId(order: { id: string; number: number; isTest: boolean }, slug: string, n: number) {
+  if (slug !== 'g2bulk') return `${order.isTest ? 'GAT' : 'GA'}${order.number}-${n}`;
+  // G2Bulk takes a UUID
+  const h = createHash('sha256').update(`${order.id}:${n}`).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
 /** How long to wait before asking the provider again about one of its orders; null = stop asking (support checks it) */
@@ -208,7 +222,14 @@ async function saveResult(attempt: OrderAttempt, res: OrderResult): Promise<Orde
   });
 }
 
-async function checkAttempt(attempt: OrderAttempt, isTest: boolean): Promise<OrderAttempt> {
+/** A purchase that got no answer may reach the supplier's books late: "no such order" counts only after this */
+const NOT_FOUND_TRUSTED_AFTER_MS = 10 * 60 * 1000;
+
+async function checkAttempt(
+  attempt: OrderAttempt,
+  isTest: boolean,
+  password: string | undefined,
+): Promise<OrderAttempt> {
   const provider = (await providerConfigs([attempt.providerId])).get(attempt.providerId);
   const adapter = provider && getAdapter(provider.slug);
   if (!provider || !adapter?.checkOrder) {
@@ -222,7 +243,15 @@ async function checkAttempt(attempt: OrderAttempt, isTest: boolean): Promise<Ord
       providerOrderId: attempt.providerOrderId,
       testMode: isTest,
     });
-    return await saveResult(attempt, res);
+    const tooSoon =
+      res.state === 'REJECTED' &&
+      attempt.status === 'UNKNOWN' &&
+      Date.now() - attempt.createdAt.getTime() < NOT_FOUND_TRUSTED_AFTER_MS;
+    return await saveResult(attempt, {
+      ...res,
+      ...(tooSoon && { state: 'UNKNOWN' as const }),
+      error: hidePassword(res.error, password),
+    });
   } catch (err) {
     logger.warn({ attemptId: attempt.id, err: (err as Error).message }, 'Provider order check failed');
     return prisma.orderAttempt.update({ where: { id: attempt.id }, data: { checkedAt: new Date() } });
@@ -257,8 +286,12 @@ async function work(orderId: string) {
 
   // 1. What happened to the provider orders still running
   const attempts: OrderAttempt[] = [];
+  const data = (order.checkoutData ?? {}) as Record<string, unknown>;
+  const { password } = adapterFields(data);
   for (const a of order.attempts) {
-    attempts.push(IN_FLIGHT.includes(a.status) && isDue(a) ? await checkAttempt(a, order.isTest) : a);
+    attempts.push(
+      IN_FLIGHT.includes(a.status) && isDue(a) ? await checkAttempt(a, order.isTest, password) : a,
+    );
   }
 
   const count = (s: OrderAttemptStatus[]) => attempts.filter((a) => s.includes(a.status)).length;
@@ -268,7 +301,6 @@ async function work(orderId: string) {
 
   // 2. Buy what is still missing (never while a provider order has no clear answer)
   let need = order.quantity - completed - inFlight;
-  const data = (order.checkoutData ?? {}) as Record<string, unknown>;
   // A login order without its password is held for support: never sent with incomplete login details
   if (need > 0 && loginMissing(data)) {
     need = 0;
@@ -326,8 +358,7 @@ async function work(orderId: string) {
             giftCardId: offer.kind === 'GIFT_CARD' ? offer.id : null,
             providerSku: offer.sku.slice(0, 120),
             itemName: offer.name.slice(0, 255),
-            transactionId:
-              offer.provider.slug === 'g2bulk' ? randomUUID() : `GA${order.number}-${attempts.length + 1}`,
+            transactionId: transactionId(order, offer.provider.slug, attempts.length + 1),
             status: 'UNKNOWN',
           },
         });

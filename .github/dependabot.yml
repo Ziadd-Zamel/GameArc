@@ -35,6 +35,22 @@ updates:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
 
+  - package-ecosystem: npm
+    directory: /frontend-store
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Africa/Cairo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'chore(store)'
+    groups:
+      store-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
   # Keeps the SHA-pinned actions in .github/workflows up to date
   - package-ecosystem: github-actions
     directory: /

@@ -9,11 +9,13 @@ Everything else stays simple. No fluff.
 
 ## Quick start
 
+Only for building backend features, on a throwaway database with made-up data. The store and dashboard use the Development API instead: [`docs/DEVELOPMENT.md`](../docs/DEVELOPMENT.md).
+
 ```bash
 npm install                        # also runs prisma generate + sets up git hooks
 cp .env.example .env               # set JWT_ACCESS_SECRET
-docker compose up -d db            # Postgres on localhost:5432
-npm run db:migrate -- --name init
+docker compose up -d db            # throwaway Postgres on localhost:5432
+npm run db:deploy                  # creates the tables
 npm run db:seed                    # admin@example.com / user@example.com — Password123!
 npm run dev
 ```
@@ -96,7 +98,7 @@ The same rules apply to Claude Code, Cursor, Codex and Copilot:
 | `npm run build` / `npm start`                | compile / run                           |
 | `npm run check`                              | typecheck + lint + format check         |
 | `npm run db:migrate`                         | create + apply migration                |
-| `npm run db:deploy`                          | apply migrations (production)           |
+| `npm run db:deploy`                          | apply migrations (local test database)  |
 | `npm run db:seed` / `db:studio` / `db:reset` | seed / GUI / reset (dev only)           |
 | `npm run test:db:up` / `test:db:down`        | test Postgres on 127.0.0.1:5433         |
 | `npx vitest run test/<file>.test.ts`         | one test file                           |
@@ -110,8 +112,6 @@ Run `npm run verify` before pushing. Details and timings: [`docs/DEVELOPMENT.md`
 
 ## Production
 
-```bash
-docker compose --profile app up --build   # uses .env, runs migrations, then starts
-```
+Development and Production run on Coolify from `docker-compose.prod.yml`: [`docs/COOLIFY_DEPLOYMENT.md`](../docs/COOLIFY_DEPLOYMENT.md).
 
 Checklist: strong `JWT_ACCESS_SECRET`, real `CORS_ORIGIN`, SMTP settings, correct `TRUST_PROXY`, `STORE_SERVER_KEY` (same value in the store), HTTPS at your proxy, committed `prisma/migrations`. Swagger is off in production.

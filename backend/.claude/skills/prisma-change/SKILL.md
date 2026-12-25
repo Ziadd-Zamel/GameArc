@@ -26,5 +26,5 @@ description: Safely change the database schema (add or modify Prisma models, fie
 ## Never
 
 - Edit a migration that has already been applied anywhere.
-- Run `db:reset` or `migrate reset` on shared or production data.
+- Run `db:reset` or `migrate reset` on shared or production data (local throwaway `*_test` databases only).
 - Use `prisma db push` for changes that should be in history.

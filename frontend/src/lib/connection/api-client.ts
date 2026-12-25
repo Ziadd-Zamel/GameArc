@@ -1,7 +1,11 @@
 import "server-only";
 
+import { headers as requestHeaders } from "next/headers";
+
 import { getSessionToken } from "@/lib/auth/session";
 import { logRequest, logResponse } from "@/lib/connection/api-logger";
+import { clientIpHeaders } from "@/lib/connection/client-ip";
+import { apiBaseUrl } from "@/lib/connection/config";
 
 /**
  * The one way the dashboard talks to the GameArc API. Server-only: the API URL and tokens never
@@ -36,14 +40,8 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 
-function baseUrl() {
-  const base = process.env.API_URL;
-  if (!base) throw new Error("API_URL is not set");
-  return base.replace(/\/$/, "");
-}
-
 function buildUrl(endpoint: string, query?: RequestOptions["query"]) {
-  const url = new URL(`${baseUrl()}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`);
+  const url = new URL(`${apiBaseUrl()}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`);
   for (const [key, raw] of Object.entries(query ?? {})) {
     for (const value of Array.isArray(raw) ? raw : [raw]) {
       if (value === null || value === undefined || value === "") continue;
@@ -92,6 +90,8 @@ async function request<T>(
 
   const headers = new Headers(opts.headers);
   headers.set("Accept", "application/json");
+  for (const [name, value] of Object.entries(clientIpHeaders(await requestHeaders())))
+    headers.set(name, value);
 
   if (auth) {
     const token = tokenOpt ?? (await getSessionToken())?.accessToken;

@@ -10,6 +10,7 @@ import { needsRenewal } from "@/lib/auth/tokens";
 /*
  * Helpers shared by the sign-in pages:
  *  - safeNext: the page to return to after signing in (?next=), only a path inside the store (never another site).
+ *    Browsers drop tabs and line breaks and read \ as /, so those are refused anywhere in it.
  *  - authMetadata: the page title; sign-in pages are never indexed.
  *  - leaveIfSignedIn: a signed-in customer opening login, register or forgot password goes back where they were going.
  *    Only with a live access token (the proxy renews it before render): dead cookies left by a failed renewal must
@@ -17,7 +18,7 @@ import { needsRenewal } from "@/lib/auth/tokens";
  */
 export function safeNext(next: string | string[] | undefined) {
   const value = Array.isArray(next) ? next[0] : next;
-  return value && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\") ? value : null;
+  return value && /^\/(?!\/)[^\\\t\r\n]*$/.test(value) ? value : null;
 }
 
 export async function authMetadata(

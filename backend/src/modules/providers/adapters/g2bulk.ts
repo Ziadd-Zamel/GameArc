@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { env, publicUrl } from '../../../config/env';
+import { env, publicUrl, realPurchases } from '../../../config/env';
 import { g2bulkComparisonRegion } from '../../catalog/catalog.match';
 import type { CheckOrderInput, OrderFields, OrderResult, ProviderAdapter, TopupItem } from './types';
 import { ProviderError } from './utils';
@@ -313,6 +313,7 @@ function callbackUrl() {
 
 export const g2bulk: ProviderAdapter = {
   noTestMode: true,
+  testOnly: () => !realPurchases, // with noTestMode: no order of any kind outside Production
   isConfigured: () => Boolean(env.G2BULK_API_KEY),
   async quoteOrder(input, quantity) {
     const [current, { balance }] = await Promise.all([

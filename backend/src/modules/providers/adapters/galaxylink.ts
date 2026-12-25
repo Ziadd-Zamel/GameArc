@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { env } from '../../../config/env';
+import { env, realPurchases } from '../../../config/env';
 import { codesFrom, priceJumped, result, serverOptions, writeFailure } from './orders';
 import type {
   CatalogBatch,
@@ -218,6 +218,7 @@ export function splitCategoryName(name: string): { base: string; code: string; r
 
 export const galaxylink: ProviderAdapter = {
   noTestMode: true,
+  testOnly: () => !realPurchases, // with noTestMode: no order of any kind outside Production
   isConfigured: () => Boolean(env.GALAXYLINK_CLIENT_ID && env.GALAXYLINK_API_KEY),
 
   /** GET /client/balance → {balance: {balance, currency}} */
@@ -469,7 +470,9 @@ Object.assign(galaxylink, {
         if (err.code === ORDER_EXISTS) {
           // Sent before (a retry): read what happened to the first one
           try {
-            return await infoByPartnerId(base, input.kind, input.transactionId, live.login);
+            const first = await infoByPartnerId(base, input.kind, input.transactionId, live.login);
+            // It just said this order exists: "not found" now only means it isn't listed yet
+            return first.state === 'REJECTED' ? { ...first, state: 'UNKNOWN' } : first;
           } catch (inner) {
             return writeFailure(inner);
           }

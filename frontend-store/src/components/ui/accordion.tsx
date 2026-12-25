@@ -102,6 +102,7 @@ function Indicator() {
 /**
  * Header button. Optional: a leading `icon`, a `subtitle`, a `count` beside the title, a `status`
  * (a badge) and a `trailing` value at the end (a total or a status, for summaries).
+ * `level`: its heading level for screen readers, 3 unless it stands right under the page's title (2).
  */
 function AccordionTrigger({
   className,
@@ -111,6 +112,7 @@ function AccordionTrigger({
   count,
   status,
   trailing,
+  level,
   force,
   ...props
 }: React.ComponentProps<typeof AccordionPrimitive.Trigger> & {
@@ -119,10 +121,11 @@ function AccordionTrigger({
   count?: number;
   status?: React.ReactNode;
   trailing?: React.ReactNode;
+  level?: 2;
   force?: "focus";
 }) {
   return (
-    <AccordionPrimitive.Header className="m-0 flex font-sans">
+    <AccordionPrimitive.Header aria-level={level} className="m-0 flex font-sans">
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         data-force={force}
@@ -177,7 +180,20 @@ function AccordionTrigger({
 /**
  * An answer. `forceMount` keeps a closed answer in the page so its text is in the server HTML (for search engines):
  * closed, it folds to no height and is invisible (so out of the reading and tab order), after the closing animation.
+ * Such an answer animates only once someone has opened or closed it (data-used): the server HTML would otherwise play
+ * the closing on every answer, unfolding them all for a moment while the page loads.
  */
+function markUsed(node: HTMLDivElement | null) {
+  if (!node) return;
+  // Runs before the browser paints the change, so the first opening or closing animates too
+  const watch = new MutationObserver(() => {
+    node.dataset.used = "";
+    watch.disconnect();
+  });
+  watch.observe(node, { attributeFilter: ["data-state"] });
+  return () => watch.disconnect();
+}
+
 function AccordionContent({
   className,
   children,
@@ -185,11 +201,12 @@ function AccordionContent({
 }: React.ComponentProps<typeof AccordionPrimitive.Content>) {
   return (
     <AccordionPrimitive.Content
+      ref={props.forceMount ? markUsed : undefined}
       data-slot="accordion-content"
       className={cn(
         "overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down motion-reduce:animate-none",
         props.forceMount &&
-          "data-[state=closed]:invisible data-[state=closed]:h-0 data-[state=closed]:transition-[visibility] data-[state=closed]:duration-200 motion-reduce:transition-none",
+          "not-data-used:animate-none! data-[state=closed]:invisible data-[state=closed]:h-0 data-[state=closed]:transition-[visibility] data-[state=closed]:duration-200 motion-reduce:transition-none",
       )}
       {...props}
     >

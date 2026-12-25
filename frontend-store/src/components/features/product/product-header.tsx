@@ -47,7 +47,15 @@ function HeroBackdrop({
           : "h-[480px] mask-[linear-gradient(180deg,#000_0%,#000_82%,transparent_100%)] min-[861px]:h-[clamp(560px,56vw,780px)] min-[861px]:mask-[linear-gradient(180deg,#000_0%,#000_62%,transparent_100%)]",
       )}
     >
-      <Image src={art.src} alt="" fill sizes="100vw" priority className="object-cover object-[50%_30%]" />
+      <Image
+        src={art.src}
+        alt=""
+        fill
+        sizes="100vw"
+        priority
+        fetchPriority="high"
+        className="object-cover object-[50%_30%]"
+      />
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(11_31_61/0.92)_0%,rgb(11_31_61/0.55)_25%,rgb(11_31_61/0.72)_55%,rgb(11_31_61/0.8)_100%)] min-[861px]:bg-[linear-gradient(90deg,rgb(11_31_61/0.5)_0%,rgb(11_31_61/0)_28%,rgb(11_31_61/0)_72%,rgb(11_31_61/0.5)_100%),linear-gradient(180deg,rgb(11_31_61/0.92)_0%,rgb(11_31_61/0.38)_22%,rgb(11_31_61/0.3)_50%,rgb(11_31_61/0.6)_100%)]" />
     </div>
   );

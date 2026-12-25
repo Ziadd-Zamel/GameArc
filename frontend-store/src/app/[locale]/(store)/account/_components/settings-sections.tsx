@@ -67,7 +67,9 @@ export function ProfileSection({ user }: { user: Customer }) {
           <UserRoundIcon />
         </IconBox>
         <CardHeading>
-          <CardTitle className="font-heading text-[18px]">{t("title")}</CardTitle>
+          <CardTitle aria-level={2} className="font-heading text-[18px]">
+            {t("title")}
+          </CardTitle>
           <CardDescription>{t("subtitle")}</CardDescription>
         </CardHeading>
       </CardHeader>
@@ -172,7 +174,9 @@ export function SecuritySection() {
             <KeyRoundIcon />
           </IconBox>
           <CardHeading>
-            <CardTitle className="font-heading text-[18px]">{t("title")}</CardTitle>
+            <CardTitle aria-level={2} className="font-heading text-[18px]">
+              {t("title")}
+            </CardTitle>
             <CardDescription>{t("subtitle")}</CardDescription>
           </CardHeading>
         </CardHeader>

@@ -1,3 +1,5 @@
+# Throwaway Postgres for developing backend features (its own data, made up). Not a catalogue: products, prices and
+# images are managed on Development. The automated tests have their own database: docker-compose.test.yml.
 services:
   db:
     image: postgres:17-alpine
@@ -5,38 +7,16 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: app_db
+      POSTGRES_DB: gamearc_local_test
     ports:
       - '127.0.0.1:5432:5432' # localhost only: never expose Postgres to the network
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d app_db']
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d gamearc_local_test']
       interval: 5s
       timeout: 5s
       retries: 10
-
-  # Full app in a container: docker compose --profile app up --build
-  api:
-    profiles: ['app']
-    build: .
-    restart: unless-stopped
-    ports:
-      - '3000:3000'
-    env_file: .env
-    environment:
-      NODE_ENV: production
-      CHECKPOINT_DISABLE: '1'
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/app_db?schema=public&connection_limit=10
-    read_only: true
-    tmpfs:
-      - /tmp
-      - /home/node
-    security_opt:
-      - no-new-privileges:true
-    depends_on:
-      db:
-        condition: service_healthy
 
 volumes:
   pgdata:

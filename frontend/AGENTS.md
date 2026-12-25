@@ -16,6 +16,10 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
+## Environment
+
+Runs locally against the Development API (`.env.example`, `docs/DEVELOPMENT.md` at the repository root). What you save there changes Development for everyone. Never use the Production API: `lib/connection/config.ts` refuses it.
+
 ## GameArc dashboard conventions (copied from Acwady; follow them exactly)
 
 Before building anything, look at how Acwady (`D:\work\acwafront`, `src/app/[locale]/(admin)/secureacwadash/bundles` is a good reference) does the same thing, and do it the same way.

@@ -1,11 +1,13 @@
 import { PrismaClient, Role } from '@prisma/client';
+import { assertIsolatedDatabase } from '../src/lib/isolated-database';
 import { hashPassword } from '../src/lib/password';
 
 const prisma = new PrismaClient();
 
-// Dev data only. Never run the seed against production.
+// Made-up test data for a local throwaway database only, never Development or Production
 async function main() {
   if (process.env.NODE_ENV === 'production') throw new Error('Refusing to seed in production');
+  assertIsolatedDatabase(process.env.DATABASE_URL);
 
   const password = await hashPassword('Password123!');
 

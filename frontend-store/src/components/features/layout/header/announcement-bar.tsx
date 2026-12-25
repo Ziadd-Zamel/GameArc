@@ -7,10 +7,13 @@ export default async function AnnouncementBar({
   text,
   short,
   href,
+  about,
 }: {
   text: string;
   short?: string;
   href?: string | null;
+  /** What the link is about, for screen readers and search engines: "Learn more" alone doesn't say where it goes */
+  about: string;
 }) {
   const t = await getTranslations("Store.header");
   return (
@@ -34,6 +37,7 @@ export default async function AnnouncementBar({
           className="flex-none rounded-full bg-white px-3 py-0.5 text-[11px] font-bold whitespace-nowrap text-navy no-underline outline-none hover:underline focus-visible:ring-2 focus-visible:ring-navy sm:text-[12px]"
         >
           {t("more")}
+          <span className="sr-only">: {about}</span>
         </Link>
       ) : null}
     </div>

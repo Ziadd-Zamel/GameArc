@@ -8,4 +8,4 @@ alwaysApply: false
 - `@@index` for every foreign key and every column used in `where`/`orderBy` (filter columns first, then sort).
 - Secrets/tokens stored hashed (`tokenHash String @unique`).
 - After editing: `npx prisma format && npx prisma validate`, then `npm run db:migrate -- --name <change>` and read the SQL.
-- Never edit an applied migration. Never reset shared/production data. Flag any data-loss SQL to the user.
+- Never edit an applied migration. Never reset shared/production data; work only on a local throwaway `*_test` database. Flag any data-loss SQL to the user.

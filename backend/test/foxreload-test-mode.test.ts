@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { env } from '../src/config/env';
+import { type SellOffer, eligibleOffers } from '../src/modules/orders/orders.offers';
 import { foxreload } from '../src/modules/providers/adapters/foxreload';
+import { g2bulk } from '../src/modules/providers/adapters/g2bulk';
+import { galaxylink } from '../src/modules/providers/adapters/galaxylink';
 import type { PlaceOrderInput } from '../src/modules/providers/adapters/types';
 
 /**
@@ -10,6 +13,9 @@ import type { PlaceOrderInput } from '../src/modules/providers/adapters/types';
 type Call = { method: string; path: string; body: Record<string, unknown> | null };
 let calls: Call[] = [];
 let answeredMock: boolean | undefined = undefined;
+let payStatus = 200;
+/** What the order says after a busy pay, read by read */
+let reads: string[] = [];
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -17,6 +23,8 @@ const json = (body: unknown, status = 200) =>
 beforeEach(() => {
   calls = [];
   answeredMock = undefined;
+  payStatus = 200;
+  reads = [];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init: RequestInit = {}) => {
@@ -31,7 +39,8 @@ beforeEach(() => {
         return json({ id: 'FX1', status: 'active', isMock: mock, items: [] });
       }
       if (path === '/api/orders/FX1')
-        return json({ id: 'FX1', status: 'completed', isMock: true, items: [] });
+        return json({ id: 'FX1', status: reads.shift() ?? 'completed', isMock: true, items: [] });
+      if (path === '/api/orders/FX1/pay') return json({}, payStatus);
       return json({});
     }),
   );
@@ -57,6 +66,13 @@ const input = (testMode: boolean): PlaceOrderInput => ({
 const created = () => calls.find((c) => c.method === 'POST' && c.path === '/api/orders/');
 const paid = () => calls.some((c) => c.path.endsWith('/pay'));
 const cancelled = () => calls.some((c) => c.path.endsWith('/cancel'));
+
+describe('suppliers without a test mode', () => {
+  it.each([true, false])('sell nothing outside Production (test order: %s)', (isTest) => {
+    const offers = [g2bulk, galaxylink].map((adapter) => ({ adapter, provider: { id: 'p' } }));
+    expect(eligibleOffers(offers as unknown as SellOffer[], isTest)).toEqual([]);
+  });
+});
 
 describe('FOXRELOAD_TEST_MODE', () => {
   it('is on when not set (the safe default)', () => {
@@ -120,5 +136,30 @@ describe('FOXRELOAD_TEST_MODE', () => {
     expect(res.state).toBe('REJECTED');
     expect(paid()).toBe(false);
     expect(cancelled()).toBe(true);
+  });
+});
+
+describe('paying a FoxReload order (GA-SEC-06)', () => {
+  const busyPay = async (...answers: string[]) => {
+    env.FOXRELOAD_TEST_MODE = 'false';
+    payStatus = 503;
+    reads = answers;
+    const res = await foxreload.placeOrder!(config, input(false));
+    expect(calls.filter((c) => c.path.endsWith('/pay'))).toHaveLength(1); // never paid twice
+    return res;
+  };
+
+  it('a 503 on an order that was paid after all: kept, not cancelled', async () => {
+    expect((await busyPay('processing')).state).toBe('PROCESSING');
+    expect(cancelled()).toBe(false);
+  });
+
+  it('a 503 on an unpaid order: another supplier may be tried once FoxReload confirms it is cancelled', async () => {
+    expect((await busyPay('active', 'cancelled')).state).toBe('REJECTED');
+    expect(cancelled()).toBe(true);
+  });
+
+  it('a 503 whose order stays unclear is unknown: nothing else is bought', async () => {
+    expect(await busyPay('active', 'active')).toMatchObject({ state: 'UNKNOWN', providerOrderId: 'FX1' });
   });
 });

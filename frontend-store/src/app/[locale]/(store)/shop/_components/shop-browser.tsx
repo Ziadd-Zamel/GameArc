@@ -143,13 +143,14 @@ function Browser({ initial, limit }: Props) {
         </div>
       ) : products.length ? (
         <>
+          <h2 className="sr-only">{t("listLabel")}</h2>
           <ul aria-label={t("listLabel")} className={GRID}>
             {products.map((p, i) => (
               <li key={p.id}>
                 <ProductCard
                   product={toCatalogueProduct(p, locale)}
                   sizes="(min-width: 1280px) 220px, (min-width: 1024px) 23vw, (min-width: 640px) 31vw, 46vw"
-                  priority={same && i < 4}
+                  priority={same && i < 4 && (i < 2 ? "high" : true)}
                 />
               </li>
             ))}

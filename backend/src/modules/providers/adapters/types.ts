@@ -70,7 +70,7 @@ export interface ProviderAdapter extends Partial<OrderAdapter> {
   hasTags?: boolean;
   /** The provider has no test mode (every order is real): test-mode orders skip it (player checks buy nothing, so they don't) */
   noTestMode?: boolean;
-  /** True while the provider only takes mock orders (FOXRELOAD_TEST_MODE): real customer orders skip it */
+  /** True while the provider may not sell for real here (its test mode, or a server that isn't Production): real customer orders skip it */
   testOnly?: () => boolean;
   /** Sync the catalog at most this often, whatever PROVIDER_SYNC_INTERVAL_MINUTES says (tight daily API limits) */
   minSyncIntervalMinutes?: number;

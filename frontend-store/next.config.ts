@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { apiBaseUrl } from "./src/lib/connection/config";
 
 /*
  * Build-time settings (Dockerfile build args; a change needs a redeploy). None is a secret, and none is put in
@@ -7,6 +8,7 @@ import createNextIntlPlugin from "next-intl/plugin";
  *   IMAGES_URL      uploaded images: the backend's R2_PUBLIC_URL (empty = only this app's own images)
  */
 const isProd = process.env.NODE_ENV === "production";
+if (process.env.API_URL) apiBaseUrl(); // stops at once when it is the Production API
 const imagesUrl = process.env.IMAGES_URL ? new URL(process.env.IMAGES_URL) : null;
 
 /*
@@ -49,6 +51,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   images: {
+    // Next's own widths plus 320 and 480: without them a phone's product pictures jump to 384 and 640
+    imageSizes: [32, 48, 64, 96, 128, 256, 320, 384, 480],
     remotePatterns: imagesUrl
       ? [{ protocol: imagesUrl.protocol === "http:" ? "http" : "https", hostname: imagesUrl.hostname }]
       : [],

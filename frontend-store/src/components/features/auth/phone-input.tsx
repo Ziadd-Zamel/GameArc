@@ -34,7 +34,8 @@ function PhoneInput({
   ...props
 }: Omit<React.ComponentProps<"input">, "type"> & { dialLabel: string }) {
   return (
-    <InputGroup dir="ltr" className={className}>
+    // The prefix is part of the field: switched off with it
+    <InputGroup dir="ltr" aria-disabled={props.disabled || undefined} className={className}>
       <InputGroupAddon className="gap-0">
         <EgyptFlag />
         <span className="ms-2.5 me-2" aria-label={dialLabel}>

@@ -17,7 +17,6 @@ declare module "next-auth" {
       phone: string | null;
       role: Role;
     } & Omit<DefaultSession["user"], "name" | "email">;
-    accessToken?: string;
     error?: "RefreshAccessTokenError";
   }
 }

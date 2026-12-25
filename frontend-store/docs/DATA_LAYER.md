@@ -21,7 +21,7 @@ Endpoint list: [HANDOVER.md §3a](HANDOVER.md). Backend contracts: `backend/src/
 | `src/lib/utils/`                              | `catchError` (pages), `callAction` (hooks), `toMoney`, `newIdempotencyKey`, `isRedirect`                                                                                                                                                                                   | both                            |
 | `src/components/providers/query-provider.tsx` | The QueryClient, mounted in `[locale]/layout.tsx`                                                                                                                                                                                                                          | browser                         |
 
-Setup: `API_URL` in `frontend-store/.env.local` (`http://localhost:3000/api/v1` locally). It is never sent to the browser.
+Setup: `API_URL` in `frontend-store/.env.local`: the Development API, `https://dev.api.gamearck.com/api/v1` (copy `.env.example`). It is never sent to the browser.
 
 ## 2. Errors (nothing throws until a hook)
 
@@ -157,4 +157,3 @@ checkout.mutate({
   - signed-out reads and actions → `unauthorized`;
   - the session read signed out → `null`.
 - **Not tested:** signing in, checkout and orders. They need a customer account, and creating one was out of scope.
-- **Local database out of date:** it is missing the migration `20261212173354_unified_checkout_sessions_email_verification`, so `POST /auth/login` answers 500 locally. The store reports this as `kind: "server"`. Apply the backend's pending migration before testing sign-in.

@@ -450,7 +450,9 @@ Object.assign(gamesdrop, {
     if (code === 'TRANSACTION_DUPLICATE') {
       // Sent before (a retry): read what happened to the first one
       try {
-        return await checkGamesDrop(apiBaseUrl, { ...input, providerOrderId: null });
+        const first = await checkGamesDrop(apiBaseUrl, { ...input, providerOrderId: null });
+        // It just said this order exists: "not found" now only means it isn't listed yet
+        return first.state === 'REJECTED' ? { ...first, state: 'UNKNOWN' } : first;
       } catch (err) {
         return writeFailure(err);
       }

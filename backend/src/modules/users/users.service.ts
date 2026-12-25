@@ -114,7 +114,11 @@ export async function update(id: string, data: UpdateUserBody, actorId: string) 
   const ops = [
     updateUser,
     ...(emailChange.emailVerifiedAt === null
-      ? [prisma.emailChallenge.deleteMany({ where: { userId: id } })]
+      ? [
+          prisma.emailChallenge.deleteMany({ where: { userId: id } }),
+          // A reset link waiting in the old inbox would hand over the account and mark the new address proven
+          prisma.token.deleteMany({ where: { userId: id, usedAt: null } }),
+        ]
       : []),
   ] as const;
   if (data.isActive !== false && !roleChange) return (await prisma.$transaction([...ops]))[0];
