@@ -150,7 +150,7 @@ function Browser({ initial, limit }: Props) {
                 <ProductCard
                   product={toCatalogueProduct(p, locale)}
                   sizes="(min-width: 1280px) 220px, (min-width: 1024px) 23vw, (min-width: 640px) 31vw, 46vw"
-                  priority={same && i < 4}
+                  priority={same && i < 4 && (i < 2 ? "high" : true)}
                 />
               </li>
             ))}

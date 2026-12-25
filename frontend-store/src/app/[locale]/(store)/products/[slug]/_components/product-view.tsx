@@ -377,10 +377,11 @@ export default function ProductView({
               <span aria-hidden className="aspect-[3/4] rounded-[22px] bg-hover max-[860px]:hidden" />
             )}
 
-            {/* Order summary */}
+            {/* Order summary. First in the HTML but last on phones: there it waits until everything above it has arrived
+                (the purchase section has a sibling after it), or it would show at the top and jump down */}
             <section
               aria-labelledby="summary-h"
-              className="flex flex-col rounded-[20px] bg-surface bg-[radial-gradient(62%_42%_at_100%_10%,rgb(182_230_62/0.22),transparent_72%)] p-4 shadow-md rtl:bg-[radial-gradient(62%_42%_at_0%_10%,rgb(182_230_62/0.22),transparent_72%)] [grid-area:sum] min-[861px]:sticky min-[861px]:top-[88px] min-[861px]:z-[1] min-[861px]:p-6"
+              className="flex flex-col rounded-[20px] bg-surface bg-[radial-gradient(62%_42%_at_100%_10%,rgb(182_230_62/0.22),transparent_72%)] p-4 shadow-md rtl:bg-[radial-gradient(62%_42%_at_0%_10%,rgb(182_230_62/0.22),transparent_72%)] [grid-area:sum] max-[860px]:[section:not(:has(~*))>div>div>&]:hidden min-[861px]:sticky min-[861px]:top-[88px] min-[861px]:z-[1] min-[861px]:p-6"
             >
               {/* 1. What is bought: its name, and its picture free at the other end over the card's glow */}
               <div className="flex items-center justify-between gap-3">

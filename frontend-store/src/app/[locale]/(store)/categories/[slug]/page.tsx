@@ -196,7 +196,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
                   <ProductCard
                     product={product}
                     sizes="(min-width: 1280px) 220px, (min-width: 1024px) 23vw, (min-width: 640px) 31vw, 46vw"
-                    priority={i < 4}
+                    priority={i < 4 && (i < 2 ? "high" : true)}
                   />
                 </li>
               ))}

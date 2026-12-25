@@ -51,6 +51,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   images: {
+    // Next's own widths plus 320 and 480: without them a phone's product pictures jump to 384 and 640
+    imageSizes: [32, 48, 64, 96, 128, 256, 320, 384, 480],
     remotePatterns: imagesUrl
       ? [{ protocol: imagesUrl.protocol === "http:" ? "http" : "https", hostname: imagesUrl.hostname }]
       : [],

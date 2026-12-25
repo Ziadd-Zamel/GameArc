@@ -8,13 +8,15 @@ import Image from "next/image";
  *    reduced motion).
  *  - A navy shade at the edges leads the eye to the banner.
  *  - The wall fades out at the top and bottom so the banner stays the focus.
+ *  - Its size never depends on how many cards have arrived: the columns have a set width and the wall a set height
+ *    (6% + 5 cards of 3:4 + 4 gaps, in terms of its width and gap; a hair less, so the cards decide the last pixel), so nothing moves while the page is still loading.
  * Decoration only: hidden from screen readers, empty alt. The images repeat until the wall is full.
  */
 const COLUMNS = 11;
 const PER_COLUMN = 5;
 
 export default function HeroWall({ images }: { images: string[] }) {
-  if (!images.length) return <div aria-hidden className="absolute inset-0 bg-raised" />;
+  if (!images.length) return <div aria-hidden className="absolute inset-0 -z-10 bg-raised" />;
 
   // Fill every column, starting each further along the list so the same image never sits side by side
   const columns = Array.from({ length: COLUMNS }, (_, c) =>
@@ -22,14 +24,17 @@ export default function HeroWall({ images }: { images: string[] }) {
   );
 
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden bg-raised select-none">
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-raised select-none"
+    >
       {/* The wall, laid back in 3D */}
-      <div className="absolute inset-0 [perspective:1400px] [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_82%,transparent)]">
-        <div className="absolute top-1/2 left-1/2 flex w-[260%] gap-3 [transform:translate(-50%,-50%)_rotateX(32deg)_rotateZ(-16deg)] sm:w-[170%] sm:gap-4 lg:w-[125%] lg:gap-5">
+      <div className="@container absolute inset-0 [perspective:1400px] [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_82%,transparent)]">
+        <div className="absolute top-1/2 left-1/2 flex min-h-[calc(var(--w)*0.666061-var(--g)*2.060606-0.3px)] w-(--w) gap-(--g) [--g:--spacing(3)] [--w:260cqw] [transform:translate(-50%,-50%)_rotateX(32deg)_rotateZ(-16deg)] sm:[--g:--spacing(4)] sm:[--w:170cqw] lg:[--g:--spacing(5)] lg:[--w:125cqw]">
           {columns.map((column, c) => (
             <div
               key={c}
-              className="flex min-w-0 flex-1 flex-col gap-3 odd:mt-[6%] motion-safe:animate-wall-rise even:[animation-direction:alternate-reverse] sm:gap-4 lg:gap-5"
+              className="flex w-[calc((100%-var(--g)*10)/11)] flex-none flex-col gap-(--g) odd:mt-[6%] motion-safe:animate-wall-rise even:[animation-direction:alternate-reverse]"
             >
               {column.map((src, r) => (
                 <div
@@ -40,7 +45,7 @@ export default function HeroWall({ images }: { images: string[] }) {
                     src={src}
                     alt=""
                     fill
-                    sizes="(min-width: 1024px) 130px, 24vw"
+                    sizes="(min-width: 1024px) 130px, (min-width: 640px) 24vw, 32vw"
                     quality={60}
                     className="object-contain"
                   />

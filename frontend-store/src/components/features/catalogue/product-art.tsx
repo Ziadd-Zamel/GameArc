@@ -69,6 +69,13 @@ const LOOK = {
   },
 } as const;
 
+/** How much of the card's width the artwork takes (`frame` above), with its hover growth: what the browser must fetch */
+const ART_WIDTH = { area: 1, gift: 0.74 * 1.04, topup: 0.86 * 1.04 };
+
+/** "(min-width: 640px) 31vw, 46vw" for the card → the same for its artwork. Only the widths change, never the conditions */
+const artSizes = (sizes: string, share: number) =>
+  sizes.replace(/([\d.]+)(px|vw)(?=\s*(?:,|$))/g, (_, n, unit) => `${Math.ceil(n * share * 10) / 10}${unit}`);
+
 function ProductArt({
   art,
   look = "area",
@@ -80,22 +87,22 @@ function ProductArt({
 }: {
   art: Artwork;
   look?: keyof typeof LOOK;
+  /** The card's width; the artwork inside asks for its own share of it */
   sizes?: string;
-  priority?: boolean;
+  /** Loads early; "high" also ahead of the page's other pictures (the largest one in view) */
+  priority?: boolean | "high";
   /** Review pages only: shows the hover state without a pointer. */
   force?: "hover";
   /** Decorative layers placed over the image (percentages of the image). */
   overlay?: React.ReactNode;
   className?: string;
 }) {
-  // The backdrop is blurred, so a small file is enough.
-  const { props: bg } = getImageProps({
-    src: art.src,
-    alt: "",
-    width: 128,
-    height: Math.round((128 * art.height) / art.width),
-    quality: 75,
-  });
+  // The backdrop is blurred, so a small file is enough: 128px wide on sharp screens. On 1x screens the 256px file, the
+  // one the image on top uses there, so it is one download
+  const backdrop = (width: number) => {
+    const height = Math.round((width * art.height) / art.width);
+    return `url("${getImageProps({ src: art.src, alt: "", width, height, quality: 75 }).props.src}")`;
+  };
   const l: { root: string; bg: string; fg: string; frame: string; img: string; box?: string; fit?: string } =
     LOOK[look];
   return (
@@ -105,8 +112,9 @@ function ProductArt({
     >
       <div
         aria-hidden
-        style={{ backgroundImage: `url("${bg.src}")` }}
+        style={{ "--art": backdrop(128), "--art-sharp": backdrop(64) } as React.CSSProperties}
         className={cn(
+          "[background-image:var(--art)] [@media(min-resolution:1.01dppx)]:[background-image:var(--art-sharp)]",
           "absolute -top-1/2 -left-1/2 z-0 size-[200%] origin-center scale-100 bg-cover bg-center transition-[scale,rotate] duration-500 ease-out will-change-[scale,rotate]",
           "group-hover/pa:scale-125 group-hover/pa:rotate-45 group-hover/art:scale-125 group-hover/art:rotate-45 group-data-[force=hover]/pa:scale-125 group-data-[force=hover]/pa:rotate-45",
           "motion-reduce:transition-none motion-reduce:group-hover/pa:scale-100 motion-reduce:group-hover/pa:rotate-20 motion-reduce:group-hover/art:scale-100 motion-reduce:group-hover/art:rotate-20",
@@ -127,10 +135,12 @@ function ProductArt({
             alt={art.alt}
             width={art.width}
             height={art.height}
-            sizes={sizes}
+            sizes={artSizes(sizes, ART_WIDTH[look])}
             quality={75}
             className={cn(l.fit ?? "block size-full object-contain", l.img)}
-            {...(priority ? { priority: true } : { loading: "lazy" as const, fetchPriority: "low" as const })}
+            {...(priority
+              ? { priority: true, fetchPriority: priority === "high" ? ("high" as const) : undefined }
+              : { loading: "lazy" as const, fetchPriority: "low" as const })}
           />
           {overlay}
         </span>

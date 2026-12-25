@@ -34,7 +34,7 @@ type ProductCardProps = {
   /** Review pages only: shows a state without interaction. */
   force?: CardForce;
   availability?: Availability;
-  priority?: boolean;
+  priority?: boolean | "high";
 };
 
 const productRatio = (p: Pick<CatalogueProduct, "kind">): ArtRatio =>

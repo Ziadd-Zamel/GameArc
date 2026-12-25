@@ -27,6 +27,8 @@ function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** One of the five places: never wider than a fifth, so the first tabs do not start wide while the rest is arriving */
+const PLACE = "flex max-w-[calc(20%+0.1px)] flex-1";
 const TAB =
   "relative z-[1] flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center gap-[9px] rounded-[14px] pt-[11px] text-[11px] leading-none font-semibold text-navy/80 no-underline outline-none transition-[color,scale] duration-200 active:scale-95 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-focus-ring motion-reduce:transition-none aria-[current]:font-extrabold aria-[current]:text-navy data-on:font-extrabold data-on:text-navy dark:text-white/80 dark:aria-[current]:text-white dark:data-on:text-white dark:aria-[current]:[&>svg]:text-navy dark:data-on:[&>svg]:text-navy [-webkit-tap-highlight-color:transparent]";
 
@@ -67,7 +69,7 @@ export default function BottomNav() {
           {LINKS.map(({ href, key, icon: Icon }) => {
             const active = isActivePath(pathname, href);
             return (
-              <li key={href} className="flex flex-1">
+              <li key={href} className={PLACE}>
                 <Link href={href} aria-current={active ? "page" : undefined} className={TAB}>
                   <Icon aria-hidden className="size-[22px]" strokeWidth={active ? 2.4 : 2} />
                   {t(key)}
@@ -75,7 +77,7 @@ export default function BottomNav() {
               </li>
             );
           })}
-          <li className="flex flex-1">
+          <li className={PLACE}>
             <button
               type="button"
               aria-haspopup="dialog"
@@ -94,7 +96,7 @@ export default function BottomNav() {
               <li
                 key={href}
                 className={cn(
-                  "flex flex-1",
+                  PLACE,
                   user === undefined && (mine ? "hidden signed-in:flex" : "signed-in:hidden"),
                 )}
               >

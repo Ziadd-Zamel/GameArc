@@ -3,6 +3,7 @@
 import * as React from "react";
 import { getImageProps } from "next/image";
 import { useTranslations } from "next-intl";
+import { preload } from "react-dom";
 import { cn } from "cn";
 
 import { Link } from "@/i18n/navigation";
@@ -34,6 +35,9 @@ export type HeroSlide = {
 const DESKTOP = { width: 1600, height: 600 };
 const MOBILE = { width: 800, height: 800 };
 const INTERVAL = 6000;
+/** Up to here phones show their own file (Tailwind's sm is 640px) */
+const PHONE = "(max-width: 639px)";
+const WIDE = "(min-width: 640px)";
 
 export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const t = useTranslations("Store.home.hero");
@@ -143,6 +147,21 @@ function Slide({ slide, priority }: { slide: HeroSlide; priority: boolean }) {
     : null;
   const hasText = Boolean(slide.title || slide.text || slide.button);
 
+  // The first slide is the largest thing on the page: the browser asks for it from the head, before the other pictures
+  if (priority) {
+    const early = (p: typeof desktop.props, media?: string) =>
+      preload(p.src, {
+        as: "image",
+        imageSrcSet: p.srcSet,
+        imageSizes: "100vw", // the <source> below has no sizes: the same file, never two
+        media,
+        fetchPriority: "high",
+      });
+    if (mobile) early(mobile.props, PHONE);
+    early(desktop.props, mobile ? WIDE : undefined);
+    if (slide.back) preload(slide.back, { as: "image", fetchPriority: "high" });
+  }
+
   const picture = (
     <picture
       className={cn(
@@ -151,8 +170,8 @@ function Slide({ slide, priority }: { slide: HeroSlide; priority: boolean }) {
       )}
       style={slide.back ? { backgroundImage: `url(${slide.back})` } : undefined}
     >
-      {mobile ? <source media="(max-width: 639px)" srcSet={mobile.props.srcSet} /> : null}
-      <source media="(min-width: 640px)" srcSet={desktop.props.srcSet} />
+      {mobile ? <source media={PHONE} srcSet={mobile.props.srcSet} /> : null}
+      <source media={WIDE} srcSet={desktop.props.srcSet} />
       {/* eslint-disable-next-line jsx-a11y/alt-text -- alt comes from getImageProps */}
       <img
         {...desktop.props}
