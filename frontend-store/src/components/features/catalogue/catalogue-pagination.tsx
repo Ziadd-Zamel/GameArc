@@ -27,6 +27,7 @@ export default function CataloguePagination({
   q,
   onPage,
   extra,
+  hash,
 }: {
   path: string;
   page: number;
@@ -36,6 +37,8 @@ export default function CataloguePagination({
   q?: string | null;
   /** Anything else the page links must keep */
   extra?: Record<string, string>;
+  /** The id of the list, so a new page opens at the list and not at the top */
+  hash?: string;
   /** Changes the page in place (the store page); without it the links load the page */
   onPage?: (page: number) => void;
 }) {
@@ -50,7 +53,7 @@ export default function CataloguePagination({
     if (kind) query.set("kind", kind);
     if (n > 1) query.set("page", String(n));
     const qs = query.toString();
-    return qs ? `${path}?${qs}` : path;
+    return `${path}${qs ? `?${qs}` : ""}${hash ? `#${hash}` : ""}`;
   };
 
   // A plain click changes the page in place; a new tab still gets the link

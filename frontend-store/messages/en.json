@@ -963,10 +963,6 @@
       "metaDescription": "Pick your game and top it up directly in Egypt: PUBG Mobile, Free Fire and more. Most games need only your player ID, and you pay in Egyptian pounds.",
       "title": "Game top-ups",
       "subtitle": "Pick your game, enter your details and pay in EGP.",
-      "battle": {
-        "title": "Battle royale and shooters",
-        "text": "Top up and get back to the fight"
-      },
       "anime": {
         "title": "The anime world",
         "text": "Anime games and open worlds"
@@ -977,7 +973,11 @@
       "heading": "Game <slab>top-ups</slab>",
       "which": "Which game do you want to top up?",
       "suggested": "Suggested games",
-      "notFound": "No game by that name. Try a shorter one."
+      "notFound": "No game by that name. Try a shorter one.",
+      "best": {
+        "title": "Top selling",
+        "text": "Start here"
+      }
     },
     "giftCardsPage": {
       "metaTitle": "Digital gift cards in Egypt, paid in EGP · GameArc",
@@ -1008,8 +1008,7 @@
         }
       },
       "action": "Choose a value",
-      "all": "All gift cards",
-      "search": "Search for a card"
+      "all": "All gift cards"
     },
     "giftGamesPage": {
       "metaTitle": "Steam games as gifts in Egypt, paid in EGP · GameArc",
