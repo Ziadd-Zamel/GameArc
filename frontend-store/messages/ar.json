@@ -25,6 +25,7 @@
     "was": "السعر قبل الخصم",
     "free": "مجانًا",
     "off": "خصم {pct}%",
+    "offAmount": "خصم <amount></amount>",
     "save": "توفير",
     "unavailable": "غير متاح حاليًا",
     "outOfStock": "غير متاح حاليًا",
@@ -595,6 +596,7 @@
       "payFailed": "تعذّر فتح صفحة الدفع، حاول مرة أخرى",
       "price": "السعر",
       "discount": {
+        "PACKAGE": "خصم الباقة",
         "FIRST_PURCHASE": "خصم أول عملية شراء",
         "COUPON": "كود {code}"
       },

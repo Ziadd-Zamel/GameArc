@@ -27,7 +27,11 @@ declare type PackageOfferResult = PackageOffer & { inRegion: boolean };
 declare type PackageZonePrice = {
   zoneId: string;
   price: string;
+  /** The price before the discount */
   compareAtPrice: string | null;
+  /** How the discount was set; null without one, or with an old price typed by hand */
+  discountType: DiscountType | null;
+  discountValue: string | null;
   /** In the zone's currency; null without a provider in stock or an exchange rate */
   cost: number | null;
   profit: number | null;

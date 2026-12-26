@@ -5,6 +5,7 @@ import { availableTopup, searchWhere, toUsd } from '../catalog/catalog.compare';
 import { g2bulkComparisonRegion, regionOf, searchMatcher } from '../catalog/catalog.match';
 import { type ExchangeRates, getRates } from '../exchange-rates/exchange-rates.service';
 import { removeUpload, uploadUrl } from '../uploads/uploads.service';
+import { amountOff } from '../discounts/discounts.pricing';
 import { getAdapter, supportedProviderSlugs } from '../providers/adapters';
 import type {
   CreatePackageBody,
@@ -266,7 +267,15 @@ export async function getTree(productId: string) {
             bonusAr: true,
             badge: true,
             deliverTimes: true,
-            prices: { select: { zoneId: true, price: true, compareAtPrice: true } },
+            prices: {
+              select: {
+                zoneId: true,
+                price: true,
+                compareAtPrice: true,
+                discountType: true,
+                discountValue: true,
+              },
+            },
             offers: {
               orderBy: { createdAt: 'asc' },
               select: { topup: { select: topupSelect }, giftCard: { select: giftCardSelect } },
@@ -368,6 +377,8 @@ export async function getTree(productId: string) {
                 zoneId: p.zoneId,
                 price: p.price.toString(),
                 compareAtPrice: p.compareAtPrice?.toString() ?? null,
+                discountType: p.discountType,
+                discountValue: p.discountValue?.toString() ?? null,
                 cost,
                 profit,
                 marginPct: profit !== null && price > 0 ? Math.round((profit / price) * 1000) / 10 : null,
@@ -519,6 +530,16 @@ function assertDouble(kind: 'TOPUP' | 'GIFT_CARD', deliverTimes?: number) {
     throw ApiError.badRequest('Only top-up packages can be delivered twice');
 }
 
+/** The price saved must be what the discount gives: the store shows both */
+function assertDiscounts(prices?: CreatePackageBody['prices']) {
+  for (const p of prices ?? []) {
+    if (p.discountType === null || p.discountValue === null || p.compareAtPrice === null) continue;
+    const rule = { type: p.discountType, value: new Prisma.Decimal(p.discountValue), maxDiscount: null };
+    const off = amountOff(rule, new Prisma.Decimal(p.compareAtPrice));
+    if (!off?.total.eq(p.price)) throw ApiError.badRequest('The price does not match the discount');
+  }
+}
+
 /** A group must be one of the product's own */
 async function assertGroup(productId: string, groupId: string | null | undefined) {
   if (!groupId) return;
@@ -535,6 +556,7 @@ const offerRows = (kind: 'TOPUP' | 'GIFT_CARD', offerIds: string[]) =>
 export async function createPackage(productId: string, linkId: string, data: CreatePackageBody) {
   const product = await productOrThrow(productId);
   assertDouble(product.kind, data.deliverTimes);
+  assertDiscounts(data.prices);
   await regionLinkOrThrow(productId, linkId);
   await Promise.all([
     assertLinks(product.kind, data.prices, data.offerIds),
@@ -571,6 +593,7 @@ export async function createPackage(productId: string, linkId: string, data: Cre
 export async function updatePackage(productId: string, packageId: string, data: UpdatePackageBody) {
   const product = await productOrThrow(productId);
   assertDouble(product.kind, data.deliverTimes);
+  assertDiscounts(data.prices);
   const current = await packageOrThrow(productId, packageId);
   await Promise.all([
     assertLinks(product.kind, data.prices, data.offerIds),

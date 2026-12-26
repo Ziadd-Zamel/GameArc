@@ -3,6 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import {
+  BadgePercentIcon,
   CalendarClockIcon,
   CheckIcon,
   CircleSlashIcon,
@@ -20,7 +21,7 @@ import { RadioGroup as RadioPrimitive } from "radix-ui";
 import { cn } from "cn";
 
 import type { Artwork, PackageOption } from "@/components/features/types";
-import { Amount, DiscountTag, Price, PriceLoading } from "@/components/features/catalogue/price";
+import { Amount, DiscountTag, Price, PriceLoading, discountPct } from "@/components/features/catalogue/price";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Chip, ChipGroup } from "@/components/ui/chip";
@@ -271,6 +272,41 @@ function packageArt(option: PackageOption, rank: number, of: number, art?: Curre
 }
 
 const isDouble = (o: { deliverTimes?: number }) => (o.deliverTimes ?? 1) > 1;
+
+const isSale = (o: PackageOption) => !!o.compareAtPrice && o.compareAtPrice > o.price;
+
+/** A package's discount in words, as the owner set it: "15% off" or "EGP 40 off" */
+function Discount({ option: o, short }: { option: PackageOption; short?: boolean }) {
+  const t = useTranslations("Store");
+  const pct = discountPct(o.price, o.compareAtPrice);
+  // An amount that rounds to 0% is said as an amount
+  if (o.discountAs === "amount" || !pct) {
+    const value = (o.compareAtPrice ?? 0) - o.price;
+    const amount = (
+      <Amount
+        value={short ? -value : value}
+        size="xs"
+        className="text-[length:inherit] text-inherit [&_*]:text-inherit"
+      />
+    );
+    return short ? amount : <span>{t.rich("offAmount", { amount: () => amount })}</span>;
+  }
+  return short ? <bdi dir="ltr">-{pct}%</bdi> : <span>{t("off", { pct })}</span>;
+}
+
+/** The discount in a corner of a tile whose badge already says something else */
+function DiscountCorner({ option, className }: { option: PackageOption; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "absolute z-[1] inline-flex h-[21px] items-center rounded-full bg-sale px-2 text-[12px] font-extrabold whitespace-nowrap text-white",
+        className,
+      )}
+    >
+      <Discount option={option} short />
+    </span>
+  );
+}
 
 /** A double's two amounts on its tile, "325 + 325"; in words when it is not an amount */
 function DoubleSum({ units }: { units?: number | null }) {
@@ -835,6 +871,31 @@ function ListPackagesSkeleton({
   );
 }
 
+/** What a discounted package saves, under the total in the price box */
+export function SavedLine({ option, className }: { option: PackageOption; className?: string }) {
+  const t = useTranslations("Store");
+  if (!isSale(option)) return null;
+  return (
+    <p
+      className={cn(
+        "flex items-center justify-between gap-3 text-[14px] font-bold text-sale-text [&_[data-slot=amount]_*]:text-inherit",
+        className,
+      )}
+    >
+      <span className="inline-flex items-center gap-1.5 [&>svg]:size-[18px] [&>svg]:flex-none">
+        <BadgePercentIcon aria-hidden />
+        <Discount option={option} />
+      </span>
+      {option.discountAs === "amount" ? null : (
+        <span>
+          {t("save")}{" "}
+          <Amount value={option.compareAtPrice! - option.price} size="sm" className="text-inherit" />
+        </span>
+      )}
+    </p>
+  );
+}
+
 /* ------------------------------------------------ amount, amount-row (product page tiles) ------------------------------------------------ */
 
 /**
@@ -935,15 +996,19 @@ function AmountPackages({
                     ? "hot"
                     : p.bestValue
                       ? "value"
-                      : null;
+                      : isSale(p)
+                        ? "sale"
+                        : null;
               const badge =
-                special === "double"
-                  ? t("doubleBadge")
-                  : special === "hot"
-                    ? t("badge.POPULAR")
-                    : special === "value"
-                      ? t("bestValue")
-                      : null;
+                special === "double" ? (
+                  t("doubleBadge")
+                ) : special === "hot" ? (
+                  t("badge.POPULAR")
+                ) : special === "value" ? (
+                  t("bestValue")
+                ) : special === "sale" ? (
+                  <Discount option={p} />
+                ) : null;
               return (
                 <RadioPrimitive.Item
                   key={p.id}
@@ -958,6 +1023,8 @@ function AmountPackages({
                       "not-data-[state=checked]:border-[#ff8a3d] not-data-[state=checked]:bg-[linear-gradient(180deg,rgb(255_138_61/0.13),transparent_60%)] not-data-[state=checked]:shadow-[0_10px_26px_-14px_rgb(255_106_26/0.7)]",
                     special === "value" &&
                       "not-data-[state=checked]:border-[#9fd12a] not-data-[state=checked]:bg-[linear-gradient(180deg,rgb(182_230_62/0.18),transparent_60%)] not-data-[state=checked]:shadow-[0_10px_26px_-14px_rgb(132_176_20/0.75)]",
+                    special === "sale" &&
+                      "not-data-[state=checked]:border-sale-line not-data-[state=checked]:bg-[linear-gradient(180deg,rgb(225_29_72/0.1),transparent_60%)] not-data-[state=checked]:shadow-[0_10px_26px_-14px_rgb(225_29_72/0.6)]",
                     // Its badge says it is a double; chosen, it turns lime instead of the usual blue
                     special === "double" &&
                       "not-data-disabled:hover:border-[#9fd12a] data-[state=checked]:border-[#9fd12a] data-[state=checked]:bg-surface data-[state=checked]:bg-[linear-gradient(180deg,rgb(182_230_62/0.2),transparent_65%)] data-[state=checked]:shadow-[inset_0_0_0_1px_#9fd12a,0_10px_26px_-14px_rgb(132_176_20/0.75)]",
@@ -973,7 +1040,9 @@ function AmountPackages({
                         "before:absolute before:inset-y-0 before:start-0 before:w-1/3 before:animate-shine before:bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.75),transparent)] before:content-[''] rtl:[--flip:-1] motion-reduce:before:hidden",
                         special === "hot"
                           ? "bg-[linear-gradient(90deg,#ffa53d,#ff5f2e)] text-white"
-                          : "bg-[linear-gradient(90deg,#c8f25a,#9fd12a)] text-navy",
+                          : special === "sale"
+                            ? "bg-sale text-white"
+                            : "bg-[linear-gradient(90deg,#c8f25a,#9fd12a)] text-navy",
                       )}
                     >
                       {special === "double" ? (
@@ -982,11 +1051,16 @@ function AmountPackages({
                         </span>
                       ) : special === "hot" ? (
                         <FlameIcon aria-hidden />
+                      ) : special === "sale" ? (
+                        <BadgePercentIcon aria-hidden />
                       ) : (
                         <StarIcon aria-hidden />
                       )}
                       {badge}
                     </span>
+                  ) : null}
+                  {special && special !== "sale" && isSale(p) ? (
+                    <DiscountCorner option={p} className="start-2 top-3.5" />
                   ) : null}
                   <RadioPrimitive.Indicator
                     className={cn(
@@ -1000,9 +1074,10 @@ function AmountPackages({
                     <span
                       className={cn(
                         "relative mb-1 block size-14 transition-transform @min-[440px]/picker:mb-2 @min-[440px]/picker:size-[76px] duration-200 [grid-area:art] group-hover/pack:-translate-y-0.5 group-hover/pack:scale-105 group-data-[state=checked]/pack:scale-105 group-data-disabled/pack:opacity-55 @min-[700px]/picker:size-[84px]",
-                        (special === "hot" || special === "value") &&
+                        (special === "hot" || special === "value" || special === "sale") &&
                           "before:absolute before:inset-[8%] before:-z-0 before:rounded-full before:blur-xl before:content-['']",
                         special === "hot" && "before:bg-[rgb(255_138_61/0.45)]",
+                        special === "sale" && "before:bg-[rgb(225_29_72/0.28)]",
                         special === "value" && "before:bg-[rgb(182_230_62/0.5)]",
                       )}
                     >
@@ -1063,7 +1138,7 @@ function AmountPackages({
                     className={cn(
                       "mt-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-t border-dashed border-line-subtle pt-2.5 [grid-area:price] group-data-[state=checked]/pack:border-[rgb(46_111_214/0.25)] @max-[439px]/picker:mt-2 @max-[439px]/picker:pt-2",
                       stack &&
-                        "mt-1 flex-col items-center gap-0 justify-self-stretch border-t-0 pt-0 @min-[440px]/picker:mt-2.5 max-[439px]:[&_[data-slot=amount]]:text-[15px]",
+                        "mt-1 justify-center gap-x-1.5 gap-y-0 justify-self-stretch border-t-0 pt-0 @min-[440px]/picker:mt-2.5 max-[439px]:[&_[data-slot=amount]]:text-[15px]",
                     )}
                   >
                     {off ? (
@@ -1105,8 +1180,23 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
   const item = look === "item";
   const t = useTranslations("Store");
   const off = isOff(p);
-  const special = off ? null : p.badge === "POPULAR" ? "hot" : p.bestValue ? "value" : null;
-  const badge = special === "hot" ? t("badge.POPULAR") : special === "value" ? t("bestValue") : null;
+  const special = off
+    ? null
+    : p.badge === "POPULAR"
+      ? "hot"
+      : p.bestValue
+        ? "value"
+        : isSale(p)
+          ? "sale"
+          : null;
+  const badge =
+    special === "hot" ? (
+      t("badge.POPULAR")
+    ) : special === "value" ? (
+      t("bestValue")
+    ) : special === "sale" ? (
+      <Discount option={p} />
+    ) : null;
   return (
     <RadioPrimitive.Item
       value={p.id}
@@ -1121,6 +1211,8 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
           "not-data-[state=checked]:shadow-[0_0_0_1.5px_#ff8a3d,0_12px_26px_-16px_rgb(255_106_26/0.8)]",
         special === "value" &&
           "not-data-[state=checked]:shadow-[0_0_0_1.5px_#9fd12a,0_12px_26px_-16px_rgb(132_176_20/0.8)]",
+        special === "sale" &&
+          "not-data-[state=checked]:shadow-[0_0_0_1.5px_var(--sale-line),0_12px_26px_-16px_rgb(225_29_72/0.7)]",
       )}
     >
       <span
@@ -1167,12 +1259,23 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
               "absolute start-2 top-2 inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-[12px] font-extrabold whitespace-nowrap [&>svg]:size-3 [&>svg]:flex-none",
               special === "hot"
                 ? "bg-[linear-gradient(90deg,#ffa53d,#ff5f2e)] text-white"
-                : "bg-lime text-navy",
+                : special === "sale"
+                  ? "bg-sale text-white"
+                  : "bg-lime text-navy",
             )}
           >
-            {special === "hot" ? <FlameIcon aria-hidden /> : <StarIcon aria-hidden />}
+            {special === "hot" ? (
+              <FlameIcon aria-hidden />
+            ) : special === "sale" ? (
+              <BadgePercentIcon aria-hidden />
+            ) : (
+              <StarIcon aria-hidden />
+            )}
             {badge}
           </span>
+        ) : null}
+        {special && special !== "sale" && isSale(p) ? (
+          <DiscountCorner option={p} className="start-2 bottom-2" />
         ) : null}
         {off ? (
           <span className="absolute inset-x-2 top-1/2 inline-flex -translate-y-1/2 -rotate-6 items-center justify-center gap-1 rounded-[8px] border border-dashed border-white/55 bg-[rgb(11_31_61/0.82)] py-1 text-[12px] font-extrabold whitespace-nowrap text-white shadow-[0_6px_14px_-6px_rgb(0_0_0/0.6)] backdrop-blur-[2px] [&>svg]:size-3.5 [&>svg]:flex-none">

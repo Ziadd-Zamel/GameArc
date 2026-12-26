@@ -72,7 +72,7 @@ ProductCheckoutField L552 | products | Required player input | id, productId, ki
 ProductRegion L570 | products | Market variant | id, productId, regionId, isActive, imagePath, sortOrder, createdAt, updatedAt | product → Product, region → Region, packages → ProductPackage[]
 ProductPackage L592 | products | Purchasable denomination | id, productRegionId, nameEn, nameAr, isActive, sortOrder, groupId, imagePath, units, bonusUnits, bonusEn, bonusAr, badge, createdAt, updatedAt | productRegion → ProductRegion, group → ProductPackageGroup?, prices → PackagePrice[], offers → PackageOffer[], orders → Order[]
 ProductPackageGroup L633 | products | Package presentation group | id, productId, nameEn, nameAr, imagePath, sortOrder | product → Product, packages → ProductPackage[]
-PackagePrice L649 | products | Retail amount by zone | id, packageId, zoneId, price, compareAtPrice | package → ProductPackage, zone → Zone
+PackagePrice L649 | products | Retail amount by zone | id, packageId, zoneId, price, compareAtPrice, discountType, discountValue | package → ProductPackage, zone → Zone
 PackageOffer L665 | products | Wholesale item link | id, packageId, topupId, giftCardId, createdAt | package → ProductPackage, topup → Topup?, giftCard → GiftCard?
 ContentTemplate L688 | content-templates | Reusable copy | id, kind, name | —
 Order L732 | orders | Sale and payment snapshot | id, number, userId, productId, packageId, zoneId, kind, productNameEn, productNameAr, packageNameEn, packageNameAr, regionCode, quantity, unitPrice, totalPrice, currency | user → User, product → Product?, package → ProductPackage?, zone → Zone

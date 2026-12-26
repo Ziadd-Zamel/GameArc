@@ -18,6 +18,7 @@ import {
   NONE,
   PACKAGE_BADGES,
   type PackageFields,
+  priceAfter,
   toAmount,
   usePackageSchema,
 } from "@/lib/schemas/product-package.schema";
@@ -46,6 +47,30 @@ type PackageFormProps = {
 /** A typed amount as a number, or null when empty */
 const amountOrNull = (v: string) => (v.trim() ? toAmount(v.trim()) : null);
 const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** A saved price as the form shows it: the price before the discount, and the discount */
+function priceFields(p?: PackageZonePrice): Omit<PackageFields["prices"][number], "zoneId"> {
+  if (!p) return { price: "", discountType: NONE, discountValue: "" };
+  const price = Number(p.price);
+  const was = p.compareAtPrice === null ? null : Number(p.compareAtPrice);
+  if (was === null || was <= price) return { price: String(price), discountType: NONE, discountValue: "" };
+  return {
+    price: String(was),
+    discountType: p.discountType ?? "FIXED",
+    discountValue: String(p.discountValue === null ? round2(was - price) : Number(p.discountValue)),
+  };
+}
+
+/** What the customer pays in a zone; null until the price and its discount make sense */
+function finalPrice(p?: PackageFields["prices"][number]) {
+  const normal = amountOrNull(p?.price ?? "");
+  if (!p || normal === null || Number.isNaN(normal)) return null;
+  if (p.discountType === NONE) return { price: normal, was: null };
+  const value = amountOrNull(p.discountValue);
+  if (!value) return { price: normal, was: null };
+  const price = priceAfter(normal, p.discountType, value);
+  return price > 0 && price < normal ? { price, was: normal } : null;
+}
 
 /** "300 + 25 UC" → [300, 25]; "660 UC" → [660, null] */
 function unitsFrom(name: string): [string, string] {
@@ -101,13 +126,7 @@ export default function PackageForm({
       nameAr: pack?.nameAr ?? "",
       isActive: pack?.isActive ?? true,
       double: (pack?.deliverTimes ?? 1) > 1,
-      prices: shownZones.map((z) => ({
-        zoneId: z.id,
-        price: priced.get(z.id) ? String(Number(priced.get(z.id)!.price)) : "",
-        compareAtPrice: priced.get(z.id)?.compareAtPrice
-          ? String(Number(priced.get(z.id)!.compareAtPrice))
-          : "",
-      })),
+      prices: shownZones.map((z) => ({ zoneId: z.id, ...priceFields(priced.get(z.id)) })),
       offerIds: pack?.offers.map((o) => o.id) ?? [],
     },
   });
@@ -174,11 +193,25 @@ export default function PackageForm({
       // A zone without a price doesn't sell the package
       prices: values.prices
         .filter((p) => p.price !== "")
-        .map((p) => ({
-          zoneId: p.zoneId,
-          price: toAmount(p.price),
-          compareAtPrice: p.compareAtPrice ? toAmount(p.compareAtPrice) : null,
-        })),
+        .map((p) => {
+          const normal = toAmount(p.price);
+          if (p.discountType === NONE)
+            return {
+              zoneId: p.zoneId,
+              price: normal,
+              compareAtPrice: null,
+              discountType: null,
+              discountValue: null,
+            };
+          const value = toAmount(p.discountValue);
+          return {
+            zoneId: p.zoneId,
+            price: priceAfter(normal, p.discountType, value),
+            compareAtPrice: normal,
+            discountType: p.discountType,
+            discountValue: value,
+          };
+        }),
       offerIds: values.offerIds,
     };
     if (pack) {
@@ -463,8 +496,9 @@ export default function PackageForm({
             ) : (
               <div className="space-y-3">
                 {shownZones.map((z, i) => {
-                  const typed = prices[i]?.price ?? "";
-                  const calc = profitOf(amountOrNull(typed), costUsd, z.rate);
+                  const pays = finalPrice(prices[i]);
+                  const calc = profitOf(pays?.price ?? null, costUsd, z.rate);
+                  const discountType = prices[i]?.discountType ?? NONE;
                   return (
                     <div
                       key={z.id}
@@ -489,27 +523,66 @@ export default function PackageForm({
                           )
                         }
                       />
-                      <FormField
-                        control={form.control}
-                        name={`prices.${i}.compareAtPrice`}
-                        render={({ field: f }) =>
-                          field(
-                            `${t("compare_at_price")} · ${t("optional")}`,
-                            <FormControl>
-                              <Input
-                                {...f}
-                                dir="ltr"
-                                inputMode="decimal"
-                                placeholder="0.00"
-                                inputSize="dashboard"
-                                radius="sm"
-                              />
-                            </FormControl>,
-                          )
-                        }
-                      />
+                      <div className="flex items-start gap-2">
+                        <FormField
+                          control={form.control}
+                          name={`prices.${i}.discountType`}
+                          render={({ field: f }) =>
+                            field(
+                              t("discount"),
+                              <Select value={f.value} onValueChange={f.onChange}>
+                                <FormControl>
+                                  <SelectTrigger size="dashboard">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value={NONE}>{t("discount_none")}</SelectItem>
+                                  <SelectItem value="PERCENT">{t("discount_percent")}</SelectItem>
+                                  <SelectItem value="FIXED">
+                                    {t("discount_fixed", { currency: z.currencyCode })}
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>,
+                            )
+                          }
+                        />
+                        {discountType !== NONE ? (
+                          <FormField
+                            control={form.control}
+                            name={`prices.${i}.discountValue`}
+                            render={({ field: f }) =>
+                              field(
+                                discountType === "PERCENT" ? "%" : z.currencyCode,
+                                <FormControl>
+                                  <Input
+                                    {...f}
+                                    dir="ltr"
+                                    inputMode="decimal"
+                                    placeholder="0"
+                                    aria-label={t("discount_value")}
+                                    inputSize="dashboard"
+                                    radius="sm"
+                                  />
+                                </FormControl>,
+                              )
+                            }
+                          />
+                        ) : null}
+                      </div>
                       <div className="space-y-1 pt-1 text-sm">
                         <p className="text-weak">{locale === "ar" ? z.nameAr : z.nameEn}</p>
+                        {pays?.was ? (
+                          <p className="font-semibold text-strong">
+                            {t("customer_pays")}{" "}
+                            <span dir="ltr" className="tabular-nums">
+                              {money(pays.price, z.currencyCode)}
+                            </span>{" "}
+                            <s dir="ltr" className="text-xs font-normal tabular-nums text-weaker">
+                              {money(pays.was, z.currencyCode)}
+                            </s>
+                          </p>
+                        ) : null}
                         {calc ? (
                           <>
                             <p className="text-weaker">

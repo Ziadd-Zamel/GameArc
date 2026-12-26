@@ -64,6 +64,7 @@ const toPackage = (p: StorePackage, art: Artwork | null): PackageOption => ({
   bestValue: p.bestValue,
   price: toMoney(p.price) ?? 0,
   compareAtPrice: toMoney(p.compareAtPrice),
+  discountAs: p.discountType === "FIXED" ? "amount" : "percent",
   inStock: p.inStock,
   groupId: p.groupId,
   art: p.imageUrl ? { src: p.imageUrl, alt: p.name, width: 256, height: 256 } : art,

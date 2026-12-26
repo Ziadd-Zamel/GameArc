@@ -19,7 +19,7 @@ import type { CatalogueProduct, Region } from "@/components/features/types";
 import { ProductInfo } from "@/components/features/product/content";
 import PaymentLogos from "@/components/features/payment/payment-logos";
 import { ChoiceChips } from "@/components/features/product/choice-chips";
-import { DoubleNote, PackageOptions } from "@/components/features/product/package-options";
+import { DoubleNote, PackageOptions, SavedLine } from "@/components/features/product/package-options";
 import { HeroBackdrop, ProductChips } from "@/components/features/product/product-header";
 import { Alert } from "@/components/ui/alert";
 import {
@@ -457,14 +457,23 @@ export default function ProductView({
               <div className="mt-4 flex items-center justify-between gap-3 border-t border-divider pt-4 min-[861px]:mt-5 min-[861px]:pt-5">
                 <span className="text-[15px] font-semibold text-fg-body">{t("total")}</span>
                 {total !== null ? (
-                  <Amount
-                    value={total}
-                    className="font-heading text-[26px] leading-none min-[861px]:text-[28px] font-extrabold"
-                  />
+                  <span className="flex flex-wrap items-baseline justify-end gap-x-2.5">
+                    {pkg?.compareAtPrice && pkg.compareAtPrice > total ? (
+                      <s className="decoration-fg-muted">
+                        <span className="sr-only">{ts("was")} </span>
+                        <Amount value={pkg.compareAtPrice} size="sm" muted />
+                      </s>
+                    ) : null}
+                    <Amount
+                      value={total}
+                      className="font-heading text-[26px] leading-none min-[861px]:text-[28px] font-extrabold"
+                    />
+                  </span>
                 ) : (
                   <span className="text-[13px] font-semibold text-fg-muted">{soldOut ? "—" : t("none")}</span>
                 )}
               </div>
+              {pkg && !soldOut ? <SavedLine option={pkg} className="mt-2.5" /> : null}
               {(pkg?.deliverTimes ?? 1) > 1 ? (
                 <DoubleNote units={pkg?.units} name={pkg?.name ?? ""} className="mt-3" />
               ) : null}
@@ -781,7 +790,15 @@ export default function ProductView({
             </span>
           </div>
           {total !== null ? (
-            <Amount value={total} size="lg" className="flex-none font-heading font-extrabold" />
+            <span className="flex flex-none flex-col items-end lg:flex-row-reverse lg:items-baseline lg:gap-2.5">
+              {pkg?.compareAtPrice && pkg.compareAtPrice > total ? (
+                <s className="leading-none decoration-fg-muted">
+                  <span className="sr-only">{ts("was")} </span>
+                  <Amount value={pkg.compareAtPrice} size="xs" muted />
+                </s>
+              ) : null}
+              <Amount value={total} size="lg" className="font-heading font-extrabold" />
+            </span>
           ) : null}
           <Button onClick={buy} disabled={soldOut} className="flex-none lg:min-w-[180px]">
             {t(soldOut ? "soldOut" : "buy")}

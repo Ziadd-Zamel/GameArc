@@ -112,6 +112,8 @@ declare type StorePackage = {
   bestValue: boolean;
   price: DecimalString;
   compareAtPrice: DecimalString | null;
+  /** How the discount was set: shown as a percentage or as an amount. null = an old price with no rule */
+  discountType: "FIXED" | "PERCENT" | null;
   inStock: boolean;
 };
 

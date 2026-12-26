@@ -25,6 +25,7 @@
     "was": "Previous price",
     "free": "Free",
     "off": "{pct}% off",
+    "offAmount": "<amount></amount> off",
     "save": "Save",
     "unavailable": "Unavailable right now",
     "outOfStock": "Unavailable right now",
@@ -595,6 +596,7 @@
       "payFailed": "The payment page couldn't be opened, try again",
       "price": "Price",
       "discount": {
+        "PACKAGE": "Package discount",
         "FIRST_PURCHASE": "First-purchase discount",
         "COUPON": "Code {code}"
       },

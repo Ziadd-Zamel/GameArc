@@ -228,6 +228,10 @@ html {
   --color-danger-text: var(--danger-text);
   --color-danger-subtle: var(--danger-subtle);
   --color-on-danger: var(--on-danger);
+  /* A package's discount: apart from the warm orange of "most popular" */
+  --color-sale: #d61f4a;
+  --color-sale-line: #f07a94;
+  --color-sale-text: var(--sale-text);
   --color-rating: var(--rating);
 
   /* Radius: xs checkbox · sm badge, chip, menu item · md button, input, package tile · lg card, popover, toast · xl dialog, sheet, hero */
@@ -406,6 +410,7 @@ html {
   --danger-text: #bb2129;
   --danger-subtle: #fdeced;
   --on-danger: #ffffff;
+  --sale-text: #bf1a41;
   --rating: #b36f00;
   --field-panel: #eef2f8;
   --field-edge-hover: #8fa3c2;
@@ -509,6 +514,7 @@ html {
   --danger-text: #ff8f8f;
   --danger-subtle: #2d1418;
   --on-danger: #1d0306;
+  --sale-text: #ff8fa6;
   --rating: #f5b944;
   --field-panel: #0b1222;
   --field-edge-hover: #5f7090;

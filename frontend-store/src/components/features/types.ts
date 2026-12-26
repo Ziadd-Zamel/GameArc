@@ -72,6 +72,8 @@ export type PackageOption = {
   bestValue?: boolean;
   price: number;
   compareAtPrice?: number | null;
+  /** The discount reads as a percentage or as an amount off, as the owner set it */
+  discountAs?: "percent" | "amount";
   inStock: boolean;
   /** Not sold right now (inactive), as opposed to temporarily out of stock. */
   unavailable?: boolean;

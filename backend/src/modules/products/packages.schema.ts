@@ -40,10 +40,21 @@ const zonePrice = z
     price: money,
     /** The struck-through "was" price; must be higher than price */
     compareAtPrice: money.nullable().default(null),
+    /** How the discount from compareAtPrice was set. price must be its result, rounded up to a whole number */
+    discountType: z.enum(['FIXED', 'PERCENT']).nullable().default(null),
+    discountValue: money.nullable().default(null),
   })
   .strict()
   .refine((v) => v.compareAtPrice === null || v.compareAtPrice > v.price, {
     message: 'The "was" price must be higher than the price',
+    path: ['compareAtPrice'],
+  })
+  .refine((v) => (v.discountType === null) === (v.discountValue === null), {
+    message: 'Send discountType and discountValue together',
+    path: ['discountValue'],
+  })
+  .refine((v) => v.discountType === null || v.compareAtPrice !== null, {
+    message: 'A discount needs the price before it',
     path: ['compareAtPrice'],
   });
 

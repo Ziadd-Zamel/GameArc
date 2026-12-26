@@ -310,6 +310,8 @@ export default function CheckoutView({
     <div className="flex flex-col gap-3">
       <PriceSummary
         subtotal={toMoney(quoted?.subtotal) ?? total + (discount?.amount ?? 0)}
+        // An order already made keeps the price it was placed at
+        was={!orderId && pkg.compareAtPrice ? pkg.compareAtPrice * draft.quantity : null}
         discount={discount}
         total={total}
         updating={updating}

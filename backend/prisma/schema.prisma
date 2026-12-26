@@ -664,6 +664,9 @@ model PackagePrice {
   price          Decimal        @db.Decimal(14, 2)
   /// The struck-through "was" price, shown when higher than price
   compareAtPrice Decimal?       @db.Decimal(14, 2)
+  /// How the discount from compareAtPrice was set (15% or 40 off); price already holds the result
+  discountType   DiscountType?
+  discountValue  Decimal?       @db.Decimal(14, 2)
 
   @@unique([packageId, zoneId])
   @@index([zoneId])

@@ -614,7 +614,10 @@ const productSelect = (zoneId: string) =>
             bonusAr: true,
             badge: true,
             deliverTimes: true,
-            prices: { where: { zoneId }, select: { zoneId: true, price: true, compareAtPrice: true } },
+            prices: {
+              where: { zoneId },
+              select: { zoneId: true, price: true, compareAtPrice: true, discountType: true },
+            },
             offers: offerSelect,
           },
         },
@@ -695,6 +698,8 @@ export async function product(slug: string, zoneCode?: string) {
                 price.compareAtPrice && price.compareAtPrice.gt(price.price)
                   ? price.compareAtPrice.toString()
                   : null,
+              /** Shown as it was set: a percentage or an amount off. null = an old price with no rule */
+              discountType: price.discountType,
               inStock: canSell,
             };
           }),

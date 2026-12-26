@@ -8,6 +8,13 @@ const AMOUNT = /^\d{1,9}([.,]\d{1,2})?$/;
 
 export const toAmount = (value: string) => Number(value.replace(",", "."));
 
+/** What a package costs after its discount: rounded up to a whole number, as the API works it out */
+export function priceAfter(normal: number, type: DiscountType, value: number) {
+  const off = type === "FIXED" ? value : (normal * value) / 100;
+  // 6 decimals hold any 2-decimal price times a 2-decimal percentage
+  return Math.ceil(Number((normal - off).toFixed(6)));
+}
+
 export const PACKAGE_BADGES = ["HOT", "POPULAR", "NEW", "LIMITED"] as const;
 
 /** "None" in the group and badge selects (a select item can't have an empty value) */
@@ -59,23 +66,26 @@ export const usePackageSchema = () => {
     isActive: z.boolean(),
     /** Top-ups: the same account is topped up twice for one price */
     double: z.boolean(),
-    /** One row per zone; an empty price = not sold in that zone */
+    /** One row per zone: the price before any discount; empty = not sold in that zone */
     prices: z.array(
-      z.object({ zoneId: z.string(), price: amount, compareAtPrice: amount }).superRefine((v, ctx) => {
-        if (v.compareAtPrice && !v.price) {
-          ctx.addIssue({
-            code: "custom",
-            path: ["price"],
-            message: t("price_required"),
-          });
-        } else if (v.compareAtPrice && toAmount(v.compareAtPrice) <= toAmount(v.price)) {
-          ctx.addIssue({
-            code: "custom",
-            path: ["compareAtPrice"],
-            message: t("compare_higher"),
-          });
-        }
-      }),
+      z
+        .object({
+          zoneId: z.string(),
+          price: amount,
+          discountType: z.enum([NONE, "FIXED", "PERCENT"]),
+          discountValue: amount,
+        })
+        .superRefine((v, ctx) => {
+          if (v.discountType === NONE || !AMOUNT.test(v.price || "0")) return;
+          const issue = (path: string, message: string) =>
+            ctx.addIssue({ code: "custom", path: [path], message });
+          if (!v.price) return issue("price", t("price_required"));
+          if (!v.discountValue) return issue("discountValue", t("discount_required"));
+          if (!AMOUNT.test(v.discountValue)) return;
+          const after = priceAfter(toAmount(v.price), v.discountType, toAmount(v.discountValue));
+          if (after <= 0) issue("discountValue", t("discount_too_big"));
+          else if (after >= toAmount(v.price)) issue("discountValue", t("discount_too_small"));
+        }),
     ),
     offerIds: z.array(z.string()),
   });
@@ -141,6 +151,8 @@ const packageBody = z.object({
           zoneId: idField,
           price: money,
           compareAtPrice: money.nullable(),
+          discountType: z.enum(["FIXED", "PERCENT"]).nullable(),
+          discountValue: money.nullable(),
         })
         .strict(),
     )

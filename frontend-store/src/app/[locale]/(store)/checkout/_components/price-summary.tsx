@@ -21,6 +21,7 @@ type Discount = { kind: "COUPON" | "FIRST_PURCHASE"; amount: number; code: strin
  */
 export function PriceSummary({
   subtotal,
+  was,
   discount,
   total,
   updating,
@@ -33,6 +34,8 @@ export function PriceSummary({
   onCode,
 }: {
   subtotal: number;
+  /** The price before the package's own discount; null without one */
+  was: number | null;
   discount: Discount | null;
   total: number;
   /** A new price is on its way */
@@ -52,6 +55,7 @@ export function PriceSummary({
   const t = useTranslations("Store.checkout");
   const answered = !updating && coupon?.code.toUpperCase() === code?.toUpperCase() ? coupon : null;
   const works = answered?.status === "APPLIED";
+  const saved = was !== null && was > subtotal ? was - subtotal : 0;
   return (
     <div className="flex flex-col gap-3">
       {editable && takesCode ? (
@@ -91,23 +95,31 @@ export function PriceSummary({
         aria-busy={updating || undefined}
         className={cn("flex flex-col gap-2 transition-opacity", updating && "opacity-60")}
       >
+        {discount || saved ? (
+          <div className="flex items-baseline justify-between gap-3 text-[14px]">
+            <dt className="text-fg-muted">{t("price")}</dt>
+            <dd>
+              <Amount value={subtotal + saved} size="sm" />
+            </dd>
+          </div>
+        ) : null}
+        {saved ? (
+          <div className="flex items-baseline justify-between gap-3 text-[14px]">
+            <dt className="font-semibold text-sale-text">{t("discount.PACKAGE")}</dt>
+            <dd className="[&_*]:text-sale-text">
+              <Amount value={-saved} size="sm" />
+            </dd>
+          </div>
+        ) : null}
         {discount ? (
-          <>
-            <div className="flex items-baseline justify-between gap-3 text-[14px]">
-              <dt className="text-fg-muted">{t("price")}</dt>
-              <dd>
-                <Amount value={subtotal} size="sm" />
-              </dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-3 text-[14px]">
-              <dt className="font-semibold text-lime-text">
-                {t(`discount.${discount.kind}`, { code: discount.code ?? "" })}
-              </dt>
-              <dd className="[&_*]:text-lime-text">
-                <Amount value={-discount.amount} size="sm" />
-              </dd>
-            </div>
-          </>
+          <div className="flex items-baseline justify-between gap-3 text-[14px]">
+            <dt className="font-semibold text-lime-text">
+              {t(`discount.${discount.kind}`, { code: discount.code ?? "" })}
+            </dt>
+            <dd className="[&_*]:text-lime-text">
+              <Amount value={-discount.amount} size="sm" />
+            </dd>
+          </div>
         ) : null}
         <div className="flex items-baseline justify-between gap-3 font-bold text-fg-strong">
           <dt>{t("total")}</dt>
