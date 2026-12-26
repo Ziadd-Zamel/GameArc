@@ -4,8 +4,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import AllProducts from "@/components/features/catalogue/all-products";
 import ProductRail from "@/components/features/catalogue/product-rail";
 import ReloadPage from "@/components/features/catalogue/reload-page";
-import Spotlight from "@/components/features/catalogue/spotlight";
-import { toSpotlight } from "@/components/features/catalogue/to-spotlight";
 import { getStoreHome } from "@/lib/api/home.api";
 import { getAllOfKind } from "@/lib/api/product.api";
 import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
@@ -14,7 +12,9 @@ import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
 import { absoluteUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
 import { productPath } from "@/lib/utils/product-path";
+import { toHeroGames } from "./_components/to-hero-games";
 import TopupAgain from "./_components/topup-again";
+import TopupsHero from "./_components/topups-hero";
 
 /*
  * /top-ups: the games that are topped up directly. A banner with the most asked-for ones in their own artwork (the
@@ -57,7 +57,7 @@ export default async function TopupsPage({ params }: Props) {
   if (error && process.env.NEXT_PHASE !== "phase-production-build") throw error;
   if (!products) return <ReloadPage />;
 
-  const featured = toSpotlight(products, [...(home?.popular ?? []), ...(home?.topups ?? [])], locale, true);
+  const featured = await toHeroGames(products, [...(home?.popular ?? []), ...(home?.topups ?? [])], locale);
   const row = (categories: string[]) => {
     const games = products.filter((p) => categories.includes(p.category.slug) && p.fromPrice !== null);
     return games.length < ROW_MIN ? [] : games.slice(0, ROW_MAX);
@@ -85,13 +85,7 @@ export default async function TopupsPage({ params }: Props) {
           })}
         />
       ) : null}
-      <Spotlight
-        look="art"
-        title={t("title")}
-        subtitle={t("subtitle")}
-        action={t("action")}
-        items={featured}
-      />
+      <TopupsHero games={featured} />
       <TopupAgain />
       <ProductRail
         id="topups-anime"

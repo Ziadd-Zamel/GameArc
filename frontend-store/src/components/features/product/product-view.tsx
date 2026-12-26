@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
 import { htmlToPlainText } from "@/lib/utils/page-html";
 import { checkoutHref, parseDraft, readDraftText, saveDraft, subscribeDraft } from "@/lib/purchase/draft";
+import { forgetPickedPackage, pickedPackage } from "@/lib/purchase/picked-package";
 
 import { useQuote, useSession } from "@/hooks";
 import { findSteamInvite } from "@/lib/utils/steam-invite";
@@ -185,14 +186,16 @@ export default function ProductView({
   if (saved !== undefined && !restored) {
     setRestored(true);
     const draft = parseDraft(saved, view.slug);
+    // A package clicked before this page opened wins over the saved one
+    const packageId = pickedPackage(view.slug) ?? draft?.packageId;
+    const home = view.regions.find((r) =>
+      r.groups.some((g) => g.options.some((o) => o.id === packageId && o.inStock)),
+    );
+    if (home && packageId) {
+      setRegionId(home.id);
+      setPkgId(packageId);
+    }
     if (draft) {
-      const home = view.regions.find((r) =>
-        r.groups.some((g) => g.options.some((o) => o.id === draft.packageId && o.inStock)),
-      );
-      if (home) {
-        setRegionId(home.id);
-        setPkgId(draft.packageId);
-      }
       setAccount({
         fields: draft.fields,
         ...(draft.serverListId ? { serverListId: draft.serverListId, serverName: draft.serverName } : {}),
@@ -202,6 +205,8 @@ export default function ProductView({
       });
     }
   }
+
+  React.useEffect(forgetPickedPackage, []);
 
   const steam = view.kind === "STEAM_GAME";
   const total = pkg ? pkg.price : null;
