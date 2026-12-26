@@ -106,6 +106,11 @@ declare type OrderQuote = {
   } | null;
   /** My own unpaid order that holds the first-purchase discount */
   firstPurchaseHeldBy: { id: string; number: number } | null;
+  /** This double was already had: the order would be refused. order: my own that has it */
+  doubleTaken: {
+    reason: "USED" | "GAME_ACCOUNT" | "UNPAID";
+    order: { id: string; number: number } | null;
+  } | null;
 };
 
 /** A game account I topped up before, to fill in with one tap */

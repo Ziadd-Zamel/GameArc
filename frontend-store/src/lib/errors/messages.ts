@@ -35,6 +35,18 @@ const BY_CODE: Record<string, Words> = {
     ar: "كود الخصم لا يعمل على هذه الباقة",
     en: "This discount code doesn't work on this package",
   },
+  DOUBLE_USED: {
+    ar: "حصلت على عرض الشحن الدبل هذا من قبل، وهو مرة واحدة لكل حساب",
+    en: "You already had this double top-up. It is once per account",
+  },
+  DOUBLE_GAME_ACCOUNT: {
+    ar: "عرض الشحن الدبل هذا مستخدم من قبل لحساب اللعبة هذا، وهو مرة واحدة لكل حساب",
+    en: "This game account already used this double top-up. It is once per account",
+  },
+  DOUBLE_UNPAID: {
+    ar: "لديك طلب بهذا العرض لم تدفعه بعد. ادفعه أو ألغِه أولًا",
+    en: "You have an unpaid order with this offer. Pay it or cancel it first",
+  },
   ALREADY_REVIEWED: { ar: "قيّمت هذا الطلب من قبل", en: "You already reviewed this order" },
   SERVER_OUTDATED: {
     ar: "ارجع إلى صفحة المنتج واختر السيرفر من جديد",

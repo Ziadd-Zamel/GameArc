@@ -328,6 +328,7 @@ export function DoubleNote({
           )}
         </strong>
         {units ? <DoubleEach units={units} /> : t("doubleHow")}
+        <span className="block">{t("doubleOnce")}</span>
       </p>
     </div>
   );

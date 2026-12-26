@@ -208,6 +208,8 @@ export default function CheckoutView({
   const updating = !orderId && (quote.isPlaceholderData || quote.isFetching);
   const couponWorks = quoted?.coupon?.status === "APPLIED";
   const here = checkoutHref(view.slug);
+  // Once per account: said beside the button, which stays off
+  const taken = quoted?.doubleTaken ?? null;
   const accountRows = view.fields
     .map((f) => ({
       label: f.label || tp(`fields.${f.kind}`),
@@ -232,7 +234,7 @@ export default function CheckoutView({
         : null;
 
   const pay = async () => {
-    if (!user || blocked || sending.current) return;
+    if (!user || blocked || taken || sending.current) return;
     sending.current = true;
     placeOrder.reset();
     if (orderId) {
@@ -264,7 +266,10 @@ export default function CheckoutView({
         },
         onError: (err) => {
           // Another price than the one shown, or the code ran out meanwhile: show today's
-          if (isServiceError(err) && (err.code === "PRICE_CHANGED" || err.code?.startsWith("COUPON_")))
+          if (
+            isServiceError(err) &&
+            (err.code === "PRICE_CHANGED" || /^(COUPON|DOUBLE)_/.test(err.code ?? ""))
+          )
             void refetchQuote();
         },
         onSettled: free,
@@ -285,7 +290,10 @@ export default function CheckoutView({
       className={className}
       {...(user ? { type: "button", onClick: pay } : { type: "submit", form: `checkout-${tab}` })}
       disabled={
-        session.isPending || updating || Boolean(blocked) || (Boolean(user && orderId) && existing.isPending)
+        session.isPending ||
+        updating ||
+        Boolean(blocked || taken) ||
+        (Boolean(user && orderId) && existing.isPending)
       }
       loading={paying || formPending}
     >
@@ -299,19 +307,40 @@ export default function CheckoutView({
 
   const guest = !session.isPending && !user;
   const price = (
-    <PriceSummary
-      subtotal={toMoney(quoted?.subtotal) ?? total + (discount?.amount ?? 0)}
-      discount={discount}
-      total={total}
-      updating={updating}
-      code={code}
-      coupon={quoted?.coupon ?? null}
-      held={quoted?.firstPurchaseHeldBy ?? null}
-      editable={!orderId}
-      takesCode={!double}
-      failed={quote.isError}
-      onCode={(next) => setDraftCoupon(view.slug, next)}
-    />
+    <div className="flex flex-col gap-3">
+      <PriceSummary
+        subtotal={toMoney(quoted?.subtotal) ?? total + (discount?.amount ?? 0)}
+        discount={discount}
+        total={total}
+        updating={updating}
+        code={code}
+        coupon={quoted?.coupon ?? null}
+        held={quoted?.firstPurchaseHeldBy ?? null}
+        editable={!orderId}
+        takesCode={!double}
+        failed={quote.isError}
+        onCode={(next) => setDraftCoupon(view.slug, next)}
+      />
+      {taken ? (
+        <Alert
+          size="sm"
+          tone="warning"
+          title={t(`doubleTaken.${taken.reason}`)}
+          actions={
+            <>
+              {taken.order ? (
+                <Link href={`/orders/${taken.order.id}`} className={noticeLink}>
+                  {t("heldOpen")}
+                </Link>
+              ) : null}
+              <Link href={`/products/${view.slug}`} className={noticeLink}>
+                {t("otherPackage")}
+              </Link>
+            </>
+          }
+        />
+      ) : null}
+    </div>
   );
   const methods = (
     <>
@@ -337,7 +366,9 @@ export default function CheckoutView({
         <PayOnce
           onPay={() => {
             setSignedInHere(false);
-            if (seenTotal.current !== null && total > seenTotal.current)
+            // The form they just sent is above the notice on a phone
+            if (taken) toast.error(t(`doubleTaken.${taken.reason}`));
+            else if (seenTotal.current !== null && total > seenTotal.current)
               toast.info(t("totalChanged", { total: total.toLocaleString("en-US") }));
             else void pay();
           }}
@@ -523,6 +554,8 @@ export default function CheckoutView({
     </div>
   );
 }
+
+const noticeLink = "text-[13px] font-bold text-accent-text underline underline-offset-3";
 
 /** Pays as soon as it is on the page, once: the step after signing in with this page's form */
 function PayOnce({ onPay }: { onPay: () => void }) {

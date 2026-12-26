@@ -601,6 +601,12 @@
       "totalChanged": "Your total is now EGP {total}. Check it, then pay",
       "held": "Your first-purchase discount is on order #{n}, not paid yet. Pay it or cancel it to use the discount here.",
       "heldOpen": "Open the order",
+      "otherPackage": "Pick another package",
+      "doubleTaken": {
+        "USED": "You already had this offer. A double is once per account.",
+        "GAME_ACCOUNT": "This game account already used this offer. A double is once per account.",
+        "UNPAID": "You have an unpaid order with this offer. Pay it or cancel it first."
+      },
       "coupon": {
         "ask": "Have a discount code?",
         "label": "Discount code",
@@ -826,6 +832,7 @@
     "doubleGet": "You get",
     "doubleEach": "{n} each time, in two top-ups",
     "doubleHow": "Your account is topped up twice, one after the other",
+    "doubleOnce": "Once per account",
     "doubleTwice": "Topped up twice",
     "reviews": {
       "title": "Customer reviews",

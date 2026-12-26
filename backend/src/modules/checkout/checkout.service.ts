@@ -18,6 +18,7 @@ import { spendOtp } from '../auth/otp.service';
 import { issueTokens, startSession } from '../auth/sessions.service';
 import { logOrder } from '../orders/orders.activity';
 import { discountForOrder } from '../discounts/discounts.pricing';
+import { assertDoubleFree } from '../orders/orders.double';
 import { createPaidOrder, customerView, discountText, markPaid, orderDraft } from '../orders/orders.service';
 import { cashlyConfigured, cashlySandbox, type ProviderPayment, type WebhookEvent } from '../payments/cashly';
 import {
@@ -113,6 +114,8 @@ export async function checkout(body: CheckoutBody, idempotencyKey: string) {
     select: { id: true, currencyCode: true },
   });
   const { draft, basis } = await orderDraft(zone, orderRequest);
+  if (draft.deliverTimes > 1 && orderRequest.quantity > 1)
+    throw ApiError.badRequest('A double top-up is one per order');
   if (!draft.isTest && !(cashlyConfigured() && draft.currency === 'EGP')) {
     throw new ApiError(503, 'Online payment is not available right now. Try again later');
   }
@@ -138,7 +141,9 @@ export async function checkout(body: CheckoutBody, idempotencyKey: string) {
         },
         select: { id: true, email: true, role: true },
       });
-      const discount = await discountForOrder(tx, basis, { userId: user.id, isCustomer: true }, orderRequest);
+      const buyer = { userId: user.id, isCustomer: true };
+      await assertDoubleFree(tx, basis, buyer);
+      const discount = await discountForOrder(tx, basis, buyer, orderRequest);
       const order = await tx.order.create({
         data: {
           ...draft,

@@ -170,7 +170,7 @@ the order with `paymentUrl` (or none: retry `POST /orders/me/{id}/pay`).
 ### Discounts (`POST /orders/quote`, signed in or not)
 
 Body `{ packageId, quantity, fields, couponCode, replacesOrderId }`. Saves nothing. Answers
-`{ currency, subtotal, discount: { kind, amount, code } | null, total, coupon: { code, status, minOrder } | null, firstPurchaseHeldBy }`.
+`{ currency, subtotal, discount: { kind, amount, code } | null, total, coupon: { code, status, minOrder } | null, firstPurchaseHeldBy, doubleTaken: { reason, order } | null }`.
 
 - `discount.kind`: `COUPON` or `FIRST_PURCHASE` (dashboard → Discounts). They never add up: the bigger one counts, and
   the code is then `BEATEN`. The first-purchase discount can differ by the order's size (`firstPurchase.levels` in
@@ -178,6 +178,10 @@ Body `{ packageId, quantity, fields, couponCode, replacesOrderId }`. Saves nothi
 - Send `couponCode` and the `total` shown as `expectedTotal` with `POST /orders` or `POST /checkout`. The server works
   the price out again: `409 PRICE_CHANGED` when it is now higher, `409 COUPON_<status>` when the code no longer works.
 - Codes don't work on a double (`deliverTimes` 2): `NOT_FOR_THIS`. The first-purchase discount does.
+- A double is sold once per customer account and once per game account (each double package by itself), one per order.
+  `doubleTaken.reason`: `USED` (this customer had it), `GAME_ACCOUNT` (that player ID had it), `UNPAID` (their own unpaid
+  order holds it; `order` names it). Placing it answers `409 DOUBLE_<reason>`; no account is created. A cancelled or
+  refunded order gives it back unless a top-up arrived. Staff orders are not limited.
 - An unpaid order holds its use of a code; a cancelled or refunded one gives it back.
 
 ### Double top-up, saved accounts, reviews

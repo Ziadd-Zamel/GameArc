@@ -29,9 +29,12 @@ let token: string;
 
 /** A paid order of the double package, placed through the API */
 async function paid(quantity = 1) {
-  const res = await http('post', '/api/v1/orders', { token }).send({ packageId: cat.pack.id, quantity });
+  const res = await http('post', '/api/v1/orders', { token }).send({ packageId: cat.pack.id });
   expect(res.status).toBe(201);
-  await prisma.order.update({ where: { id: res.body.id }, data: { status: 'PAID', paidAt: new Date() } });
+  await prisma.order.update({
+    where: { id: res.body.id },
+    data: { status: 'PAID', paidAt: new Date(), quantity },
+  });
   return res.body as { id: string; deliverTimes: number; totalPrice: string };
 }
 const reload = (id: string) =>

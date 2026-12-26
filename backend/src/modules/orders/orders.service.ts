@@ -32,6 +32,7 @@ import { wakeFulfillment } from './orders.fulfillment';
 import { checkableServers, checkerLists, checkPlayer, type PlayerCheck } from './orders.player-check';
 import { openCode } from '../../lib/code-vault';
 import { recordActivity } from '../../lib/activity';
+import { assertDoubleFree, doubleTaken } from './orders.double';
 import { type DiscountBasis, discountForOrder, priceWithDiscount } from '../discounts/discounts.pricing';
 import { env } from '../../config/env';
 
@@ -401,21 +402,24 @@ export async function quote(user: { id: string; role: Role } | undefined, body: 
     throw ApiError.badRequest('This package is not sold in your country', { code: 'NOT_SOLD_HERE' });
   const subtotal = unitPrice.mul(body.quantity);
   const code = couponCodeField.safeParse(body.couponCode);
-  const priced = await priceWithDiscount(
-    {
-      kind: product.kind,
-      categoryId: product.categoryId,
-      productId: product.id,
-      packageId: pack.id,
-      subtotal,
-      deliverTimes: pack.deliverTimes,
-      isTest: settings.testMode,
-      accountKey: accountKeyOf(body.fields),
-      settings,
-    },
-    { userId: user?.id ?? null, isCustomer: !user || isCustomer(user), replaces: body.replacesOrderId },
-    code.success ? code.data : undefined,
-  );
+  const basis: DiscountBasis = {
+    kind: product.kind,
+    categoryId: product.categoryId,
+    productId: product.id,
+    packageId: pack.id,
+    subtotal,
+    deliverTimes: pack.deliverTimes,
+    isTest: settings.testMode,
+    accountKey: accountKeyOf(body.fields),
+    settings,
+  };
+  const buyer = {
+    userId: user?.id ?? null,
+    isCustomer: !user || isCustomer(user),
+    replaces: body.replacesOrderId,
+  };
+  const taken = await doubleTaken(prisma, basis, buyer);
+  const priced = await priceWithDiscount(basis, buyer, code.success ? code.data : undefined);
   return {
     currency: zone.currencyCode,
     subtotal: subtotal.toString(),
@@ -430,6 +434,8 @@ export async function quote(user: { id: string; role: Role } | undefined, body: 
         ? { code: body.couponCode, status: 'INVALID' as const, minOrder: null }
         : priced.coupon,
     firstPurchaseHeldBy: priced.firstPurchaseHeldBy,
+    /** A double this customer or game account already had: the order would be refused */
+    doubleTaken: taken,
   };
 }
 
@@ -514,6 +520,8 @@ export async function place(
 
   const { draft, basis } = await orderDraft(user.zone, body, staff);
   const buyer = { userId, isCustomer: isCustomer(user) };
+  if (buyer.isCustomer && draft.deliverTimes > 1 && body.quantity > 1)
+    throw ApiError.badRequest('A double top-up is one per order');
 
   let order: Order;
   try {
@@ -523,6 +531,7 @@ export async function place(
       const unpaid = await tx.order.count({ where: { userId, status: 'PENDING_PAYMENT' } });
       if (unpaid >= MAX_UNPAID)
         throw ApiError.conflict('Pay or cancel your unpaid orders first', { code: 'UNPAID_LIMIT' });
+      await assertDoubleFree(tx, basis, buyer);
       const discount = await discountForOrder(tx, basis, buyer, body);
       return tx.order.create({
         data: {

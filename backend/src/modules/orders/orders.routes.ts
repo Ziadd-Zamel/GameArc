@@ -64,7 +64,8 @@ doc({
   tag,
   summary:
     'What an order would cost now: {subtotal, discount: {kind: COUPON|FIRST_PURCHASE, amount, code}|null, total, coupon: ' +
-    '{status: APPLIED|BEATEN|INVALID|EXPIRED|USED_UP|USED_BY_YOU|MIN_ORDER|NOT_FOR_THIS}|null, firstPurchaseHeldBy}. ' +
+    '{status: APPLIED|BEATEN|INVALID|EXPIRED|USED_UP|USED_BY_YOU|MIN_ORDER|NOT_FOR_THIS}|null, firstPurchaseHeldBy, ' +
+    'doubleTaken: {reason: USED|GAME_ACCOUNT|UNPAID, order}|null}. ' +
     'Signed in or not; saves nothing. Send total back as expectedTotal with the order',
   body: quoteBody,
 });

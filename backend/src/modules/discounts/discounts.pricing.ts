@@ -13,7 +13,7 @@ import type { FirstPurchaseLevel } from '../settings/settings.schema';
  */
 
 /** Orders that no longer count as a use or as an earlier purchase */
-const GIVEN_BACK: Prisma.OrderWhereInput = { status: { notIn: ['CANCELED', 'REFUNDED'] } };
+export const GIVEN_BACK: Prisma.OrderWhereInput = { status: { notIn: ['CANCELED', 'REFUNDED'] } };
 
 export type DiscountBasis = {
   kind: ProductKind;
@@ -32,7 +32,7 @@ export type DiscountBasis = {
 export type Buyer = { userId: string | null; isCustomer: boolean; replaces?: string };
 
 /** Leaves out the buyer's own unpaid order that this one replaces */
-const notReplaced = ({ userId, replaces }: Buyer): Prisma.OrderWhereInput =>
+export const notReplaced = ({ userId, replaces }: Buyer): Prisma.OrderWhereInput =>
   userId && replaces ? { NOT: { id: replaces, userId, status: 'PENDING_PAYMENT' } } : {};
 
 export type CouponProblem = 'INVALID' | 'EXPIRED' | 'USED_UP' | 'USED_BY_YOU' | 'MIN_ORDER' | 'NOT_FOR_THIS';
@@ -59,7 +59,7 @@ export function amountOff(
   return total.gt(0) && amount.gt(0) ? { amount, total } : null;
 }
 
-const lock = (tx: Prisma.TransactionClient, key: string) =>
+export const lock = (tx: Prisma.TransactionClient, key: string) =>
   tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
 
 const worksOn = (c: Coupon, b: DiscountBasis) =>

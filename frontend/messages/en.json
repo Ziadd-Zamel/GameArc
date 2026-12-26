@@ -976,7 +976,7 @@
     "region_image_saved": "Region picture saved",
     "package_image_fallback": "Empty: the group’s picture, then the region’s, then the product’s.",
     "double": "Double top-up",
-    "double_hint": "The same account is topped up twice for one price. The amount above is what each time gives; the cost is counted twice. Discount codes don't work on it.",
+    "double_hint": "The same account is topped up twice for one price. The amount above is what each time gives; the cost is counted twice. Discount codes don't work on it, and each customer and player ID gets it once.",
     "cost_double": "Cost of both"
   },
   "Compare": {
