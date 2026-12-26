@@ -17,6 +17,7 @@ import { PRODUCT_TABS, type ProductFields, useProductSchema } from "@/lib/schema
 import { useCreateProduct, useToggleProduct, useUpdateProduct } from "../../../_hooks/use-product";
 import type { ReactNode } from "react";
 import type { SteamGamePage } from "@/lib/schemas/steam-game.schema";
+import GameExtras from "./game-extras";
 import ProductPackages from "./packages/product-packages";
 import ProductCheckout from "./product-checkout";
 import ProductContent from "./product-content";
@@ -104,6 +105,7 @@ export default function ProductForm({
       image: image(saved?.imagePath, saved?.imageUrl),
       banner: image(saved?.bannerPath, saved?.bannerUrl),
       cardImage: image(saved?.cardImagePath, saved?.cardImageUrl),
+      screenshots: saved?.screenshots ?? [],
       isActive: saved?.isActive ?? !steam,
       metaTitleEn: saved?.metaTitleEn ?? "",
       metaTitleAr: saved?.metaTitleAr ?? "",
@@ -139,13 +141,22 @@ export default function ProductForm({
   const tab: Tab = tabParam && tabs.includes(tabParam) ? tabParam : tabs[0];
 
   // Submit
-  function onSubmit({ image, banner, cardImage, noteEndsOn, checkoutFields, ...values }: ProductFields) {
+  function onSubmit({
+    image,
+    banner,
+    cardImage,
+    screenshots,
+    noteEndsOn,
+    checkoutFields,
+    ...values
+  }: ProductFields) {
     const data = {
       ...values,
       // The schema makes sure there is a product picture
       imagePath: image?.path ?? "",
       bannerPath: banner?.path ?? null,
       cardImagePath: cardImage?.path ?? null,
+      screenshotPaths: screenshots.map((s) => s.path),
       noteEndsAt: noteEndsOn ? endOfDay(parseISO(noteEndsOn)).toISOString() : null,
       // A gift card asks the customer for nothing
       checkoutFields: values.kind === "GIFT_CARD" ? [] : checkoutFields,
@@ -313,6 +324,7 @@ export default function ProductForm({
 
             <TabsContent value="images" forceMount className="data-[state=inactive]:hidden">
               <ProductImages form={form} disabled={isLocked} />
+              {steam && <GameExtras form={form} info={saved?.gameInfo ?? null} disabled={isLocked} />}
             </TabsContent>
 
             <TabsContent value="seo" forceMount className="data-[state=inactive]:hidden">

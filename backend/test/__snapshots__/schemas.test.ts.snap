@@ -941,6 +941,7 @@ exports[`modules/products/products.schema.ts > empty input: same defaults and mi
         "noteEndsAt",
         "regionNoteAr",
         "regionNoteEn",
+        "screenshotPaths",
         "slug",
         "steps",
         "tags",
@@ -1086,7 +1087,6 @@ exports[`modules/steam-games/steam-games.schema.ts > empty input: same defaults 
   "addEditionsBody": {
     "asExported": {
       "missing": [
-        "marginPct",
         "packageIds",
       ],
       "ok": false,
@@ -1096,7 +1096,6 @@ exports[`modules/steam-games/steam-games.schema.ts > empty input: same defaults 
     "asExported": {
       "missing": [
         "appId",
-        "marginPct",
       ],
       "ok": false,
     },

@@ -9,7 +9,6 @@ import { SectionCard } from "@/components/shared/section-card";
 import {
   type AddSteamGameFields,
   type SteamGamePage,
-  toPercent,
   useAddSteamGameSchema,
 } from "@/lib/schemas/steam-game.schema";
 import ProductForm from "../../../products/add-edit-products/[[...slugs]]/_components/product-form";
@@ -29,10 +28,10 @@ export default function AddGame() {
   const { isPending: isLoading, draftSteamGame } = useDraftSteamGame();
   const { addSteamGame } = useAddSteamGame();
 
-  // The profit and editions have a form of their own, checked when the page is saved
+  // The editions have a form of their own, checked when the page is saved
   const form = useForm<AddSteamGameFields>({
     resolver: zodResolver(useAddSteamGameSchema()),
-    defaultValues: { marginPct: "", packageIds: [] },
+    defaultValues: { packageIds: [] },
   });
 
   function choose(game: SteamGameResult) {
@@ -51,8 +50,7 @@ export default function AddGame() {
   function onAdd(page: SteamGamePage) {
     if (!chosen) return;
     void form.handleSubmit(
-      ({ packageIds, marginPct }) =>
-        addSteamGame({ appId: chosen.game.appId, packageIds, marginPct: toPercent(marginPct) ?? 0, page }),
+      ({ packageIds }) => addSteamGame({ appId: chosen.game.appId, packageIds, page }),
       // The mistake is on the editions tab
       () => void setTab("packages"),
     )();

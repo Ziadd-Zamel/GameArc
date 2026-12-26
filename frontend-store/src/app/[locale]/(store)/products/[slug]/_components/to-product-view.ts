@@ -32,6 +32,9 @@ export type ProductView = {
   playerCheck: boolean;
   reviews: ProductReviews;
   regions: ProductRegion[];
+  /** Steam games only */
+  screenshots: string[];
+  gameInfo: StoreGameInfo | null;
 };
 
 /** The region a product opens on: the first with something to buy */
@@ -175,5 +178,7 @@ export function toProductView(p: StoreProduct, locale: string): ProductView {
     playerCheck: p.playerCheck,
     reviews: p.reviews,
     regions,
+    screenshots: p.screenshots,
+    gameInfo: p.gameInfo,
   };
 }

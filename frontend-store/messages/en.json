@@ -576,6 +576,64 @@
         "confirm": "Before you buy",
         "egypt": "The country of my Steam account is Egypt",
         "notOwned": "I don't already have this game on that account"
+      },
+      "game": {
+        "screenshots": "Screenshots",
+        "open": "Open screenshot {n} of {total}",
+        "shotAlt": "{name}: screenshot {n}",
+        "shotOf": "Screenshot {n} of {total}",
+        "close": "Close",
+        "previous": "Previous screenshot",
+        "next": "Next screenshot",
+        "details": "Game details",
+        "arabic": "Arabic",
+        "arabicFull": "Text and voices",
+        "arabicText": "Text (menus and subtitles)",
+        "arabicNone": "Not supported",
+        "languages": "Other languages",
+        "modes": "How you play",
+        "mode": {
+          "SINGLE": "Alone",
+          "ONLINE_COOP": "With friends online",
+          "ONLINE_PVP": "Against players online",
+          "LOCAL": "On one screen",
+          "MMO": "Big online world",
+          "CROSS_PLATFORM": "With other devices",
+          "MULTI": "With other players"
+        },
+        "reviews": "Steam reviews",
+        "reviewsValue": "{percent}% positive ({count, number})",
+        "metacritic": "Metacritic",
+        "age": "Age rating",
+        "ageValue": "PEGI {age}+",
+        "controller": "Controller",
+        "controllerValue": {
+          "FULL": "Works fully",
+          "PARTIAL": "Works partly"
+        },
+        "systems": "Works on",
+        "system": {
+          "windows": "Windows",
+          "mac": "Mac",
+          "linux": "Linux"
+        },
+        "developer": "Developer",
+        "released": "Release date",
+        "pc": "Can my PC run it?",
+        "pcHint": "Compare these with your own computer before you buy.",
+        "minimum": "Minimum",
+        "recommended": "Recommended",
+        "part": {
+          "os": "System",
+          "processor": "Processor",
+          "memory": "Memory (RAM)",
+          "graphics": "Graphics card",
+          "storage": "Free space",
+          "directx": "DirectX",
+          "network": "Internet",
+          "notes": "Notes"
+        },
+        "comma": ", "
       }
     },
     "checkout": {

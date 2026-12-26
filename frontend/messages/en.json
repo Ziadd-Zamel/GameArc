@@ -957,8 +957,7 @@
       "discount_too_big": "The discount must be less than the price",
       "discount_too_small": "Too small: the price is rounded up to a whole number",
       "units_invalid": "Enter a number above 0, e.g. 325",
-      "group_name_required": "Enter the name",
-      "margin_too_big": "90% at most"
+      "group_name_required": "Enter the name"
     },
     "display": "How it shows in the store",
     "display_hint": "All optional. The preview uses the first zone you price.",
@@ -1008,9 +1007,7 @@
     "package_image_fallback": "Empty: the group’s picture, then the region’s, then the product’s.",
     "double": "Double top-up",
     "double_hint": "The same account is topped up twice for one price. The amount above is what each time gives; the cost is counted twice. Discount codes don't work on it, and each customer and player ID gets it once.",
-    "cost_double": "Cost of both",
-    "auto_margin": "Automatic price: margin %",
-    "auto_margin_hint": "The price follows the supplier's cost and keeps this profit (a share of the price). Empty it to type a fixed price."
+    "cost_double": "Cost of both"
   },
   "Compare": {
     "stock_unreported": "Available to order",
@@ -1934,9 +1931,6 @@
     "out_of_stock": "Out of stock",
     "not_sold": "Not sold in our region",
     "add": "Add",
-    "margin": "Profit, % of the price",
-    "margin_hint": "Prices follow the cost by themselves, every 30 minutes.",
-    "margin_invalid": "Enter a number from 0 to 90",
     "editions_required": "Choose at least one edition",
     "customer_pays": "Customer pays",
     "cancel": "Cancel",
@@ -1962,7 +1956,6 @@
     "ready_note": "Its texts, pictures and SEO are ready. Check the tabs and change what you want.",
     "texts_note": "We put short general texts. Write its own in the content tab.",
     "already_added": "Added: open it",
-    "your_profit": "Your profit",
     "editions_to_sell": "Editions to sell",
     "editions_and_prices": "Editions and prices",
     "discount": "Discount",
@@ -1972,7 +1965,6 @@
     "discount_value": "How much",
     "discount_invalid": "Enter a discount above 0, and below 100 for a percent",
     "more_editions": "Other editions you can sell",
-    "more_editions_hint": "Added with a {pct}% profit, which you can change after.",
     "editions_saved": "Prices saved",
     "edition_added": "Edition added",
     "delete": "Delete",
@@ -1990,7 +1982,24 @@
     "add_count": "{count, plural, one {Add # game} other {Add # games}}",
     "adding": "Added {done} of {total}…",
     "added_count": "{count, plural, one {# game was added, hidden} other {# games were added, hidden}}",
-    "not_added": "Not added: {names}. Try again."
+    "not_added": "Not added: {names}. Try again.",
+    "profit_rules": "Price = cost + your profit, updated by itself every 30 minutes. Profit: EGP 10 when the cost is under 50, 20 under 100, 30 under 200, 50 under 400, and 100 above that.",
+    "screenshots": "Screenshots",
+    "screenshots_hint": "Shown on the game's page in this order, {max} at most. The first matters most.",
+    "screenshot_earlier": "Move screenshot {n} earlier",
+    "screenshot_remove": "Remove screenshot {n}",
+    "info": {
+      "title": "Game details from Steam",
+      "none": "Steam gave no details for this game.",
+      "developer": "Developer",
+      "released": "Release date",
+      "arabic": "Arabic",
+      "arabic_yes": "Supported",
+      "arabic_no": "Not supported",
+      "pegi": "Age rating",
+      "reviews": "Positive reviews",
+      "requirements": "Minimum PC"
+    }
   },
   "Payments": {
     "title": "Payments",

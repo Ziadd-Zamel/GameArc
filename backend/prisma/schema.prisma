@@ -452,6 +452,10 @@ model Product {
   bannerPath        String?                @db.VarChar(255)
   /// Picture on the product's card in lists and on the home page
   cardImagePath     String?                @db.VarChar(255)
+  /// Pictures from inside a game, in the order shown
+  screenshotPaths   String[]               @default([])
+  /// A Steam game's facts from its Steam page (steam-games.facts: GameInfo)
+  gameInfo          Json?
   isActive          Boolean                @default(true)
   sortOrder         Int                    @default(0)
   // SEO: empty means "use the name / description"
@@ -672,7 +676,9 @@ model PackagePrice {
   price          Decimal        @db.Decimal(14, 2)
   /// The struck-through "was" price, shown when higher than price
   compareAtPrice Decimal?       @db.Decimal(14, 2)
-  /// Steam games: the price follows the supplier's cost and keeps this margin (% of the price). null = typed by hand
+  /// Steam games: the price follows the supplier's cost and the profit rules (products/auto-price)
+  autoPrice      Boolean        @default(false)
+  /// No longer read; a later release drops it
   autoMarginPct  Decimal?       @db.Decimal(5, 2)
   /// How the discount from compareAtPrice was set (15% or 40 off); price already holds the result
   discountType   DiscountType?

@@ -64,13 +64,13 @@ export function useAddReadyGames() {
   const [done, setDone] = useState(0);
 
   const { isPending, mutate } = useMutation({
-    mutationFn: async ({ games, marginPct }: { games: SteamGameResult[]; marginPct: number }) => {
+    mutationFn: async (games: SteamGameResult[]) => {
       setDone(0);
       const failed: string[] = [];
       for (const game of games) {
         const packageIds = game.editions.filter((e) => e.price !== null).map((e) => e.packageId);
         try {
-          await callAction(addSteamGameService, { appId: game.appId, packageIds, marginPct });
+          await callAction(addSteamGameService, { appId: game.appId, packageIds });
         } catch {
           failed.push(game.name);
         }

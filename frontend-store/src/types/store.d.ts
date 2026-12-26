@@ -156,8 +156,35 @@ declare type StoreProduct = SeoTexts & {
   imageUrl: string | null;
   cardImageUrl: string | null;
   bannerUrl: string | null;
+  /** Steam games: pictures of the game being played */
+  screenshots: string[];
+  gameInfo: StoreGameInfo | null;
   groups: { id: string; name: string }[];
   regions: StoreProductRegion[];
+};
+
+declare type GameRequirement = {
+  part: "os" | "processor" | "memory" | "graphics" | "storage" | "directx" | "network" | "notes";
+  /** Steam's English words */
+  value: string;
+};
+
+/** A Steam game's facts from its Steam page */
+declare type StoreGameInfo = {
+  developers: string[];
+  publishers: string[];
+  /** YYYY-MM-DD */
+  releasedOn: string | null;
+  modes: ("SINGLE" | "ONLINE_COOP" | "ONLINE_PVP" | "LOCAL" | "MMO" | "CROSS_PLATFORM" | "MULTI")[];
+  controller: "FULL" | "PARTIAL" | null;
+  /** Steam's English names; audio = spoken too */
+  languages: { name: string; audio: boolean }[];
+  platforms: { windows: boolean; mac: boolean; linux: boolean };
+  pegi: number | null;
+  metacritic: number | null;
+  reviews: { percent: number; count: number } | null;
+  minimum: GameRequirement[];
+  recommended: GameRequirement[];
 };
 
 declare type ProductReview = {

@@ -8,17 +8,13 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { NONE, priceAfter, priceWithMargin } from "@/lib/schemas/product-package.schema";
+import { NONE, priceAfter } from "@/lib/schemas/product-package.schema";
 import { type SteamEditionsFields, toPercent, useSteamEditionsSchema } from "@/lib/schemas/steam-game.schema";
 import EditionBadges from "../../_components/edition-badges";
 import Money from "../../_components/money";
 import { useSaveSteamEditions } from "../../_hooks/use-steam-games";
 
-/** The profit an edition makes today, for one whose price was typed by hand */
-const currentMargin = ({ price, profit }: AddedSteamEdition) =>
-  price && profit !== null && profit >= 0 ? Math.round((profit / price) * 10000) / 100 : null;
-
-/** Each edition's profit, discount and visibility. The page's Save button submits it */
+/** Each edition's discount and visibility. The page's Save button submits it */
 export default function EditionsForm({ game }: { game: SteamGameEditions }) {
   // Translation
   const t = useTranslations("SteamGames");
@@ -33,7 +29,6 @@ export default function EditionsForm({ game }: { game: SteamGameEditions }) {
       editions: game.editions.map((e) => ({
         id: e.id,
         isActive: e.isActive,
-        marginPct: String(e.marginPct ?? currentMargin(e) ?? ""),
         discountType: e.discount?.type ?? NONE,
         discountValue: String(e.discount?.value ?? ""),
       })),
@@ -44,10 +39,9 @@ export default function EditionsForm({ game }: { game: SteamGameEditions }) {
   function onSubmit({ editions }: SteamEditionsFields) {
     saveSteamEditions({
       id: game.id,
-      editions: editions.map(({ id, isActive, marginPct, discountType, discountValue }) => ({
+      editions: editions.map(({ id, isActive, discountType, discountValue }) => ({
         id,
         isActive,
-        marginPct: toPercent(marginPct) ?? 0,
         discount: discountType === NONE ? null : { type: discountType, value: toPercent(discountValue) ?? 0 },
       })),
     });
@@ -57,7 +51,7 @@ export default function EditionsForm({ game }: { game: SteamGameEditions }) {
     <Form {...form}>
       <form id="editions-form" onSubmit={form.handleSubmit(onSubmit)}>
         <SectionCard title={t("editions_and_prices")}>
-          <p className="text-xs leading-5 text-weaker">{t("margin_hint")}</p>
+          <p className="text-xs leading-5 text-weaker">{t("profit_rules")}</p>
           <ul className="divide-y divide-border-default">
             {game.editions.map((edition, index) => (
               <EditionRow key={edition.id} form={form} index={index} edition={edition} />
@@ -82,16 +76,14 @@ function EditionRow({
   const ar = useLocale() === "ar";
   const row = useWatch({ control: form.control, name: `editions.${index}` });
 
-  // The price the typed profit and discount give; the saved one while nothing changed
-  const margin = toPercent(row.marginPct);
+  // The price the typed discount gives; the saved one while nothing changed
   const value = row.discountType === NONE ? null : toPercent(row.discountValue);
   const same =
-    margin === e.marginPct &&
     (row.discountType === NONE ? null : row.discountType) === (e.discount?.type ?? null) &&
     value === (e.discount?.value ?? null);
-  let { price, fullPrice } = e;
+  const { fullPrice } = e;
+  let { price } = e;
   if (!same) {
-    fullPrice = e.cost !== null && margin !== null && margin <= 90 ? priceWithMargin(e.cost, margin) : null;
     price = fullPrice;
     // A discount never takes the price below the cost
     if (fullPrice !== null && e.cost !== null && row.discountType !== NONE && value)
@@ -124,20 +116,7 @@ function EditionRow({
         />
       </div>
 
-      <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3">
-        <FormField
-          control={form.control}
-          name={`editions.${index}.marginPct`}
-          render={({ field }) => (
-            <FormItem className="col-span-2 sm:col-span-1">
-              <FormLabel>{t("margin")}</FormLabel>
-              <FormControl>
-                <Input {...field} dir="ltr" inputMode="decimal" inputSize="dashboard" radius="sm" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+      <div className="grid grid-cols-2 items-start gap-3">
         <FormField
           control={form.control}
           name={`editions.${index}.discountType`}

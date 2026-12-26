@@ -19,7 +19,6 @@ import {
   PACKAGE_BADGES,
   type PackageFields,
   priceAfter,
-  priceWithMargin,
   toAmount,
   usePackageSchema,
 } from "@/lib/schemas/product-package.schema";
@@ -51,17 +50,14 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** A saved price as the form shows it: the price before the discount, and the discount */
 function priceFields(p?: PackageZonePrice): Omit<PackageFields["prices"][number], "zoneId"> {
-  if (!p) return { price: "", discountType: NONE, discountValue: "", autoMarginPct: "" };
-  const autoMarginPct = p.autoMarginPct === null ? "" : String(Number(p.autoMarginPct));
+  if (!p) return { price: "", discountType: NONE, discountValue: "" };
   const price = Number(p.price);
   const was = p.compareAtPrice === null ? null : Number(p.compareAtPrice);
-  if (was === null || was <= price)
-    return { price: String(price), discountType: NONE, discountValue: "", autoMarginPct };
+  if (was === null || was <= price) return { price: String(price), discountType: NONE, discountValue: "" };
   return {
     price: String(was),
     discountType: p.discountType ?? "FIXED",
     discountValue: String(p.discountValue === null ? round2(was - price) : Number(p.discountValue)),
-    autoMarginPct,
   };
 }
 
@@ -200,7 +196,6 @@ export default function PackageForm({
         .filter((p) => p.price !== "")
         .map((p) => {
           const normal = toAmount(p.price);
-          const autoMarginPct = steam ? amountOrNull(p.autoMarginPct) : null;
           if (p.discountType === NONE)
             return {
               zoneId: p.zoneId,
@@ -208,7 +203,6 @@ export default function PackageForm({
               compareAtPrice: null,
               discountType: null,
               discountValue: null,
-              autoMarginPct,
             };
           const value = toAmount(p.discountValue);
           return {
@@ -217,7 +211,6 @@ export default function PackageForm({
             compareAtPrice: normal,
             discountType: p.discountType,
             discountValue: value,
-            autoMarginPct,
           };
         }),
       offerIds: values.offerIds,
@@ -509,46 +502,11 @@ export default function PackageForm({
                   const pays = finalPrice(prices[i]);
                   const calc = profitOf(pays?.price ?? null, costUsd, z.rate);
                   const discountType = prices[i]?.discountType ?? NONE;
-                  const auto = steam && Boolean(prices[i]?.autoMarginPct.trim());
                   return (
                     <div
                       key={z.id}
                       className="grid items-start gap-x-4 rounded-xl border border-border-default p-3 sm:grid-cols-3"
                     >
-                      {steam ? (
-                        <FormField
-                          control={form.control}
-                          name={`prices.${i}.autoMarginPct`}
-                          render={({ field: f }) => (
-                            <FormItem className="mb-3 w-full sm:col-span-3">
-                              <FormLabel>{t("auto_margin")}</FormLabel>
-                              <FormControl>
-                                <Input
-                                  {...f}
-                                  onChange={(e) => {
-                                    f.onChange(e);
-                                    const pct = amountOrNull(e.target.value);
-                                    if (pct !== null && pct <= 90 && costUsd !== null && z.rate !== null)
-                                      form.setValue(
-                                        `prices.${i}.price`,
-                                        String(priceWithMargin(costUsd * z.rate, pct)),
-                                        { shouldDirty: true },
-                                      );
-                                  }}
-                                  dir="ltr"
-                                  inputMode="decimal"
-                                  placeholder="15"
-                                  inputSize="dashboard"
-                                  radius="sm"
-                                  className="sm:max-w-40"
-                                />
-                              </FormControl>
-                              <p className="text-xs leading-5 text-weaker">{t("auto_margin_hint")}</p>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      ) : null}
                       <FormField
                         control={form.control}
                         name={`prices.${i}.price`}
@@ -558,7 +516,6 @@ export default function PackageForm({
                             <FormControl>
                               <Input
                                 {...f}
-                                readOnly={auto}
                                 dir="ltr"
                                 inputMode="decimal"
                                 placeholder="0.00"

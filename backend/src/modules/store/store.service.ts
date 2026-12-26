@@ -563,6 +563,8 @@ const productSelect = (zoneId: string) =>
     imagePath: true,
     bannerPath: true,
     cardImagePath: true,
+    screenshotPaths: true,
+    gameInfo: true,
     imageAltEn: true,
     imageAltAr: true,
     metaTitleEn: true,
@@ -649,6 +651,7 @@ export async function product(slug: string, zoneCode?: string) {
       imagePath,
       bannerPath,
       cardImagePath,
+      screenshotPaths,
       noteEn,
       noteAr,
       noteEndsAt,
@@ -721,6 +724,8 @@ export async function product(slug: string, zoneCode?: string) {
         imageUrl: uploadUrl(imagePath),
         cardImageUrl: productImage,
         bannerUrl: uploadUrl(bannerPath),
+        /** Steam games: pictures from inside the game (its facts are in gameInfo) */
+        screenshots: screenshotPaths.map((path) => uploadUrl(path)!),
         noteEn: noteShown ? noteEn : null,
         noteAr: noteShown ? noteAr : null,
         groups: packageGroups

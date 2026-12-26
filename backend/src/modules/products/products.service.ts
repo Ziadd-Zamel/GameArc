@@ -29,6 +29,8 @@ const detailSelect = {
   contentAr: true,
   bannerPath: true,
   cardImagePath: true,
+  screenshotPaths: true,
+  gameInfo: true,
   metaTitleEn: true,
   metaTitleAr: true,
   metaDescriptionEn: true,
@@ -92,12 +94,13 @@ function toListItem({ imagePath, ...row }: ListRow) {
   return { ...row, imageUrl: uploadUrl(imagePath) };
 }
 
-async function toDetail({ oldSlugs, ...row }: DetailRow) {
+async function toDetail({ oldSlugs, screenshotPaths, ...row }: DetailRow) {
   return {
     ...row,
     imageUrl: uploadUrl(row.imagePath),
     bannerUrl: uploadUrl(row.bannerPath),
     cardImageUrl: uploadUrl(row.cardImagePath),
+    screenshots: screenshotPaths.map((path) => ({ path, url: uploadUrl(path)! })),
     oldSlugs: oldSlugs.map((s) => s.slug),
     offerNeeds: await offerNeeds(row.id),
   };
@@ -181,7 +184,7 @@ export async function create(data: CreateProductBody) {
 export async function update(id: string, data: UpdateProductBody) {
   const current = await prisma.product.findUnique({
     where: { id },
-    select: { slug: true, imagePath: true, bannerPath: true, cardImagePath: true },
+    select: { slug: true, imagePath: true, bannerPath: true, cardImagePath: true, screenshotPaths: true },
   });
   if (!current) throw ApiError.notFound('Product not found');
 
@@ -220,17 +223,22 @@ export async function update(id: string, data: UpdateProductBody) {
     if (data[field] !== undefined && data[field] !== current[field])
       await removeUpload(current[field], 'products');
   }
+  if (data.screenshotPaths) {
+    const kept = new Set(data.screenshotPaths);
+    for (const path of current.screenshotPaths) if (!kept.has(path)) await removeUpload(path, 'products');
+  }
   return toDetail(product);
 }
 
 export async function remove(id: string) {
   const product = await prisma.product.findUnique({
     where: { id },
-    select: { imagePath: true, bannerPath: true, cardImagePath: true },
+    select: { imagePath: true, bannerPath: true, cardImagePath: true, screenshotPaths: true },
   });
   if (!product) throw ApiError.notFound('Product not found');
   await removePackageImages({ productRegion: { productId: id } });
   await removeRegionAndGroupImages(id);
   await prisma.product.delete({ where: { id } });
   for (const field of IMAGE_FIELDS) await removeUpload(product[field], 'products');
+  for (const path of product.screenshotPaths) await removeUpload(path, 'products');
 }

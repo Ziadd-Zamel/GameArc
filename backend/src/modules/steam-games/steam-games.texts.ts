@@ -1,4 +1,5 @@
 import type { SteamGame } from '../providers/adapters/galaxylink-steam';
+import type { GameInfo, Mode, Requirement } from './steam-games.facts';
 
 /** What is written by hand for one game; everything else on its page is the same for every Steam game */
 export type ReadyGame = {
@@ -100,8 +101,65 @@ export const STEAM_CATEGORY = {
     'اشترِ ألعاب الكمبيوتر كهدايا Steam في مصر وادفع بالجنيه المصري. تصل اللعبة إلى مكتبة Steam الخاصة بك.',
 };
 
+const MODE_WORDS: Record<Mode, [en: string, ar: string]> = {
+  SINGLE: ['alone', 'وحدك'],
+  ONLINE_COOP: ['with friends online', 'مع أصدقائك أونلاين'],
+  ONLINE_PVP: ['against other players online', 'ضد لاعبين آخرين أونلاين'],
+  LOCAL: ['with friends on the same screen', 'مع أصدقائك على نفس الشاشة'],
+  MMO: ['in a big online world', 'في عالم أونلاين كبير'],
+  CROSS_PLATFORM: ['', ''],
+  MULTI: ['with other players', 'مع لاعبين آخرين'],
+};
+
+/** The questions buyers ask about this game itself, answered from its Steam page */
+function gameFaqs(nameEn: string, nameAr: string, info: GameInfo) {
+  const faqs: { questionEn: string; questionAr: string; answerEn: string; answerAr: string }[] = [];
+  if (info.languages.length) {
+    const arabic = info.languages.find((l) => l.name === 'Arabic');
+    faqs.push({
+      questionEn: `Does ${nameEn} support Arabic?`,
+      questionAr: `هل تدعم ${nameAr} اللغة العربية؟`,
+      answerEn: arabic
+        ? arabic.audio
+          ? 'Yes. Steam lists Arabic for both the text and the voices.'
+          : 'Yes, for the text (menus and subtitles). The voices are in other languages.'
+        : 'No. Steam does not list Arabic among its languages.',
+      answerAr: arabic
+        ? arabic.audio
+          ? 'نعم. تذكر صفحة Steam العربية للنصوص والأصوات.'
+          : 'نعم، للنصوص (القوائم والترجمة). الأصوات بلغات أخرى.'
+        : 'لا. لا تذكر صفحة Steam العربية ضمن لغاتها.',
+    });
+  }
+  const need = (part: Requirement['part']) => info.minimum.find((r) => r.part === part)?.value;
+  const [cpu, ram, gpu, disk] = [need('processor'), need('memory'), need('graphics'), need('storage')];
+  if (cpu && ram && gpu)
+    faqs.push({
+      questionEn: `Can my PC run ${nameEn}?`,
+      questionAr: `هل يشغّل جهازي ${nameAr}؟`,
+      answerEn: `At least it needs:\n• Processor: ${cpu}\n• Memory: ${ram}\n• Graphics: ${gpu}${disk ? `\n• Storage: ${disk}` : ''}`,
+      answerAr: `تحتاج على الأقل إلى:\n• المعالج: ${cpu}\n• الذاكرة: ${ram}\n• كارت الشاشة: ${gpu}${disk ? `\n• المساحة: ${disk}` : ''}`,
+    });
+  const ways = info.modes.filter((m) => MODE_WORDS[m][0]);
+  if (ways.length)
+    faqs.push({
+      questionEn: `Can I play ${nameEn} with friends?`,
+      questionAr: `هل ألعب ${nameAr} مع أصدقائي؟`,
+      answerEn: ways.some((m) => m !== 'SINGLE')
+        ? `Yes. You can play ${ways.map((m) => MODE_WORDS[m][0]).join(', ')}.`
+        : 'No. It is a single-player game.',
+      answerAr: ways.some((m) => m !== 'SINGLE')
+        ? `نعم. يمكنك اللعب ${ways.map((m) => MODE_WORDS[m][1]).join('، ')}.`
+        : 'لا. هي لعبة لاعب واحد.',
+    });
+  return faqs;
+}
+
+/** The first sentence, for the search-engine description */
+const firstSentence = (text: string) => text.split(/(?<=[.؟?!])\s/)[0]!;
+
 /** The product as it is saved, and its lists */
-export function gameTexts(game: Pick<SteamGame, 'name'>, ready?: ReadyGame) {
+export function gameTexts(game: Pick<SteamGame, 'name'>, ready?: ReadyGame, info?: GameInfo | null) {
   const nameEn = (ready?.nameEn ?? game.name).replace(/[™®©]/g, '').trim().slice(0, 150);
   const nameAr = ready?.nameAr ?? nameEn;
   const account = ready?.account;
@@ -119,8 +177,12 @@ export function gameTexts(game: Pick<SteamGame, 'name'>, ready?: ReadyGame) {
       contentAr: ready?.contentAr ?? null,
       metaTitleEn: `Buy ${nameEn} on Steam in Egypt | GameArc`,
       metaTitleAr: `شراء ${nameAr} على ستيم في مصر | GameArc`,
-      metaDescriptionEn: `Buy ${nameEn} for PC as a Steam gift and pay in Egyptian pounds. Paste your Steam invite link and get the game in your own library.`,
-      metaDescriptionAr: `اشترِ لعبة ${nameAr} للكمبيوتر كهدية Steam وادفع بالجنيه المصري. الصق رابط دعوة Steam وتصل اللعبة إلى مكتبتك.`,
+      metaDescriptionEn: ready
+        ? `Buy ${nameEn} for PC as a Steam gift and pay in Egyptian pounds. ${firstSentence(ready.descriptionEn)}`
+        : `Buy ${nameEn} for PC as a Steam gift and pay in Egyptian pounds. Paste your Steam invite link and get the game in your own library.`,
+      metaDescriptionAr: ready
+        ? `اشترِ لعبة ${nameAr} للكمبيوتر كهدية Steam وادفع بالجنيه المصري. ${firstSentence(ready.descriptionAr)}`
+        : `اشترِ لعبة ${nameAr} للكمبيوتر كهدية Steam وادفع بالجنيه المصري. الصق رابط دعوة Steam وتصل اللعبة إلى مكتبتك.`,
       imageAltEn: `${nameEn} Steam game cover`,
       imageAltAr: `غلاف لعبة ${nameAr} على ستيم`,
       regionNoteEn: 'For Steam accounts in Egypt only.',
@@ -131,7 +193,7 @@ export function gameTexts(game: Pick<SteamGame, 'name'>, ready?: ReadyGame) {
       termsAr: TERMS_AR,
     },
     tags: [{ labelEn: 'Steam gift', labelAr: 'هدية Steam' }, ...(ready?.tags ?? [])].slice(0, 3),
-    faqs: FAQS,
+    faqs: [...(info ? gameFaqs(nameEn, nameAr, info) : []), ...FAQS],
     steps: STEPS,
   };
 }
@@ -149,9 +211,10 @@ const EDITIONS: [RegExp, string, string][] = [
 /** "Metro Exodus - Gold Edition" → "Gold Edition": the page already says which game it is */
 export function editionName(game: string, edition: string) {
   const clean = (s: string) => s.replace(/[™®©]/g, '').replace(/\s+/g, ' ').trim();
-  const [name, full] = [clean(game), clean(edition)];
+  // Some names already say the edition: "The Witcher 3: Wild Hunt - Complete Edition"
+  const [name, full] = [clean(game).replace(/\s[-–—]\s.*\bedition$/i, ''), clean(edition)];
   const rest = full.toLowerCase().startsWith(name.toLowerCase())
-    ? full.slice(name.length).replace(/^[\s:–-]+/, '')
+    ? full.slice(name.length).replace(/^[\s:–—-]+/, '')
     : full;
   const known = EDITIONS.find(([pattern]) => pattern.test(rest));
   return known

@@ -40,6 +40,8 @@ import { useQuote, useSession } from "@/hooks";
 import { findSteamInvite } from "@/lib/utils/steam-invite";
 import { toMoney } from "@/lib/utils/localize";
 
+import { GameDetails } from "./game-details";
+import { GameScreenshots } from "./game-screenshots";
 import { ProductReviews } from "./product-reviews";
 import { SavedAccounts } from "./saved-accounts";
 import { AccountFields, checkAccount, type AccountValues } from "./account-fields";
@@ -747,6 +749,8 @@ export default function ProductView({
 
       {/* Below: information and similar products */}
       <div className="container-page flex flex-col gap-[clamp(32px,4vw,48px)] pt-9 pb-12">
+        {view.screenshots.length ? <GameScreenshots name={view.name} shots={view.screenshots} /> : null}
+        {view.gameInfo ? <GameDetails info={view.gameInfo} /> : null}
         <div className="mx-auto w-full max-w-[900px]">
           <ProductInfo
             kind={view.kind}

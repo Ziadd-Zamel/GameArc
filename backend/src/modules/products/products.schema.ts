@@ -76,6 +76,8 @@ export const productFields = z.object({
   bannerPath: imagePathField.nullable(),
   /** The picture on the product's card in lists, optional */
   cardImagePath: imagePathField.nullable(),
+  /** Pictures from inside a game, in the order shown */
+  screenshotPaths: z.array(imagePathField).max(10),
   isActive: z.boolean(),
   metaTitleEn: optionalText(255),
   metaTitleAr: optionalText(255),
@@ -116,6 +118,7 @@ export const createProductBody = productFields
     contentAr: optionalText(20000).default(null),
     bannerPath: imagePathField.nullable().default(null),
     cardImagePath: imagePathField.nullable().default(null),
+    screenshotPaths: z.array(imagePathField).max(10).default([]),
     isActive: z.boolean().default(true),
     metaTitleEn: optionalText(255).default(null),
     metaTitleAr: optionalText(255).default(null),

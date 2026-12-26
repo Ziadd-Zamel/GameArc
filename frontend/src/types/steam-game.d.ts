@@ -10,6 +10,8 @@ declare type SteamGameEdition = {
   discountPercent: number | null;
   discountEndsAt: string | null;
   costEgp: number | null;
+  /** The price the profit rules give it */
+  sellsFor: number | null;
 };
 
 declare type SteamGameResult = {
@@ -53,6 +55,8 @@ declare type SteamGameDraft = Pick<
   | "tags"
   | "faqs"
   | "steps"
+  | "screenshots"
+  | "gameInfo"
 >;
 
 /** An edition we sell, with today's cost in pounds */
@@ -70,8 +74,6 @@ declare type AddedSteamEdition = {
   /** The price before the discount */
   fullPrice: number | null;
   profit: number | null;
-  /** The profit the price keeps, % of it; null = a price typed by hand */
-  marginPct: number | null;
   discount: { type: DiscountType; value: number } | null;
 };
 
@@ -89,3 +91,20 @@ declare type AddedSteamGame = {
 
 /** With the supplier's editions we don't sell yet */
 declare type SteamGameEditions = AddedSteamGame & { more: SteamGameEdition[] };
+
+declare type SteamRequirement = {
+  part: "os" | "processor" | "memory" | "graphics" | "storage" | "directx" | "network" | "notes";
+  value: string;
+};
+
+/** The game's facts from its Steam page */
+declare type SteamGameInfo = {
+  developers: string[];
+  releasedOn: string | null;
+  languages: { name: string; audio: boolean }[];
+  pegi: number | null;
+  metacritic: number | null;
+  reviews: { percent: number; count: number } | null;
+  minimum: SteamRequirement[];
+  recommended: SteamRequirement[];
+};

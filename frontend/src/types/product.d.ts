@@ -61,6 +61,10 @@ declare type Product = ProductListItem & {
   cardImagePath: string | null;
   bannerUrl: string | null;
   cardImageUrl: string | null;
+  /** Steam games: pictures of the game being played, in order */
+  screenshots: { path: string; url: string }[];
+  /** What Steam says about the game, read once when it is added */
+  gameInfo: SteamGameInfo | null;
   // SEO: null means "use the name / description"
   metaTitleEn: string | null;
   metaTitleAr: string | null;

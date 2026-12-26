@@ -576,6 +576,64 @@
         "confirm": "قبل الشراء",
         "egypt": "دولة حساب ستيم الخاص بي هي مصر",
         "notOwned": "هذه اللعبة ليست على هذا الحساب بالفعل"
+      },
+      "game": {
+        "screenshots": "صور من اللعبة",
+        "open": "افتح الصورة {n} من {total}",
+        "shotAlt": "{name}: صورة {n} من اللعبة",
+        "shotOf": "الصورة {n} من {total}",
+        "close": "إغلاق",
+        "previous": "الصورة السابقة",
+        "next": "الصورة التالية",
+        "details": "تفاصيل اللعبة",
+        "arabic": "اللغة العربية",
+        "arabicFull": "نصوص وأصوات",
+        "arabicText": "نصوص (القوائم والترجمة)",
+        "arabicNone": "غير مدعومة",
+        "languages": "لغات أخرى",
+        "modes": "طريقة اللعب",
+        "mode": {
+          "SINGLE": "وحدك",
+          "ONLINE_COOP": "مع أصدقائك أونلاين",
+          "ONLINE_PVP": "ضد لاعبين أونلاين",
+          "LOCAL": "على نفس الشاشة",
+          "MMO": "عالم أونلاين كبير",
+          "CROSS_PLATFORM": "مع أجهزة أخرى",
+          "MULTI": "مع لاعبين آخرين"
+        },
+        "reviews": "تقييمات Steam",
+        "reviewsValue": "{percent}% إيجابية ({count, number})",
+        "metacritic": "تقييم Metacritic",
+        "age": "العمر المناسب",
+        "ageValue": "من {age} سنة",
+        "controller": "ذراع التحكم",
+        "controllerValue": {
+          "FULL": "تعمل بالكامل",
+          "PARTIAL": "تعمل جزئيًا"
+        },
+        "systems": "تعمل على",
+        "system": {
+          "windows": "ويندوز",
+          "mac": "ماك",
+          "linux": "لينكس"
+        },
+        "developer": "المطوّر",
+        "released": "تاريخ الإصدار",
+        "pc": "هل يشغّلها جهازك؟",
+        "pcHint": "قارن هذه المواصفات بجهازك قبل الشراء.",
+        "minimum": "الحد الأدنى",
+        "recommended": "المواصفات المقترحة",
+        "part": {
+          "os": "نظام التشغيل",
+          "processor": "المعالج",
+          "memory": "الذاكرة (RAM)",
+          "graphics": "كارت الشاشة",
+          "storage": "المساحة المطلوبة",
+          "directx": "DirectX",
+          "network": "الإنترنت",
+          "notes": "ملاحظات"
+        },
+        "comma": "، "
       }
     },
     "checkout": {

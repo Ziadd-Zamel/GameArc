@@ -5,13 +5,7 @@ import { ApiError } from '../../utils/api-error';
 import { toUsd } from '../catalog/catalog.compare';
 import { type ExchangeRates, getRates } from '../exchange-rates/exchange-rates.service';
 import { paginated, toSkipTake } from '../../utils/pagination';
-import {
-  applyAutoPrices,
-  bestOf,
-  fromTopup,
-  priceWithMargin,
-  topupSelect,
-} from '../products/packages.service';
+import { applyAutoPrices, bestOf, fromTopup, topupSelect } from '../products/packages.service';
 import {
   STEAM_BATCH,
   STEAM_SKU_PREFIX,
@@ -23,8 +17,9 @@ import {
   steamSku,
 } from '../providers/adapters/galaxylink-steam';
 import { getAdapter } from '../providers/adapters';
+import { autoPrice } from '../products/auto-price';
 import { assertSlugFree } from '../products/products.service';
-import { removeUpload, uploadUrl } from '../uploads/uploads.service';
+import { uploadUrl } from '../uploads/uploads.service';
 import type {
   AddEditionsBody,
   AddGameBody,
@@ -33,7 +28,8 @@ import type {
   SaveEditionsBody,
   SearchGamesQuery,
 } from './steam-games.schema';
-import { saveGamePictures } from './steam-games.pictures';
+import { readGameInfo, readStoreItem } from './steam-games.facts';
+import { removePictures, saveGamePictures } from './steam-games.pictures';
 import { READY_GAMES } from './ready-games';
 import { STEAM_CATEGORY, editionName, gameTexts } from './steam-games.texts';
 
@@ -100,7 +96,10 @@ async function gameViews(games: SteamGame[]) {
     /** Its Arabic and English texts are already written */
     ready: READY_GAMES.some((g) => g.appId === appId),
     product: byApp.has(appId) ? { id: byApp.get(appId)!.id, isActive: byApp.get(appId)!.isActive } : null,
-    editions: editions.map((e) => ({ ...e, costEgp: costOf(e) })),
+    editions: editions.map((e) => {
+      const costEgp = costOf(e);
+      return { ...e, costEgp, sellsFor: costEgp === null ? null : autoPrice(costEgp) };
+    }),
   }));
 }
 
@@ -224,22 +223,31 @@ async function assertNew(appId: number) {
 /** The game's page filled in: its written texts (or general ones), and Steam's pictures saved as ours */
 async function pageOf(game: SteamGame) {
   // The supplier's own id of the game it confirmed, never the number typed in the request
-  const { cover, banner } = await saveGamePictures(game.appId);
+  const item = await readStoreItem(game.appId);
+  const [{ cover, banner, screenshots }, info] = await Promise.all([
+    saveGamePictures(game.appId, item),
+    readGameInfo(game.appId, item),
+  ]);
   if (!cover) {
-    await removeUpload(banner, 'products');
+    await removePictures([banner, ...screenshots]);
     throw new ApiError(502, "Steam's picture of this game could not be saved. Try again");
   }
   const { product, ...lists } = gameTexts(
     game,
     READY_GAMES.find((g) => g.appId === game.appId),
+    info,
   );
   return {
-    ...product,
-    ...lists,
-    slug: await freeSlug(product.nameEn, game.appId),
-    imagePath: cover,
-    bannerPath: banner,
-    isActive: false,
+    info,
+    page: {
+      ...product,
+      ...lists,
+      slug: await freeSlug(product.nameEn, game.appId),
+      imagePath: cover,
+      bannerPath: banner,
+      screenshotPaths: screenshots,
+      isActive: false,
+    },
   };
 }
 
@@ -249,12 +257,19 @@ export async function draft({ appId }: DraftGameBody) {
   const { base, region } = await supplierOrThrow();
   const [game] = await live(gamesByIds(base, [appId], region));
   if (!game) throw ApiError.notFound('GalaxyLink does not sell this game in our region');
-  const page = await pageOf(game);
-  return { ...page, imageUrl: uploadUrl(page.imagePath), bannerUrl: uploadUrl(page.bannerPath) };
+  const { info, page } = await pageOf(game);
+  const { screenshotPaths, ...fields } = page;
+  return {
+    ...fields,
+    imageUrl: uploadUrl(page.imagePath),
+    bannerUrl: uploadUrl(page.bannerPath),
+    screenshots: screenshotPaths.map((path) => ({ path, url: uploadUrl(path)! })),
+    gameInfo: info,
+  };
 }
 
 /** Adds a game with its editions and prices: the page staff edited, or a filled-in hidden one */
-export async function add({ appId, packageIds, marginPct, page: edited }: AddGameBody) {
+export async function add({ appId, packageIds, page: edited }: AddGameBody) {
   await Promise.all([assertNew(appId), edited && assertSlugFree(edited.slug)]);
   const { id: providerId, base, region } = await supplierOrThrow();
   const [[game], zone, regionRow, rates] = await Promise.all([
@@ -267,7 +282,11 @@ export async function add({ appId, packageIds, marginPct, page: edited }: AddGam
   if (!zone || !regionRow) throw ApiError.badRequest('Add Egypt to the zones and the regions first');
   const priced = priceEditions(game, packageIds, rates, zone.currencyCode);
 
-  const { tags, faqs, steps, ...page } = edited ?? (await pageOf(game));
+  // The facts are always read here from Steam, never taken from the request
+  const { info, page: filled } = edited
+    ? { info: await readGameInfo(appId, await readStoreItem(appId)), page: edited }
+    : await pageOf(game);
+  const { tags, faqs, steps, ...page } = filled;
   try {
     return await prisma.$transaction(async (tx) => {
       const topupIds = await saveEditions(
@@ -291,6 +310,7 @@ export async function add({ appId, packageIds, marginPct, page: edited }: AddGam
           ...page,
           kind: 'STEAM_GAME',
           steamAppId: appId,
+          gameInfo: info ?? undefined,
           categoryId: category.id,
           sortOrder: (last._max.sortOrder ?? 0) + 1,
           tags: { create: tags.map((t, sortOrder) => ({ ...t, sortOrder })) },
@@ -307,8 +327,8 @@ export async function add({ appId, packageIds, marginPct, page: edited }: AddGam
                   prices: {
                     create: {
                       zoneId: zone.id,
-                      price: priceWithMargin(cost, marginPct),
-                      autoMarginPct: marginPct,
+                      price: autoPrice(cost),
+                      autoPrice: true,
                     },
                   },
                   offers: { create: { topupId: topupIds[i]! } },
@@ -322,11 +342,7 @@ export async function add({ appId, packageIds, marginPct, page: edited }: AddGam
     });
   } catch (err) {
     // The edited page's pictures stay: staff can press Save again
-    if (!edited)
-      await Promise.all([
-        removeUpload(page.imagePath, 'products'),
-        removeUpload(page.bannerPath, 'products'),
-      ]);
+    if (!edited) await removePictures([page.imagePath, page.bannerPath, ...page.screenshotPaths]);
     // Two people added it at once
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')
       throw ApiError.conflict('This game is already in the products');
@@ -356,7 +372,6 @@ const addedSelect = {
             select: {
               price: true,
               compareAtPrice: true,
-              autoMarginPct: true,
               discountType: true,
               discountValue: true,
               zone: { select: { currencyCode: true } },
@@ -395,8 +410,6 @@ function toAdded({ regions, imagePath, ...game }: AddedRow, rates: ExchangeRates
           /** The price before the discount */
           fullPrice: p?.compareAtPrice ? Number(p.compareAtPrice) : price,
           profit: cost !== null && price !== null ? round2(price - cost) : null,
-          /** The profit to keep, % of the price; null = a price typed by hand */
-          marginPct: p?.autoMarginPct ? Number(p.autoMarginPct) : null,
           discount:
             p?.discountType && p.discountValue
               ? { type: p.discountType, value: Number(p.discountValue) }
@@ -479,13 +492,13 @@ export async function updateEditions(id: string, { editions }: SaveEditionsBody)
   ]);
   if (!zone) throw ApiError.badRequest('Add Egypt to the zones first');
   const saved = new Map(toAdded(row, rates).editions.map((e) => [e.id, e]));
-  const writes = editions.flatMap(({ id: packageId, isActive, marginPct, discount }) => {
+  const writes = editions.flatMap(({ id: packageId, isActive, discount }) => {
     const edition = saved.get(packageId);
     if (!edition) throw ApiError.badRequest('Some editions are not on this game');
     if (edition.price === null && edition.cost === null)
       throw ApiError.conflict('No cost for this edition right now, try again in a minute');
     const rule = {
-      autoMarginPct: marginPct,
+      autoPrice: true,
       discountType: discount?.type ?? null,
       discountValue: discount?.value ?? null,
     };
@@ -493,7 +506,7 @@ export async function updateEditions(id: string, { editions }: SaveEditionsBody)
       prisma.productPackage.update({ where: { id: packageId }, data: { isActive } }),
       prisma.packagePrice.upsert({
         where: { packageId_zoneId: { packageId, zoneId: zone.id } },
-        create: { ...rule, packageId, zoneId: zone.id, price: priceWithMargin(edition.cost ?? 0, marginPct) },
+        create: { ...rule, packageId, zoneId: zone.id, price: edition.price ?? autoPrice(edition.cost!) },
         update: rule,
       }),
     ];
@@ -504,7 +517,7 @@ export async function updateEditions(id: string, { editions }: SaveEditionsBody)
 }
 
 /** Sells more of the supplier's editions, after the ones already there */
-export async function addEditions(id: string, { packageIds, marginPct }: AddEditionsBody) {
+export async function addEditions(id: string, { packageIds }: AddEditionsBody) {
   const [row, { id: providerId, base, region }, zone, link, rates] = await Promise.all([
     addedOrThrow(id),
     supplierOrThrow(),
@@ -541,8 +554,8 @@ export async function addEditions(id: string, { packageIds, marginPct }: AddEdit
             prices: {
               create: {
                 zoneId: zone.id,
-                price: priceWithMargin(cost, marginPct),
-                autoMarginPct: marginPct,
+                price: autoPrice(cost),
+                autoPrice: true,
               },
             },
             offers: { create: { topupId: topupIds[i]! } },

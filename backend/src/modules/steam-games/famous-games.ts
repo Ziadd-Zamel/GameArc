@@ -31,36 +31,6 @@ const RPG: Pair = ['RPG', 'تقمص أدوار'];
 /** Checked against each game's Steam page on 26 December 2026: players, languages, accounts, space, rating */
 const FAMOUS: Facts[] = [
   {
-    id: 3240220,
-    name: ['Grand Theft Auto V Enhanced', 'جراند ثفت أوتو 5 (GTA V)'],
-    line: [
-      'Los Santos, three criminals and GTA Online in the newest PC version.',
-      'لوس سانتوس وثلاثة مجرمين وGTA Online في أحدث نسخة للكمبيوتر.',
-    ],
-    about: [
-      'GTA V Enhanced is the upgraded PC version of the Rockstar Games classic. Michael, Franklin and Trevor plan big heists across Los Santos and Blaine County, and you switch between them at any time.',
-      'GTA V Enhanced هي النسخة المطوّرة للكمبيوتر من لعبة Rockstar Games الشهيرة. مايكل وفرانكلين وتريفور يخططون لسرقات كبيرة في لوس سانتوس وبلين كاونتي، وتنتقل بينهم في أي وقت.',
-    ],
-    points: [
-      [
-        'A long story with heists you plan yourself',
-        'A huge city, desert and sea to explore',
-        'GTA Online with friends and other players',
-        'Better graphics and faster loading than the old version',
-      ],
-      [
-        'قصة طويلة بعمليات سرقة تخطط لها بنفسك',
-        'مدينة ضخمة وصحراء وبحر للاستكشاف',
-        'طور GTA Online مع أصدقائك ولاعبين آخرين',
-        'رسوم أفضل وتحميل أسرع من النسخة القديمة',
-      ],
-    ],
-    gb: 105,
-    adults: true,
-    tags: [OPEN, ONLINE],
-    account: 'Rockstar Games',
-  },
-  {
     id: 1938090,
     name: ['Call of Duty', 'كول أوف ديوتي'],
     line: [

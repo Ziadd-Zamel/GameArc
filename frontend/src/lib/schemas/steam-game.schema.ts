@@ -9,25 +9,16 @@ const NUMBER = /^\d{1,6}([.,]\d{1,2})?$/;
 /** Its value, or null while it is empty or not a number */
 export const toPercent = (v: string) => (NUMBER.test(v.trim()) ? Number(v.trim().replace(",", ".")) : null);
 
-const isMargin = (v: string) => (toPercent(v) ?? 100) <= 90;
-
 // --- Add a game (form) ---
 
 export const useAddSteamGameSchema = () => {
   const t = useTranslations("SteamGames");
   return z.object({
-    marginPct: z.string().refine(isMargin, { message: t("margin_invalid") }),
     packageIds: z.array(z.number()).min(1, { message: t("editions_required") }),
   });
 };
 
 export type AddSteamGameFields = z.infer<ReturnType<typeof useAddSteamGameSchema>>;
-
-// --- Add the ready games (form) ---
-
-export const useAddReadyGamesSchema = () => useAddSteamGameSchema().pick({ marginPct: true });
-
-export type AddReadyGamesFields = Pick<AddSteamGameFields, "marginPct">;
 
 // --- The editions of an added game (form) ---
 
@@ -39,7 +30,6 @@ export const useSteamEditionsSchema = () => {
         .object({
           id: z.string(),
           isActive: z.boolean(),
-          marginPct: z.string().refine(isMargin, { message: t("margin_invalid") }),
           discountType: z.enum([NONE, "PERCENT", "FIXED"]),
           discountValue: z.string(),
         })
@@ -65,7 +55,6 @@ export const addSteamGameSchema = z
   .object({
     appId: z.number().int().positive(),
     packageIds: z.array(z.number().int().positive()).min(1).max(20),
-    marginPct: z.number().min(0).max(90),
     /**
      * The page as edited; left out = filled in by the server, hidden. The form's kind, category and
      * checkout fields are dropped here: they are the same for every Steam game.
@@ -88,7 +77,6 @@ export const saveSteamEditionsSchema = z
           .object({
             id: z.uuid(),
             isActive: z.boolean(),
-            marginPct: z.number().min(0).max(90),
             discount: z
               .object({ type: z.enum(["FIXED", "PERCENT"]), value: z.number().positive().max(100_000) })
               .strict()

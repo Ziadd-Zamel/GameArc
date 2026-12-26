@@ -13,12 +13,14 @@ import {
 import { galaxylink } from '../src/modules/providers/adapters/galaxylink';
 import type { PlaceOrderInput } from '../src/modules/providers/adapters/types';
 import { runSync } from '../src/modules/providers/providers.sync';
+import { autoPrice } from '../src/modules/products/auto-price';
 import { listProductsQuery } from '../src/modules/products/products.schema';
 import * as products from '../src/modules/products/products.service';
 import { addGameBody, listAddedQuery } from '../src/modules/steam-games/steam-games.schema';
 import * as games from '../src/modules/steam-games/steam-games.service';
 import { READY_GAMES } from '../src/modules/steam-games/ready-games';
 import { editionName, gameTexts } from '../src/modules/steam-games/steam-games.texts';
+import { removeUpload } from '../src/modules/uploads/uploads.service';
 import { createProvider, createUser, createZone, prisma, resetDb, setSettings } from './helpers/db';
 
 /** Steam gifts from adding a game to the customer accepting it. fetch is faked: nothing leaves this computer */
@@ -46,6 +48,9 @@ let market: {
   balance: string;
   listed: boolean;
   assets?: Record<string, string>;
+  /** More of Steam's item list, and its game page (none = Steam is busy) */
+  item?: object;
+  app?: object;
 };
 /** Steam's pictures that were read */
 let pictures: string[] = [];
@@ -92,7 +97,13 @@ beforeEach(async () => {
       const url = new URL(input);
       const body = typeof init.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
       if (url.hostname === 'api.steampowered.com')
-        return Response.json({ response: { store_items: [{ appid: 412020, assets: market.assets ?? {} }] } });
+        return Response.json({
+          response: { store_items: [{ appid: 412020, assets: market.assets ?? {}, ...market.item }] },
+        });
+      if (url.hostname === 'store.steampowered.com')
+        return market.app
+          ? Response.json({ 412020: { success: true, data: market.app } })
+          : new Response('busy', { status: 429 });
       if (url.hostname === 'shared.akamai.steamstatic.com') {
         pictures.push(url.pathname);
         return new Response(PNG);
@@ -135,7 +146,7 @@ async function shop() {
   await prisma.region.create({ data: { code: 'EG', nameEn: 'Egypt', nameAr: 'مصر' } });
   const provider = await createProvider('galaxylink');
   await setSettings({ testMode: false });
-  const { id } = await games.add({ appId: 412020, marginPct: 20 });
+  const { id } = await games.add({ appId: 412020 });
   await prisma.product.update({ where: { id }, data: { isActive: true } });
   const user = await createUser({ zoneId: zone.id });
   const packs = await prisma.productPackage.findMany({
@@ -169,7 +180,7 @@ async function later(id: string, minutes = 6) {
 }
 
 describe('adding a game', () => {
-  it('makes a hidden product with texts in both languages, its editions, and prices that keep the margin', async () => {
+  it('makes a hidden product with texts in both languages, its editions, and prices that keep the profit', async () => {
     const s = await shop();
     const p = await prisma.product.findUniqueOrThrow({
       where: { id: s.productId },
@@ -188,29 +199,35 @@ describe('adding a game', () => {
       expect(text).toBeTruthy();
     expect(p.checkoutFields.map((f) => f.kind)).toEqual(['STEAM_INVITE']);
     expect(p.faqs.length && p.steps.length && p.tags.length).toBeTruthy();
-    // Cheapest first: 2.00 USD × 50 ÷ 0.8
+    // Cheapest first: costs 100 and 200
     expect(s.packs.map((x) => [x.nameEn, Number(x.prices[0]!.price)])).toEqual([
-      ['Standard Edition', 125],
+      ['Standard Edition', 130],
       ['Gold Edition', 250],
     ]);
-    await expect(games.add({ appId: 412020, marginPct: 20 })).rejects.toThrow('already');
+    await expect(games.add({ appId: 412020 })).rejects.toThrow('already');
   });
 
   it('fills in the page before adding, and saves it as staff edited it', async () => {
     await createZone('EG', 'EGP');
     await prisma.region.create({ data: { code: 'EG', nameEn: 'Egypt', nameAr: 'مصر' } });
     await createProvider('galaxylink');
-    const { imageUrl, bannerUrl, ...page } = await games.draft({ appId: 412020 });
+    const {
+      imageUrl,
+      bannerUrl,
+      screenshots,
+      gameInfo: _info,
+      ...page
+    } = await games.draft({ appId: 412020 });
     expect([page.nameEn, page.slug, page.isActive]).toEqual(['Metro Exodus', 'metro-exodus', false]);
     expect(page.metaTitleAr && page.contentAr && page.faqs.length && imageUrl && bannerUrl).toBeTruthy();
     expect(await prisma.product.count()).toBe(0);
 
     const body = addGameBody.parse({
       appId: 412020,
-      marginPct: 20,
       packageIds: [298828],
       page: {
         ...page,
+        screenshotPaths: screenshots.map((x) => x.path),
         cardImagePath: null,
         noteEndsAt: null,
         nameEn: 'Metro Exodus PC',
@@ -258,6 +275,85 @@ describe('adding a game', () => {
     ]);
   });
 
+  it("saves the game's screenshots and facts, and asks its own questions", async () => {
+    const shot = (n: number) => ({
+      filename: `steam/apps/412020/ss_${String(n).repeat(40)}.jpg?t=1`,
+      ordinal: n,
+    });
+    market.item = {
+      screenshots: {
+        all_ages_screenshots: [
+          ...[6, 5, 4, 3, 2, 1].map(shot),
+          { filename: `steam/apps/99/ss_${'a'.repeat(40)}.jpg`, ordinal: 0 },
+          { filename: '../../evil.jpg', ordinal: 0 },
+        ],
+        mature_content_screenshots: [shot(9)],
+      },
+      reviews: { summary_filtered: { review_count: 1000, percent_positive: 92 } },
+      release: { steam_release_date: 1575565200 },
+    };
+    market.app = {
+      developers: ['4A Games'],
+      publishers: ['Deep Silver'],
+      supported_languages:
+        'English<strong>*</strong>, French, Arabic<br><strong>*</strong>languages with full audio support',
+      pc_requirements: {
+        minimum:
+          '<strong>Minimum:</strong><br><ul><li>Requires a 64-bit processor<br></li><li><strong>OS *:</strong> Windows 10<br></li><li><strong>Processor:</strong> Intel&reg; Core i5 <script>x</script><br></li><li><strong>Memory:</strong> 8 GB RAM</li><li><strong>Graphics:</strong> GTX 1050</li></ul>',
+      },
+      platforms: { windows: true, mac: false, linux: false },
+      categories: [{ id: 2 }, { id: 18 }],
+      metacritic: { score: 82 },
+      ratings: { pegi: { rating: '18' } },
+    };
+    const s = await shop();
+    const p = await products.getById(s.productId);
+    expect(p.screenshots).toHaveLength(5);
+    expect(pictures.filter((x) => x.includes('/ss_')).sort()).toEqual(
+      [1, 2, 3, 4, 5].map(
+        (n) => `/store_item_assets/steam/apps/412020/ss_${String(n).repeat(40)}.1920x1080.jpg`,
+      ),
+    );
+    expect(p.gameInfo).toEqual({
+      developers: ['4A Games'],
+      publishers: ['Deep Silver'],
+      releasedOn: '2019-12-05',
+      modes: ['SINGLE'],
+      controller: 'PARTIAL',
+      languages: [
+        { name: 'English', audio: true },
+        { name: 'French', audio: false },
+        { name: 'Arabic', audio: false },
+      ],
+      platforms: { windows: true, mac: false, linux: false },
+      pegi: 18,
+      metacritic: 82,
+      reviews: { percent: 92, count: 1000 },
+      minimum: [
+        { part: 'os', value: 'Windows 10' },
+        { part: 'processor', value: 'Intel Core i5 x' },
+        { part: 'memory', value: '8 GB RAM' },
+        { part: 'graphics', value: 'GTX 1050' },
+      ],
+      recommended: [],
+    });
+    expect(p.faqs.slice(0, 3).map((f) => f.answerEn.split(/[.:]/)[0])).toEqual([
+      'Yes, for the text (menus and subtitles)',
+      'At least it needs',
+      'No',
+    ]);
+    const kept = p.screenshots[2]!.path;
+    const after = await products.update(s.productId, { screenshotPaths: [kept] });
+    expect(after.screenshots.map((x) => x.path)).toEqual([kept]);
+    expect(vi.mocked(removeUpload)).toHaveBeenCalledWith(p.screenshots[0]!.path, 'products');
+  });
+
+  it("adds each of the owner's profits by cost", () => {
+    expect([1, 49.99, 50, 99.99, 100, 199, 200, 399, 400, 799, 1500].map(autoPrice)).toEqual([
+      11, 60, 70, 120, 130, 229, 250, 449, 500, 899, 1600,
+    ]);
+  });
+
   it('every ready game has complete texts that fit, once each', () => {
     expect(new Set(READY_GAMES.map((g) => g.appId)).size).toBe(READY_GAMES.length);
     const image = `/uploads/products/${crypto.randomUUID()}.png`;
@@ -272,10 +368,11 @@ describe('adding a game', () => {
         imagePath: image,
         bannerPath: null,
         cardImagePath: null,
+        screenshotPaths: [],
         noteEndsAt: null,
         isActive: false,
       };
-      const body = addGameBody.safeParse({ appId: g.appId, marginPct: 10, page });
+      const body = addGameBody.safeParse({ appId: g.appId, page });
       expect(body.error, g.nameEn).toBeUndefined();
       expect(/[\u0600-\u06ff]/.test(`${g.descriptionEn}${g.contentEn}`), g.nameEn).toBe(false);
       expect(product.descriptionEn.length, g.nameEn).toBeLessThan(200);
@@ -287,6 +384,7 @@ describe('adding a game', () => {
       'Definitive Edition',
     );
     expect(editionName('Call of Duty®', 'Call of Duty®: Black Ops 6').nameEn).toBe('Black Ops 6');
+    expect(editionName('Hunt - Complete Edition', 'Hunt — Remastered').nameEn).toBe('Remastered');
     expect(editionName('Ready or Not', 'Ready Or Not').nameEn).toBe('Standard Edition');
   });
 });
@@ -297,9 +395,9 @@ describe('the added games in the dashboard', () => {
     const { data, meta } = await games.listAdded(listAddedQuery.parse({}));
     expect(meta.total).toBe(1);
     expect(data[0]).toMatchObject({ id: s.productId, steamAppId: 412020, isActive: true });
-    expect(data[0]!.editions.map((e) => [e.nameEn, e.cost, e.price, e.profit, e.marginPct])).toEqual([
-      ['Standard Edition', 100, 125, 25, 20],
-      ['Gold Edition', 200, 250, 50, 20],
+    expect(data[0]!.editions.map((e) => [e.nameEn, e.cost, e.price, e.profit])).toEqual([
+      ['Standard Edition', 100, 130, 30],
+      ['Gold Edition', 200, 250, 50],
     ]);
     const found = async (search: string) =>
       (await games.listAdded(listAddedQuery.parse({ search }))).meta.total;
@@ -309,27 +407,27 @@ describe('the added games in the dashboard', () => {
     expect((await products.list(listProductsQuery.parse({}))).meta.total).toBe(1);
   });
 
-  it('a new profit and discount give a new price, and a hidden edition stays hidden', async () => {
+  it('a discount gives a new price, and a hidden edition stays hidden', async () => {
     const s = await shop();
     const [standard, gold] = s.packs.map((p) => p.id);
     const { editions } = await games.updateEditions(s.productId, {
       editions: [
-        { id: standard!, isActive: true, marginPct: 50, discount: { type: 'PERCENT', value: 10 } },
-        { id: gold!, isActive: false, marginPct: 20, discount: null },
+        { id: standard!, isActive: true, discount: { type: 'PERCENT', value: 10 } },
+        { id: gold!, isActive: false, discount: null },
       ],
     });
-    // 100 ÷ 0.5 = 200, less 10%
-    expect(editions[0]).toMatchObject({ price: 180, fullPrice: 200, profit: 80, marginPct: 50 });
+    // 100 + 30, less 10%
+    expect(editions[0]).toMatchObject({ price: 117, fullPrice: 130, profit: 17 });
     expect(editions[1]).toMatchObject({ price: 250, isActive: false, discount: null });
     const back = await games.updateEditions(s.productId, {
-      editions: [{ id: standard!, isActive: true, marginPct: 20, discount: null }],
+      editions: [{ id: standard!, isActive: true, discount: null }],
     });
-    expect(back.editions[0]).toMatchObject({ price: 125, fullPrice: 125, discount: null });
+    expect(back.editions[0]).toMatchObject({ price: 130, fullPrice: 130, discount: null });
   });
 
   it('refuses another product and another game’s editions', async () => {
     const s = await shop();
-    const change = { isActive: true, marginPct: 10, discount: null };
+    const change = { isActive: true, discount: null };
     await expect(
       games.updateEditions(s.productId, { editions: [{ id: crypto.randomUUID(), ...change }] }),
     ).rejects.toThrow('not on this game');
@@ -344,16 +442,16 @@ describe('the added games in the dashboard', () => {
     await createZone('EG', 'EGP');
     await prisma.region.create({ data: { code: 'EG', nameEn: 'Egypt', nameAr: 'مصر' } });
     await createProvider('galaxylink');
-    const { id } = await games.add({ appId: 412020, packageIds: [298828], marginPct: 20 });
+    const { id } = await games.add({ appId: 412020, packageIds: [298828] });
     const before = await games.editionsOf(id);
     expect([before.editions.length, before.more.map((e) => e.packageId)]).toEqual([1, [298833]]);
-    const after = await games.addEditions(id, { packageIds: [298833], marginPct: 50 });
+    const after = await games.addEditions(id, { packageIds: [298833] });
     expect(after.editions.map((e) => [e.nameEn, e.price])).toEqual([
-      ['Standard Edition', 125],
-      ['Gold Edition', 400],
+      ['Standard Edition', 130],
+      ['Gold Edition', 250],
     ]);
     expect((await games.editionsOf(id)).more).toEqual([]);
-    await expect(games.addEditions(id, { packageIds: [298833], marginPct: 50 })).rejects.toThrow('already');
+    await expect(games.addEditions(id, { packageIds: [298833] })).rejects.toThrow('already');
   });
 
   it('the page still opens while GalaxyLink is down', async () => {
@@ -377,13 +475,13 @@ describe('prices follow the supplier', () => {
     market.price = '3.00';
     await games.refresh();
     const price = (id: string) => prisma.packagePrice.findUniqueOrThrow({ where: { id } });
-    expect(Number((await price(s.packs[0]!.prices[0]!.id)).price)).toBe(188);
+    expect(Number((await price(s.packs[0]!.prices[0]!.id)).price)).toBe(180);
     expect(Number((await price(s.packs[1]!.prices[0]!.id)).price)).toBe(225);
 
     market.listed = false;
     await games.refresh();
     expect(await prisma.topup.count({ where: { providerSku: { not: null }, inStock: true } })).toBe(0);
-    expect(Number((await price(s.packs[0]!.prices[0]!.id)).price)).toBe(188);
+    expect(Number((await price(s.packs[0]!.prices[0]!.id)).price)).toBe(180);
   });
 
   it('a fixed discount never takes the price below the cost', async () => {
