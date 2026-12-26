@@ -1,28 +1,17 @@
 "use client";
 
-import { House, LayoutGrid, Store } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "cn";
 
+import { isActivePath, storeLinks } from "@/components/features/layout/store-links";
 import { Link, usePathname } from "@/i18n/navigation";
 
 /*
- * The page links (Home, Store, Categories) on their own light row under the navy bar, from md (phones get the bottom
+ * The page links (Home, Top-ups, Gift cards, Gift games) on their own light row under the navy bar, from md (phones get the bottom
  * tab bar instead, BottomNav): a pill switch on the tinted
  * panel, the current page as a lime pill.
  */
-const links = [
-  { href: "/", key: "home", icon: House },
-  { href: "/shop", key: "shop", icon: Store },
-  { href: "/categories", key: "categories", icon: LayoutGrid },
-] as const;
-
-function isActivePath(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-export default function LinksBar({ className }: { className?: string }) {
+export default function LinksBar({ games, className }: { games: boolean; className?: string }) {
   const t = useTranslations("Store.nav");
   const pathname = usePathname();
   return (
@@ -35,7 +24,7 @@ export default function LinksBar({ className }: { className?: string }) {
     >
       <div className="container-page flex justify-center py-2.5">
         <ul className="inline-flex items-center gap-1 rounded-full bg-field-panel p-1">
-          {links.map(({ href, key, icon: Icon }) => {
+          {storeLinks(games).map(({ href, key, icon: Icon }) => {
             const active = isActivePath(pathname, href);
             return (
               <li key={href}>

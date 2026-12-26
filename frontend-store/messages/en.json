@@ -123,8 +123,6 @@
       "ask": "Can’t find it? Ask us"
     },
     "footer": {
-      "shop": "Store",
-      "categories": "Categories",
       "whatsapp": "WhatsApp",
       "email": "Email",
       "language": "العربية",
@@ -157,11 +155,18 @@
     "nav": {
       "label": "Store sections",
       "home": "Home",
-      "shop": "Store",
-      "categories": "Categories",
       "tabs": "Quick navigation",
       "search": "Search",
-      "login": "Log in"
+      "login": "Log in",
+      "topups": "Top-ups",
+      "giftCards": "Gift cards",
+      "giftGames": "Gift games",
+      "tab": {
+        "home": "Home",
+        "topups": "Top-ups",
+        "giftCards": "Cards",
+        "giftGames": "Games"
+      }
     },
     "page": {
       "onThisPage": "On this page",
@@ -966,6 +971,83 @@
       "verified": "Bought here"
     },
     "steamGift": "Steam gift",
-    "howToSteam": "How to get the game"
+    "howToSteam": "How to get the game",
+    "topupsPage": {
+      "metaName": "Game top-ups",
+      "metaTitle": "Game top-ups in Egypt, paid in EGP · GameArc",
+      "metaDescription": "Pick your game and top it up directly in Egypt: PUBG Mobile, Free Fire and more. Most games need only your player ID, and you pay in Egyptian pounds.",
+      "title": "Which game do you play?",
+      "subtitle": "Pick your game and pack, enter your details and pay in EGP.",
+      "searchPlaceholder": "Type your game’s name…",
+      "searchLabel": "Search for a game",
+      "typesTitle": "Choose a game type",
+      "allTypes": "All games",
+      "allGames": "All games",
+      "results": "Search results",
+      "showAll": "Show all games",
+      "again": "Top up again"
+    },
+    "giftCardsPage": {
+      "metaTitle": "Digital gift cards in Egypt, paid in EGP · GameArc",
+      "metaDescription": "PlayStation, Steam, Xbox, Google Play and more digital cards in Egypt, paid in Egyptian pounds. The code shows on your order page.",
+      "title": "Gift cards",
+      "subtitle": "Digital cards for stores and games. Pay in EGP and get the code on your order page.",
+      "stores": {
+        "title": "Store cards",
+        "text": "Balance or a subscription on the platform you use"
+      },
+      "games": {
+        "title": "Game cards",
+        "text": "Balance for one game, added with a code"
+      },
+      "howTitle": "How do you buy a card?",
+      "how": {
+        "value": {
+          "title": "Choose the country and value",
+          "text": "Pick a card from the same country as your account, so the code works."
+        },
+        "pay": {
+          "title": "Pay in EGP",
+          "text": "The price you see is in Egyptian pounds."
+        },
+        "code": {
+          "title": "Copy the code",
+          "text": "It shows on your order page and stays there, with how to use it."
+        }
+      }
+    },
+    "giftGamesPage": {
+      "metaTitle": "Steam games as gifts in Egypt, paid in EGP · GameArc",
+      "metaDescription": "Buy PC games on Steam in Egypt and pay in Egyptian pounds. The game arrives as a gift to your Steam account and stays in your library.",
+      "title": "Steam games as gifts",
+      "subtitle": "Pay in EGP and get the game as a gift on your Steam account.",
+      "featured": "Featured game",
+      "see": "See the game",
+      "budgetTitle": "What’s your budget?",
+      "budget": {
+        "all": "All prices",
+        "low": "Under EGP 200",
+        "mid": "EGP 200 – 500",
+        "high": "Over EGP 500"
+      },
+      "emptyBudgetTitle": "No games in this budget right now",
+      "emptyBudgetText": "Try another budget.",
+      "howTitle": "How does the game reach you?",
+      "how": {
+        "link": {
+          "title": "Copy your invite link",
+          "text": "In Steam open Friends, then Add a Friend, and copy your Quick Invite link."
+        },
+        "pay": {
+          "title": "Paste it and pay",
+          "text": "Choose the edition, paste the link and pay in EGP."
+        },
+        "accept": {
+          "title": "Accept the gift",
+          "text": "We add you as a friend and send the game as a gift. Accept it and it is in your library."
+        }
+      },
+      "egypt": "For Steam accounts whose country is Egypt. Check that you don’t already own the game."
+    }
   }
 }

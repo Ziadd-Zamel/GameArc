@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product";
 import TitleBand from "@/components/features/layout/title-band";
+import { permanentRedirect } from "@/i18n/navigation";
 import { getStoreProducts } from "@/lib/api/product.api";
 import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
 import { JsonLd } from "@/lib/meta/json-ld/json-ld";
@@ -30,6 +31,8 @@ type Props = {
 };
 
 const LIMIT = 24;
+/** Each type has its own page: the old addresses of the filtered store go there */
+const KIND_PAGE: Partial<Record<ProductKind, string>> = { TOPUP: "/top-ups", GIFT_CARD: "/gift-cards" };
 const KIND_VALUES: ProductKind[] = ["TOPUP", "GIFT_CARD", "STEAM_GAME"];
 
 /** The page, filter and search from the address; anything odd falls back to page 1 / all / no search */
@@ -58,6 +61,8 @@ export default async function ShopPage({ params, searchParams }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   const { page, kind, q } = readQuery(await searchParams);
+  const own = kind && !q ? KIND_PAGE[kind] : undefined;
+  if (own) permanentRedirect({ href: own, locale });
 
   // Translation
   const t = await getTranslations("Store.shop");

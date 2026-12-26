@@ -34,6 +34,8 @@ declare type StoreProductCard = {
   name: string;
   imageUrl: string | null;
   imageAlt: string | null;
+  /** Steam games: the wide artwork (about 3:1, no title on it). Missing from an older API */
+  wideImageUrl?: string | null;
   category: { slug: string; name: string };
   tags: { label: string }[];
   /** Delivered by signing in to the game account (asks for a password) */

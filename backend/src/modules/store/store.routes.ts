@@ -20,10 +20,13 @@ const productsQuery = paginationQuery.extend({
   zone: zoneQuery.shape.zone,
   q: z.string().trim().max(100).optional(),
   kind: z.enum(['TOPUP', 'GIFT_CARD', 'STEAM_GAME']).optional(),
+  /** The price the card says: from minPrice up to, but not including, maxPrice */
+  minPrice: z.coerce.number().int().min(0).max(1_000_000).optional(),
+  maxPrice: z.coerce.number().int().min(1).max(1_000_000).optional(),
   limit: z.coerce.number().int().min(1).max(48).default(24),
 });
 export type StoreProductsQuery = z.infer<typeof productsQuery>;
-const categoryQuery = productsQuery.omit({ q: true });
+const categoryQuery = productsQuery.omit({ q: true, minPrice: true, maxPrice: true });
 export type StoreCategoryQuery = z.infer<typeof categoryQuery>;
 const reviewsQuery = paginationQuery.extend({
   limit: z.coerce.number().int().min(1).max(20).default(5),

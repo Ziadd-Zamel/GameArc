@@ -20,6 +20,7 @@ import { addGameBody, listAddedQuery } from '../src/modules/steam-games/steam-ga
 import * as games from '../src/modules/steam-games/steam-games.service';
 import { READY_GAMES } from '../src/modules/steam-games/ready-games';
 import { editionName, gameTexts } from '../src/modules/steam-games/steam-games.texts';
+import * as store from '../src/modules/store/store.service';
 import { removeUpload } from '../src/modules/uploads/uploads.service';
 import { createProvider, createUser, createZone, prisma, resetDb, setSettings } from './helpers/db';
 
@@ -423,6 +424,18 @@ describe('the added games in the dashboard', () => {
       editions: [{ id: standard!, isActive: true, discount: null }],
     });
     expect(back.editions[0]).toMatchObject({ price: 130, fullPrice: 130, discount: null });
+  });
+
+  it('the store lists games by budget, on the price their card says, with their wide picture', async () => {
+    const s = await shop();
+    // Editions at 130 and 250: the card says 130
+    const found = async (query: object) =>
+      (await store.products({ page: 1, limit: 24, kind: 'STEAM_GAME', ...query })).data;
+    expect((await found({ maxPrice: 200 })).map((p) => p.id)).toEqual([s.productId]);
+    expect(await found({ maxPrice: 130 })).toEqual([]);
+    expect(await found({ minPrice: 200, maxPrice: 500 })).toEqual([]);
+    expect(await found({ minPrice: 130 })).toHaveLength(1);
+    expect((await found({}))[0]!.wideImageUrl).toContain('/uploads/products/');
   });
 
   it('refuses another product and another game’s editions', async () => {

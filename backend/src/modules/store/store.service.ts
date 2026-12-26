@@ -118,6 +118,7 @@ const cardSelect = (zoneId: string) =>
     nameAr: true,
     imagePath: true,
     cardImagePath: true,
+    bannerPath: true,
     imageAltEn: true,
     imageAltAr: true,
     category: { select: { slug: true, nameEn: true, nameAr: true } },
@@ -167,6 +168,8 @@ function toCard(p: CardRow, zone: StoreZone, rates: ExchangeRates | null) {
     nameAr: p.nameAr,
     // Top-ups show their square cover; gift cards their card artwork
     imageUrl: uploadUrl(p.kind === 'TOPUP' ? p.imagePath : (p.cardImagePath ?? p.imagePath)),
+    /** Steam games: the wide artwork, without a title on it */
+    wideImageUrl: p.kind === 'STEAM_GAME' ? uploadUrl(p.bannerPath) : null,
     imageAltEn: p.imageAltEn,
     imageAltAr: p.imageAltAr,
     category: p.category,
@@ -482,6 +485,16 @@ const searchEntries = () =>
   });
 
 /** Every product on the store, a page at a time: search by name (q) and filter top-ups or gift cards (kind) */
+/** Products with a package on sale here that costs less than `below` */
+const pricedBelow = (zoneId: string, below: number): Prisma.ProductWhereInput => ({
+  regions: {
+    some: {
+      isActive: true,
+      packages: { some: { isActive: true, prices: { some: { zoneId, price: { lt: below } } } } },
+    },
+  },
+});
+
 export async function products(query: StoreProductsQuery) {
   const zone = await zoneOf(query.zone);
   const term = query.q?.trim();
@@ -489,9 +502,11 @@ export async function products(query: StoreProductsQuery) {
     ...visibleProduct,
     ...(query.kind ? { kind: query.kind } : {}),
     ...(term ? { id: { in: searchProducts(await searchEntries(), term) } } : {}),
+    ...(query.maxPrice ? { AND: pricedBelow(zone.id, query.maxPrice) } : {}),
+    ...(query.minPrice ? { NOT: pricedBelow(zone.id, query.minPrice) } : {}),
   };
   return cached(
-    `products:${zone.code}:${query.kind ?? ''}:${term ?? ''}:${query.page}:${query.limit}`,
+    `products:${zone.code}:${query.kind ?? ''}:${term ?? ''}:${query.minPrice ?? ''}:${query.maxPrice ?? ''}:${query.page}:${query.limit}`,
     async () => {
       const [rows, total, rates] = await Promise.all([
         prisma.product.findMany({

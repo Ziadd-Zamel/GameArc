@@ -79,7 +79,7 @@ export default async function Home({ params }: Props) {
             subtitle={t("topups.subtitle")}
             products={home.topups}
             locale={locale}
-            viewAll="/shop?kind=TOPUP"
+            viewAll="/top-ups"
             priority
           />
           <HomePopular products={home.popular} locale={locale} />
@@ -89,7 +89,7 @@ export default async function Home({ params }: Props) {
             subtitle={t("giftCards.subtitle")}
             products={home.giftCards}
             locale={locale}
-            viewAll="/shop?kind=GIFT_CARD"
+            viewAll="/gift-cards"
           />
           <HomeHow />
           <HomeFaq faqs={home.faqs} locale={locale} />
