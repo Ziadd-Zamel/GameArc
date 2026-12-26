@@ -1008,8 +1008,6 @@
       "metaTitle": "Steam games as gifts in Egypt, paid in EGP · GameArc",
       "metaDescription": "Buy PC games on Steam in Egypt and pay in Egyptian pounds. The game arrives as a gift to your Steam account and stays in your library.",
       "title": "Steam games as gifts",
-      "subtitle": "Pay in EGP and get the game as a gift on your Steam account.",
-      "see": "See the game",
       "budgetTitle": "What’s your budget?",
       "budget": {
         "all": "All prices",
@@ -1034,10 +1032,10 @@
           "text": "We add you as a friend and send the game as a gift. Accept it and it is in your library."
         }
       },
-      "egypt": "For Steam accounts whose country is Egypt. Check that you don’t already own the game."
-    },
-    "spotlight": {
-      "choose": "Choose a product"
+      "egypt": "For Steam accounts whose country is Egypt. Check that you don’t already own the game.",
+      "best": "Steam best seller",
+      "positive": "{n}% positive on Steam",
+      "buy": "Buy as a gift"
     },
     "showAll": "Show all"
   }

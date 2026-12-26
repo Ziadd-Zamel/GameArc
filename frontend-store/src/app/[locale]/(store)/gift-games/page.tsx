@@ -6,25 +6,24 @@ import { cn } from "cn";
 
 import CataloguePagination from "@/components/features/catalogue/catalogue-pagination";
 import CatalogueState from "@/components/features/catalogue/catalogue-state";
-import Spotlight from "@/components/features/catalogue/spotlight";
-import { toSpotlight } from "@/components/features/catalogue/to-spotlight";
 import WideCard from "@/components/features/catalogue/wide-card";
 import { StepsLine } from "@/components/features/layout/steps-line";
 import { Link } from "@/i18n/navigation";
-import { getStoreProducts } from "@/lib/api/product.api";
+import { getStoreProduct, getStoreProducts } from "@/lib/api/product.api";
 import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
 import { JsonLd } from "@/lib/meta/json-ld/json-ld";
 import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
 import { absoluteUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
+import { isRedirect } from "@/lib/utils/is-redirect";
 import { productPath } from "@/lib/utils/product-path";
+import GamesStage, { type StageGame } from "./_components/games-stage";
 
 // Made on every visit: it reads the budget and page from the address
 export const dynamic = "force-dynamic";
 
 /*
- * /gift-games: PC games sent as a Steam gift. Always dark, with wide covers: a banner with the first games that can
- * be bought (the dashboard's order), then the budget (?budget=), the games, and how the gift arrives.
+ * /gift-games: PC games sent as a Steam gift. Always dark, with wide covers: a banner with five best sellers, then the budget (?budget=), the games, and how the gift arrives.
  * In the menus only while there are games; without any, the page says so and is not indexed. A budget is not indexed.
  */
 type Props = {
@@ -33,6 +32,8 @@ type Props = {
 };
 
 const LIMIT = 24;
+/** The banner's games: ours that stand highest in Steam's own top sellers in Egypt (checked 2026-12-27), in that order */
+const BEST = ["elden-ring", "cyberpunk-2077", "baldurs-gate-3", "red-dead-redemption-2", "it-takes-two"];
 /** Prices are whole pounds, and maxPrice is not included */
 const BUDGETS = {
   low: { maxPrice: 200 },
@@ -45,6 +46,30 @@ function readQuery(query: { page?: string; budget?: string }) {
   const page = Math.max(1, Math.floor(Number(query.page)) || 1);
   const budget = Object.hasOwn(BUDGETS, query.budget ?? "") ? (query.budget as Budget) : null;
   return { page, budget };
+}
+
+/** A game as the banner shows it, at the price of its cheapest edition; null when it can't be bought now */
+function toStageGame(p: StoreProduct): StageGame | null {
+  const [cheapest] = p.regions
+    .flatMap((region) => region.packages)
+    .filter((edition) => edition.inStock)
+    .sort((a, b) => Number(a.price) - Number(b.price));
+  if (!cheapest || !p.imageUrl) return null;
+  const price = Number(cheapest.price);
+  const was = Number(cheapest.compareAtPrice);
+  return {
+    id: p.id,
+    name: p.name,
+    href: productPath(p.kind, p.slug),
+    cover: p.imageUrl,
+    wide: p.bannerUrl,
+    text: p.description,
+    // "Steam gift" is on every one of them
+    tags: p.tags.flatMap(({ label }) => (/steam/i.test(label) ? [] : [label])).slice(0, 2),
+    positive: p.gameInfo?.reviews?.percent ?? null,
+    price,
+    was: was > price ? was : null,
+  };
 }
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
@@ -71,17 +96,21 @@ export default async function GiftGamesPage({ params, searchParams }: Props) {
   const t = await getTranslations("Store.giftGamesPage");
   const ts = await getTranslations("Store");
 
-  // Page data: the games asked for, and the first ones for the banner
-  const [[list, error], [first]] = await Promise.all([
+  // Page data: the games asked for, whether there are any at all, and the banner's
+  const [[list, error], [first], ...best] = await Promise.all([
     catchError(() =>
       getStoreProducts({ kind: "STEAM_GAME", page, limit: LIMIT, ...(budget ? BUDGETS[budget] : {}) }),
     ),
-    catchError(() => getStoreProducts({ kind: "STEAM_GAME", limit: LIMIT })),
+    catchError(() => getStoreProducts({ kind: "STEAM_GAME", limit: 1 })),
+    ...BEST.map((slug) => catchError(() => getStoreProduct(slug))),
   ]);
   if (error) throw error;
   if (page > Math.max(1, list.meta.totalPages)) notFound();
   const games = list.data;
-  const featured = toSpotlight(first?.data ?? [], [], locale, true);
+  const stage = best.flatMap(([found]) => {
+    const game = found && !isRedirect(found) && toStageGame(found.product);
+    return game ? [game] : [];
+  });
   const url = absoluteUrl(locale, "gift-games");
 
   return (
@@ -106,7 +135,13 @@ export default async function GiftGamesPage({ params, searchParams }: Props) {
         />
       ) : null}
 
-      <Spotlight look="art" title={t("title")} subtitle={t("subtitle")} action={t("see")} items={featured} />
+      {stage.length ? (
+        <GamesStage games={stage} />
+      ) : (
+        <h1 className="container-page pt-8 font-heading text-[30px] font-extrabold lg:pt-12 lg:text-[44px]">
+          {t("title")}
+        </h1>
+      )}
 
       <div className="container-page flex flex-col gap-5 py-7 lg:gap-7 lg:py-10">
         {first?.meta.total ? (
