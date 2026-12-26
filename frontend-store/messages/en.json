@@ -1035,7 +1035,8 @@
       "egypt": "For Steam accounts whose country is Egypt. Check that you don’t already own the game.",
       "best": "Steam best seller",
       "positive": "{n}% positive on Steam",
-      "buy": "Buy as a gift"
+      "buy": "Buy as a gift",
+      "rank": "#{n} in Steam sales in Egypt"
     },
     "showAll": "Show all"
   }

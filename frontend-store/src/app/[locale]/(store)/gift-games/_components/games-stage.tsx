@@ -6,14 +6,14 @@ import { GiftIcon, ThumbsUpIcon, TrophyIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "cn";
 
-import { DiscountTag, Price } from "@/components/features/catalogue/price";
+import { Amount, OldPrice, Price, discountPct } from "@/components/features/catalogue/price";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { isRtl } from "@/i18n/routing";
 
 const TURN = 5000;
 const CHIP =
-  "inline-flex h-8 items-center gap-1.5 rounded-full bg-white/12 px-3 text-[13px] font-bold text-white lg:px-3.5 lg:text-[14px] [&>svg]:size-4 [&>svg]:flex-none";
+  "inline-flex h-8 items-center gap-1.5 rounded-full bg-white/12 px-3 text-[13px] font-bold text-white [&>svg]:size-4 [&>svg]:flex-none";
 
 export type StageGame = {
   id: string;
@@ -24,6 +24,8 @@ export type StageGame = {
   wide: string | null;
   text: string | null;
   tags: string[];
+  /** Its place in Steam's top sellers in Egypt; null when Steam's list is not known */
+  rank: number | null;
   /** Steam's share of positive reviews */
   positive: number | null;
   price: number;
@@ -31,16 +33,17 @@ export type StageGame = {
 };
 
 /*
- * The top of /gift-games: five best sellers as a row of tall covers, the middle one's name, words, price and button
+ * The top of /gift-games: six best sellers as a row of tall covers, the middle one's name, words, price and button
  * beside it, on that game's own artwork, blurred and dark.
  *  - Phones: the covers first, then the words.
  *  - It moves on by itself every 5 seconds, also after a swipe. It waits while the mouse is on it (the button must not
  *    change under it), on keyboard focus, off screen and hidden; never moves under reduced motion.
- *  - A tap on a side cover brings it to the middle; a tap on the middle one opens the game.
+ *  - Two covers show on each side. A tap on a cover only brings it to the middle: the button opens the game.
  */
 export default function GamesStage({ games }: { games: StageGame[] }) {
   // Translation
   const t = useTranslations("Store.giftGamesPage");
+  const ts = useTranslations("Store");
   const rtl = isRtl(useLocale());
 
   // State
@@ -132,25 +135,26 @@ export default function GamesStage({ games }: { games: StageGame[] }) {
                   zIndex: count - far,
                   transform: `translateX(calc(-50% + var(--w) * ${x})) perspective(1100px) rotateY(${side * -14}deg) scale(${1 - far * 0.1})`,
                 }}
-                className="absolute top-0 left-1/2 aspect-[2/3] w-(--w) transition-transform duration-700 ease-[cubic-bezier(0.22,0.8,0.24,1)] motion-reduce:transition-none"
+                className={cn(
+                  "absolute top-0 left-1/2 aspect-[2/3] w-(--w) transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,0.8,0.24,1)] motion-reduce:transition-none",
+                  far > 2 && "pointer-events-none opacity-0",
+                )}
               >
-                <Link
-                  href={g.href}
-                  draggable={false}
-                  onFocus={(e) => e.currentTarget.matches(":focus-visible") && setActive(i)}
+                <button
+                  type="button"
+                  aria-label={g.name}
+                  aria-pressed={!far}
+                  tabIndex={far > 2 ? -1 : undefined}
                   onClick={(e) => {
-                    // The end of a drag is not a tap, and a side cover comes to the middle first
-                    const drag = dragged.current && e.detail;
+                    // The end of a drag is not a tap
+                    if (!dragged.current || !e.detail) setActive(i);
                     dragged.current = false;
-                    if (!drag && !far) return;
-                    e.preventDefault();
-                    if (!drag) setActive(i);
                   }}
-                  className="relative block size-full overflow-hidden rounded-[18px] bg-sunken shadow-[0_24px_50px_-14px_rgb(0_0_0/0.85),0_0_0_1px_rgb(255_255_255/0.14)] outline-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus-ring focus-visible:outline-solid lg:rounded-[22px]"
+                  className="relative block cursor-[inherit] size-full overflow-hidden rounded-[18px] bg-sunken shadow-[0_24px_50px_-14px_rgb(0_0_0/0.85),0_0_0_1px_rgb(255_255_255/0.14)] outline-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus-ring focus-visible:outline-solid lg:rounded-[22px]"
                 >
                   <Image
                     src={g.cover}
-                    alt={g.name}
+                    alt=""
                     fill
                     draggable={false}
                     priority={far < 2}
@@ -164,28 +168,28 @@ export default function GamesStage({ games }: { games: StageGame[] }) {
                       far === 0 ? "opacity-0" : far === 1 ? "opacity-35" : "opacity-60",
                     )}
                   />
-                </Link>
+                </button>
               </li>
             );
           })}
         </ul>
 
         <div className="flex min-w-0 flex-col gap-2 lg:gap-4">
-          <h1 className="text-[14px] font-bold text-white/85 lg:text-[17px]">{t("title")}</h1>
-          {/* Every game in the same place, only the middle one showing: the page never jumps */}
+          <h1 className="sr-only">{t("title")}</h1>
+          {/* Every game in the same place, only the middle one showing: the page never jumps. A shorter one is centred */}
           <ul className="grid">
             {games.map((g, i) => (
               <li
                 key={g.id}
                 className={cn(
-                  "flex min-w-0 flex-col items-start gap-2.5 transition-[opacity,visibility] duration-500 [grid-area:1/1] motion-reduce:transition-none lg:gap-5",
+                  "flex min-w-0 flex-col items-start gap-2.5 transition-[opacity,visibility] duration-500 [grid-area:1/1] motion-reduce:transition-none lg:justify-center lg:gap-5",
                   i === active ? "visible opacity-100" : "invisible opacity-0",
                 )}
               >
-                <p className="flex flex-wrap gap-2">
+                <p className="flex flex-wrap gap-2 lg:gap-1.5">
                   <span className={cn(CHIP, "bg-lime text-navy")}>
                     <TrophyIcon aria-hidden />
-                    {t("best")}
+                    {g.rank ? t("rank", { n: g.rank }) : t("best")}
                   </span>
                   {g.tags.map((tag, n) => (
                     <span key={tag} className={cn(CHIP, n && "max-sm:hidden")}>
@@ -201,19 +205,38 @@ export default function GamesStage({ games }: { games: StageGame[] }) {
                     {g.text}
                   </p>
                 ) : null}
-                {/* Always at the bottom of the block, so the price and the button stay in one place */}
-                <div className="mt-auto flex w-full flex-col items-start gap-3 lg:gap-6">
+                <div className="mt-1 flex w-full flex-col items-start gap-3 lg:mt-2 lg:gap-6">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 lg:gap-x-5">
-                    <span className="flex items-center gap-2.5">
+                    {g.was ? (
+                      <>
+                        <span
+                          aria-hidden
+                          dir="ltr"
+                          className="font-heading text-[38px] leading-none font-extrabold text-lime tabular-nums lg:text-[60px]"
+                        >
+                          -{discountPct(g.price, g.was)}%
+                        </span>
+                        <span className="flex flex-col gap-1">
+                          <OldPrice
+                            value={g.was}
+                            size="sm"
+                            className="self-start lg:[&_[data-slot=amount]]:text-[18px]"
+                          />
+                          <span className="sr-only">{ts("now")} </span>
+                          <Amount value={g.price} size="xl" className="lg:text-[36px]" />
+                        </span>
+                        <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-lime/15 px-3 text-[13px] font-bold text-lime lg:h-9 lg:px-4 lg:text-[15px] [&_[data-slot=amount-cur]]:text-inherit [&_[data-slot=amount]]:text-[length:inherit] [&_[data-slot=amount]]:text-inherit">
+                          {ts("save")} <Amount value={g.was - g.price} />
+                        </span>
+                      </>
+                    ) : (
                       <Price
                         amount={g.price}
-                        was={g.was}
                         size="xl"
                         from
                         className="lg:[&_[data-slot=price-now]_[data-slot=amount]]:text-[38px]"
                       />
-                      <DiscountTag price={g.price} was={g.was} size="md" />
-                    </span>
+                    )}
                     {g.positive ? (
                       <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-fg-body lg:text-[15px]">
                         <ThumbsUpIcon aria-hidden className="size-4 text-lime" />

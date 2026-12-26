@@ -10,6 +10,7 @@ import WideCard from "@/components/features/catalogue/wide-card";
 import { StepsLine } from "@/components/features/layout/steps-line";
 import { Link } from "@/i18n/navigation";
 import { getStoreProduct, getStoreProducts } from "@/lib/api/product.api";
+import { getSteamRanks } from "@/lib/api/steam-rank.api";
 import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
 import { JsonLd } from "@/lib/meta/json-ld/json-ld";
 import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
@@ -23,7 +24,7 @@ import GamesStage, { type StageGame } from "./_components/games-stage";
 export const dynamic = "force-dynamic";
 
 /*
- * /gift-games: PC games sent as a Steam gift. Always dark, with wide covers: a banner with five best sellers, then the budget (?budget=), the games, and how the gift arrives.
+ * /gift-games: PC games sent as a Steam gift. Always dark, with wide covers: a banner with six best sellers, then the budget (?budget=), the games, and how the gift arrives.
  * In the menus only while there are games; without any, the page says so and is not indexed. A budget is not indexed.
  */
 type Props = {
@@ -32,8 +33,24 @@ type Props = {
 };
 
 const LIMIT = 24;
-/** The banner's games: ours that stand highest in Steam's own top sellers in Egypt (checked 2026-12-27), in that order */
-const BEST = ["elden-ring", "cyberpunk-2077", "baldurs-gate-3", "red-dead-redemption-2", "it-takes-two"];
+/** Games in the banner */
+const STAGE = 6;
+/**
+ * The games the banner chooses from, with their Steam AppIDs: the ones that sell the most on Steam in Egypt now, or
+ * the first ones here while Steam's list is not known.
+ */
+const BEST: Record<string, number> = {
+  "elden-ring": 1245620,
+  "cyberpunk-2077": 1091500,
+  "baldurs-gate-3": 1086940,
+  "red-dead-redemption-2": 1174180,
+  "it-takes-two": 1426210,
+  "hogwarts-legacy": 990080,
+  "forza-horizon-5": 1551360,
+  "god-of-war": 1593500,
+  "the-witcher-3-wild-hunt": 292030,
+  "ea-sports-fc-26": 3405690,
+};
 /** Prices are whole pounds, and maxPrice is not included */
 const BUDGETS = {
   low: { maxPrice: 200 },
@@ -49,7 +66,7 @@ function readQuery(query: { page?: string; budget?: string }) {
 }
 
 /** A game as the banner shows it, at the price of its cheapest edition; null when it can't be bought now */
-function toStageGame(p: StoreProduct): StageGame | null {
+function toStageGame(p: StoreProduct, rank: number | null): StageGame | null {
   const [cheapest] = p.regions
     .flatMap((region) => region.packages)
     .filter((edition) => edition.inStock)
@@ -65,7 +82,8 @@ function toStageGame(p: StoreProduct): StageGame | null {
     wide: p.bannerUrl,
     text: p.description,
     // "Steam gift" is on every one of them
-    tags: p.tags.flatMap(({ label }) => (/steam/i.test(label) ? [] : [label])).slice(0, 2),
+    tags: p.tags.flatMap(({ label }) => (/steam/i.test(label) ? [] : [label])),
+    rank,
     positive: p.gameInfo?.reviews?.percent ?? null,
     price,
     was: was > price ? was : null,
@@ -97,20 +115,25 @@ export default async function GiftGamesPage({ params, searchParams }: Props) {
   const ts = await getTranslations("Store");
 
   // Page data: the games asked for, whether there are any at all, and the banner's
-  const [[list, error], [first], ...best] = await Promise.all([
+  const [ranks, [list, error], [first], ...best] = await Promise.all([
+    getSteamRanks(),
     catchError(() =>
       getStoreProducts({ kind: "STEAM_GAME", page, limit: LIMIT, ...(budget ? BUDGETS[budget] : {}) }),
     ),
     catchError(() => getStoreProducts({ kind: "STEAM_GAME", limit: 1 })),
-    ...BEST.map((slug) => catchError(() => getStoreProduct(slug))),
+    ...Object.keys(BEST).map((slug) => catchError(() => getStoreProduct(slug))),
   ]);
   if (error) throw error;
   if (page > Math.max(1, list.meta.totalPages)) notFound();
   const games = list.data;
-  const stage = best.flatMap(([found]) => {
-    const game = found && !isRedirect(found) && toStageGame(found.product);
-    return game ? [game] : [];
-  });
+  const stage = best
+    .flatMap(([found]) => {
+      if (!found || isRedirect(found)) return [];
+      const game = toStageGame(found.product, ranks.get(BEST[found.product.slug]!) ?? null);
+      return game ? [game] : [];
+    })
+    .sort((a, b) => (a.rank ?? 1e6) - (b.rank ?? 1e6))
+    .slice(0, STAGE);
   const url = absoluteUrl(locale, "gift-games");
 
   return (
