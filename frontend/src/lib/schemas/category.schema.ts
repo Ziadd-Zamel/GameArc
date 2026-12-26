@@ -1,6 +1,8 @@
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 
+import { uploadPath } from "@/lib/schemas/upload-path";
+
 /** /categories/{slug}: lower-case latin letters and digits, single dashes between words */
 export const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -97,7 +99,7 @@ export const CONTENT_FIELDS: (keyof CategoryFields)[] = [
 
 const idField = z.uuid();
 
-const uploadPath = z.string().regex(/^\/uploads\/categories\/[0-9a-f-]{36}\.(jpg|png|webp)$/);
+const storedImage = uploadPath("categories");
 
 /** Empty SEO text means "use the name / description" */
 const seoText = (max: number) =>
@@ -113,7 +115,7 @@ const categoryFields = z.object({
   descriptionEn: z.string().trim().min(1).max(5000),
   descriptionAr: z.string().trim().min(1).max(5000),
   slug: z.string().trim().toLowerCase().max(120).regex(SLUG),
-  imagePath: uploadPath,
+  imagePath: storedImage,
   isActive: z.boolean(),
   metaTitleEn: seoText(255),
   metaTitleAr: seoText(255),

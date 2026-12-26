@@ -1,6 +1,8 @@
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 
+import { uploadPath } from "@/lib/schemas/upload-path";
+
 // --- Add / edit package (form) ---
 
 /** A typed amount: empty, or a number with up to 2 decimals */
@@ -122,7 +124,7 @@ export type GroupsFields = z.infer<ReturnType<typeof useGroupsSchema>>;
 const idField = z.uuid();
 const money = z.number().min(0).max(100_000_000);
 /** A picture uploaded to the products folder */
-const imagePath = z.string().regex(/^\/uploads\/products\/[0-9a-f-]{36}\.(jpg|png|webp)$/);
+const imagePath = uploadPath("products");
 
 const packageBody = z.object({
   groupId: idField.nullable(),

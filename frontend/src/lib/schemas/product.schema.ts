@@ -1,5 +1,7 @@
 import { useTranslations } from "next-intl";
 import { z } from "zod";
+
+import { uploadPath } from "@/lib/schemas/upload-path";
 import { IMAGE_TYPES, MAX_IMAGE_BYTES, SLUG } from "./category.schema";
 
 export { SEO_DESCRIPTION_LIMIT, SEO_TITLE_LIMIT, slugify } from "./category.schema";
@@ -190,7 +192,7 @@ export const PRODUCT_TABS = {
 
 const idField = z.uuid();
 
-const uploadPath = z.string().regex(/^\/uploads\/products\/[0-9a-f-]{36}\.(jpg|png|webp)$/);
+const storedImage = uploadPath("products");
 
 /** Empty optional text is saved as null ("none" / "use the name") */
 const optionalText = (max: number) =>
@@ -212,9 +214,9 @@ const productFields = z.object({
   contentEn: optionalText(CONTENT_LIMIT),
   contentAr: optionalText(CONTENT_LIMIT),
   slug: z.string().trim().toLowerCase().max(120).regex(SLUG),
-  imagePath: uploadPath,
-  bannerPath: uploadPath.nullable(),
-  cardImagePath: uploadPath.nullable(),
+  imagePath: storedImage,
+  bannerPath: storedImage.nullable(),
+  cardImagePath: storedImage.nullable(),
   isActive: z.boolean(),
   metaTitleEn: optionalText(255),
   metaTitleAr: optionalText(255),
