@@ -5,8 +5,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import AllProducts, { ALL_PRODUCTS_LIMIT } from "@/components/features/catalogue/all-products";
 import ProductRail from "@/components/features/catalogue/product-rail";
-import Spotlight from "@/components/features/catalogue/spotlight";
-import { toSpotlight } from "@/components/features/catalogue/to-spotlight";
 import { StepsLine } from "@/components/features/layout/steps-line";
 import { getStoreHome } from "@/lib/api/home.api";
 import { getAllOfKind, getStoreProducts } from "@/lib/api/product.api";
@@ -16,10 +14,11 @@ import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
 import { absoluteUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
 import { productPath } from "@/lib/utils/product-path";
+import GiftCardsHero from "./_components/gift-cards-hero";
 
 /*
- * /gift-cards: the digital cards. A banner with the most asked-for ones (the dashboard's picks first), two special rows:
- * cards for a store or platform (the "gift-cards" category) and cards for one game (any other category), then every
+ * /gift-cards: the digital cards. A moving wall of them behind the title and a large search (the dashboard's picks are
+ * its shortcuts), two special rows: cards for a store or platform (the "gift-cards" category) and cards for one game (any other category), then every
  * card, 15 a page, and how a card is bought.
  */
 export const dynamic = "force-dynamic";
@@ -67,12 +66,6 @@ export default async function GiftCardsPage({ params, searchParams }: Props) {
   if (page > Math.max(1, list.meta.totalPages)) notFound();
 
   const sold = products.filter((p) => p.fromPrice !== null);
-  const featured = toSpotlight(
-    products,
-    [...(home?.popular ?? []), ...(home?.giftCards ?? [])],
-    locale,
-    false,
-  );
   const url = absoluteUrl(locale, "gift-cards");
 
   return (
@@ -97,12 +90,10 @@ export default async function GiftCardsPage({ params, searchParams }: Props) {
         />
       ) : null}
 
-      <Spotlight
-        look="card"
-        title={t("title")}
-        subtitle={t("subtitle")}
-        action={t("action")}
-        items={featured}
+      <GiftCardsHero
+        products={products}
+        picks={[...(home?.giftCards ?? []), ...(home?.popular ?? [])]}
+        stores={STORES}
       />
       <ProductRail
         id="cards-stores"
