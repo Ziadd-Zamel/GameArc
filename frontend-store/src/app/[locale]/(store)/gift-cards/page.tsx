@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import AllProducts, { ALL_PRODUCTS_LIMIT } from "@/components/features/catalogue/all-products";
 import ProductRail from "@/components/features/catalogue/product-rail";
+import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product";
 import { StepsLine } from "@/components/features/layout/steps-line";
 import { getStoreHome } from "@/lib/api/home.api";
 import { getAllOfKind, getStoreProducts } from "@/lib/api/product.api";
@@ -14,10 +15,10 @@ import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
 import { absoluteUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
 import { productPath } from "@/lib/utils/product-path";
-import CardsWallet, { WALLET_CARDS } from "./_components/cards-wallet";
+import BigCards from "./_components/big-cards";
 
 /*
- * /gift-cards: the digital cards. A lime wallet with the five biggest cards (the dashboard's picks first), two special
+ * /gift-cards: the digital cards. The five biggest cards, all in view (the dashboard's picks first), two special
  * rows of the others: cards for a store or platform (the "gift-cards" category) and cards for one game (any other category), then every
  * card, 15 a page, and how a card is bought.
  */
@@ -32,6 +33,8 @@ const readPage = (query: Record<string, string | undefined>) =>
   Math.max(1, Math.floor(Number(query.page)) || 1);
 
 const STORES = "gift-cards";
+/** Cards in the banner */
+const BIGGEST = 5;
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params;
@@ -66,13 +69,13 @@ export default async function GiftCardsPage({ params, searchParams }: Props) {
   if (page > Math.max(1, list.meta.totalPages)) notFound();
 
   const sold = products.filter((p) => p.fromPrice !== null);
-  // The wallet holds the dashboard's picks first, then other cards for a store or platform; the rows leave them out
+  // The banner shows the dashboard's picks first, then other cards for a store or platform; the rows leave them out
   const biggest = [
     ...new Set([
       ...(home?.giftCards ?? []).flatMap((pick) => sold.filter((p) => p.id === pick.id && p.imageUrl)),
       ...sold.filter((p) => p.category.slug === STORES && p.imageUrl),
     ]),
-  ].slice(0, WALLET_CARDS);
+  ].slice(0, BIGGEST);
   const others = sold.filter((p) => !biggest.includes(p));
   const url = absoluteUrl(locale, "gift-cards");
 
@@ -98,7 +101,7 @@ export default async function GiftCardsPage({ params, searchParams }: Props) {
         />
       ) : null}
 
-      <CardsWallet products={biggest} />
+      <BigCards cards={biggest.map((p) => toCatalogueProduct(p, locale))} />
       <ProductRail
         id="cards-stores"
         title={t("stores.title")}

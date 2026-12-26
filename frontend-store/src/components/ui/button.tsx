@@ -39,8 +39,6 @@ const buttonVariants = cva(
           "is-focus:shadow-[inset_0_1px_0_rgb(255_255_255/0.5)]",
         ],
         accent: "bg-lime text-on-cta is-hover:bg-[#a8d930] is-pressed:bg-[#98c824]",
-        /* On a lime area, where the lime button would not show */
-        navy: "bg-navy text-white is-hover:bg-[#16305a] is-pressed:bg-[#081730]",
         secondary: [
           "bg-accent-subtle text-accent-text shadow-[inset_0_0_0_1px_rgb(46_111_214/0.16)] is-focus:shadow-none",
           "is-hover:bg-[color-mix(in_srgb,var(--accent-subtle),var(--accent-solid)_8%)]",
