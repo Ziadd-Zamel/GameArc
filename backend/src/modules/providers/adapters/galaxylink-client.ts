@@ -39,6 +39,7 @@ async function getToken(base: string): Promise<string> {
   const clientId = Number(env.GALAXYLINK_CLIENT_ID);
   if (!Number.isInteger(clientId)) throw new ProviderError(NAME, 'GALAXYLINK_CLIENT_ID must be a number');
   const timestamp = Math.floor(Date.now() / 1000);
+  // GalaxyLink's API defines this exact signature, SHA256(api_key + timestamp). It signs one request; nothing is stored
   const sign = createHash('sha256')
     .update(`${env.GALAXYLINK_API_KEY ?? ''}${timestamp}`)
     .digest('hex');

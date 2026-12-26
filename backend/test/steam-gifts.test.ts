@@ -81,7 +81,7 @@ beforeEach(async () => {
     vi.fn(async (input: string | URL, init: RequestInit = {}) => {
       const url = new URL(input);
       const body = typeof init.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
-      if (url.hostname.endsWith('steamstatic.com')) return new Response(PNG);
+      if (url.hostname === 'shared.akamai.steamstatic.com') return new Response(PNG);
       if (url.hostname === 'open.er-api.com')
         return Response.json({
           result: 'success',

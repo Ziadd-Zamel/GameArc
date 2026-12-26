@@ -7,7 +7,7 @@ const ART = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps'
 /** One picture saved as ours, or null when the game has none under that name */
 async function savePicture(appId: number, file: string): Promise<string | null> {
   try {
-    const res = await fetch(`${ART}/${appId}/${file}`, {
+    const res = await fetch(`${ART}/${encodeURIComponent(appId)}/${file}`, {
       redirect: 'error',
       signal: AbortSignal.timeout(20_000),
     });

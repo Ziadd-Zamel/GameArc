@@ -229,7 +229,8 @@ export async function add({ appId, packageIds, marginPct }: AddGameBody) {
   if (!zone || !regionRow) throw ApiError.badRequest('Add Egypt to the zones and the regions first');
   const priced = priceEditions(game, packageIds, rates, zone.currencyCode);
 
-  const { cover, banner } = await saveGamePictures(appId);
+  // The supplier's own id of the game it confirmed, never the number typed in the request
+  const { cover, banner } = await saveGamePictures(game.appId);
   if (!cover) {
     await removeUpload(banner, 'products');
     throw new ApiError(502, "Steam's picture of this game could not be saved. Try again");
