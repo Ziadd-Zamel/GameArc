@@ -140,7 +140,7 @@ export default function ProductReadiness({
             </li>
           ))}
         </ul>
-        {!packages && <p className="text-xs leading-5 text-weaker">{t("packages_later")}</p>}
+        {!packages && !steam && <p className="text-xs leading-5 text-weaker">{t("packages_later")}</p>}
       </div>
     </SectionCard>
   );

@@ -205,7 +205,7 @@ const optionalText = (max: number) =>
 
 const listText = (max: number) => z.string().trim().min(1).max(max);
 
-const productFields = z.object({
+export const productFields = z.object({
   kind: z.enum(PRODUCT_KINDS),
   categoryId: idField,
   nameEn: z.string().trim().min(1).max(150),

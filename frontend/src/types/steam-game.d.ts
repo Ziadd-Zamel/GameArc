@@ -23,6 +23,38 @@ declare type SteamGameResult = {
   editions: SteamGameEdition[];
 };
 
+/** A game's page filled in, to check and edit before adding it */
+declare type SteamGameDraft = Pick<
+  Product,
+  | "nameEn"
+  | "nameAr"
+  | "descriptionEn"
+  | "descriptionAr"
+  | "contentEn"
+  | "contentAr"
+  | "slug"
+  | "imagePath"
+  | "imageUrl"
+  | "bannerPath"
+  | "bannerUrl"
+  | "isActive"
+  | "metaTitleEn"
+  | "metaTitleAr"
+  | "metaDescriptionEn"
+  | "metaDescriptionAr"
+  | "imageAltEn"
+  | "imageAltAr"
+  | "regionNoteEn"
+  | "regionNoteAr"
+  | "noteEn"
+  | "noteAr"
+  | "termsEn"
+  | "termsAr"
+  | "tags"
+  | "faqs"
+  | "steps"
+>;
+
 /** An edition we sell, with today's cost in pounds */
 declare type AddedSteamEdition = {
   /** The package id */

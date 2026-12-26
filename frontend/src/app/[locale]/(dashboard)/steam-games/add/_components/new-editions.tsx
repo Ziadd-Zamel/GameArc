@@ -1,60 +1,32 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useForm, useWatch } from "react-hook-form";
+import { type UseFormReturn, useWatch } from "react-hook-form";
 import { SectionCard } from "@/components/shared/section-card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { priceWithMargin } from "@/lib/schemas/product-package.schema";
-import { type AddSteamGameFields, toPercent, useAddSteamGameSchema } from "@/lib/schemas/steam-game.schema";
+import { type AddSteamGameFields, toPercent } from "@/lib/schemas/steam-game.schema";
 import Money from "../../_components/money";
-import { useAddSteamGame } from "../../_hooks/use-steam-games";
-import GamePicture from "./game-picture";
 
-/** What to sell of a game and the profit to keep, with the price each edition gets */
-export default function AddGameForm({ game, onBack }: { game: SteamGameResult; onBack: () => void }) {
-  // Translation
+/** The profit to keep and the editions to sell, with the price each one gets */
+export default function NewEditions({
+  form,
+  game,
+}: {
+  form: UseFormReturn<AddSteamGameFields>;
+  game: SteamGameResult;
+}) {
   const t = useTranslations("SteamGames");
   const format = useFormatter();
   const editions = game.editions.filter((e) => e.price !== null);
-
-  // Add hook
-  const { isPending, addSteamGame } = useAddSteamGame();
-
-  // Schema and form
-  const form = useForm<AddSteamGameFields>({
-    resolver: zodResolver(useAddSteamGameSchema()),
-    defaultValues: { marginPct: "", packageIds: editions.map((e) => e.packageId) },
-  });
   const margin = toPercent(useWatch({ control: form.control, name: "marginPct" }));
-
-  // Submit
-  function onSubmit({ packageIds, marginPct }: AddSteamGameFields) {
-    addSteamGame({ appId: game.appId, packageIds, marginPct: toPercent(marginPct) ?? 0 });
-  }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        {/* The chosen game */}
-        <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-surface-raised p-4">
-          <GamePicture url={game.imageUrl} className="w-28 sm:w-40" />
-          <div className="min-w-0 flex-1 space-y-1">
-            <h3 dir="ltr" className="text-start text-base font-bold text-strong rtl:text-right">
-              {game.name}
-            </h3>
-            <p className="text-xs leading-5 text-weaker">{t(game.ready ? "ready_note" : "texts_note")}</p>
-          </div>
-          <Button type="button" variant="outline" size="md" className="rounded-lg" onClick={onBack}>
-            {t("other_game")}
-          </Button>
-        </div>
-
+      <div className="space-y-6">
         {/* Profit */}
         <SectionCard title={t("your_profit")}>
           <FormField
@@ -143,15 +115,7 @@ export default function AddGameForm({ game, onBack }: { game: SteamGameResult; o
             )}
           />
         </SectionCard>
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Button type="submit" size="lg" className="rounded-lg" disabled={isPending}>
-            {isPending && <Loader2 className="size-4 animate-spin" />}
-            {t("confirm")}
-          </Button>
-          <p className="text-xs leading-5 text-weaker">{t("add_hint")}</p>
-        </div>
-      </form>
+      </div>
     </Form>
   );
 }

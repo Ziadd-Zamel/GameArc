@@ -143,7 +143,7 @@ export async function getById(id: string) {
 }
 
 /** A slug can't be another product's, nor an old slug that still redirects to another product */
-async function assertSlugFree(slug: string, exceptId?: string) {
+export async function assertSlugFree(slug: string, exceptId?: string) {
   const [taken, redirect] = await Promise.all([
     prisma.product.findUnique({ where: { slug }, select: { id: true } }),
     prisma.productSlugRedirect.findUnique({ where: { slug }, select: { productId: true } }),

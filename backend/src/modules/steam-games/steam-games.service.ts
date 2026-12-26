@@ -23,17 +23,19 @@ import {
   steamSku,
 } from '../providers/adapters/galaxylink-steam';
 import { getAdapter } from '../providers/adapters';
+import { assertSlugFree } from '../products/products.service';
 import { removeUpload, uploadUrl } from '../uploads/uploads.service';
 import type {
   AddEditionsBody,
   AddGameBody,
+  DraftGameBody,
   ListAddedQuery,
   SaveEditionsBody,
   SearchGamesQuery,
 } from './steam-games.schema';
 import { saveGamePictures } from './steam-games.pictures';
 import { READY_GAMES } from './ready-games';
-import { type GameTexts, editionName, gameTexts } from './steam-games.texts';
+import { STEAM_CATEGORY, editionName, gameTexts } from './steam-games.texts';
 
 /**
  * Steam games sold as gifts through GalaxyLink. Thousands exist there, so staff search them live and add the ones to
@@ -214,10 +216,46 @@ function priceEditions(
     .sort((a, b) => a.cost - b.cost);
 }
 
-/** Adds a game as a hidden product: pictures, texts, editions and prices filled in */
-export async function add({ appId, packageIds, marginPct }: AddGameBody) {
+async function assertNew(appId: number) {
   const exists = await prisma.product.findUnique({ where: { steamAppId: appId }, select: { id: true } });
   if (exists) throw ApiError.conflict('This game is already in the products');
+}
+
+/** The game's page filled in: its written texts (or general ones), and Steam's pictures saved as ours */
+async function pageOf(game: SteamGame) {
+  // The supplier's own id of the game it confirmed, never the number typed in the request
+  const { cover, banner } = await saveGamePictures(game.appId);
+  if (!cover) {
+    await removeUpload(banner, 'products');
+    throw new ApiError(502, "Steam's picture of this game could not be saved. Try again");
+  }
+  const { product, ...lists } = gameTexts(
+    game,
+    READY_GAMES.find((g) => g.appId === game.appId),
+  );
+  return {
+    ...product,
+    ...lists,
+    slug: await freeSlug(product.nameEn, game.appId),
+    imagePath: cover,
+    bannerPath: banner,
+    isActive: false,
+  };
+}
+
+/** What the Add page shows before anything is added */
+export async function draft({ appId }: DraftGameBody) {
+  await assertNew(appId);
+  const { base, region } = await supplierOrThrow();
+  const [game] = await live(gamesByIds(base, [appId], region));
+  if (!game) throw ApiError.notFound('GalaxyLink does not sell this game in our region');
+  const page = await pageOf(game);
+  return { ...page, imageUrl: uploadUrl(page.imagePath), bannerUrl: uploadUrl(page.bannerPath) };
+}
+
+/** Adds a game with its editions and prices: the page staff edited, or a filled-in hidden one */
+export async function add({ appId, packageIds, marginPct, page: edited }: AddGameBody) {
+  await Promise.all([assertNew(appId), edited && assertSlugFree(edited.slug)]);
   const { id: providerId, base, region } = await supplierOrThrow();
   const [[game], zone, regionRow, rates] = await Promise.all([
     live(gamesByIds(base, [appId], region)),
@@ -229,18 +267,7 @@ export async function add({ appId, packageIds, marginPct }: AddGameBody) {
   if (!zone || !regionRow) throw ApiError.badRequest('Add Egypt to the zones and the regions first');
   const priced = priceEditions(game, packageIds, rates, zone.currencyCode);
 
-  // The supplier's own id of the game it confirmed, never the number typed in the request
-  const { cover, banner } = await saveGamePictures(game.appId);
-  if (!cover) {
-    await removeUpload(banner, 'products');
-    throw new ApiError(502, "Steam's picture of this game could not be saved. Try again");
-  }
-
-  const texts: GameTexts = gameTexts(
-    game,
-    READY_GAMES.find((g) => g.appId === appId),
-  );
-  const slug = await freeSlug(texts.product.nameEn, appId);
+  const { tags, faqs, steps, ...page } = edited ?? (await pageOf(game));
   try {
     return await prisma.$transaction(async (tx) => {
       const topupIds = await saveEditions(
@@ -253,7 +280,7 @@ export async function add({ appId, packageIds, marginPct }: AddGameBody) {
       const [category, last] = await Promise.all([
         tx.category.upsert({
           where: { slug: CATEGORY },
-          create: { slug: CATEGORY, ...texts.category },
+          create: { slug: CATEGORY, ...STEAM_CATEGORY },
           update: {},
           select: { id: true },
         }),
@@ -261,18 +288,14 @@ export async function add({ appId, packageIds, marginPct }: AddGameBody) {
       ]);
       return tx.product.create({
         data: {
-          ...texts.product,
+          ...page,
           kind: 'STEAM_GAME',
           steamAppId: appId,
-          slug,
           categoryId: category.id,
-          imagePath: cover,
-          bannerPath: banner,
-          isActive: false,
           sortOrder: (last._max.sortOrder ?? 0) + 1,
-          tags: { create: texts.tags.map((t, sortOrder) => ({ ...t, sortOrder })) },
-          faqs: { create: texts.faqs.map((t, sortOrder) => ({ ...t, sortOrder })) },
-          steps: { create: texts.steps.map((t, sortOrder) => ({ ...t, sortOrder })) },
+          tags: { create: tags.map((t, sortOrder) => ({ ...t, sortOrder })) },
+          faqs: { create: faqs.map((t, sortOrder) => ({ ...t, sortOrder })) },
+          steps: { create: steps.map((t, sortOrder) => ({ ...t, sortOrder })) },
           checkoutFields: { create: { kind: 'STEAM_INVITE', required: true } },
           regions: {
             create: {
@@ -298,7 +321,12 @@ export async function add({ appId, packageIds, marginPct }: AddGameBody) {
       });
     });
   } catch (err) {
-    await Promise.all([removeUpload(cover, 'products'), removeUpload(banner, 'products')]);
+    // The edited page's pictures stay: staff can press Save again
+    if (!edited)
+      await Promise.all([
+        removeUpload(page.imagePath, 'products'),
+        removeUpload(page.bannerPath, 'products'),
+      ]);
     // Two people added it at once
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')
       throw ApiError.conflict('This game is already in the products');

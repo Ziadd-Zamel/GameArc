@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { paginationQuery } from '../../utils/pagination';
 import { searchField } from '../../utils/validators';
+import { productFields } from '../products/products.schema';
 
 export const searchGamesQuery = z.object({
   /** A game's name, or its exact Steam AppID */
@@ -8,13 +9,22 @@ export const searchGamesQuery = z.object({
   page: z.coerce.number().int().min(1).max(100).default(1),
 });
 
+const appId = z.number().int().positive().max(2_147_483_647);
+
+export const draftGameBody = z.object({ appId }).strict();
+
+/** A game's page as staff edited it. Its kind, category and checkout field are always the same */
+const gamePage = productFields.omit({ kind: true, categoryId: true, checkoutFields: true }).strict();
+
 export const addGameBody = z
   .object({
-    appId: z.number().int().positive().max(2_147_483_647),
+    appId,
     /** The editions to sell, by Steam package id. Left out: all of them */
     packageIds: z.array(z.number().int().positive()).min(1).max(20).optional(),
     /** Profit kept in the price (% of it). The price then follows the supplier's cost */
     marginPct: z.number().min(0).max(90),
+    /** Left out: the texts and pictures of the draft, hidden from customers */
+    page: gamePage.optional(),
   })
   .strict();
 
@@ -67,3 +77,4 @@ export type SaveEditionsBody = z.infer<typeof saveEditionsBody>;
 export type AddEditionsBody = z.infer<typeof addEditionsBody>;
 export type SearchGamesQuery = z.infer<typeof searchGamesQuery>;
 export type AddGameBody = z.infer<typeof addGameBody>;
+export type DraftGameBody = z.infer<typeof draftGameBody>;

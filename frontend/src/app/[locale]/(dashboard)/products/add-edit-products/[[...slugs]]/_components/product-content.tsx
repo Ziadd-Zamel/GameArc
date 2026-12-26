@@ -39,7 +39,7 @@ export default function ProductContent({
   const kinds = PRODUCT_KINDS.filter((k) => k !== "STEAM_GAME");
 
   // On a new product the link follows the English name until the admin edits the link
-  const slugEdited = useRef(!isNew);
+  const slugEdited = useRef(!isNew || steam);
   function followName(value: string) {
     if (!slugEdited.current) {
       form.setValue("slug", slugify(value), {
@@ -252,7 +252,7 @@ export default function ProductContent({
           </SectionCard>
         )}
 
-        {steam ? null : (
+        {steam && !isNew ? null : (
           <SectionCard title={t("visibility")}>
             <div className="space-y-3">
               <SwitchField
@@ -269,7 +269,7 @@ export default function ProductContent({
         <ProductReadiness form={form} packages={packages} onOpenTab={onOpenTab} />
 
         {/* Phase two: regions and packages come after the product is saved */}
-        {isNew && (
+        {isNew && !steam && (
           <div className="rounded-2xl border border-dashed border-border-weaker p-4">
             <p className="text-sm font-semibold text-strong">{t("packages_next_title")}</p>
             <p className="mt-1 text-xs leading-5 text-weaker">{t("packages_next_hint")}</p>

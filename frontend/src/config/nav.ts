@@ -1,6 +1,5 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  Gamepad2,
   ChartNoAxesCombined,
   CreditCard,
   FileText,
@@ -40,9 +39,9 @@ export const NAV_ITEMS: NavItem[] = [
       { name: "regions", href: `/regions` },
       { name: "compare", href: `/compare` },
       { name: "products", href: `/products` },
+      { name: "steam_games", href: `/steam-games` },
     ],
   },
-  { name: "steam_games", href: `/steam-games`, icon: Gamepad2 },
   {
     name: "pages",
     icon: FileText,

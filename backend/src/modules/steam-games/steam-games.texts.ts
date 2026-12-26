@@ -87,6 +87,19 @@ const FAQS = [
   },
 ];
 
+export const STEAM_CATEGORY = {
+  nameEn: 'Steam games',
+  nameAr: 'ألعاب ستيم',
+  descriptionEn: 'PC games sent as a gift to your own Steam account. Pay in Egyptian pounds.',
+  descriptionAr: 'ألعاب كمبيوتر تصل هدية إلى حساب Steam الخاص بك. ادفع بالجنيه المصري.',
+  metaTitleEn: 'Buy Steam games in Egypt | GameArc',
+  metaTitleAr: 'شراء ألعاب ستيم في مصر | GameArc',
+  metaDescriptionEn:
+    'Buy PC games as Steam gifts in Egypt and pay in Egyptian pounds. The game goes to your own Steam library.',
+  metaDescriptionAr:
+    'اشترِ ألعاب الكمبيوتر كهدايا Steam في مصر وادفع بالجنيه المصري. تصل اللعبة إلى مكتبة Steam الخاصة بك.',
+};
+
 /** The product as it is saved, and its lists */
 export function gameTexts(game: Pick<SteamGame, 'name'>, ready?: ReadyGame) {
   const nameEn = (ready?.nameEn ?? game.name).replace(/[™®©]/g, '').trim().slice(0, 150);
@@ -120,21 +133,8 @@ export function gameTexts(game: Pick<SteamGame, 'name'>, ready?: ReadyGame) {
     tags: [{ labelEn: 'Steam gift', labelAr: 'هدية Steam' }, ...(ready?.tags ?? [])].slice(0, 3),
     faqs: FAQS,
     steps: STEPS,
-    category: {
-      nameEn: 'Steam games',
-      nameAr: 'ألعاب ستيم',
-      descriptionEn: 'PC games sent as a gift to your own Steam account. Pay in Egyptian pounds.',
-      descriptionAr: 'ألعاب كمبيوتر تصل هدية إلى حساب Steam الخاص بك. ادفع بالجنيه المصري.',
-      metaTitleEn: 'Buy Steam games in Egypt | GameArc',
-      metaTitleAr: 'شراء ألعاب ستيم في مصر | GameArc',
-      metaDescriptionEn:
-        'Buy PC games as Steam gifts in Egypt and pay in Egyptian pounds. The game goes to your own Steam library.',
-      metaDescriptionAr:
-        'اشترِ ألعاب الكمبيوتر كهدايا Steam في مصر وادفع بالجنيه المصري. تصل اللعبة إلى مكتبة Steam الخاصة بك.',
-    },
   };
 }
-export type GameTexts = ReturnType<typeof gameTexts>;
 
 const EDITIONS: [RegExp, string, string][] = [
   [/^(standard edition|standard)?$/i, 'Standard Edition', 'النسخة العادية'],

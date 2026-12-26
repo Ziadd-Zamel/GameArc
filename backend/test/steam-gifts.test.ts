@@ -15,9 +15,10 @@ import type { PlaceOrderInput } from '../src/modules/providers/adapters/types';
 import { runSync } from '../src/modules/providers/providers.sync';
 import { listProductsQuery } from '../src/modules/products/products.schema';
 import * as products from '../src/modules/products/products.service';
-import { listAddedQuery } from '../src/modules/steam-games/steam-games.schema';
+import { addGameBody, listAddedQuery } from '../src/modules/steam-games/steam-games.schema';
 import * as games from '../src/modules/steam-games/steam-games.service';
-import { editionName } from '../src/modules/steam-games/steam-games.texts';
+import { READY_GAMES } from '../src/modules/steam-games/ready-games';
+import { editionName, gameTexts } from '../src/modules/steam-games/steam-games.texts';
 import { createProvider, createUser, createZone, prisma, resetDb, setSettings } from './helpers/db';
 
 /** Steam gifts from adding a game to the customer accepting it. fetch is faked: nothing leaves this computer */
@@ -39,7 +40,15 @@ vi.mock('../src/modules/uploads/uploads.service', async (importOriginal) => ({
 
 const LINK = 'https://s.team/p/abcd-efgh/ABCDEFGH';
 type Info = { status: string; error?: { code: string; message: string } | null };
-let market: { price: string; inStock: boolean; balance: string; listed: boolean };
+let market: {
+  price: string;
+  inStock: boolean;
+  balance: string;
+  listed: boolean;
+  assets?: Record<string, string>;
+};
+/** Steam's pictures that were read */
+let pictures: string[] = [];
 /** What GalaxyLink knows about each of our orders */
 let gifts: Map<string, Info>;
 let placed: Record<string, unknown>[];
@@ -62,6 +71,7 @@ const game = () => ({
 
 beforeEach(async () => {
   await resetDb();
+  pictures = [];
   market = { price: '2.00', inStock: true, balance: '100', listed: true };
   gifts = new Map();
   placed = [];
@@ -81,7 +91,12 @@ beforeEach(async () => {
     vi.fn(async (input: string | URL, init: RequestInit = {}) => {
       const url = new URL(input);
       const body = typeof init.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
-      if (url.hostname === 'shared.akamai.steamstatic.com') return new Response(PNG);
+      if (url.hostname === 'api.steampowered.com')
+        return Response.json({ response: { store_items: [{ appid: 412020, assets: market.assets ?? {} }] } });
+      if (url.hostname === 'shared.akamai.steamstatic.com') {
+        pictures.push(url.pathname);
+        return new Response(PNG);
+      }
       if (url.hostname === 'open.er-api.com')
         return Response.json({
           result: 'success',
@@ -179,6 +194,92 @@ describe('adding a game', () => {
       ['Gold Edition', 250],
     ]);
     await expect(games.add({ appId: 412020, marginPct: 20 })).rejects.toThrow('already');
+  });
+
+  it('fills in the page before adding, and saves it as staff edited it', async () => {
+    await createZone('EG', 'EGP');
+    await prisma.region.create({ data: { code: 'EG', nameEn: 'Egypt', nameAr: 'مصر' } });
+    await createProvider('galaxylink');
+    const { imageUrl, bannerUrl, ...page } = await games.draft({ appId: 412020 });
+    expect([page.nameEn, page.slug, page.isActive]).toEqual(['Metro Exodus', 'metro-exodus', false]);
+    expect(page.metaTitleAr && page.contentAr && page.faqs.length && imageUrl && bannerUrl).toBeTruthy();
+    expect(await prisma.product.count()).toBe(0);
+
+    const body = addGameBody.parse({
+      appId: 412020,
+      marginPct: 20,
+      packageIds: [298828],
+      page: {
+        ...page,
+        cardImagePath: null,
+        noteEndsAt: null,
+        nameEn: 'Metro Exodus PC',
+        metaTitleEn: 'My title',
+        slug: 'metro-pc',
+        tags: [],
+        isActive: true,
+      },
+    });
+    const { id } = await games.add(body);
+    expect(
+      await prisma.product.findUniqueOrThrow({
+        where: { id },
+        include: { tags: true, checkoutFields: true },
+      }),
+    ).toMatchObject({
+      nameEn: 'Metro Exodus PC',
+      metaTitleEn: 'My title',
+      slug: 'metro-pc',
+      isActive: true,
+      kind: 'STEAM_GAME',
+      imagePath: page.imagePath,
+      tags: [],
+      checkoutFields: [{ kind: 'STEAM_INVITE' }],
+    });
+    await expect(games.draft({ appId: 412020 })).rejects.toThrow('already');
+    // What the page can never change
+    for (const extra of [{ kind: 'TOPUP' }, { categoryId: crypto.randomUUID() }, { checkoutFields: [] }])
+      expect(addGameBody.safeParse({ ...body, page: { ...body.page, ...extra } }).success).toBe(false);
+  });
+
+  it("reads the pictures from Steam's list, and never an address outside the game's own folder", async () => {
+    await createZone('EG', 'EGP');
+    await prisma.region.create({ data: { code: 'EG', nameEn: 'Egypt', nameAr: 'مصر' } });
+    await createProvider('galaxylink');
+    const folder = 'a'.repeat(40);
+    market.assets = {
+      library_capsule_2x: `${folder}/library_capsule_2x.jpg`,
+      library_hero: '../../../evil.jpg',
+    };
+    await games.draft({ appId: 412020 });
+    expect(pictures.map((p) => p.split('/412020/')[1]).sort()).toEqual([
+      `${folder}/library_capsule_2x.jpg`,
+      'library_hero.jpg',
+    ]);
+  });
+
+  it('every ready game has complete texts that fit, once each', () => {
+    expect(new Set(READY_GAMES.map((g) => g.appId)).size).toBe(READY_GAMES.length);
+    const image = `/uploads/products/${crypto.randomUUID()}.png`;
+    for (const g of READY_GAMES) {
+      const { product, tags, faqs, steps } = gameTexts({ name: g.nameEn }, g);
+      const page = {
+        ...product,
+        tags,
+        faqs,
+        steps,
+        slug: 'x',
+        imagePath: image,
+        bannerPath: null,
+        cardImagePath: null,
+        noteEndsAt: null,
+        isActive: false,
+      };
+      const body = addGameBody.safeParse({ appId: g.appId, marginPct: 10, page });
+      expect(body.error, g.nameEn).toBeUndefined();
+      expect(/[\u0600-\u06ff]/.test(`${g.descriptionEn}${g.contentEn}`), g.nameEn).toBe(false);
+      expect(product.descriptionEn.length, g.nameEn).toBeLessThan(200);
+    }
   });
 
   it('names editions without repeating the game', () => {

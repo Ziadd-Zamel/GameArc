@@ -16,6 +16,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { PRODUCT_TABS, type ProductFields, useProductSchema } from "@/lib/schemas/product.schema";
 import { useCreateProduct, useToggleProduct, useUpdateProduct } from "../../../_hooks/use-product";
 import type { ReactNode } from "react";
+import type { SteamGamePage } from "@/lib/schemas/steam-game.schema";
 import ProductPackages from "./packages/product-packages";
 import ProductCheckout from "./product-checkout";
 import ProductContent from "./product-content";
@@ -46,6 +47,7 @@ export default function ProductForm({
   categories,
   packages,
   steamEditions,
+  newSteamGame,
 }: {
   product?: Product;
   categories: CategoryListItem[];
@@ -53,9 +55,16 @@ export default function ProductForm({
   packages?: ProductPackagesTree;
   /** A Steam game (steam-games/[id]): its editions and prices, first, in place of the packages */
   steamEditions?: ReactNode;
+  /** Adding a Steam game: the same form, filled in once a game is chosen */
+  newSteamGame?: {
+    picker: ReactNode;
+    draft: SteamGameDraft | null;
+    onAdd: (page: SteamGamePage) => void;
+  };
 }) {
   // Translation
   const t = useTranslations("Products");
+  const ts = useTranslations("SteamGames");
   const locale = useLocale();
   const router = useRouter();
   const steam = Boolean(steamEditions);
@@ -71,6 +80,9 @@ export default function ProductForm({
   const { isPending: isUpdating, updateProduct } = useUpdateProduct({ stay: steam });
   const { isPending: isToggling, toggleProduct } = useToggleProduct();
   const isPending = isCreating || isUpdating;
+  // What the form opens with, and whether it can be typed in yet
+  const saved: Partial<Product> | null | undefined = product ?? newSteamGame?.draft;
+  const isLocked = isViewMode || (newSteamGame !== undefined && !newSteamGame.draft);
   // The editions save on their own; the same Save button waits for them
   const isSaving = useIsMutating() > 0;
 
@@ -79,36 +91,37 @@ export default function ProductForm({
   const form = useForm<ProductFields>({
     resolver: zodResolver(productSchema),
     defaultValues: {
-      kind: product?.kind ?? "TOPUP",
-      categoryId: product?.categoryId ?? "",
-      nameEn: product?.nameEn ?? "",
-      nameAr: product?.nameAr ?? "",
-      descriptionEn: product?.descriptionEn ?? "",
-      descriptionAr: product?.descriptionAr ?? "",
-      contentEn: product?.contentEn ?? "",
-      contentAr: product?.contentAr ?? "",
-      slug: product?.slug ?? "",
-      image: image(product?.imagePath, product?.imageUrl),
-      banner: image(product?.bannerPath, product?.bannerUrl),
-      cardImage: image(product?.cardImagePath, product?.cardImageUrl),
-      isActive: product?.isActive ?? true,
-      metaTitleEn: product?.metaTitleEn ?? "",
-      metaTitleAr: product?.metaTitleAr ?? "",
-      metaDescriptionEn: product?.metaDescriptionEn ?? "",
-      metaDescriptionAr: product?.metaDescriptionAr ?? "",
-      imageAltEn: product?.imageAltEn ?? "",
-      imageAltAr: product?.imageAltAr ?? "",
-      tags: product?.tags ?? [],
-      regionNoteEn: product?.regionNoteEn ?? "",
-      regionNoteAr: product?.regionNoteAr ?? "",
-      noteEn: product?.noteEn ?? "",
-      noteAr: product?.noteAr ?? "",
+      kind: steam ? "STEAM_GAME" : (product?.kind ?? "TOPUP"),
+      // Steam games are always in their own category, which the server sets
+      categoryId: product?.categoryId ?? (steam ? "steam-games" : ""),
+      nameEn: saved?.nameEn ?? "",
+      nameAr: saved?.nameAr ?? "",
+      descriptionEn: saved?.descriptionEn ?? "",
+      descriptionAr: saved?.descriptionAr ?? "",
+      contentEn: saved?.contentEn ?? "",
+      contentAr: saved?.contentAr ?? "",
+      slug: saved?.slug ?? "",
+      image: image(saved?.imagePath, saved?.imageUrl),
+      banner: image(saved?.bannerPath, saved?.bannerUrl),
+      cardImage: image(saved?.cardImagePath, saved?.cardImageUrl),
+      isActive: saved?.isActive ?? !steam,
+      metaTitleEn: saved?.metaTitleEn ?? "",
+      metaTitleAr: saved?.metaTitleAr ?? "",
+      metaDescriptionEn: saved?.metaDescriptionEn ?? "",
+      metaDescriptionAr: saved?.metaDescriptionAr ?? "",
+      imageAltEn: saved?.imageAltEn ?? "",
+      imageAltAr: saved?.imageAltAr ?? "",
+      tags: saved?.tags ?? [],
+      regionNoteEn: saved?.regionNoteEn ?? "",
+      regionNoteAr: saved?.regionNoteAr ?? "",
+      noteEn: saved?.noteEn ?? "",
+      noteAr: saved?.noteAr ?? "",
       // The store hides the note after the end of this day
-      noteEndsOn: product?.noteEndsAt ? format(parseISO(product.noteEndsAt), "yyyy-MM-dd") : null,
-      faqs: product?.faqs ?? [],
-      steps: product?.steps ?? [],
-      termsEn: product?.termsEn ?? "",
-      termsAr: product?.termsAr ?? "",
+      noteEndsOn: saved?.noteEndsAt ? format(parseISO(saved.noteEndsAt), "yyyy-MM-dd") : null,
+      faqs: saved?.faqs ?? [],
+      steps: saved?.steps ?? [],
+      termsEn: saved?.termsEn ?? "",
+      termsAr: saved?.termsAr ?? "",
       checkoutFields: (product?.checkoutFields ?? []).map((f) => ({
         kind: f.kind,
         labelEn: f.labelEn ?? "",
@@ -137,7 +150,8 @@ export default function ProductForm({
       // A gift card asks the customer for nothing
       checkoutFields: values.kind === "GIFT_CARD" ? [] : checkoutFields,
     };
-    if (product) updateProduct({ id: product.id, ...data });
+    if (newSteamGame) newSteamGame.onAdd(data);
+    else if (product) updateProduct({ id: product.id, ...data });
     else createProduct(data);
   }
 
@@ -172,7 +186,7 @@ export default function ProductForm({
             steam
               ? { label: t("steam_games"), href: `/steam-games` }
               : { label: t("title"), href: `/products` },
-            { label: name ?? t("add_product") },
+            { label: name ?? (steam ? ts("add_game") : t("add_product")) },
           ]}
           action={
             steam && product ? (
@@ -219,7 +233,7 @@ export default function ProductForm({
                 <Pencil className="size-4" />
                 {t("edit")}
               </Button>
-            ) : tab === "packages" ? (
+            ) : tab === "packages" && !steam ? (
               <Button
                 type="button"
                 variant="ghost"
@@ -234,19 +248,19 @@ export default function ProductForm({
                 <Button
                   type="submit"
                   form="product-form"
-                  disabled={isPending}
+                  disabled={isPending || (steam && (isSaving || isLocked))}
                   size="lg"
                   className="rounded-lg"
                 >
-                  {isPending && <Loader2 className="size-4 animate-spin" />}
-                  {product ? t("save") : t("create")}
+                  {(isPending || (steam && isSaving)) && <Loader2 className="size-4 animate-spin" />}
+                  {steam ? ts("confirm") : product ? t("save") : t("create")}
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
                   size="lg"
                   className="rounded-lg"
-                  onClick={() => router.push(`/products`)}
+                  onClick={() => router.push(steam ? `/steam-games` : `/products`)}
                 >
                   {t("cancel")}
                 </Button>
@@ -254,6 +268,8 @@ export default function ProductForm({
             )
           }
         />
+
+        {newSteamGame?.picker}
 
         <Tabs value={tab} onValueChange={(value) => void setTab(value as Tab)} className="w-full">
           <TabsList className={pageTabs.list}>
@@ -281,29 +297,29 @@ export default function ProductForm({
                 isNew={!product}
                 packages={packages}
                 onOpenTab={(next) => void setTab(next)}
-                disabled={isViewMode}
+                disabled={isLocked}
               />
             </TabsContent>
 
             <TabsContent value="page" forceMount className="data-[state=inactive]:hidden">
-              <ProductPageSections form={form} disabled={isViewMode} />
+              <ProductPageSections form={form} disabled={isLocked} />
             </TabsContent>
 
             {kind === "TOPUP" && (
               <TabsContent value="checkout" forceMount className="data-[state=inactive]:hidden">
-                <ProductCheckout form={form} offerNeeds={product?.offerNeeds} disabled={isViewMode} />
+                <ProductCheckout form={form} offerNeeds={product?.offerNeeds} disabled={isLocked} />
               </TabsContent>
             )}
 
             <TabsContent value="images" forceMount className="data-[state=inactive]:hidden">
-              <ProductImages form={form} disabled={isViewMode} />
+              <ProductImages form={form} disabled={isLocked} />
             </TabsContent>
 
             <TabsContent value="seo" forceMount className="data-[state=inactive]:hidden">
               <ProductSeo
                 form={form}
                 oldSlugs={product?.oldSlugs ?? []}
-                disabled={isViewMode}
+                disabled={isLocked}
                 onOpenTab={(next) => void setTab(next)}
               />
             </TabsContent>

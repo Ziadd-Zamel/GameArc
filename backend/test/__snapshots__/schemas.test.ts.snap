@@ -913,6 +913,43 @@ exports[`modules/products/products.schema.ts > empty input: same defaults and mi
       "ok": true,
     },
   },
+  "productFields": {
+    "asExported": {
+      "missing": [
+        "bannerPath",
+        "cardImagePath",
+        "categoryId",
+        "checkoutFields",
+        "contentAr",
+        "contentEn",
+        "descriptionAr",
+        "descriptionEn",
+        "faqs",
+        "imageAltAr",
+        "imageAltEn",
+        "imagePath",
+        "isActive",
+        "kind",
+        "metaDescriptionAr",
+        "metaDescriptionEn",
+        "metaTitleAr",
+        "metaTitleEn",
+        "nameAr",
+        "nameEn",
+        "noteAr",
+        "noteEn",
+        "noteEndsAt",
+        "regionNoteAr",
+        "regionNoteEn",
+        "slug",
+        "steps",
+        "tags",
+        "termsAr",
+        "termsEn",
+      ],
+      "ok": false,
+    },
+  },
   "productKind": {
     "asExported": {
       "missing": [
@@ -1060,6 +1097,14 @@ exports[`modules/steam-games/steam-games.schema.ts > empty input: same defaults 
       "missing": [
         "appId",
         "marginPct",
+      ],
+      "ok": false,
+    },
+  },
+  "draftGameBody": {
+    "asExported": {
+      "missing": [
+        "appId",
       ],
       "ok": false,
     },

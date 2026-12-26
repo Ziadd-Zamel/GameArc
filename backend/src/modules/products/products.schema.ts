@@ -60,7 +60,7 @@ const lists = {
     .refine((v) => new Set(v.map((f) => f.kind)).size === v.length, 'Each checkout field can be added once'),
 };
 
-const productFields = z.object({
+export const productFields = z.object({
   kind: productKind,
   categoryId: z.string().uuid(),
   nameEn: z.string().trim().min(1).max(150),
