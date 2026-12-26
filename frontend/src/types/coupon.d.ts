@@ -1,5 +1,14 @@
 declare type DiscountType = "FIXED" | "PERCENT";
 
+/** The first-purchase discount of orders from `from` to just under `to` (null = no end) */
+declare type FirstPurchaseLevel = {
+  from: number;
+  to: number | null;
+  type: DiscountType;
+  value: number;
+  maxDiscount: number | null;
+};
+
 /** A category, product or package a coupon can be limited to */
 declare type CouponTarget = {
   id: string;

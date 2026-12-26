@@ -11,7 +11,6 @@ import { getSettings } from '../settings/settings.service';
 import { uploadUrl } from '../uploads/uploads.service';
 import {
   accountKeyOf,
-  costOfUnits,
   eligibleOffers,
   forgetPasswords,
   hasPayableOffer,
@@ -327,7 +326,7 @@ async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
     throw ApiError.conflict('Out of stock right now', { code: 'OUT_OF_STOCK' });
   }
   if (eligible.some((offer) => offer.adapter.quoteOrder)) checkoutData.liveSupplierQuote = 'required';
-  return { settings, pack, product, region, unitPrice, checkoutData, eligible };
+  return { settings, pack, product, region, unitPrice, checkoutData };
 }
 
 /** Would this order be accepted in this country? Throws the reason it wouldn't. Changes nothing */
@@ -344,7 +343,7 @@ export async function orderDraft(
   body: OrderRequest,
   staff = false,
 ) {
-  const { settings, pack, product, region, unitPrice, checkoutData, eligible } = await prepareOrder(
+  const { settings, pack, product, region, unitPrice, checkoutData } = await prepareOrder(
     zone.id,
     body,
     staff,
@@ -376,7 +375,6 @@ export async function orderDraft(
     productId: product.id,
     packageId: pack.id,
     subtotal,
-    cost: await costOfUnits(eligible, body.quantity * pack.deliverTimes, zone.currencyCode),
     isTest: settings.testMode,
     accountKey,
     settings,
@@ -396,15 +394,11 @@ export async function quote(user: { id: string; role: Role } | undefined, body: 
   const zone =
     account?.zone ?? (await prisma.zone.findFirst({ where: { code: 'EG', isActive: true } })) ?? undefined;
   if (!zone) throw ApiError.badRequest('Choose your country first');
-  const [{ pack, product }, linked] = await Promise.all([
-    packageForSale(body.packageId, zone.id, staff),
-    sellOffers(body.packageId),
-  ]);
+  const { pack, product } = await packageForSale(body.packageId, zone.id, staff);
   const unitPrice = pack.prices[0]?.price;
   if (!unitPrice?.gt(0))
     throw ApiError.badRequest('This package is not sold in your country', { code: 'NOT_SOLD_HERE' });
   const subtotal = unitPrice.mul(body.quantity);
-  const offers = eligibleOffers(linked, settings.testMode);
   const code = couponCodeField.safeParse(body.couponCode);
   const priced = await priceWithDiscount(
     {
@@ -413,7 +407,6 @@ export async function quote(user: { id: string; role: Role } | undefined, body: 
       productId: product.id,
       packageId: pack.id,
       subtotal,
-      cost: await costOfUnits(offers, body.quantity * pack.deliverTimes, zone.currencyCode),
       isTest: settings.testMode,
       accountKey: accountKeyOf(body.fields),
       settings,

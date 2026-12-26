@@ -3,7 +3,7 @@ import { env } from '../../config/env';
 import { publishedKeys } from '../store-pages/store-pages.service';
 import type { StoreSetting } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
-import type { UpdateSettingsBody } from './settings.schema';
+import type { FirstPurchaseLevel, UpdateSettingsBody } from './settings.schema';
 
 const ID = 'store';
 
@@ -27,9 +27,6 @@ export function view(s: StoreSetting) {
     ...s,
     maxCostIncreasePct: Number(s.maxCostIncreasePct),
     defaultMarginPct: Number(s.defaultMarginPct),
-    firstPurchaseValue: Number(s.firstPurchaseValue),
-    firstPurchaseMaxDiscount: s.firstPurchaseMaxDiscount === null ? null : Number(s.firstPurchaseMaxDiscount),
-    firstPurchaseMinOrder: Number(s.firstPurchaseMinOrder),
   };
 }
 
@@ -42,10 +39,6 @@ export async function update(data: UpdateSettingsBody) {
   if (data.requirePhoneOtp && env.SMS_PROVIDER === 'off') {
     throw ApiError.badRequest('Set up an SMS provider before asking for a sign-up code');
   }
-  const now = await getSettings();
-  const type = data.firstPurchaseType ?? now.firstPurchaseType;
-  if (type === 'PERCENT' && Number(data.firstPurchaseValue ?? now.firstPurchaseValue) > 100)
-    throw ApiError.badRequest('A percentage is at most 100');
   const value = await prisma.storeSetting.update({ where: { id: ID }, data });
   cached = { value, at: Date.now() };
   return view(value);
@@ -72,10 +65,7 @@ export async function getPublic() {
     /** The first-purchase discount, to tell shoppers about it; null while it is off */
     firstPurchase: s.firstPurchaseEnabled
       ? {
-          type: s.firstPurchaseType,
-          value: Number(s.firstPurchaseValue),
-          maxDiscount: s.firstPurchaseMaxDiscount === null ? null : Number(s.firstPurchaseMaxDiscount),
-          minOrder: Number(s.firstPurchaseMinOrder),
+          levels: s.firstPurchaseLevels as FirstPurchaseLevel[],
           topupsOnly: s.firstPurchaseTopupsOnly,
         }
       : null,

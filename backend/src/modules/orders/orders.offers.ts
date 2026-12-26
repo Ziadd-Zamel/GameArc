@@ -111,15 +111,6 @@ export function accountKeyOf(data: Record<string, unknown>) {
   return null;
 }
 
-/** What the cheapest of these offers (cheapest first) costs for so many units, in a currency; null = unknown */
-export async function costOfUnits(offers: SellOffer[], units: number, currency: string) {
-  const priceUsd = offers[0]?.priceUsd;
-  if (priceUsd === null || priceUsd === undefined) return null;
-  const rates = await getRates().catch(() => null);
-  const rate = currency === 'USD' ? 1 : rates?.rates[currency.toUpperCase()];
-  return rate ? priceUsd * rate * units : null;
-}
-
 /** Our checkout field kinds → the words the adapters use */
 export function adapterFields(data: Record<string, unknown>) {
   const get = (k: string) => (typeof data[k] === 'string' ? (data[k] as string) : undefined);

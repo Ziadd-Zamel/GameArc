@@ -1,11 +1,12 @@
 import { type Coupon, type DiscountType, Prisma, type ProductKind, type StoreSetting } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/api-error';
+import type { FirstPurchaseLevel } from '../settings/settings.schema';
 
 /**
  * What an order's discount is: a coupon, or the first-purchase discount (given by itself). Never both: the bigger
- * one counts. The server works it out from the database, the store only sends the code. A discount that would sell
- * below the supplier's cost is not given.
+ * one counts. The server works it out from the database, the store only sends the code. It may sell below the
+ * supplier's cost: the owner decides how much a new customer is worth.
  *
  * Uses are counted from the orders themselves: an unpaid order holds its use, a cancelled or refunded one gives it
  * back. Placing an order counts under a lock, so two orders at once can't share the last use.
@@ -20,8 +21,6 @@ export type DiscountBasis = {
   productId: string;
   packageId: string;
   subtotal: Prisma.Decimal;
-  /** What the cheapest supplier charges for the whole order, in the order's currency; null = unknown */
-  cost: number | null;
   isTest: boolean;
   accountKey: string | null;
   /** Read before the order's transaction, which must not wait for a second connection */
@@ -57,9 +56,6 @@ export function amountOff(
   const amount = subtotal.sub(total);
   return total.gt(0) && amount.gt(0) ? { amount, total } : null;
 }
-
-/** Below cost, or a cost we can't tell: no discount */
-const loses = (total: Prisma.Decimal, cost: number | null) => cost === null || total.lt(cost);
 
 const lock = (tx: Prisma.TransactionClient, key: string) =>
   tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
@@ -100,19 +96,21 @@ async function couponDiscount(
     if (mine >= coupon.maxUsesPerUser) return { problem: 'USED_BY_YOU' };
   }
   const off = amountOff(coupon, basis.subtotal);
-  if (!off || loses(off.total, basis.cost)) return { problem: 'NOT_FOR_THIS' };
+  if (!off) return { problem: 'NOT_FOR_THIS' };
   return { discount: { kind: 'COUPON', ...off, coupon: { id: coupon.id, code: coupon.code } } };
 }
 
-/** The settings' first-purchase rule; null while it is off */
-export function firstPurchaseRule(s: StoreSetting) {
-  if (!s.firstPurchaseEnabled || s.firstPurchaseValue.lte(0)) return null;
+/** The first-purchase level for an order of this size; null when there is none or the discount is off */
+function firstPurchaseLevel(s: StoreSetting, subtotal: Prisma.Decimal) {
+  if (!s.firstPurchaseEnabled) return null;
+  const level = (s.firstPurchaseLevels as FirstPurchaseLevel[]).find(
+    (l) => subtotal.gte(l.from) && (l.to === null || subtotal.lt(l.to)),
+  );
+  if (!level) return null;
   return {
-    type: s.firstPurchaseType,
-    value: s.firstPurchaseValue,
-    maxDiscount: s.firstPurchaseMaxDiscount,
-    minOrder: s.firstPurchaseMinOrder,
-    topupsOnly: s.firstPurchaseTopupsOnly,
+    type: level.type,
+    value: new Prisma.Decimal(level.value),
+    maxDiscount: level.maxDiscount === null ? null : new Prisma.Decimal(level.maxDiscount),
   };
 }
 
@@ -127,11 +125,11 @@ async function firstPurchaseDiscount(
   placing: boolean,
 ): Promise<{ discount: Discount | null; held: { id: string; number: number } | null }> {
   const none = { discount: null, held: null };
-  const rule = firstPurchaseRule(basis.settings);
-  if (!rule || !buyer.isCustomer || (rule.topupsOnly && basis.kind !== 'TOPUP')) return none;
-  if (basis.subtotal.lt(rule.minOrder)) return none;
+  const rule = firstPurchaseLevel(basis.settings, basis.subtotal);
+  if (!rule || !buyer.isCustomer || (basis.settings.firstPurchaseTopupsOnly && basis.kind !== 'TOPUP'))
+    return none;
   const off = amountOff(rule, basis.subtotal);
-  if (!off || loses(off.total, basis.cost)) return none;
+  if (!off) return none;
 
   if (placing && basis.accountKey) await lock(db, `first-purchase:${basis.productId}:${basis.accountKey}`);
   const same: Prisma.OrderWhereInput[] = [

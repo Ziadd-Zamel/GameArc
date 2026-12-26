@@ -19,10 +19,7 @@ declare type StoreSettings = {
   maxOrderQuantity: number;
   defaultMarginPct: number;
   firstPurchaseEnabled: boolean;
-  firstPurchaseType: DiscountType;
-  firstPurchaseValue: number;
-  firstPurchaseMaxDiscount: number | null;
-  firstPurchaseMinOrder: number;
+  firstPurchaseLevels: FirstPurchaseLevel[];
   firstPurchaseTopupsOnly: boolean;
   testMode: boolean;
   requirePhoneOtp: boolean;

@@ -1772,10 +1772,17 @@
     "min_order": "Smallest order",
     "empty_no_limit": "Empty = no limit",
     "empty_any_order": "Empty = any order",
-    "safety_note": "No discount is given when it would sell below the provider's cost. A code and the first-purchase discount never add up: the customer gets the bigger one.",
+    "safety_note": "A code and the first-purchase discount never add up: the customer gets the bigger one. A big discount can sell below the provider's cost.",
     "first_title": "First-purchase discount",
     "first_enabled": "Give new customers a discount",
     "first_enabled_hint": "Once per person, on the first order they pay.",
+    "level": "Discount {number}",
+    "level_from": "Orders from",
+    "level_from_hint": "Empty = from 0",
+    "level_to": "To less than",
+    "level_to_hint": "Empty = no end",
+    "level_add": "Add a discount for another order size",
+    "level_remove": "Remove discount {number}",
     "first_topups_only": "Top-ups only",
     "first_topups_only_hint": "Gift cards keep their full price.",
     "add_coupon": "Add a code",
@@ -1836,7 +1843,9 @@
       "percent": "A percentage is at most 100",
       "uses": "Enter a whole number above 0",
       "code": "3 to 30 English letters, numbers, - or _",
-      "end_before_start": "The last day is before the start"
+      "end_before_start": "The last day is before the start",
+      "level_order": "Must be more than where it starts",
+      "level_overlap": "Another discount already covers this order size"
     }
   },
   "Reviews": {

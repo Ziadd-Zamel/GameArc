@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { amountOff } from '../src/modules/discounts/discounts.pricing';
 import type { ProviderAdapter } from '../src/modules/providers/adapters/types';
+import type { FirstPurchaseLevel } from '../src/modules/settings/settings.schema';
 import {
   createCatalog,
   createProvider,
@@ -32,6 +33,15 @@ let zoneId: string;
 let admin: string;
 let cat: Awaited<ReturnType<typeof createCatalog>>;
 
+/** 15 EGP off any order, unless told otherwise */
+const level = (l: Partial<FirstPurchaseLevel> = {}): FirstPurchaseLevel => ({
+  from: 0,
+  to: null,
+  type: 'FIXED',
+  value: 15,
+  maxDiscount: null,
+  ...l,
+});
 const D = (v: number | string) => new Prisma.Decimal(v);
 const customer = async () => signedIn({ zoneId });
 const order = (token: string, body: Record<string, unknown> = {}) =>
@@ -69,10 +79,7 @@ beforeEach(async () => {
     ordersEnabled: true,
     maintenanceMode: false,
     firstPurchaseEnabled: false,
-    firstPurchaseType: 'FIXED',
-    firstPurchaseValue: 15,
-    firstPurchaseMaxDiscount: null,
-    firstPurchaseMinOrder: 250,
+    firstPurchaseLevels: [level({ from: 250 })],
     firstPurchaseTopupsOnly: true,
   });
   admin = (await signedIn({ role: 'ADMIN' })).accessToken;
@@ -124,16 +131,15 @@ describe('a coupon', () => {
     ['ended', { endsAt: new Date(Date.now() - 60_000).toISOString() }, 'EXPIRED'],
     ['above the order', { minOrder: 300 }, 'MIN_ORDER'],
     ['for another product', { productIds: [randomUUID()] }, 'NOT_FOR_THIS'],
-    ['below cost', { value: 51 }, 'NOT_FOR_THIS'],
   ])('that is %s is not applied', async (_name, body, status) => {
     await coupon(body);
     const res = await quote({ couponCode: 'SAVE10' });
     expect(res.body).toMatchObject({ total: '250', discount: null, coupon: { status } });
   });
 
-  it('may take the price down to the cost exactly', async () => {
-    await coupon({ value: 50 });
-    expect((await quote({ couponCode: 'SAVE10' })).body.total).toBe('200');
+  it('may sell below what the supplier charges: the owner decides', async () => {
+    await coupon({ value: 100 });
+    expect((await quote({ couponCode: 'SAVE10' })).body.total).toBe('150');
   });
 
   it.each(['categoryIds', 'productIds', 'packageIds'] as const)('works on its %s', async (key) => {
@@ -210,7 +216,9 @@ describe('the first-purchase discount', () => {
   it('comes by itself at the sign-up checkout and shows before it', async () => {
     expect((await quote()).body).toMatchObject({ total: '235', discount: { kind: 'FIRST_PURCHASE' } });
     // The public settings tell shoppers about it
-    expect((await http('get', '/api/v1/settings/public')).body.firstPurchase).toMatchObject({ value: 15 });
+    expect((await http('get', '/api/v1/settings/public')).body.firstPurchase).toMatchObject({
+      levels: [{ from: 250, value: 15 }],
+    });
     await setSettings({ testMode: true }); // no online payment in tests: a test order is paid at once
     await seedSignupCode('new@test.invalid');
     const res = await http('post', '/api/v1/checkout')
@@ -269,15 +277,43 @@ describe('the first-purchase discount', () => {
     expect(done.map((r) => r.body.totalPrice).sort()).toEqual(['235', '250', '250']);
   });
 
-  it('needs the minimum, a top-up, a customer, and never sells below cost', async () => {
-    await setSettings({ firstPurchaseMinOrder: 251 });
+  it('needs a level for the order, a top-up and a customer', async () => {
+    await setSettings({ firstPurchaseLevels: [level({ from: 251 })] });
     expect((await quote()).body.total).toBe('250');
-    await setSettings({ firstPurchaseMinOrder: 0, firstPurchaseValue: 51 });
+    await setSettings({ firstPurchaseLevels: [level({ to: 250 })] });
     expect((await quote()).body.total).toBe('250');
-    await setSettings({ firstPurchaseValue: 15 });
+    await setSettings({ firstPurchaseLevels: [level()] });
     expect((await quote({}, admin)).body.total).toBe('250');
     await prisma.product.update({ where: { id: cat.product.id }, data: { kind: 'GIFT_CARD' } });
     expect((await quote()).body.total).toBe('250');
+  });
+
+  it('gives each order size its own discount', async () => {
+    await setSettings({
+      firstPurchaseLevels: [
+        level({ from: 200, to: 500, value: 50 }),
+        level({ to: 200, type: 'PERCENT', value: 5 }),
+      ],
+    });
+    const at = async (price: number) => {
+      await prisma.packagePrice.updateMany({ where: { packageId: cat.pack.id }, data: { price } });
+      return (await quote()).body.total as string;
+    };
+    expect(await at(100)).toBe('95');
+    expect(await at(199)).toBe('190'); // 189.05, up to a whole pound
+    expect(await at(200)).toBe('150');
+    expect(await at(499)).toBe('449');
+    expect(await at(500)).toBe('500');
+  });
+
+  it('refuses levels that overlap, end before they start or take more than 100%', async () => {
+    const save = (levels: FirstPurchaseLevel[]) =>
+      http('put', '/api/v1/settings', { token: admin }).send({ firstPurchaseLevels: levels });
+    expect((await save([level({ to: 200 }), level({ from: 199 })])).status).toBe(400);
+    expect((await save([level(), level({ from: 300 })])).status).toBe(400);
+    expect((await save([level({ from: 200, to: 200 })])).status).toBe(400);
+    expect((await save([level({ type: 'PERCENT', value: 101 })])).status).toBe(400);
+    expect((await save([level({ to: 200 }), level({ from: 200 })])).status).toBe(200);
   });
 
   it('never adds up with a coupon: the bigger one counts', async () => {

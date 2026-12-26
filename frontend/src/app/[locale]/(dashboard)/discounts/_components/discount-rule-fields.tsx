@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { Control } from "react-hook-form";
+import type { Control, FieldValues } from "react-hook-form";
 import { useWatch } from "react-hook-form";
 import {
   FormControl,
@@ -38,16 +38,22 @@ export function NumberInput({ suffix, ...props }: React.ComponentProps<typeof In
   );
 }
 
-/** Amount or percent, how much, its cap and the order it needs: the same for coupons and the first purchase */
-export default function DiscountRuleFields<T extends RuleFields>({
+/**
+ * Amount or percent, how much and its cap: the same for coupons and each first-purchase level (`prefix`: where the
+ * fields sit in the form). The order it needs only for coupons: a level has its own limits.
+ */
+export default function DiscountRuleFields<T extends FieldValues>({
   control: formControl,
+  prefix = "",
 }: {
   control: Control<T>;
+  prefix?: string;
 }) {
   const t = useTranslations("Discounts");
-  // Both forms hold these four fields under the same names
+  // Every form holds these fields under the same names, after its prefix
   const control = formControl as unknown as Control<RuleFields>;
-  const type = useWatch({ control, name: "type" });
+  const at = <N extends keyof RuleFields>(name: N) => `${prefix}${name}` as N;
+  const type = useWatch({ control, name: at("type") });
 
   const amount = (
     name: "value" | "maxDiscount" | "minOrder",
@@ -57,7 +63,7 @@ export default function DiscountRuleFields<T extends RuleFields>({
   ) => (
     <FormField
       control={control}
-      name={name}
+      name={at(name)}
       render={({ field }) => (
         <FormItem>
           <FormLabel>{label}</FormLabel>
@@ -75,7 +81,7 @@ export default function DiscountRuleFields<T extends RuleFields>({
     <div className="space-y-4">
       <FormField
         control={control}
-        name="type"
+        name={at("type")}
         render={({ field }) => (
           <FormItem>
             <FormLabel>{t("type")}</FormLabel>
@@ -104,10 +110,15 @@ export default function DiscountRuleFields<T extends RuleFields>({
           </FormItem>
         )}
       />
-      <div className={cn("grid items-start gap-4", type === "PERCENT" ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+      <div
+        className={cn(
+          "grid items-start gap-4",
+          type === "PERCENT" && !prefix ? "sm:grid-cols-3" : "sm:grid-cols-2",
+        )}
+      >
         {amount("value", t("value"), type === "PERCENT" ? "%" : "EGP")}
         {type === "PERCENT" ? amount("maxDiscount", t("max_discount"), "EGP", t("empty_no_limit")) : null}
-        {amount("minOrder", t("min_order"), "EGP", t("empty_any_order"))}
+        {prefix ? null : amount("minOrder", t("min_order"), "EGP", t("empty_any_order"))}
       </div>
     </div>
   );

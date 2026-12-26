@@ -173,7 +173,8 @@ Body `{ packageId, quantity, fields, couponCode, replacesOrderId }`. Saves nothi
 `{ currency, subtotal, discount: { kind, amount, code } | null, total, coupon: { code, status, minOrder } | null, firstPurchaseHeldBy }`.
 
 - `discount.kind`: `COUPON` or `FIRST_PURCHASE` (dashboard → Discounts). They never add up: the bigger one counts, and
-  the code is then `BEATEN`. No discount is given when it would sell below the supplier's cost.
+  the code is then `BEATEN`. The first-purchase discount can differ by the order's size (`firstPurchase.levels` in
+  `/settings/public`). A discount may sell below the supplier's cost: that is the owner's choice.
 - Send `couponCode` and the `total` shown as `expectedTotal` with `POST /orders` or `POST /checkout`. The server works
   the price out again: `409 PRICE_CHANGED` when it is now higher, `409 COUPON_<status>` when the code no longer works.
 - An unpaid order holds its use of a code; a cancelled or refunded one gives it back.

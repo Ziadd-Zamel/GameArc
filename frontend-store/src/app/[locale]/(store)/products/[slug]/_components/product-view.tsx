@@ -201,7 +201,7 @@ export default function ProductView({
     firstPurchase &&
     ordersEnabled &&
     pkg?.inStock &&
-    pkg.price >= firstPurchase.minOrder &&
+    firstPurchase.levels?.some((l) => pkg.price >= l.from && (l.to === null || pkg.price < l.to)) &&
     (view.kind === "TOPUP" || !firstPurchase.topupsOnly) &&
     session.data !== undefined;
   const quote = useQuote(mayDiscount ? { packageId: pkg.id } : null, session.data?.id ?? null);

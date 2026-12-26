@@ -196,10 +196,14 @@ declare type PublicSettings = {
   >;
   /** The first-purchase discount; null while it is off */
   firstPurchase: {
-    type: "FIXED" | "PERCENT";
-    value: number;
-    maxDiscount: number | null;
-    minOrder: number;
+    /** By the order's size: from `from` to just under `to` (null = no end) */
+    levels: {
+      from: number;
+      to: number | null;
+      type: "FIXED" | "PERCENT";
+      value: number;
+      maxDiscount: number | null;
+    }[];
     topupsOnly: boolean;
   } | null;
   /** False while orders are switched off or the store is in maintenance */
