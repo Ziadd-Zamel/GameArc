@@ -2,35 +2,30 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "cn";
 
 import type { CatalogueProduct } from "@/components/features/types";
-import { Button, buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { isRtl } from "@/i18n/routing";
 
-const TURN = 3500;
+const TURN = 3000;
 
 /*
  * A few large gift cards standing side by side in 3D on a floor that mirrors them, all turned towards the one in the
- * middle, whose colours softly light the page behind them and whose name and button stand below.
- *  - It turns by itself every 3.5 seconds; never while hovered, focused, off screen, hidden or under reduced motion,
- *    and no more once the visitor has turned it (swipe, drag, the arrows).
- *  - From lg the cards fit the screen's height, so the button is seen without scrolling.
+ * middle, whose colours softly light the page behind them and whose name stands below.
+ *  - It turns by itself every 3 seconds, and goes on after a swipe or a drag. It waits only while the mouse is on the
+ *    cards, a card has the keyboard's focus, or it is off screen or hidden; never turns under reduced motion.
  *  - One tap opens any card, the ones at the side too.
  */
 export default function CardsStage({ cards }: { cards: CatalogueProduct[] }) {
   // Translation
   const t = useTranslations("Store.giftCardsPage");
-  const tc = useTranslations("Store.category");
   const rtl = isRtl(useLocale());
 
   // State
   const root = React.useRef<HTMLElement>(null);
   const [active, setActive] = React.useState(0);
-  const [turned, setTurned] = React.useState(false);
   const [paused, setPaused] = React.useState(false);
   const from = React.useRef<number | null>(null);
   const dragged = React.useRef(false);
@@ -39,19 +34,17 @@ export default function CardsStage({ cards }: { cards: CatalogueProduct[] }) {
 
   // Effects
   React.useEffect(() => {
-    if (count < 2 || turned || paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (count < 2 || paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => {
       if (!document.hidden && (root.current?.getBoundingClientRect().bottom ?? 0) > 200)
         setActive((i) => (i + 1) % count);
     }, TURN);
     return () => clearInterval(id);
-  }, [count, turned, paused]);
+    // A swipe starts the three seconds again
+  }, [active, count, paused]);
 
   // Functions
-  const turn = (to: number) => {
-    setTurned(true);
-    setActive((to + count) % count);
-  };
+  const turn = (to: number) => setActive((to + count) % count);
   /** How many places a card stands from the middle, the short way round */
   const place = (i: number) => {
     const d = (i - active + count) % count;
@@ -59,14 +52,7 @@ export default function CardsStage({ cards }: { cards: CatalogueProduct[] }) {
   };
 
   return (
-    <section
-      ref={root}
-      className="relative isolate w-full overflow-hidden pt-4 pb-6 lg:pt-7 lg:pb-8"
-      onPointerEnter={(e) => e.pointerType === "mouse" && setPaused(true)}
-      onPointerLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-    >
+    <section ref={root} className="relative isolate w-full overflow-hidden pt-4 pb-6 lg:pt-7 lg:pb-8">
       {/* The middle card's colours on the page, calm, and gone before the next section */}
       <div
         aria-hidden
@@ -98,7 +84,11 @@ export default function CardsStage({ cards }: { cards: CatalogueProduct[] }) {
 
       <ul
         aria-label={t("title")}
-        className="relative mt-5 h-[calc(var(--w)*1.4+52px)] cursor-grab touch-pan-y select-none [--w:196px] active:cursor-grabbing sm:[--w:220px] lg:mt-6 lg:[--w:clamp(210px,(100svh-540px)/1.4,264px)] xl:[--w:clamp(210px,(100svh-540px)/1.4,312px)]"
+        className="relative mt-9 h-[calc(var(--w)*1.4+66px)] cursor-grab touch-pan-y select-none [--w:196px] active:cursor-grabbing sm:[--w:220px] lg:mt-11 lg:[--w:clamp(210px,(100svh-510px)/1.4,264px)] xl:[--w:clamp(210px,(100svh-510px)/1.4,312px)]"
+        onPointerEnter={(e) => e.pointerType === "mouse" && setPaused(true)}
+        onPointerLeave={() => setPaused(false)}
+        onFocus={(e) => e.target.matches(":focus-visible") && setPaused(true)}
+        onBlur={() => setPaused(false)}
         onPointerDown={(e) => {
           from.current = e.clientX;
           dragged.current = false;
@@ -118,13 +108,13 @@ export default function CardsStage({ cards }: { cards: CatalogueProduct[] }) {
           const at = place(i);
           const far = Math.abs(at);
           const side = Math.sign(at) * (rtl ? -1 : 1);
-          const x = far ? side * (0.82 + (far - 1) * 0.6) : 0;
+          const x = far ? side * (0.88 + (far - 1) * 0.6) : 0;
           return (
             <li
               key={c.id}
               style={{
                 zIndex: count - far,
-                transform: `translateX(calc(-50% + var(--w) * ${x})) perspective(900px) rotateY(${side * -42}deg) scale(${far ? 0.92 : 1})`,
+                transform: `translateX(calc(-50% + var(--w) * ${x})) perspective(900px) rotateY(${side * -42}deg) scale(${far ? 0.92 : 1.1})`,
               }}
               className="absolute top-0 left-1/2 aspect-[5/7] w-(--w) transition-transform duration-700 ease-[cubic-bezier(0.22,0.8,0.24,1)] motion-reduce:transition-none"
             >
@@ -168,28 +158,9 @@ export default function CardsStage({ cards }: { cards: CatalogueProduct[] }) {
       </ul>
 
       {current ? (
-        <div className="container-page mt-1 flex items-center justify-center gap-3 lg:gap-7">
-          <Button
-            variant="outline"
-            size="icon-lg"
-            aria-label={tc("previous")}
-            onClick={() => turn(active - 1)}
-          >
-            <ChevronLeftIcon aria-hidden className="rtl:-scale-x-100" />
-          </Button>
-          <div className="flex min-w-0 flex-1 flex-col items-center gap-2.5 text-center sm:max-w-[420px]">
-            <p className="line-clamp-1 font-heading text-[20px] font-extrabold text-fg-strong lg:text-[30px]">
-              {current.name}
-            </p>
-            <Link href={current.href} className={buttonVariants({ size: "lg", className: "px-9" })}>
-              {t("buy")}
-              <span className="sr-only">: {current.name}</span>
-            </Link>
-          </div>
-          <Button variant="outline" size="icon-lg" aria-label={tc("next")} onClick={() => turn(active + 1)}>
-            <ChevronRightIcon aria-hidden className="rtl:-scale-x-100" />
-          </Button>
-        </div>
+        <p className="container-page mt-1 line-clamp-1 text-center font-heading text-[22px] font-extrabold text-fg-strong lg:text-[30px]">
+          {current.name}
+        </p>
       ) : null}
     </section>
   );

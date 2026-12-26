@@ -3,11 +3,9 @@ import { notFound } from "next/navigation";
 import { CreditCardIcon, GlobeIcon, KeyRoundIcon } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import AllProducts, { ALL_PRODUCTS_LIMIT } from "@/components/features/catalogue/all-products";
-import ProductRail from "@/components/features/catalogue/product-rail";
+import { ALL_PRODUCTS_LIMIT } from "@/components/features/catalogue/all-products";
 import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product";
 import { StepsLine } from "@/components/features/layout/steps-line";
-import { getStoreHome } from "@/lib/api/home.api";
 import { getAllOfKind, getStoreProducts } from "@/lib/api/product.api";
 import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
 import { JsonLd } from "@/lib/meta/json-ld/json-ld";
@@ -15,12 +13,12 @@ import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
 import { absoluteUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
 import { productPath } from "@/lib/utils/product-path";
+import CardsList from "./_components/cards-list";
 import CardsStage from "./_components/cards-stage";
 
 /*
- * /gift-cards: the digital cards. The five biggest cards in 3D (the dashboard's picks first), two special
- * rows of the others: cards for a store or platform (the "gift-cards" category) and cards for one game (any other category), then every
- * card, 15 a page, and how a card is bought.
+ * /gift-cards: the digital cards. Five big cards in 3D, then every card, 15 a page, with a search for gift cards only
+ * (?q=, not indexed), and how a card is bought.
  */
 export const dynamic = "force-dynamic";
 
@@ -32,56 +30,57 @@ type Props = {
 const readPage = (query: Record<string, string | undefined>) =>
   Math.max(1, Math.floor(Number(query.page)) || 1);
 
-const STORES = "gift-cards";
-/** Cards in the banner */
-const BIGGEST = 5;
+/** The banner's cards, the one it starts on first, by the end of their address */
+const BIGGEST = ["steam-wallet", "google-play", "apple-gift-card", "valorant", "playstation-store"];
+
+const readSearch = (query: Record<string, string | undefined>) => (query.q ?? "").trim().slice(0, 80);
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "Store.giftCardsPage" });
+  const query = await searchParams;
   return getCatalogueMetadata({
     locale,
     path: "gift-cards",
     title: t("metaTitle"),
     description: t("metaDescription"),
-    page: readPage(await searchParams),
+    page: readPage(query),
+    index: !readSearch(query),
   });
 }
 
 export default async function GiftCardsPage({ params, searchParams }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const page = readPage(await searchParams);
+  const query = await searchParams;
+  const page = readPage(query);
+  const q = readSearch(query);
 
   // Translation
   const t = await getTranslations("Store.giftCardsPage");
   const ts = await getTranslations("Store");
 
-  // Page data: this page of the list, and every one for the banner and the rows above it (stays on the server)
-  const [[list, error], [products, allError], [home]] = await Promise.all([
-    catchError(() => getStoreProducts({ kind: "GIFT_CARD", page, limit: ALL_PRODUCTS_LIMIT })),
+  // Page data: this page of the list, and every one for the banner (stays on the server)
+  const [[list, error], [products, allError]] = await Promise.all([
+    catchError(() =>
+      getStoreProducts({ kind: "GIFT_CARD", page, limit: ALL_PRODUCTS_LIMIT, ...(q ? { q } : {}) }),
+    ),
     catchError(() => getAllOfKind("GIFT_CARD")),
-    catchError(() => getStoreHome()),
   ]);
   if (error) throw error;
   if (allError) throw allError;
   if (page > Math.max(1, list.meta.totalPages)) notFound();
 
-  const sold = products.filter((p) => p.fromPrice !== null);
-  // The banner shows the dashboard's picks first, then other cards for a store or platform; the rows leave them out
-  const biggest = [
-    ...new Set([
-      ...(home?.giftCards ?? []).flatMap((pick) => sold.filter((p) => p.id === pick.id && p.imageUrl)),
-      ...sold.filter((p) => p.category.slug === STORES && p.imageUrl),
-    ]),
-  ].slice(0, BIGGEST);
-  const others = sold.filter((p) => !biggest.includes(p));
+  // A card that is not sold now leaves the banner
+  const biggest = BIGGEST.flatMap((slug) =>
+    products.filter((p) => p.slug === slug && p.imageUrl && p.fromPrice !== null),
+  );
   const url = absoluteUrl(locale, "gift-cards");
 
   return (
     <div className="flex w-full flex-1 flex-col bg-page">
-      {list.data.length ? (
+      {list.data.length && !q ? (
         <JsonLd
           data={buildCollectionPageJsonLd({
             locale,
@@ -102,21 +101,7 @@ export default async function GiftCardsPage({ params, searchParams }: Props) {
       ) : null}
 
       <CardsStage cards={biggest.map((p) => toCatalogueProduct(p, locale))} />
-      <ProductRail
-        id="cards-stores"
-        title={t("stores.title")}
-        subtitle={t("stores.text")}
-        products={others.filter((p) => p.category.slug === STORES)}
-        locale={locale}
-      />
-      <ProductRail
-        id="cards-games"
-        title={t("games.title")}
-        subtitle={t("games.text")}
-        products={others.filter((p) => p.category.slug !== STORES)}
-        locale={locale}
-      />
-      <AllProducts path="/gift-cards" list={list} title={t("all")} />
+      <CardsList initial={{ q, page, data: list }} />
 
       <section aria-labelledby="cards-how" className="w-full border-t border-line-subtle py-10 lg:py-14">
         <div className="container-page flex flex-col gap-7 lg:gap-9">
