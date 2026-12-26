@@ -19,6 +19,7 @@ import {
   PACKAGE_BADGES,
   type PackageFields,
   priceAfter,
+  priceWithMargin,
   toAmount,
   usePackageSchema,
 } from "@/lib/schemas/product-package.schema";
@@ -50,14 +51,17 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** A saved price as the form shows it: the price before the discount, and the discount */
 function priceFields(p?: PackageZonePrice): Omit<PackageFields["prices"][number], "zoneId"> {
-  if (!p) return { price: "", discountType: NONE, discountValue: "" };
+  if (!p) return { price: "", discountType: NONE, discountValue: "", autoMarginPct: "" };
+  const autoMarginPct = p.autoMarginPct === null ? "" : String(Number(p.autoMarginPct));
   const price = Number(p.price);
   const was = p.compareAtPrice === null ? null : Number(p.compareAtPrice);
-  if (was === null || was <= price) return { price: String(price), discountType: NONE, discountValue: "" };
+  if (was === null || was <= price)
+    return { price: String(price), discountType: NONE, discountValue: "", autoMarginPct };
   return {
     price: String(was),
     discountType: p.discountType ?? "FIXED",
     discountValue: String(p.discountValue === null ? round2(was - price) : Number(p.discountValue)),
+    autoMarginPct,
   };
 }
 
@@ -99,6 +103,7 @@ export default function PackageForm({
   const format = useFormatter();
   const { create, update, remove } = usePackageActions();
   const isPending = create.isPending || update.isPending;
+  const steam = kind === "STEAM_GAME";
 
   // Zones to price: every active zone, plus any the package already has a price in
   const priced = new Map(pack?.prices.map((p) => [p.zoneId, p]));
@@ -195,6 +200,7 @@ export default function PackageForm({
         .filter((p) => p.price !== "")
         .map((p) => {
           const normal = toAmount(p.price);
+          const autoMarginPct = steam ? amountOrNull(p.autoMarginPct) : null;
           if (p.discountType === NONE)
             return {
               zoneId: p.zoneId,
@@ -202,6 +208,7 @@ export default function PackageForm({
               compareAtPrice: null,
               discountType: null,
               discountValue: null,
+              autoMarginPct,
             };
           const value = toAmount(p.discountValue);
           return {
@@ -210,6 +217,7 @@ export default function PackageForm({
             compareAtPrice: normal,
             discountType: p.discountType,
             discountValue: value,
+            autoMarginPct,
           };
         }),
       offerIds: values.offerIds,
@@ -376,118 +384,120 @@ export default function PackageForm({
           </SectionCard>
 
           {/* What the customer gets */}
-          <SectionCard title={t("amount")}>
-            <div className="grid gap-x-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="units"
-                render={({ field: f }) =>
-                  field(
-                    t("base_units"),
-                    <FormControl>
-                      <Input
-                        {...f}
-                        dir="ltr"
-                        inputMode="decimal"
-                        placeholder="5549"
-                        inputSize="dashboard"
-                        radius="sm"
-                      />
-                    </FormControl>,
-                  )
-                }
-              />
-              <FormField
-                control={form.control}
-                name="bonusUnits"
-                render={({ field: f }) =>
-                  field(
-                    t("bonus_units"),
-                    <FormControl>
-                      <Input
-                        {...f}
-                        dir="ltr"
-                        inputMode="decimal"
-                        placeholder="200"
-                        inputSize="dashboard"
-                        radius="sm"
-                      />
-                    </FormControl>,
-                  )
-                }
-              />
-              <FormField
-                control={form.control}
-                name="bonusEn"
-                render={({ field: f }) =>
-                  field(
-                    t("bonus_en"),
-                    <FormControl>
-                      <Input
-                        {...f}
-                        dir="ltr"
-                        maxLength={BONUS_LIMIT}
-                        placeholder={bonusUnits.trim() ? `+${bonusUnits.trim()} bonus` : ""}
-                        inputSize="dashboard"
-                        radius="sm"
-                      />
-                    </FormControl>,
-                  )
-                }
-              />
-              <FormField
-                control={form.control}
-                name="bonusAr"
-                render={({ field: f }) =>
-                  field(
-                    t("bonus_ar"),
-                    <FormControl>
-                      <Input
-                        {...f}
-                        dir="rtl"
-                        maxLength={BONUS_LIMIT}
-                        placeholder={bonusUnits.trim() ? `+${bonusUnits.trim()} مجاناً` : ""}
-                        inputSize="dashboard"
-                        radius="sm"
-                      />
-                    </FormControl>,
-                  )
-                }
-              />
-            </div>
-            <p className="rounded-lg bg-surface-neutral px-3 py-2 text-sm text-weak">
-              {total !== null ? (
-                <>
-                  {t("customer_gets")}{" "}
-                  <span dir="ltr" className="font-semibold text-strong">
-                    {bonusUnits.trim() && !Number.isNaN(bonusNum)
-                      ? `${format.number(baseNum)} + ${format.number(bonusNum)} = ${format.number(total)}`
-                      : format.number(total)}
-                    {double ? ` × 2 = ${format.number(round2(total * 2))}` : null}
-                  </span>
-                </>
-              ) : (
-                t("units_hint")
-              )}
-            </p>
-            {kind === "TOPUP" ? (
-              <FormField
-                control={form.control}
-                name="double"
-                render={({ field: f }) => (
-                  <FormItem className="mt-3 flex items-center justify-between gap-4 rounded-xl border border-border-default p-3">
-                    <div>
-                      <FormLabel className="text-sm font-semibold text-strong">{t("double")}</FormLabel>
-                      <p className="text-xs leading-5 text-weaker">{t("double_hint")}</p>
-                    </div>
-                    <FormControl>
-                      <Switch checked={f.value} onCheckedChange={f.onChange} />
-                    </FormControl>
-                  </FormItem>
+          {steam ? null : (
+            <SectionCard title={t("amount")}>
+              <div className="grid gap-x-4 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="units"
+                  render={({ field: f }) =>
+                    field(
+                      t("base_units"),
+                      <FormControl>
+                        <Input
+                          {...f}
+                          dir="ltr"
+                          inputMode="decimal"
+                          placeholder="5549"
+                          inputSize="dashboard"
+                          radius="sm"
+                        />
+                      </FormControl>,
+                    )
+                  }
+                />
+                <FormField
+                  control={form.control}
+                  name="bonusUnits"
+                  render={({ field: f }) =>
+                    field(
+                      t("bonus_units"),
+                      <FormControl>
+                        <Input
+                          {...f}
+                          dir="ltr"
+                          inputMode="decimal"
+                          placeholder="200"
+                          inputSize="dashboard"
+                          radius="sm"
+                        />
+                      </FormControl>,
+                    )
+                  }
+                />
+                <FormField
+                  control={form.control}
+                  name="bonusEn"
+                  render={({ field: f }) =>
+                    field(
+                      t("bonus_en"),
+                      <FormControl>
+                        <Input
+                          {...f}
+                          dir="ltr"
+                          maxLength={BONUS_LIMIT}
+                          placeholder={bonusUnits.trim() ? `+${bonusUnits.trim()} bonus` : ""}
+                          inputSize="dashboard"
+                          radius="sm"
+                        />
+                      </FormControl>,
+                    )
+                  }
+                />
+                <FormField
+                  control={form.control}
+                  name="bonusAr"
+                  render={({ field: f }) =>
+                    field(
+                      t("bonus_ar"),
+                      <FormControl>
+                        <Input
+                          {...f}
+                          dir="rtl"
+                          maxLength={BONUS_LIMIT}
+                          placeholder={bonusUnits.trim() ? `+${bonusUnits.trim()} مجاناً` : ""}
+                          inputSize="dashboard"
+                          radius="sm"
+                        />
+                      </FormControl>,
+                    )
+                  }
+                />
+              </div>
+              <p className="rounded-lg bg-surface-neutral px-3 py-2 text-sm text-weak">
+                {total !== null ? (
+                  <>
+                    {t("customer_gets")}{" "}
+                    <span dir="ltr" className="font-semibold text-strong">
+                      {bonusUnits.trim() && !Number.isNaN(bonusNum)
+                        ? `${format.number(baseNum)} + ${format.number(bonusNum)} = ${format.number(total)}`
+                        : format.number(total)}
+                      {double ? ` × 2 = ${format.number(round2(total * 2))}` : null}
+                    </span>
+                  </>
+                ) : (
+                  t("units_hint")
                 )}
-              />
-            ) : null}
-          </SectionCard>
+              </p>
+              {kind === "TOPUP" ? (
+                <FormField
+                  control={form.control}
+                  name="double"
+                  render={({ field: f }) => (
+                    <FormItem className="mt-3 flex items-center justify-between gap-4 rounded-xl border border-border-default p-3">
+                      <div>
+                        <FormLabel className="text-sm font-semibold text-strong">{t("double")}</FormLabel>
+                        <p className="text-xs leading-5 text-weaker">{t("double_hint")}</p>
+                      </div>
+                      <FormControl>
+                        <Switch checked={f.value} onCheckedChange={f.onChange} />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              ) : null}
+            </SectionCard>
+          )}
 
           {/* Prices */}
           <SectionCard title={t("prices")}>
@@ -499,11 +509,46 @@ export default function PackageForm({
                   const pays = finalPrice(prices[i]);
                   const calc = profitOf(pays?.price ?? null, costUsd, z.rate);
                   const discountType = prices[i]?.discountType ?? NONE;
+                  const auto = steam && Boolean(prices[i]?.autoMarginPct.trim());
                   return (
                     <div
                       key={z.id}
                       className="grid items-start gap-x-4 rounded-xl border border-border-default p-3 sm:grid-cols-3"
                     >
+                      {steam ? (
+                        <FormField
+                          control={form.control}
+                          name={`prices.${i}.autoMarginPct`}
+                          render={({ field: f }) => (
+                            <FormItem className="mb-3 w-full sm:col-span-3">
+                              <FormLabel>{t("auto_margin")}</FormLabel>
+                              <FormControl>
+                                <Input
+                                  {...f}
+                                  onChange={(e) => {
+                                    f.onChange(e);
+                                    const pct = amountOrNull(e.target.value);
+                                    if (pct !== null && pct <= 90 && costUsd !== null && z.rate !== null)
+                                      form.setValue(
+                                        `prices.${i}.price`,
+                                        String(priceWithMargin(costUsd * z.rate, pct)),
+                                        { shouldDirty: true },
+                                      );
+                                  }}
+                                  dir="ltr"
+                                  inputMode="decimal"
+                                  placeholder="15"
+                                  inputSize="dashboard"
+                                  radius="sm"
+                                  className="sm:max-w-40"
+                                />
+                              </FormControl>
+                              <p className="text-xs leading-5 text-weaker">{t("auto_margin_hint")}</p>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      ) : null}
                       <FormField
                         control={form.control}
                         name={`prices.${i}.price`}
@@ -513,6 +558,7 @@ export default function PackageForm({
                             <FormControl>
                               <Input
                                 {...f}
+                                readOnly={auto}
                                 dir="ltr"
                                 inputMode="decimal"
                                 placeholder="0.00"

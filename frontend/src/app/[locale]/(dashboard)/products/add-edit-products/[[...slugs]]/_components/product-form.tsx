@@ -110,7 +110,7 @@ export default function ProductForm({
     },
   });
 
-  // Gift cards are delivered as a code: the customer types nothing, so there is no checkout tab
+  // A gift card needs nothing from the customer, and a Steam game always the invite link: no checkout tab
   const kind = useWatch({ control: form.control, name: "kind" });
   const formTabs = FORM_TABS.filter((t) => t !== "checkout" || kind === "TOPUP");
   const tabs: Tab[] = packages ? [...formTabs, "packages"] : formTabs;
@@ -118,7 +118,6 @@ export default function ProductForm({
 
   // Submit
   function onSubmit({ image, banner, cardImage, noteEndsOn, checkoutFields, ...values }: ProductFields) {
-    const topup = values.kind === "TOPUP";
     const data = {
       ...values,
       // The schema makes sure there is a product picture
@@ -126,8 +125,8 @@ export default function ProductForm({
       bannerPath: banner?.path ?? null,
       cardImagePath: cardImage?.path ?? null,
       noteEndsAt: noteEndsOn ? endOfDay(parseISO(noteEndsOn)).toISOString() : null,
-      // Only top-ups ask the customer for anything
-      checkoutFields: topup ? checkoutFields : [],
+      // A gift card asks the customer for nothing
+      checkoutFields: values.kind === "GIFT_CARD" ? [] : checkoutFields,
     };
     if (product) updateProduct({ id: product.id, ...data });
     else createProduct(data);

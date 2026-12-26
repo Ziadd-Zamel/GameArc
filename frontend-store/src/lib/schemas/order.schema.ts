@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { STEAM_INVITE } from "@/lib/utils/steam-invite";
 import { registerFields } from "./auth.schema";
 import { emailField, localeField, pageQuery, sixDigitCode, uuidField } from "./shared.schema";
 
@@ -19,6 +20,7 @@ export const checkoutFieldsSchema = z
       .regex(/^\+[1-9]\d{7,14}$/, "Phone must be in international format"),
     /** A game account password, for login top-ups only: sent as typed, never trimmed */
     PASSWORD: z.string().min(1).max(128),
+    STEAM_INVITE: z.string().trim().regex(STEAM_INVITE, "Send the full Steam quick invite link"),
   })
   .partial()
   .strict();
@@ -78,6 +80,11 @@ export const checkoutSchema = z
     ...orderRequest,
     idempotencyKey: idempotencyKeyField,
   })
+  .strict();
+
+/** A new link for an order whose first one did not work */
+export const steamInviteSchema = z
+  .object({ id: uuidField, inviteUrl: checkoutFieldsSchema.shape.STEAM_INVITE.unwrap() })
   .strict();
 
 export const verifyPlayerSchema = z

@@ -288,7 +288,8 @@
       "kinds": {
         "all": "All",
         "topup": "Direct top-ups",
-        "gift": "Gift cards"
+        "gift": "Gift cards",
+        "steam": "Steam games"
       },
       "listLabel": "{name} products",
       "pages": "Product pages",
@@ -484,7 +485,8 @@
         "USERNAME": "Username",
         "EMAIL": "Account email",
         "PHONE": "Account mobile number",
-        "PASSWORD": "Account password"
+        "PASSWORD": "Account password",
+        "STEAM_INVITE": "Steam invite link"
       },
       "server": {
         "choose": "Choose the server",
@@ -538,7 +540,8 @@
         "topup": "Top-up in seconds, 10 minutes at most",
         "code": "Code in seconds, 10 minutes at most",
         "login": "Delivered within an hour at most",
-        "refund": "Not delivered? You get a full refund"
+        "refund": "Not delivered? You get a full refund",
+        "steam": "Sent to your own Steam account as a gift"
       },
       "regionHelp": {
         "label": "How do I know my region?",
@@ -555,6 +558,24 @@
         "title": "Your saved accounts",
         "remove": "Forget {id}",
         "removed": "Forgotten"
+      },
+      "editionTitle": "Choose an edition",
+      "metaTitleSteam": "{name} for PC on Steam in Egypt (EGP) · GameArc",
+      "invalidSteam": "This is not a Steam invite link. It starts with https://s.team/p/",
+      "confirmSteam": "Confirm both points before you buy",
+      "steam": {
+        "title": "Your Steam account",
+        "label": "Steam invite link",
+        "help": {
+          "label": "Where do I find it?",
+          "open": "Open Steam on your computer or phone",
+          "friends": "Open Friends, then Add a Friend",
+          "copy": "Under Quick Invite, copy the link and paste it here",
+          "never": "We never ask for your Steam password."
+        },
+        "confirm": "Before you buy",
+        "egypt": "The country of my Steam account is Egypt",
+        "notOwned": "I don't already have this game on that account"
       }
     },
     "checkout": {
@@ -623,7 +644,9 @@
         "MIN_ORDER": "This code needs an order of EGP {min} or more",
         "NOT_FOR_THIS": "This code doesn't work on this package",
         "failed": "Couldn't check the code, try again"
-      }
+      },
+      "edition": "Edition",
+      "checkInvite": "Check it well: the game is sent to the account of this link"
     },
     "order": {
       "metaTitle": "Order {n} · GameArc",
@@ -640,7 +663,9 @@
         "FAILED": "Couldn't be completed",
         "REFUNDED": "Refunded",
         "CANCELED": "Cancelled",
-        "REFUSED": "Payment not completed"
+        "REFUSED": "Payment not completed",
+        "ACCEPT_GIFT": "Accept it in Steam",
+        "NEW_INVITE": "Needs a new link"
       },
       "total": "Total",
       "date": "Ordered on",
@@ -657,17 +682,17 @@
       "stateTitle": {
         "PENDING_PAYMENT": "Waiting for payment",
         "PAID": "Payment received",
-        "PROCESSING": "{type, select, gift {Preparing your card codes} login {Topping up your account by login} other {Topping up your account}}",
-        "COMPLETED": "{type, select, gift {Your order is complete} other {Your account was topped up}}",
+        "PROCESSING": "{type, select, gift {Preparing your card codes} login {Topping up your account by login} steam {Sending your game} other {Topping up your account}}",
+        "COMPLETED": "{type, select, gift {Your order is complete} steam {The game is yours} other {Your account was topped up}}",
         "FAILED": "Your order couldn't be completed",
         "REFUNDED": "This order was refunded",
         "CANCELED": "This order was cancelled"
       },
       "stateText": {
         "PENDING_PAYMENT": "We haven't received the payment yet. This page updates on its own when it arrives",
-        "PAID": "{type, select, gift {We're preparing your card codes now, they will show on this page} login {The top-up starts now. Stay out of the game until it's done, within 1 hour at most} other {Your top-up starts now}}",
-        "PROCESSING": "{type, select, gift {The codes show on this page as soon as they are ready} login {Stay out of the game until the top-up is done, within 1 hour at most} other {This page updates on its own when the top-up is done}}",
-        "COMPLETED": "{type, select, gift {Your card codes are on this page} login {You can enter the game now. We advise you to change its password} other {Open the game to see what you bought}}",
+        "PAID": "{type, select, gift {We're preparing your card codes now, they will show on this page} login {The top-up starts now. Stay out of the game until it's done, within 1 hour at most} steam {We are sending the game to your Steam account} other {Your top-up starts now}}",
+        "PROCESSING": "{type, select, gift {The codes show on this page as soon as they are ready} login {Stay out of the game until the top-up is done, within 1 hour at most} steam {This page tells you when the gift is in Steam, and what to do. We email you too} other {This page updates on its own when the top-up is done}}",
+        "COMPLETED": "{type, select, gift {Your card codes are on this page} login {You can enter the game now. We advise you to change its password} steam {You will find it in your Steam library} other {Open the game to see what you bought}}",
         "FAILED": "Message us on WhatsApp, your order number is already in the message"
       },
       "summary": "Order details",
@@ -675,7 +700,8 @@
       "methods": {
         "topup": "Direct to the account",
         "login": "By login · within 1 hour",
-        "gift": "Digital code"
+        "gift": "Digital code",
+        "steam": "Gift on Steam"
       },
       "codesSoon": "The codes show here once the order is paid and ready",
       "codesMissingTitle": "Your card code needs a quick check by us",
@@ -717,6 +743,24 @@
         "PENDING": "It shows on the product page once we approve it.",
         "APPROVED": "It is on the product page now.",
         "REJECTED": "It isn't shown on the product page."
+      },
+      "steam": {
+        "title": {
+          "ACCEPT_GIFT": "Your game was sent: accept it in Steam",
+          "NEW_INVITE": "Your Steam link did not work"
+        },
+        "text": {
+          "ACCEPT_GIFT": "Accept it soon: Steam takes back a gift that is not accepted within 30 days",
+          "NEW_INVITE": "Send a new one and we send the game again. You do not pay again"
+        },
+        "howTitle": "How to accept your game",
+        "how": {
+          "open": "Open Steam with the account of the link you gave us",
+          "friend": "If there is a friend request from us, accept it",
+          "accept": "Open the gift from your notifications and accept it into your library"
+        },
+        "newLink": "Send a new invite link",
+        "send": "Send the game again"
       }
     },
     "account": {
@@ -843,6 +887,8 @@
       "more": "Show more reviews",
       "buyer": "GameArc customer",
       "verified": "Bought here"
-    }
+    },
+    "steamGift": "Steam gift",
+    "howToSteam": "How to get the game"
   }
 }

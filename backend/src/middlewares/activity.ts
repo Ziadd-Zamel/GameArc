@@ -64,6 +64,14 @@ const RULES: Rule[] = [
 
   rule(
     'POST',
+    /^\/steam-games$/,
+    'CATALOG',
+    'product.created',
+    'product',
+    (l) => `Added the Steam game ${named('product', l)}`,
+  ),
+  rule(
+    'POST',
     /^\/products$/,
     'CATALOG',
     'product.created',

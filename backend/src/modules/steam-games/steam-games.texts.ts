@@ -1,0 +1,160 @@
+import type { SteamGame } from '../providers/adapters/galaxylink-steam';
+
+/** What is written by hand for one game; everything else on its page is the same for every Steam game */
+export type ReadyGame = {
+  appId: number;
+  nameEn: string;
+  nameAr: string;
+  /** One line under the name */
+  descriptionEn: string;
+  descriptionAr: string;
+  /** About the game: paragraphs, "•" lines */
+  contentEn: string;
+  contentAr: string;
+  /** Up to two short tags; "Steam gift" is always first */
+  tags: { labelEn: string; labelAr: string }[];
+  /** Another account the game asks for the first time it opens, as Steam's page says */
+  account?: { en: string; ar: string };
+};
+
+const STEPS = [
+  {
+    textEn: 'In Steam, open Friends, then Add a Friend, and copy your Quick Invite link.',
+    textAr: 'في Steam افتح الأصدقاء ثم إضافة صديق، وانسخ رابط الدعوة السريعة.',
+  },
+  {
+    textEn: 'Choose the edition here, paste the link and pay.',
+    textAr: 'اختر النسخة هنا، الصق الرابط وادفع.',
+  },
+  {
+    textEn: 'We add you as a friend with your link and send the game as a gift.',
+    textAr: 'نضيفك كصديق عن طريق رابطك ونرسل لك اللعبة هدية.',
+  },
+  {
+    textEn: 'Open Steam and accept the gift into your library. The game is yours.',
+    textAr: 'افتح Steam واقبل الهدية في مكتبتك. اللعبة أصبحت ملكك.',
+  },
+];
+
+const TERMS_EN = `• The game is sent as a Steam gift to the account of the invite link you give us.
+• It is for Steam accounts whose country is Egypt. Check it in Steam: Account details, Country.
+• Check that you don't already own the game: Steam does not add it twice to one account.
+• Accept the gift in Steam as soon as it arrives. Steam returns a gift that is not accepted within 30 days.
+• After you accept the gift the order cannot be cancelled or refunded.
+• If we cannot send the game, we give your money back.`;
+const TERMS_AR = `• تُرسل اللعبة هدية على Steam إلى حساب رابط الدعوة الذي تعطيه لنا.
+• لحسابات Steam التي دولتها مصر. راجعها في Steam: تفاصيل الحساب، الدولة.
+• تأكد أنك لا تملك اللعبة بالفعل: لا يضيف Steam نفس اللعبة مرتين إلى حساب واحد.
+• اقبل الهدية في Steam فور وصولها. يعيد Steam الهدية التي لا تُقبل خلال 30 يومًا.
+• بعد قبول الهدية لا يمكن إلغاء الطلب أو استرجاع المبلغ.
+• إذا لم نتمكن من إرسال اللعبة، نعيد لك المبلغ.`;
+
+const FAQS = [
+  {
+    questionEn: 'Where do I find my Steam Quick Invite link?',
+    questionAr: 'أين أجد رابط الدعوة السريعة في Steam؟',
+    answerEn:
+      'Open Steam, click your name, then Friends, then Add a Friend. Under Quick Invite, press Copy. The link looks like https://s.team/p/abcd-efgh/ABCDEFGH. A normal profile link does not work.',
+    answerAr:
+      'افتح Steam واضغط على اسمك، ثم الأصدقاء، ثم إضافة صديق. تحت الدعوة السريعة اضغط نسخ. شكل الرابط: https://s.team/p/abcd-efgh/ABCDEFGH. رابط الملف الشخصي العادي لا يعمل.',
+  },
+  {
+    questionEn: 'Do you need my Steam password?',
+    questionAr: 'هل تحتاجون كلمة مرور Steam؟',
+    answerEn:
+      'No. We only need the invite link. Never share your password or Steam Guard code with anyone, us included.',
+    answerAr: 'لا. نحتاج رابط الدعوة فقط. لا تشارك كلمة المرور أو رمز Steam Guard مع أي أحد، ولا معنا نحن.',
+  },
+  {
+    questionEn: 'Is it a code or a gift?',
+    questionAr: 'هل هي كود أم هدية؟',
+    answerEn:
+      'A gift. There is no code to type: the full game goes to your own Steam library and stays there.',
+    answerAr: 'هدية. لا يوجد كود تكتبه: تصل اللعبة كاملة إلى مكتبة Steam الخاصة بك وتبقى فيها.',
+  },
+  {
+    questionEn: 'What if my link does not work?',
+    questionAr: 'ماذا لو لم يعمل الرابط؟',
+    answerEn: 'Your order page asks you for a new one and we send the gift again. You do not pay twice.',
+    answerAr: 'تطلب منك صفحة الطلب رابطًا جديدًا ونرسل الهدية مرة أخرى. لا تدفع مرتين.',
+  },
+  {
+    questionEn: 'Which accounts does it work with?',
+    questionAr: 'مع أي حسابات تعمل؟',
+    answerEn:
+      'Steam accounts whose country is Egypt. A gift for one country cannot be accepted by an account from another price region.',
+    answerAr: 'حسابات Steam التي دولتها مصر. لا يمكن لحساب من منطقة أسعار أخرى قبول الهدية.',
+  },
+];
+
+/** The product as it is saved, and its lists */
+export function gameTexts(game: Pick<SteamGame, 'name'>, ready?: ReadyGame) {
+  const nameEn = (ready?.nameEn ?? game.name).replace(/[™®©]/g, '').trim().slice(0, 150);
+  const nameAr = ready?.nameAr ?? nameEn;
+  const account = ready?.account;
+  return {
+    product: {
+      nameEn,
+      nameAr,
+      descriptionEn:
+        ready?.descriptionEn ??
+        `Get ${nameEn} as a gift on your own Steam account. Paste your invite link and pay in EGP.`,
+      descriptionAr:
+        ready?.descriptionAr ??
+        `احصل على ${nameAr} هدية على حساب Steam الخاص بك. الصق رابط الدعوة وادفع بالجنيه المصري.`,
+      contentEn: ready?.contentEn ?? null,
+      contentAr: ready?.contentAr ?? null,
+      metaTitleEn: `Buy ${nameEn} on Steam in Egypt | GameArc`,
+      metaTitleAr: `شراء ${nameAr} على ستيم في مصر | GameArc`,
+      metaDescriptionEn: `Buy ${nameEn} for PC as a Steam gift and pay in Egyptian pounds. Paste your Steam invite link and get the game in your own library.`,
+      metaDescriptionAr: `اشترِ لعبة ${nameAr} للكمبيوتر كهدية Steam وادفع بالجنيه المصري. الصق رابط دعوة Steam وتصل اللعبة إلى مكتبتك.`,
+      imageAltEn: `${nameEn} Steam game cover`,
+      imageAltAr: `غلاف لعبة ${nameAr} على ستيم`,
+      regionNoteEn: 'For Steam accounts in Egypt only.',
+      regionNoteAr: 'لحسابات Steam في مصر فقط.',
+      noteEn: account?.en ?? null,
+      noteAr: account?.ar ?? null,
+      termsEn: TERMS_EN,
+      termsAr: TERMS_AR,
+    },
+    tags: [{ labelEn: 'Steam gift', labelAr: 'هدية Steam' }, ...(ready?.tags ?? [])].slice(0, 3),
+    faqs: FAQS,
+    steps: STEPS,
+    category: {
+      nameEn: 'Steam games',
+      nameAr: 'ألعاب ستيم',
+      descriptionEn: 'PC games sent as a gift to your own Steam account. Pay in Egyptian pounds.',
+      descriptionAr: 'ألعاب كمبيوتر تصل هدية إلى حساب Steam الخاص بك. ادفع بالجنيه المصري.',
+      metaTitleEn: 'Buy Steam games in Egypt | GameArc',
+      metaTitleAr: 'شراء ألعاب ستيم في مصر | GameArc',
+      metaDescriptionEn:
+        'Buy PC games as Steam gifts in Egypt and pay in Egyptian pounds. The game goes to your own Steam library.',
+      metaDescriptionAr:
+        'اشترِ ألعاب الكمبيوتر كهدايا Steam في مصر وادفع بالجنيه المصري. تصل اللعبة إلى مكتبة Steam الخاصة بك.',
+    },
+  };
+}
+export type GameTexts = ReturnType<typeof gameTexts>;
+
+const EDITIONS: [RegExp, string, string][] = [
+  [/^(standard edition|standard)?$/i, 'Standard Edition', 'النسخة العادية'],
+  [/^digital deluxe edition$/i, 'Digital Deluxe Edition', 'نسخة ديجيتال ديلوكس'],
+  [/^deluxe edition$/i, 'Deluxe Edition', 'نسخة ديلوكس'],
+  [/^premium edition$/i, 'Premium Edition', 'نسخة بريميوم'],
+  [/^ultimate edition$/i, 'Ultimate Edition', 'نسخة ألتيميت'],
+  [/^gold edition$/i, 'Gold Edition', 'النسخة الذهبية'],
+  [/^definitive edition$/i, 'Definitive Edition', 'نسخة ديفينيتيف'],
+];
+
+/** "Metro Exodus - Gold Edition" → "Gold Edition": the page already says which game it is */
+export function editionName(game: string, edition: string) {
+  const clean = (s: string) => s.replace(/[™®©]/g, '').replace(/\s+/g, ' ').trim();
+  const [name, full] = [clean(game), clean(edition)];
+  const rest = full.toLowerCase().startsWith(name.toLowerCase())
+    ? full.slice(name.length).replace(/^[\s:–-]+/, '')
+    : full;
+  const known = EDITIONS.find(([pattern]) => pattern.test(rest));
+  return known
+    ? { nameEn: known[1], nameAr: known[2] }
+    : { nameEn: rest.slice(0, 150), nameAr: rest.slice(0, 150) };
+}

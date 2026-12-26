@@ -3,11 +3,12 @@
  * in the page's language (the API client sends Accept-Language): one `name`, not nameEn/nameAr.
  */
 
-declare type ProductKind = "TOPUP" | "GIFT_CARD";
+declare type ProductKind = "TOPUP" | "GIFT_CARD" | "STEAM_GAME";
 
 declare type PackageBadge = "HOT" | "POPULAR" | "NEW" | "LIMITED";
 
-declare type CheckoutFieldKind = "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD";
+declare type CheckoutFieldKind =
+  "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD" | "STEAM_INVITE";
 
 declare type StorePageKey = "about" | "terms" | "privacy" | "refund" | "delivery" | "contact";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Gift, Zap } from "lucide-react";
+import { Check, Gamepad2, Gift, Zap } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef } from "react";
 import { useWatch } from "react-hook-form";
@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils/cn";
 import { FieldPair, Hint, Message, type ProductForm, SwitchField, TextField } from "./form-parts";
 import ProductReadiness, { type ReadinessTab } from "./product-readiness";
 
-const KIND_ICON = { TOPUP: Zap, GIFT_CARD: Gift } as const;
+const KIND_ICON = { TOPUP: Zap, GIFT_CARD: Gift, STEAM_GAME: Gamepad2 } as const;
 
 export default function ProductContent({
   form,
@@ -34,6 +34,9 @@ export default function ProductContent({
   const t = useTranslations("Products");
   const locale = useLocale();
   const nameEn = useWatch({ control: form.control, name: "nameEn" });
+  const savedKind = form.formState.defaultValues?.kind;
+  // A Steam game is added from its own page and stays one
+  const kinds = PRODUCT_KINDS.filter((k) => (savedKind === "STEAM_GAME") === (k === "STEAM_GAME"));
 
   // On a new product the link follows the English name until the admin edits the link
   const slugEdited = useRef(!isNew);
@@ -58,7 +61,7 @@ export default function ProductContent({
               <FormItem className="w-full">
                 <FormLabel className="sr-only">{t("kind")}</FormLabel>
                 <div role="radiogroup" aria-label={t("kind")} className="grid gap-3 sm:grid-cols-2">
-                  {PRODUCT_KINDS.map((kind) => {
+                  {kinds.map((kind) => {
                     const Icon = KIND_ICON[kind];
                     const selected = field.value === kind;
                     return (

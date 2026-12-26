@@ -27,7 +27,7 @@ type Props = {
 };
 
 const LIMIT = 24;
-const KIND_VALUES: ProductKind[] = ["TOPUP", "GIFT_CARD"];
+const KIND_VALUES: ProductKind[] = ["TOPUP", "GIFT_CARD", "STEAM_GAME"];
 
 /** The page, filter and search from the address; anything odd falls back to page 1 / all / no search */
 function readQuery(query: { page?: string; kind?: string; q?: string }) {
@@ -71,7 +71,10 @@ export default async function ShopPage({ params, searchParams }: Props) {
   const data = result;
   const products = (data?.data ?? []).map((p) => toCatalogueProduct(p, locale));
   // The top of the page never changes with a search or a filter: it always counts the whole store
-  const [whole] = filtered ? await catchError(() => getStoreProducts({ limit: 1 })) : [data];
+  const [[whole], [games]] = await Promise.all([
+    filtered ? catchError(() => getStoreProducts({ limit: 1 })) : [data],
+    catchError(() => getStoreProducts({ kind: "STEAM_GAME", limit: 1 })),
+  ]);
   const storeTotal = whole?.meta.total ?? 0;
 
   // Structured data (the plain list only)
@@ -112,7 +115,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
       </TitleBand>
 
       <div className="container-page flex flex-col gap-5 py-6 lg:gap-7 lg:py-10">
-        <ShopBrowser initial={{ q, kind, page, data }} limit={LIMIT} />
+        <ShopBrowser initial={{ q, kind, page, data }} limit={LIMIT} steam={Boolean(games?.meta.total)} />
       </div>
     </div>
   );

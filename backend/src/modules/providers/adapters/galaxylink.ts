@@ -1,5 +1,6 @@
-import { createHash } from 'node:crypto';
 import { env, realPurchases } from '../../../config/env';
+import { GalaxyLinkError, NAME, call, get } from './galaxylink-client';
+import { placeGift, checkGift, isSteamSku, quoteGift } from './galaxylink-steam';
 import { codesFrom, priceJumped, result, serverOptions, writeFailure } from './orders';
 import type {
   CatalogBatch,
@@ -17,14 +18,12 @@ import {
   ProviderError,
   absoluteUrl,
   bool,
-  createThrottle,
   decimal,
   int,
   isObject,
   logSample,
   pickArray,
   regionCodeFor,
-  requestJson,
   str,
 } from './utils';
 
@@ -40,124 +39,16 @@ import {
  * - `voucher` → gift cards (a code is delivered). The category is the brand.
  * - `topup-login` → top-ups bought with the buyer's game account login (an operator signs in and tops up).
  *   They are ordered through POST /orders/topup/login with the fields the category's `forms` ask for.
- * Left out: `key` (single-game Steam keys, like GamesDrop's CD keys) and `roblox-login`. Steam Top-Up, eSIM,
- * OpenRouter and Steam Gifts are separate services outside Products List.
+ * Left out: `key` (single-game Steam keys, like GamesDrop's CD keys) and `roblox-login`. Steam Top-Up, eSIM and
+ * OpenRouter are separate services outside Products List. So are Steam Gifts: see galaxylink-steam.ts.
  * A login order the operator needs a confirmation code for (client_code_state = 1) waits at GalaxyLink:
  * there is no way yet for the customer to send it, so support sends it from the GalaxyLink panel.
  * Prices are USD strings (the balance is charged in USD). Products have no image: the category's is used.
  */
-const NAME = 'GalaxyLink';
 const PAGE_SIZE = 500;
 const MAX_PAGES = 200;
 const CURRENCY = 'USD';
 const TYPES = ['topup', 'topup-login', 'voucher'] as const;
-
-/** No published rate limit: keep calls spaced, and wait out a -9 when it comes anyway */
-const throttle = createThrottle(300);
-const RATE_LIMIT_WAITS_MS = [5_000, 15_000, 30_000];
-
-const TOKEN_ERRORS = new Set([-6, -8]);
-
-let cachedToken: { value: string; renewAt: number } | null = null;
-
-class GalaxyLinkError extends ProviderError {
-  constructor(
-    readonly code: number,
-    message: string,
-  ) {
-    super(NAME, message);
-  }
-}
-
-/** `{code, message}`: 0 is success */
-function checkCode(body: unknown): Record<string, unknown> {
-  if (!isObject(body)) throw new ProviderError(NAME, 'unexpected answer');
-  const code = typeof body.code === 'number' ? body.code : Number(body.code ?? 0);
-  if (code !== 0) {
-    const message = str(body.message);
-    throw new GalaxyLinkError(code, message ? `${message} (code ${code})` : `error code ${code}`);
-  }
-  return body;
-}
-
-async function getToken(base: string): Promise<string> {
-  if (cachedToken && cachedToken.renewAt > Date.now()) return cachedToken.value;
-
-  const clientId = Number(env.GALAXYLINK_CLIENT_ID);
-  if (!Number.isInteger(clientId)) throw new ProviderError(NAME, 'GALAXYLINK_CLIENT_ID must be a number');
-  const timestamp = Math.floor(Date.now() / 1000);
-  const sign = createHash('sha256')
-    .update(`${env.GALAXYLINK_API_KEY ?? ''}${timestamp}`)
-    .digest('hex');
-
-  const body = checkCode(
-    await requestJson(
-      NAME,
-      `${base}/auth/token`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ client_id: clientId, timestamp, sign }),
-      },
-      { throttle },
-    ),
-  );
-  const token = str(body.token);
-  if (!token) throw new ProviderError(NAME, 'the auth answer had no token');
-
-  // Renew 5 minutes before valid_thru (2 hours by the docs)
-  const validThru = Date.parse(str(body.valid_thru) ?? '');
-  const expiresAt = Number.isFinite(validThru) ? validThru : Date.now() + 2 * 60 * 60 * 1000;
-  cachedToken = { value: token, renewAt: expiresAt - 5 * 60 * 1000 };
-  return token;
-}
-
-/** An authorized GET. A rejected token is renewed once; a rate limit is waited out. */
-function get(base: string, path: string, params: Record<string, string | number> = {}) {
-  return call(base, path, { params });
-}
-
-/**
- * An authorized call. A rejected token is renewed once and a rate limit is waited out: both are refused before
- * anything happens, so even an order can be sent again. A lost connection on a write is never retried.
- */
-async function call(
-  base: string,
-  path: string,
-  { params = {}, body, read }: { params?: Record<string, string | number>; body?: unknown; read?: boolean },
-) {
-  const url = new URL(`${base}${path}`);
-  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value));
-  const init = (token: string): RequestInit =>
-    body === undefined
-      ? { headers: { 'X-Access-Token': token } }
-      : {
-          method: 'POST',
-          headers: { 'X-Access-Token': token, 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        };
-
-  let renewed = false;
-  for (let attempt = 0; ; attempt++) {
-    const token = await getToken(base);
-    try {
-      return checkCode(await requestJson(NAME, url.toString(), init(token), { throttle, read }));
-    } catch (err) {
-      if (!(err instanceof GalaxyLinkError)) throw err;
-      if (TOKEN_ERRORS.has(err.code) && !renewed) {
-        cachedToken = null;
-        renewed = true;
-        continue;
-      }
-      const wait = RATE_LIMIT_WAITS_MS[attempt];
-      if (err.code === -9 && wait !== undefined) {
-        await new Promise((resolve) => setTimeout(resolve, wait));
-        continue;
-      }
-      throw err;
-    }
-  }
-}
 
 /** Walks a paged list (`page`, `pages`), one page at a time */
 async function* pages(base: string, path: string, params: Record<string, string>, key: string) {
@@ -218,6 +109,7 @@ export function splitCategoryName(name: string): { base: string; code: string; r
 
 export const galaxylink: ProviderAdapter = {
   noTestMode: true,
+  simulates: isSteamSku,
   topupQuantity: true,
   testOnly: () => !realPurchases, // with noTestMode: no order of any kind outside Production
   isConfigured: () => Boolean(env.GALAXYLINK_CLIENT_ID && env.GALAXYLINK_API_KEY),
@@ -436,7 +328,12 @@ function loginOrderFields(forms: string[], fields: OrderFields): Record<string, 
 }
 
 Object.assign(galaxylink, {
+  async quoteOrder(input, _quantity, { apiBaseUrl }) {
+    if (isSteamSku(input.sku)) await quoteGift(apiBaseUrl.replace(/\/+$/, ''), input);
+  },
+
   async placeOrder({ apiBaseUrl }: ProviderConfig, input: PlaceOrderInput): Promise<OrderResult> {
+    if (isSteamSku(input.sku)) return placeGift(apiBaseUrl.replace(/\/+$/, ''), input);
     if (input.testMode) return result('REJECTED', { error: 'GalaxyLink has no test mode' });
     const base = apiBaseUrl.replace(/\/+$/, '');
 
@@ -498,6 +395,7 @@ Object.assign(galaxylink, {
   },
 
   async checkOrder({ apiBaseUrl }: ProviderConfig, input: CheckOrderInput): Promise<OrderResult> {
+    if (isSteamSku(input.sku)) return checkGift(apiBaseUrl.replace(/\/+$/, ''), input);
     return infoByPartnerId(
       apiBaseUrl.replace(/\/+$/, ''),
       input.kind,

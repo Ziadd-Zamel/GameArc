@@ -23,6 +23,7 @@ import {
   removeSavedAccountBody,
   savedAccountsQuery,
   serversQuery,
+  steamInviteBody,
   verifyPlayerBody,
 } from './orders.schema';
 import { createReviewBody } from '../reviews/reviews.schema';
@@ -147,6 +148,18 @@ doc({
   params: idParams,
 });
 router.post('/me/:id/cancel', localized, orders.cancelMine);
+
+doc({
+  method: 'post',
+  path: '/orders/me/{id}/steam-invite',
+  tag,
+  summary:
+    'A new Steam invite link for my order that waits for one (waitingFor NEW_INVITE): the gift is sent again',
+  auth: true,
+  params: idParams,
+  body: steamInviteBody,
+});
+router.post('/me/:id/steam-invite', localized, orderLimiter, orders.sendSteamInvite);
 
 doc({
   method: 'post',

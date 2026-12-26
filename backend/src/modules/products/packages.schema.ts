@@ -43,6 +43,8 @@ const zonePrice = z
     /** How the discount from compareAtPrice was set. price must be its result, rounded up to a whole number */
     discountType: z.enum(['FIXED', 'PERCENT']).nullable().default(null),
     discountValue: money.nullable().default(null),
+    /** Steam games: price follows the supplier's cost and keeps this margin (% of the price). null = the price as sent */
+    autoMarginPct: z.number().min(0).max(90).nullable().default(null),
   })
   .strict()
   .refine((v) => v.compareAtPrice === null || v.compareAtPrice > v.price, {

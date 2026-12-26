@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   FlaskConical,
+  Gamepad2,
   Gift,
   Loader2,
   PackageCheck,
@@ -191,7 +192,7 @@ function Actions({ order }: { order: OrderDetails }) {
           {t("retry")}
         </Button>
       ) : null}
-      {["PENDING_PAYMENT", "PAID", "FAILED"].includes(order.status)
+      {["PENDING_PAYMENT", "PAID", "FAILED"].includes(order.status) || order.waitingFor === "NEW_INVITE"
         ? confirm(
             "cancel",
             <Ban className="size-4" />,
@@ -285,7 +286,7 @@ function Hero({ order }: { order: OrderDetails }) {
   const format = useFormatter();
   const money = moneyOf(format);
   const live = order.status === "PAID" || order.status === "PROCESSING";
-  const KindIcon = order.kind === "TOPUP" ? Zap : Gift;
+  const KindIcon = { TOPUP: Zap, GIFT_CARD: Gift, STEAM_GAME: Gamepad2 }[order.kind];
 
   return (
     <div className="space-y-6 rounded-2xl bg-surface-raised p-5">
@@ -482,7 +483,15 @@ function Delivery({ order }: { order: OrderDetails }) {
   const done = order.status === "COMPLETED" || (order.status === "REFUNDED" && order.completedAt);
 
   return (
-    <SectionCard title={order.kind === "TOPUP" ? t("delivery_topup") : t("delivery_gift_card")}>
+    <SectionCard
+      title={
+        {
+          TOPUP: t("delivery_topup"),
+          GIFT_CARD: t("delivery_gift_card"),
+          STEAM_GAME: t("delivery_steam_game"),
+        }[order.kind]
+      }
+    >
       <div className="space-y-4">
         {/* Where it goes */}
         {fields.length > 0 && (
@@ -508,7 +517,7 @@ function Delivery({ order }: { order: OrderDetails }) {
         )}
 
         {/* What happened */}
-        {order.kind === "TOPUP" ? (
+        {order.kind !== "GIFT_CARD" ? (
           <div
             className={cn(
               "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold",
@@ -516,7 +525,17 @@ function Delivery({ order }: { order: OrderDetails }) {
             )}
           >
             {done ? <PackageCheck className="size-5" /> : <Truck className="size-5" />}
-            {done ? t("topup_done") : t("topup_waiting")}
+            {order.kind === "STEAM_GAME"
+              ? t(
+                  done
+                    ? "steam_done"
+                    : order.waitingFor
+                      ? `steam_waiting.${order.waitingFor}`
+                      : "steam_sending",
+                )
+              : done
+                ? t("topup_done")
+                : t("topup_waiting")}
           </div>
         ) : order.codes.length > 0 ? (
           <Codes codes={order.codes} />

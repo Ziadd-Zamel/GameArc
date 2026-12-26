@@ -113,8 +113,11 @@ function byUnit(group: PackageGroup, locale: string): PackageGroup[] {
 
 export function toProductView(p: StoreProduct, locale: string): ProductView {
   const gift = p.kind === "GIFT_CARD";
-  const art = p.cardImageUrl
-    ? { src: p.cardImageUrl, alt: p.imageAlt ?? p.name, width: gift ? 500 : 600, height: gift ? 700 : 900 }
+  const steam = p.kind === "STEAM_GAME";
+  // A Steam game has one cover, already tall
+  const cover = p.cardImageUrl ?? (steam ? p.imageUrl : null);
+  const art = cover
+    ? { src: cover, alt: p.imageAlt ?? p.name, width: gift ? 500 : 600, height: gift ? 700 : 900 }
     : null;
   // A gift card's values always carry a picture: their own, or the product's master card
   const master = gift
@@ -129,7 +132,13 @@ export function toProductView(p: StoreProduct, locale: string): ProductView {
       const key = pack.groupId ?? "";
       byGroup.set(key, [
         ...(byGroup.get(key) ?? []),
-        toPackage(withPicture(pack, r.packages, p.imageUrl), master),
+        // The same cover on every edition says nothing
+        toPackage(
+          steam && pack.imageUrl === p.imageUrl
+            ? { ...pack, imageUrl: null }
+            : withPicture(pack, r.packages, p.imageUrl),
+          master,
+        ),
       ]);
     }
     const groups: PackageGroup[] = [...byGroup.entries()].map(([id, options]) => ({

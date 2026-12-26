@@ -1121,6 +1121,8 @@ function AmountPackages({
                       stack
                         ? "line-clamp-2 text-[13.5px] leading-[1.3] [overflow-wrap:anywhere] @min-[440px]/picker:text-[16px]"
                         : "pe-[18px] [overflow-wrap:anywhere] @max-[439px]/picker:pe-0 @max-[439px]/picker:text-[16px] @max-[439px]/picker:whitespace-nowrap @max-[439px]/picker:[overflow-wrap:normal]",
+                      // No picture above it: the name stays clear of the tick
+                      stack && !p.art && "px-5",
                     )}
                   >
                     {p.name}

@@ -487,7 +487,7 @@ export default function CheckoutView({
           <div className="flex flex-col">
             <div className="flex items-center gap-3.5 pb-4">
               {thumb ? (
-                <OrderThumb src={thumb.src} gift={gift} />
+                <OrderThumb src={thumb.src} gift={view.kind !== "TOPUP"} />
               ) : (
                 <ArtPending ratio="1/1" name={view.name} className="w-16 flex-none rounded-[12px]" />
               )}
@@ -505,7 +505,7 @@ export default function CheckoutView({
             </div>
 
             <dl>
-              <OrderRow label={t("package")}>
+              <OrderRow label={t(view.kind === "STEAM_GAME" ? "edition" : "package")}>
                 <bdi>{pkg.name}</bdi>
                 {draft.quantity > 1 ? (
                   <>
@@ -543,7 +543,11 @@ export default function CheckoutView({
                 </OrderRow>
               ))}
             </dl>
-            {accountRows.length > 0 ? <p className="text-[13px] text-fg-muted">{t("checkAccount")}</p> : null}
+            {accountRows.length > 0 ? (
+              <p className="text-[13px] text-fg-muted">
+                {t(view.kind === "STEAM_GAME" ? "checkInvite" : "checkAccount")}
+              </p>
+            ) : null}
           </div>
 
           <div className="hidden flex-col gap-3.5 lg:flex">

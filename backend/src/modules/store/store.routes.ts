@@ -19,7 +19,7 @@ const zoneQuery = z.object({ zone: z.string().trim().length(2).optional() });
 const productsQuery = paginationQuery.extend({
   zone: zoneQuery.shape.zone,
   q: z.string().trim().max(100).optional(),
-  kind: z.enum(['TOPUP', 'GIFT_CARD']).optional(),
+  kind: z.enum(['TOPUP', 'GIFT_CARD', 'STEAM_GAME']).optional(),
   limit: z.coerce.number().int().min(1).max(48).default(24),
 });
 export type StoreProductsQuery = z.infer<typeof productsQuery>;

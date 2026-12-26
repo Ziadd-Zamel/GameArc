@@ -82,11 +82,16 @@ export default function ProductReadiness({
         ok: shown.every((p) => p.prices.every((x) => x.profit === null || x.profit >= 0)),
         tab: "packages",
       },
-      {
-        key: "units",
-        ok: shown.length > 0 && shown.every((p) => p.units !== null),
-        tab: "packages",
-      },
+      // Editions of a game are not amounts
+      ...(kind === "STEAM_GAME"
+        ? []
+        : [
+            {
+              key: "units",
+              ok: shown.length > 0 && shown.every((p) => p.units !== null),
+              tab: "packages" as const,
+            },
+          ]),
     );
   }
 

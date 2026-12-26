@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  Gamepad2,
   Gift,
   Globe,
   Headphones,
@@ -141,8 +142,12 @@ export default function StorePreview({ product, tree }: { product: Product; tree
     pick({ en: f.labelEn, ar: f.labelAr }) || tCheckout(`kinds.${f.kind}`);
   const firstField = product.checkoutFields[0];
   const Chevron = ar ? ChevronLeft : ChevronRight;
-  const KindIcon = product.kind === "TOPUP" ? Zap : Gift;
-  const kindLabel = product.kind === "TOPUP" ? t("top_up") : t("gift_card");
+  const KindIcon = { TOPUP: Zap, GIFT_CARD: Gift, STEAM_GAME: Gamepad2 }[product.kind];
+  const kindLabel = {
+    TOPUP: t("top_up"),
+    GIFT_CARD: t("gift_card"),
+    STEAM_GAME: t("steam_game"),
+  }[product.kind];
   const off = selected ? discountPct(selected.price, selected.compareAtPrice) : null;
   const filledAccount = firstField ? fields[firstField.kind] : "";
   const router = useRouter();

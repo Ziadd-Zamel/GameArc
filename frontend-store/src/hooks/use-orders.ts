@@ -22,6 +22,7 @@ import {
   quoteOrderService,
   removeSavedAccountService,
   reviewOrderService,
+  sendSteamInviteService,
   verifyPlayerService,
 } from "@/lib/services/order.service";
 import { callAction } from "@/lib/utils/call-action";
@@ -105,6 +106,16 @@ export function useCancelOrder() {
   });
 }
 
+/** A new Steam invite link for an order that waits for one */
+export function useSendSteamInvite(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (inviteUrl: string) => callAction(sendSteamInviteService, { id, inviteUrl }),
+    // Sent from another tab meanwhile: the order as it is now decides what the page shows
+    onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.orders.all }),
+  });
+}
+
 export function useMyOrders(query: MyOrdersInput = {}) {
   return useQuery({
     queryKey: queryKeys.orders.list(query),
@@ -177,7 +188,11 @@ export function useMyOrder(id: string | null | undefined, { poll = false, interv
         .getQueriesData<Paginated<MyOrder>>({ queryKey: ["orders", "list"] })
         .flatMap(([, list]) => list?.data ?? [])
         .find((o) => o.id === id),
-    refetchInterval: (query) =>
-      poll && query.state.data && MOVING.includes(query.state.data.status) ? intervalMs : false,
+    refetchInterval: (query) => {
+      const order = query.state.data;
+      if (!poll || !order || !MOVING.includes(order.status)) return false;
+      // Waiting for the customer can take days
+      return order.waitingFor ? intervalMs * 3 : intervalMs;
+    },
   });
 }

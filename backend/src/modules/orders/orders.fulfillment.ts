@@ -3,7 +3,7 @@ import { recordActivity } from '../../lib/activity';
 import { logOrder } from './orders.activity';
 import { canAfford, isNoFunds, markEmpty, spend } from '../providers/providers.balance';
 import { NOT_PAID_IN_TIME, checkUnpaidInvoices } from '../payments/payments.service';
-import type { OrderAttempt, OrderAttemptStatus } from '@prisma/client';
+import type { Order, OrderAttempt, OrderAttemptStatus, OrderWait } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import { logger } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
@@ -15,6 +15,7 @@ import { getSettings } from '../settings/settings.service';
 import {
   LOGIN_MISSING,
   adapterFields,
+  costsMoreThanPaid,
   eligibleOffers,
   forgetOldPasswords,
   forgetPasswords,
@@ -27,6 +28,9 @@ import { cleanupCheckouts } from '../checkout/checkout.service';
 import { pruneOldEvents } from '../analytics/events.service';
 import { forgetOldTracking, reportPaidOrders } from '../analytics/purchases.service';
 import { sealCode } from '../../lib/code-vault';
+import { env } from '../../config/env';
+import { sendMailInBackground } from '../../lib/mailer';
+import { steamGiftEmail } from '../../lib/emails/steam-gift';
 
 /**
  * Buys paid orders from the providers. Runs in one process only (the cluster primary, see server.ts),
@@ -37,6 +41,8 @@ import { sealCode } from '../../lib/code-vault';
  * (out of stock, price up, bad player ID) or fails is skipped for the next one. A provider order with no clear
  * answer (UNKNOWN) may have gone through, so nothing more is bought for the order until it is checked.
  * Provider orders still running are checked every 30 s at first, then less often.
+ * An order only its customer can move on (waitingFor) stays out of the way: a sent Steam gift is asked about on its
+ * own slow list until they accept it, and a refused invite link waits for a new one.
  */
 const TICK_MS = 3_000;
 const PAY_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -87,6 +93,8 @@ export function startFulfillment() {
   setInterval(() => void run(), TICK_MS);
   logger.info('Order fulfilment started');
 }
+
+const GIFT_BATCH = 5;
 
 /** Any fixed number: the Postgres advisory lock only one fulfilment round at a time may hold */
 const ROUND_LOCK = 7_314_001;
@@ -152,14 +160,23 @@ async function tick() {
 
   const settings = await getSettings();
   // Two batches: orders waiting for a supplier's answer never keep new paid ones from being bought
-  const next = (where: Prisma.OrderWhereInput) =>
-    prisma.order.findMany({ where, orderBy: { paidAt: 'asc' }, select: { id: true }, take: BATCH });
-  const [paid, processing] = await Promise.all([
+  const next = (where: Prisma.OrderWhereInput, take = BATCH) =>
+    prisma.order.findMany({ where, orderBy: { paidAt: 'asc' }, select: { id: true }, take });
+  const [paid, processing, gifts] = await Promise.all([
     // Auto fulfil off: paid orders wait for "Fulfil now" in the dashboard (test orders always go)
     next({ status: 'PAID', ...(!settings.autoFulfill && { isTest: true }) }),
-    next({ status: 'PROCESSING' }),
+    next({
+      status: 'PROCESSING',
+      waitingFor: null,
+      OR: [{ attempts: { none: { status: { in: IN_FLIGHT } } } }, { attempts: { some: dueAttempts(false) } }],
+    }),
+    // Few at a time: they wait for the customer, new paid orders should not wait for them
+    next(
+      { status: 'PROCESSING', waitingFor: 'ACCEPT_GIFT', attempts: { some: dueAttempts(true) } },
+      GIFT_BATCH,
+    ),
   ]);
-  for (const { id } of [...paid, ...processing]) {
+  for (const { id } of [...paid, ...processing, ...gifts]) {
     // Well before the lock's time is up: the rest go in the next round, under a fresh lock
     if (Date.now() - startedAt > ROUND_LOCK_TIMEOUT_MS / 2) break;
     await advance(id);
@@ -178,19 +195,43 @@ function transactionId(order: { id: string; number: number; isTest: boolean }, s
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
-/** How long to wait before asking the provider again about one of its orders; null = stop asking (support checks it) */
-function checkEvery(a: OrderAttempt): number | null {
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+/** How often the provider is asked again about one of its orders, by the order's age. Older ones: support checks them */
+const CHECKS = [
+  { until: 10 * MINUTE_MS, every: 30_000 },
+  { until: DAY_MS, every: 5 * MINUTE_MS },
+  { until: 7 * DAY_MS, every: 60 * MINUTE_MS },
+];
+/** A sent gift waits for its customer: Steam takes it back after 30 days */
+const GIFT_CHECKS = [
+  { until: 60 * MINUTE_MS, every: 2 * MINUTE_MS },
+  { until: DAY_MS, every: 15 * MINUTE_MS },
+  { until: 40 * DAY_MS, every: 60 * MINUTE_MS },
+];
+
+function isDue(a: OrderAttempt, gift: boolean) {
+  if (checkSoon.delete(a.id)) return true;
   const age = Date.now() - a.createdAt.getTime();
-  if (age < 10 * 60 * 1000) return 30_000;
-  if (age < 24 * 60 * 60 * 1000) return 5 * 60 * 1000;
-  return null;
+  if (!a.checkedAt) return age >= FIRST_CHECK_AFTER_MS;
+  const step = (gift ? GIFT_CHECKS : CHECKS).find((s) => age < s.until);
+  return step !== undefined && Date.now() - a.checkedAt.getTime() >= step.every;
 }
 
-function isDue(a: OrderAttempt) {
-  if (checkSoon.delete(a.id)) return true;
-  if (!a.checkedAt) return Date.now() - a.createdAt.getTime() >= FIRST_CHECK_AFTER_MS;
-  const every = checkEvery(a);
-  return every !== null && Date.now() - a.checkedAt.getTime() >= every;
+/** The same rule in the database: orders that are not due never fill the batch and keep others from being checked */
+function dueAttempts(gift: boolean): Prisma.OrderAttemptWhereInput {
+  const ago = (ms: number) => new Date(Date.now() - ms);
+  return {
+    status: { in: IN_FLIGHT },
+    OR: [
+      { id: { in: [...checkSoon] } },
+      { checkedAt: null },
+      ...(gift ? GIFT_CHECKS : CHECKS).map(({ until, every }, i, all) => ({
+        createdAt: { gt: ago(until), ...(i > 0 && { lte: ago(all[i - 1]!.until) }) },
+        checkedAt: { lte: ago(every) },
+      })),
+    ],
+  };
 }
 
 async function saveResult(attempt: OrderAttempt, res: OrderResult): Promise<OrderAttempt> {
@@ -209,6 +250,16 @@ async function saveResult(attempt: OrderAttempt, res: OrderResult): Promise<Orde
     });
     // Only gift cards deliver codes. A top-up is credited to the player; in test mode GamesDrop answers every
     // order with the key of its test gift card, which means nothing for a top-up
+    if (updated.count === 1) {
+      const waitingFor = res.waitingFor ?? null;
+      // A sent gift stays sent until it is accepted or refunded: an unclear answer in between changes nothing
+      const unclear = waitingFor === null && IN_FLIGHT.includes(res.state);
+      if (!unclear)
+        await tx.order.updateMany({
+          where: { id: attempt.orderId, ...(waitingFor === null && { waitingFor: { not: null } }) },
+          data: { waitingFor },
+        });
+    }
     if (
       updated.count === 1 &&
       res.state === 'COMPLETED' &&
@@ -279,6 +330,7 @@ async function work(orderId: string) {
     include: { attempts: { orderBy: { createdAt: 'asc' } } },
   });
   if (!order || (order.status !== 'PAID' && order.status !== 'PROCESSING')) return;
+  if (order.waitingFor === 'NEW_INVITE') return;
   if (order.status === 'PAID') {
     const { count } = await prisma.order.updateMany({
       where: { id: order.id, status: 'PAID' },
@@ -293,9 +345,15 @@ async function work(orderId: string) {
   const { password } = adapterFields(data);
   for (const a of order.attempts) {
     attempts.push(
-      IN_FLIGHT.includes(a.status) && isDue(a) ? await checkAttempt(a, order.isTest, password) : a,
+      IN_FLIGHT.includes(a.status) && isDue(a, order.waitingFor === 'ACCEPT_GIFT')
+        ? await checkAttempt(a, order.isTest, password)
+        : a,
     );
   }
+
+  let newInvite = false;
+  let waitingFor = await waitingNow(order);
+  if (waitingFor === 'NEW_INVITE') return;
 
   const units = order.quantity * order.deliverTimes;
   const isDouble = order.deliverTimes > 1;
@@ -366,6 +424,19 @@ async function work(orderId: string) {
         if (failed.has(key(offer.provider.id, offer.sku, quantity))) continue;
         if (tried.size > 0 && !tried.has(offer.id) && !settings.tryNextProvider) break;
         tried.add(offer.id);
+
+        if (
+          order.kind === 'STEAM_GAME' &&
+          (await costsMoreThanPaid(
+            offer,
+            order.unitPrice,
+            order.currency,
+            Number(settings.maxCostIncreasePct),
+          ))
+        ) {
+          lastError = `${offer.provider.name}: the game now costs more than the customer paid. Refund the order`;
+          continue;
+        }
 
         // Low-balance guard: a provider that can't pay for it is skipped, the next cheapest is tried
         // (a double is bought from a provider that can pay for all of it)
@@ -461,6 +532,12 @@ async function work(orderId: string) {
           }
           break;
         }
+        // No other supplier can use a link that doesn't work
+        if (res.waitingFor === 'NEW_INVITE') {
+          newInvite = true;
+          stop = true;
+          break;
+        }
         failed.add(key(offer.provider.id, offer.sku, quantity));
         if (res.state === 'FAILED') failed.add(key(offer.provider.id, offer.sku, 1));
         lastError = res.error;
@@ -469,6 +546,10 @@ async function work(orderId: string) {
       need -= placed;
     }
   }
+
+  waitingFor = await waitingNow(order, waitingFor);
+  // newInvite: the customer may have sent the new link already, the next round buys with it
+  if (newInvite || waitingFor === 'NEW_INVITE') return;
 
   // 3. Done, failed, or still waiting on providers
   completed = count(['COMPLETED']);
@@ -487,6 +568,44 @@ async function work(orderId: string) {
     logger.warn({ orderId: order.id }, 'Order failed');
     logOrder(order, 'order.failed', `Order #${order.number} failed: ${reason.trim()}`, 'ERROR');
   }
+}
+
+/** What the order waits for after its provider orders were saved. The customer is told by email when it changes */
+async function waitingNow(order: Order, before = order.waitingFor) {
+  const { waitingFor } = await prisma.order.findUniqueOrThrow({
+    where: { id: order.id },
+    select: { waitingFor: true },
+  });
+  if (waitingFor && waitingFor !== before) {
+    logOrder(
+      order,
+      waitingFor === 'NEW_INVITE' ? 'order.needs_invite' : 'order.gift_sent',
+      waitingFor === 'NEW_INVITE'
+        ? `Order #${order.number}: the Steam invite link does not work, waiting for a new one from the customer`
+        : `Order #${order.number}: Steam gift sent, waiting for the customer to accept it`,
+      waitingFor === 'NEW_INVITE' ? 'WARNING' : 'INFO',
+    );
+    await mailWaiting(order, waitingFor).catch((err: unknown) =>
+      logger.error({ err, orderId: order.id }, 'Steam gift email failed'),
+    );
+  }
+  return waitingFor;
+}
+
+async function mailWaiting(order: Order, waitingFor: OrderWait) {
+  const { email } = await prisma.user.findUniqueOrThrow({
+    where: { id: order.userId },
+    select: { email: true },
+  });
+  sendMailInBackground(
+    steamGiftEmail({
+      to: email,
+      waitingFor,
+      orderNumber: order.number,
+      game: order.productNameEn,
+      orderUrl: `${env.APP_URL}/ar/orders/${order.id}`,
+    }),
+  );
 }
 
 async function costOf(attempts: OrderAttempt[]) {

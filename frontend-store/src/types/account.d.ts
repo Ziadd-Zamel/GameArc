@@ -75,6 +75,8 @@ declare type CustomerOrder = {
   paymentAmount: DecimalString | null;
   /** Its last payment was refused, cancelled or ran out */
   paymentFailed: boolean;
+  /** A Steam gift waits for the customer: to accept it in Steam, or to send a new invite link */
+  waitingFor: "ACCEPT_GIFT" | "NEW_INVITE" | null;
 };
 
 /** One of my orders (GET /orders/me, /orders/me/:id) */

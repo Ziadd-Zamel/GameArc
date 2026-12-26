@@ -13,6 +13,17 @@ export const couponCodeField = z
 
 const text = z.string().trim().min(1).max(64);
 
+/** Steam's quick invite link. A profile link can't receive a gift, so it is refused here, before paying */
+export const steamInviteField = z
+  .string()
+  .trim()
+  .max(120)
+  .transform((v) => v.replace(/^(?:https?:\/\/)?s\.team\//i, 'https://s.team/').replace(/\/+$/, ''))
+  .refine((v) => /^https:\/\/s\.team\/p\/[a-z]{1,5}-[a-z]{1,5}\/[A-Z0-9]{6,12}$/i.test(v), {
+    message: 'Send the full Steam quick invite link: https://s.team/p/abcd-efgh/ABCDEFGH',
+  });
+export const steamInviteBody = z.object({ inviteUrl: steamInviteField }).strict();
+
 /** What the customer typed at checkout, by checkout field kind (the product says which it needs) */
 export const checkoutFields = z
   .object({
@@ -21,6 +32,7 @@ export const checkoutFields = z
     USERNAME: text,
     EMAIL: emailField,
     PHONE: phoneField,
+    STEAM_INVITE: steamInviteField,
     /** A game account password (login top-ups): kept as typed, never trimmed */
     PASSWORD: z.string().min(1).max(128),
   })

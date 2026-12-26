@@ -16,6 +16,7 @@ import {
   removeSavedAccountBody,
   savedAccountsQuery,
   serversQuery,
+  steamInviteBody,
   verifyPlayerBody,
 } from './orders.schema';
 import * as ordersService from './orders.service';
@@ -41,6 +42,11 @@ export async function getMine(req: Request, res: Response) {
 }
 export async function payLink(req: Request, res: Response) {
   res.json(await paymentsService.payLink(req.user!.id, id(req)));
+}
+
+export async function sendSteamInvite(req: Request, res: Response) {
+  const { inviteUrl } = steamInviteBody.parse(req.body);
+  res.json(await ordersService.sendSteamInvite(req.user!.id, id(req), inviteUrl));
 }
 
 export async function cancelMine(req: Request, res: Response) {

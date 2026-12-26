@@ -1,11 +1,11 @@
 "use client";
 
-import { GiftIcon, KeyRoundIcon, ZapIcon } from "lucide-react";
+import { Gamepad2Icon, GiftIcon, KeyRoundIcon, ZapIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "cn";
 
 /*
- * What a product is (gift card, direct top-up, login top-up): a white pill with the kind's own coloured disc. The one
+ * What a product is (gift card, direct top-up, login top-up, Steam game): a white pill with the kind's own coloured disc. The one
  * badge for it, on the product card's picture and beside the picture on the product page (phones).
  */
 export function KindBadge({
@@ -21,7 +21,8 @@ export function KindBadge({
 }) {
   const t = useTranslations("Store");
   const gift = kind === "GIFT_CARD";
-  const Icon = gift ? GiftIcon : login ? KeyRoundIcon : ZapIcon;
+  const steam = kind === "STEAM_GAME";
+  const Icon = gift ? GiftIcon : steam ? Gamepad2Icon : login ? KeyRoundIcon : ZapIcon;
   return (
     <span
       className={cn(
@@ -34,14 +35,18 @@ export function KindBadge({
           "grid size-3.5 flex-none place-items-center rounded-full [&>svg]:size-[9px] [&>svg]:stroke-[2.6]",
           gift
             ? "bg-navy text-lime"
-            : login
-              ? "bg-lime text-navy"
-              : "bg-royal text-white [&>svg]:fill-current",
+            : steam
+              ? "bg-navy text-white"
+              : login
+                ? "bg-lime text-navy"
+                : "bg-royal text-white [&>svg]:fill-current",
         )}
       >
         <Icon aria-hidden />
       </span>
-      <span className={labelClassName}>{gift ? t("gift") : login ? t("cardLogin") : t("topup")}</span>
+      <span className={labelClassName}>
+        {gift ? t("gift") : steam ? t("steamGift") : login ? t("cardLogin") : t("topup")}
+      </span>
     </span>
   );
 }

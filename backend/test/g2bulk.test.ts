@@ -111,8 +111,10 @@ describe('G2Bulk read integration', () => {
         url.pathname.endsWith('/getMe') ? json({ success: true, balance: 15 }) : giftQuote(),
       );
     vi.stubGlobal('fetch', request);
-    await expect(g2bulk.quoteOrder!(gift, 1)).resolves.toBeUndefined();
-    await expect(g2bulk.quoteOrder!(gift, 2)).rejects.toThrow('Wallet balance is too low');
+    await expect(g2bulk.quoteOrder!(gift, 1, { apiBaseUrl: '', settings: {} })).resolves.toBeUndefined();
+    await expect(g2bulk.quoteOrder!(gift, 2, { apiBaseUrl: '', settings: {} })).rejects.toThrow(
+      'Wallet balance is too low',
+    );
   });
 
   it('submits the exact live denomination name and preserves top-up identifiers', async () => {

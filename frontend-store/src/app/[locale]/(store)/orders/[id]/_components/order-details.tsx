@@ -33,6 +33,7 @@ import { toMoney } from "@/lib/utils/localize";
 import { splitCodes } from "@/lib/utils/split-codes";
 import { HowTo } from "@/components/features/product/content";
 
+import { NewSteamInvite } from "./new-steam-invite";
 import { OrderReview } from "./order-review";
 
 /*
@@ -155,8 +156,12 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
   const tc = useTranslations("Store.checkout");
   const locale = useLocale();
 
-  const type = o.kind === "GIFT_CARD" ? "gift" : o.loginTopup ? "login" : "topup";
-  const again = buyAgain(o);
+  const type =
+    o.kind === "GIFT_CARD" ? "gift" : o.kind === "STEAM_GAME" ? "steam" : o.loginTopup ? "login" : "topup";
+  // A game is owned once: nothing to buy again after it arrived
+  const again = type === "steam" && o.status === "COMPLETED" ? null : buyAgain(o);
+  // A gift that needs the customer: to accept it in Steam, or a new link
+  const steamStep = o.status === "PROCESSING" ? o.waitingFor : null;
   const waiting = o.status === "PENDING_PAYMENT";
   // A product no longer sold can't be paid for
   const payable = waiting && Boolean(o.productSlug && o.packageId);
@@ -177,23 +182,40 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
       <h1 className="sr-only">{t("title", { n: o.number })}</h1>
 
       <Alert
-        tone={codesMissing ? "warning" : refused ? "error" : TONE[o.status]}
+        tone={codesMissing || steamStep ? "warning" : refused ? "error" : TONE[o.status]}
         title={
           codesMissing
             ? t("codesMissingTitle")
-            : refused
-              ? t("refusedTitle")
-              : t(`stateTitle.${o.status}`, { type })
+            : steamStep
+              ? t(`steam.title.${steamStep}`)
+              : refused
+                ? t("refusedTitle")
+                : t(`stateTitle.${o.status}`, { type })
         }
       >
         {codesMissing
           ? t("codesMissingText")
-          : o.status === "REFUNDED" || o.status === "CANCELED"
-            ? null
-            : refused
-              ? t(payable ? "refusedText" : "refusedGone")
-              : t(`stateText.${o.status}`, { type })}
+          : steamStep
+            ? t(`steam.text.${steamStep}`)
+            : o.status === "REFUNDED" || o.status === "CANCELED"
+              ? null
+              : refused
+                ? t(payable ? "refusedText" : "refusedGone")
+                : t(`stateText.${o.status}`, { type })}
       </Alert>
+
+      {steamStep === "NEW_INVITE" ? <NewSteamInvite id={o.id} className={card} /> : null}
+      {steamStep === "ACCEPT_GIFT" ? (
+        <section aria-labelledby="accept-gift" className={card}>
+          <h2 id="accept-gift" className="mb-4 font-heading text-[18px] font-extrabold text-fg-strong">
+            {t("steam.howTitle")}
+          </h2>
+          <HowTo
+            steps={(["open", "friend", "accept"] as const).map((k) => t(`steam.how.${k}`))}
+            heading={false}
+          />
+        </section>
+      ) : null}
 
       <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
         {/* The product: what was bought and where it goes (the game account, or the card's codes) */}
@@ -204,7 +226,7 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
             title={t("productCard")}
           />
           <div className="flex items-center gap-3.5 py-4">
-            {o.productImageUrl ? <OrderThumb src={o.productImageUrl} gift={type === "gift"} /> : null}
+            {o.productImageUrl ? <OrderThumb src={o.productImageUrl} gift={o.kind !== "TOPUP"} /> : null}
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <strong className="text-[17px] text-fg-strong">
                 <bdi>{o.productName}</bdi>
@@ -284,7 +306,12 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
               </bdi>
             </OrderRow>
             <OrderRow label={t("state")}>
-              <OrderStatusBadge status={o.status} refused={o.paymentFailed} size="sm" />
+              <OrderStatusBadge
+                status={o.status}
+                refused={o.paymentFailed}
+                waitingFor={o.waitingFor}
+                size="sm"
+              />
             </OrderRow>
             <OrderRow label={t("date")}>{dateText(o.createdAt, locale)}</OrderRow>
             {discount && o.discountKind ? (

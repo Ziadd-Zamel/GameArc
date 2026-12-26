@@ -6,7 +6,7 @@ import { IMAGE_TYPES, MAX_IMAGE_BYTES, SLUG } from "./category.schema";
 
 export { SEO_DESCRIPTION_LIMIT, SEO_TITLE_LIMIT, slugify } from "./category.schema";
 
-export const PRODUCT_KINDS = ["TOPUP", "GIFT_CARD"] as const;
+export const PRODUCT_KINDS = ["TOPUP", "GIFT_CARD", "STEAM_GAME"] as const;
 
 export const CHECKOUT_FIELD_KINDS = [
   "PLAYER_ID",
@@ -15,6 +15,7 @@ export const CHECKOUT_FIELD_KINDS = [
   "EMAIL",
   "PHONE",
   "PASSWORD",
+  "STEAM_INVITE",
 ] as const;
 
 /** How many of each list a product can have */

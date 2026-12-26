@@ -69,7 +69,8 @@
     "analytics_visitors": "Visits",
     "analytics_pixels": "Pixels",
     "discounts": "Discounts",
-    "reviews": "Reviews"
+    "reviews": "Reviews",
+    "steam_games": "Steam games"
   },
   "Header": {
     "toggle_theme": "Toggle dark mode",
@@ -528,11 +529,13 @@
     "kind": "Type",
     "kinds": {
       "TOPUP": "Top-up",
-      "GIFT_CARD": "Gift card"
+      "GIFT_CARD": "Gift card",
+      "STEAM_GAME": "Steam game"
     },
     "kind_hints": {
       "TOPUP": "Charged straight to the player's account with their ID, like PUBG UC or Free Fire diamonds.",
-      "GIFT_CARD": "The customer receives a code to redeem, like Steam, iTunes or PlayStation cards."
+      "GIFT_CARD": "The customer receives a code to redeem, like Steam, iTunes or PlayStation cards.",
+      "STEAM_GAME": "Sent as a gift to the customer's Steam account with their invite link."
     },
     "kind_hint": "Decides what the customer is asked for at checkout.",
     "link": "Link",
@@ -723,7 +726,8 @@
         "USERNAME": "Username",
         "EMAIL": "Email",
         "PHONE": "Phone number",
-        "PASSWORD": "Account password"
+        "PASSWORD": "Account password",
+        "STEAM_INVITE": "Steam invite link"
       },
       "kinds_en": {
         "PLAYER_ID": "Player ID",
@@ -731,7 +735,8 @@
         "USERNAME": "Username",
         "EMAIL": "Email",
         "PHONE": "Phone number",
-        "PASSWORD": "Account password"
+        "PASSWORD": "Account password",
+        "STEAM_INVITE": "Steam invite link"
       },
       "kinds_ar": {
         "PLAYER_ID": "رقم اللاعب (ID)",
@@ -739,7 +744,8 @@
         "USERNAME": "اسم المستخدم",
         "EMAIL": "البريد الإلكتروني",
         "PHONE": "رقم الهاتف",
-        "PASSWORD": "كلمة مرور الحساب"
+        "PASSWORD": "كلمة مرور الحساب",
+        "STEAM_INVITE": "رابط دعوة ستيم"
       },
       "missing_title": "Orders for this product would fail",
       "missing_hint": "Linked provider packages need {fields}, but checkout doesn’t ask for it.",
@@ -825,7 +831,8 @@
         "fix": "Set the units so “Best value” can be worked out."
       }
     },
-    "preview_store": "Preview as customer"
+    "preview_store": "Preview as customer",
+    "steam_games": "Steam games"
   },
   "Packages": {
     "stats": {
@@ -934,7 +941,8 @@
       "discount_too_big": "The discount must be less than the price",
       "discount_too_small": "Too small: the price is rounded up to a whole number",
       "units_invalid": "Enter a number above 0, e.g. 325",
-      "group_name_required": "Enter the name"
+      "group_name_required": "Enter the name",
+      "margin_too_big": "90% at most"
     },
     "display": "How it shows in the store",
     "display_hint": "All optional. The preview uses the first zone you price.",
@@ -984,7 +992,9 @@
     "package_image_fallback": "Empty: the group’s picture, then the region’s, then the product’s.",
     "double": "Double top-up",
     "double_hint": "The same account is topped up twice for one price. The amount above is what each time gives; the cost is counted twice. Discount codes don't work on it, and each customer and player ID gets it once.",
-    "cost_double": "Cost of both"
+    "cost_double": "Cost of both",
+    "auto_margin": "Automatic price: margin %",
+    "auto_margin_hint": "The price follows the supplier's cost and keeps this profit (a share of the price). Empty it to type a fixed price."
   },
   "Compare": {
     "stock_unreported": "Available to order",
@@ -1081,7 +1091,8 @@
     "server_pick": "Pick your server",
     "server_search": "Search servers…",
     "server_none": "No server found",
-    "server_loading": "Loading the server list…"
+    "server_loading": "Loading the server list…",
+    "steam_game": "Steam game"
   },
   "Settings": {
     "title": "Settings",
@@ -1209,7 +1220,8 @@
       "USERNAME": "Username",
       "EMAIL": "Email",
       "PHONE": "Phone",
-      "PASSWORD": "Password"
+      "PASSWORD": "Password",
+      "STEAM_INVITE": "Steam invite link"
     },
     "status": {
       "PENDING_PAYMENT": "Waiting for payment",
@@ -1276,6 +1288,14 @@
     "discount": {
       "COUPON": "Code {code}",
       "FIRST_PURCHASE": "First purchase"
+    },
+    "kind_steam_game": "Steam gift",
+    "delivery_steam_game": "Steam gift delivery",
+    "steam_done": "The customer accepted the gift",
+    "steam_sending": "The supplier is sending the gift",
+    "steam_waiting": {
+      "ACCEPT_GIFT": "Gift sent: waiting for the customer to accept it in Steam",
+      "NEW_INVITE": "The invite link did not work: waiting for a new one from the customer"
     }
   },
   "StoreContent": {
@@ -1885,5 +1905,35 @@
       "REJECTED": "Review rejected",
       "deleted": "Review deleted"
     }
+  },
+  "SteamGames": {
+    "title": "Steam games",
+    "description": "Find a game at GalaxyLink and add it. It starts hidden, with its pictures, texts and prices filled in.",
+    "search": "Game name or Steam AppID",
+    "ready_title": "Ready to add",
+    "ready_hint": "Their Arabic and English pages are already written and checked.",
+    "results": "{count, plural, =0 {No games found} one {# game} other {# games}}",
+    "no_results": "Check the spelling, or use the number in the game’s Steam link.",
+    "ready": "Texts ready",
+    "texts_needed": "Needs its own text",
+    "refresh": "Refresh prices",
+    "refreshed": "{games, plural, =0 {No games added yet} one {# game checked} other {# games checked}}. {prices, plural, =0 {No price changed} one {# price changed} other {# prices changed}}.",
+    "cost": "Costs us",
+    "sale": "−{pct}% until {date}",
+    "out_of_stock": "Out of stock",
+    "not_sold": "Not sold in our region",
+    "add": "Add",
+    "open": "Open product",
+    "add_title": "Add {name}",
+    "add_hint": "Choose what to sell and the profit to keep. The product stays hidden until you turn it on.",
+    "margin": "Profit, % of the price",
+    "margin_hint": "Prices follow the cost by themselves, every 30 minutes.",
+    "margin_invalid": "Enter a number from 0 to 90",
+    "editions": "Editions",
+    "editions_required": "Choose at least one edition",
+    "customer_pays": "Customer pays",
+    "cancel": "Cancel",
+    "confirm": "Add hidden product",
+    "added": "{name} added. Check its page, then turn it on."
   }
 }

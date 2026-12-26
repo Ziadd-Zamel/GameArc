@@ -12,6 +12,7 @@ const listSelect = {
   nameEn: true,
   nameAr: true,
   slug: true,
+  steamAppId: true,
   imagePath: true,
   isActive: true,
   sortOrder: true,

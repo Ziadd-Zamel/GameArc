@@ -10,6 +10,7 @@ import {
   reviewSchema,
   savedAccountsSchema,
   serversSchema,
+  steamInviteSchema,
   verifyPlayerSchema,
 } from "@/lib/schemas/order.schema";
 import { idSchema } from "@/lib/schemas/shared.schema";
@@ -90,6 +91,14 @@ export const payOrderService = storeAction(
 export const cancelOrderService = storeAction(
   idSchema,
   ({ id }, ctx) => api.post<MyOrder>(`/orders/me/${id}/cancel`, { ...ctx.auth }),
+  { auth: "required" },
+);
+
+/** A new Steam invite link for my order that waits for one: the game is sent again, at no cost */
+export const sendSteamInviteService = storeAction(
+  steamInviteSchema,
+  ({ id, inviteUrl }, ctx) =>
+    api.post<MyOrder>(`/orders/me/${id}/steam-invite`, { json: { inviteUrl }, ...ctx.auth }),
   { auth: "required" },
 );
 

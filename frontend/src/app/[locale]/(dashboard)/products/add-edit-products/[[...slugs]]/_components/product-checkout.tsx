@@ -20,7 +20,11 @@ const EXAMPLES: Record<CheckoutFieldKind, string> = {
   EMAIL: "name@example.com",
   PHONE: "01012345678",
   PASSWORD: "",
+  STEAM_INVITE: "",
 };
+
+/** The invite link belongs to Steam games, which have no checkout tab */
+const TOPUP_FIELD_KINDS = CHECKOUT_FIELD_KINDS.filter((k) => k !== "STEAM_INVITE");
 
 const newField = (kind: CheckoutFieldKind) => ({
   kind,
@@ -51,7 +55,7 @@ export default function ProductCheckout({
   const values = useWatch({ control: form.control, name: "checkoutFields" });
 
   const used = new Set(values.map((f) => f.kind));
-  const unused = CHECKOUT_FIELD_KINDS.filter((k) => !used.has(k));
+  const unused = TOPUP_FIELD_KINDS.filter((k) => !used.has(k));
 
   // A provider package needs an ID the customer is never asked for: its orders would fail
   const missing = (
@@ -134,13 +138,11 @@ export default function ProductCheckout({
                                   </FormControl>
                                   <SelectContent>
                                     {/* Its own kind and the ones not used yet */}
-                                    {CHECKOUT_FIELD_KINDS.filter((k) => k === kind || !used.has(k)).map(
-                                      (k) => (
-                                        <SelectItem key={k} value={k}>
-                                          {t(`kinds.${k}`)}
-                                        </SelectItem>
-                                      ),
-                                    )}
+                                    {TOPUP_FIELD_KINDS.filter((k) => k === kind || !used.has(k)).map((k) => (
+                                      <SelectItem key={k} value={k}>
+                                        {t(`kinds.${k}`)}
+                                      </SelectItem>
+                                    ))}
                                   </SelectContent>
                                 </Select>
                                 <Message />

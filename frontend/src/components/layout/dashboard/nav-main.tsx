@@ -38,11 +38,22 @@ function SoonBadge() {
   );
 }
 
-function Leaf({ item, nested }: { item: NavLeaf & { icon?: NavItem["icon"] }; nested?: boolean }) {
+function Leaf({
+  item,
+  nested,
+  siblings = [],
+}: {
+  item: NavLeaf & { icon?: NavItem["icon"] };
+  nested?: boolean;
+  siblings?: NavLeaf[];
+}) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { isMobile, setOpenMobile } = useSidebar();
-  const active = isActive(pathname, item.href, item.exact);
+  // Under another item's address (products/steam-games): only the closest one is lit
+  const active =
+    isActive(pathname, item.href, item.exact) &&
+    !siblings.some((s) => s.href?.startsWith(`${item.href}/`) && isActive(pathname, s.href));
   const label = t(item.name);
   const Icon = item.icon;
 
@@ -126,7 +137,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
                 <CollapsibleContent className="data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down overflow-hidden">
                   <SidebarMenuSub className="mx-0 ms-5 border-s border-sidebar-border px-2 py-1">
                     {item.children.map((child) => (
-                      <Leaf key={child.name} item={child} nested />
+                      <Leaf key={child.name} item={child} nested siblings={item.children} />
                     ))}
                   </SidebarMenuSub>
                 </CollapsibleContent>

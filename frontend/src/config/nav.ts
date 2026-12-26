@@ -38,6 +38,7 @@ export const NAV_ITEMS: NavItem[] = [
       { name: "regions", href: `/regions` },
       { name: "compare", href: `/compare` },
       { name: "products", href: `/products` },
+      { name: "steam_games", href: `/products/steam-games` },
     ],
   },
   {

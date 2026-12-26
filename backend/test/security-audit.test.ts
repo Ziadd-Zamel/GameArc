@@ -231,7 +231,7 @@ describe('GA-SEC-05: a new payment page for an old order', () => {
       data: { deliverTimes: 2, checkoutData: { liveSupplierQuote: 'required' } },
     });
     expect((await pay()).status).toBe(200);
-    expect(quoteOrder).toHaveBeenCalledWith(expect.anything(), 2);
+    expect(quoteOrder).toHaveBeenCalledWith(expect.anything(), 2, expect.anything());
   });
 
   it('parallel requests after the page expired all get the same new page (GA-SEC-07)', async () => {

@@ -21,9 +21,9 @@ export type SellOffer = OfferView & {
 
 export function eligibleOffers(offers: SellOffer[], isTest: boolean, serverProviderId?: string | null) {
   return offers.filter(
-    ({ provider, adapter }) =>
+    ({ provider, adapter, sku }) =>
       (!serverProviderId || provider.id === serverProviderId) &&
-      (isTest ? !adapter.noTestMode : !adapter.testOnly?.()),
+      (isTest ? !adapter.noTestMode || adapter.simulates?.(sku) === true : !adapter.testOnly?.()),
   );
 }
 
@@ -44,6 +44,7 @@ export async function hasPayableOffer(
           maxIncreasePct,
         },
         quantity,
+        offer.config,
       );
       return true;
     } catch {
@@ -51,6 +52,21 @@ export async function hasPayableOffer(
     }
   }
   return false;
+}
+
+/**
+ * A Steam game now costs more than the customer paid for it (a sale ended while the order waited): bought anyway, it
+ * would be sold at a loss. Without exchange rates nothing is said, the adapter's own price check still applies.
+ */
+export async function costsMoreThanPaid(
+  offer: SellOffer,
+  unitPrice: Prisma.Decimal,
+  currency: string,
+  maxIncreasePct: number,
+) {
+  const rate = (await getRates().catch(() => null))?.rates[currency.toUpperCase()];
+  if (!rate || offer.priceUsd === null) return false;
+  return offer.priceUsd * rate > Number(unitPrice) * (1 + maxIncreasePct / 100);
 }
 
 export async function providerConfigs(ids: string[]) {
@@ -108,6 +124,9 @@ export function accountKeyOf(data: Record<string, unknown>) {
     const v = data[kind];
     if (typeof v === 'string' && v.trim()) return v.trim().toLowerCase().slice(0, 254);
   }
+  // Only the first part of an invite link names the Steam account: the rest is new in every link
+  const steam = /\/p\/([^/]+)\//.exec(typeof data.STEAM_INVITE === 'string' ? data.STEAM_INVITE : '');
+  if (steam?.[1]) return `steam:${steam[1].toLowerCase()}`;
   return null;
 }
 
@@ -120,6 +139,7 @@ export function adapterFields(data: Record<string, unknown>) {
     username: get('USERNAME'),
     email: get('EMAIL'),
     phone: get('PHONE'),
+    steamInvite: get('STEAM_INVITE'),
     password: secret(get('PASSWORD')),
   };
 }

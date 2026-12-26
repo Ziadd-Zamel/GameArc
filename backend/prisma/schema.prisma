@@ -312,6 +312,8 @@ model Topup {
   regionName       String?        @db.VarChar(100)
   /// Its ISO country or area code when the name maps to one (GLB, ID, EU), else null
   regionCode       String?        @db.VarChar(30)
+  /// When the supplier's sale price ends (Steam games)
+  priceEndsAt      DateTime?
   lastSyncedAt     DateTime?
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
@@ -421,6 +423,8 @@ model CategorySlugRedirect {
 enum ProductKind {
   TOPUP
   GIFT_CARD
+  /// A Steam game sent as a gift to the customer's Steam account
+  STEAM_GAME
 }
 
 /// What the store sells, e.g. "PUBG Mobile". Made in two steps: first the product itself (names,
@@ -428,6 +432,8 @@ enum ProductKind {
 model Product {
   id                String                 @id @default(uuid())
   kind              ProductKind
+  /// The AppID of a Steam game
+  steamAppId        Int?                   @unique
   categoryId        String
   category          Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   nameEn            String                 @db.VarChar(150)
@@ -549,6 +555,8 @@ enum CheckoutFieldKind {
   USERNAME
   EMAIL
   PHONE
+  /// The customer's Steam quick invite link (https://s.team/p/…): where a Steam gift is sent
+  STEAM_INVITE
   /// A game account password, for login top-ups. Never shown back, and wiped once the order is done
   PASSWORD
 }
@@ -664,6 +672,8 @@ model PackagePrice {
   price          Decimal        @db.Decimal(14, 2)
   /// The struck-through "was" price, shown when higher than price
   compareAtPrice Decimal?       @db.Decimal(14, 2)
+  /// Steam games: the price follows the supplier's cost and keeps this margin (% of the price). null = typed by hand
+  autoMarginPct  Decimal?       @db.Decimal(5, 2)
   /// How the discount from compareAtPrice was set (15% or 40 off); price already holds the result
   discountType   DiscountType?
   discountValue  Decimal?       @db.Decimal(14, 2)
@@ -728,6 +738,14 @@ enum OrderStatus {
   CANCELED
 }
 
+/// What a PROCESSING order needs from its customer
+enum OrderWait {
+  /// The gift was sent: they accept it in Steam
+  ACCEPT_GIFT
+  /// Their Steam invite link didn't work: they send a new one, nothing is bought until then
+  NEW_INVITE
+}
+
 enum OrderAttemptStatus {
   /// The provider accepted it and is still delivering
   PROCESSING
@@ -784,6 +802,8 @@ model Order {
   /// The player's name, when a provider confirmed the ID
   playerName       String?         @db.VarChar(100)
   status           OrderStatus     @default(PENDING_PAYMENT)
+  /// Set while the order is PROCESSING and only the customer can move it on
+  waitingFor       OrderWait?
   paymentMethod    String?         @db.VarChar(50)
   paymentRef       String?         @db.VarChar(255)
   /// The payment gateway's invoice (Cashly's client secret, ps_…), its pay link and the amount asked: whole pounds,

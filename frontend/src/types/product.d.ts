@@ -1,6 +1,6 @@
 /* Store products (PUBG, Steam wallet…). Regions and packages are added to a product later. */
 
-declare type ProductKind = "TOPUP" | "GIFT_CARD";
+declare type ProductKind = "TOPUP" | "GIFT_CARD" | "STEAM_GAME";
 
 /** A row of the products list */
 declare type ProductListItem = {
@@ -100,7 +100,8 @@ declare type ProductFaq = {
 
 declare type ProductStep = { textEn: string; textAr: string };
 
-declare type CheckoutFieldKind = "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD";
+declare type CheckoutFieldKind =
+  "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD" | "STEAM_INVITE";
 
 declare type ProductCheckoutField = {
   kind: CheckoutFieldKind;

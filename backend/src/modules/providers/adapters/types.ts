@@ -1,3 +1,5 @@
+import type { OrderWait } from '@prisma/client';
+
 /** A top-up package as one provider sells it, before it is written to the `topups` table. */
 export type TopupItem = {
   sku: string;
@@ -72,6 +74,8 @@ export interface ProviderAdapter extends Partial<OrderAdapter> {
   noTestMode?: boolean;
   /** True while the provider may not sell for real here (its test mode, or a server that isn't Production): real customer orders skip it */
   testOnly?: () => boolean;
+  /** SKUs whose test orders are played out inside the adapter, though the provider itself has no test mode */
+  simulates?: (sku: string) => boolean;
   /** Sync the catalog at most this often, whatever PROVIDER_SYNC_INTERVAL_MINUTES says (tight daily API limits) */
   minSyncIntervalMinutes?: number;
   /** One top-up order can buy several units for the same player: a double goes as one order of 2. Else one order each */
@@ -95,6 +99,8 @@ export type OrderFields = {
   phone?: string;
   /** A game account password, for login top-ups only */
   password?: string;
+  /** A Steam quick invite link (Steam gifts) */
+  steamInvite?: string;
 };
 
 export type PlaceOrderInput = {
@@ -133,6 +139,8 @@ export type OrderResult = {
   price: string | null;
   currency: string | null;
   error: string | null;
+  /** Only the customer can move the order on: accept the gift (PROCESSING), or send another invite link (REJECTED, FAILED) */
+  waitingFor?: OrderWait;
 };
 
 export type CheckOrderInput = {
@@ -162,6 +170,7 @@ export interface OrderAdapter {
   quoteOrder?(
     input: Pick<PlaceOrderInput, 'kind' | 'sku' | 'fields' | 'expectedPrice' | 'maxIncreasePct'>,
     quantity: number,
+    config: ProviderConfig,
   ): Promise<void>;
   placeOrder(config: ProviderConfig, input: PlaceOrderInput): Promise<OrderResult>;
   checkOrder(config: ProviderConfig, input: CheckOrderInput): Promise<OrderResult>;

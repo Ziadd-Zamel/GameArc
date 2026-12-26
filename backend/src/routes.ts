@@ -26,7 +26,8 @@ import discountsRoutes from './modules/discounts/discounts.routes';
 import reviewsRoutes from './modules/reviews/reviews.routes';
 import { logAdminChanges } from './middlewares/activity';
 
-/** All versioned API routes, mounted at /api/v1. Register new modules here. */
+/** All versioned API routes, mounted at /api/v1. Register new modules here. */ import steamGamesRoutes from './modules/steam-games/steam-games.routes';
+
 const api = Router();
 
 // Every admin change made in the dashboard goes to the activity log
@@ -43,6 +44,7 @@ api.use('/exchange-rates', exchangeRatesRoutes);
 api.use('/regions', regionsRoutes);
 api.use('/categories', categoriesRoutes);
 api.use('/products', productsRoutes);
+api.use('/steam-games', steamGamesRoutes);
 api.use('/content-templates', contentTemplatesRoutes);
 api.use('/uploads', uploadsRoutes);
 api.use('/settings', settingsRoutes);

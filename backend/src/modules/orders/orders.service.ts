@@ -11,6 +11,7 @@ import { getSettings } from '../settings/settings.service';
 import { uploadUrl } from '../uploads/uploads.service';
 import {
   accountKeyOf,
+  costsMoreThanPaid,
   eligibleOffers,
   forgetPasswords,
   hasPayableOffer,
@@ -40,7 +41,15 @@ import { env } from '../../config/env';
 const MAX_UNPAID = 5;
 /** A purchase call (retries and waits included) is over by then */
 const STILL_SENDING_MS = 15 * 60 * 1000;
-const FIELD_KINDS = ['PLAYER_ID', 'SERVER_ID', 'USERNAME', 'EMAIL', 'PHONE', 'PASSWORD'] as const;
+const FIELD_KINDS = [
+  'PLAYER_ID',
+  'SERVER_ID',
+  'USERNAME',
+  'EMAIL',
+  'PHONE',
+  'STEAM_INVITE',
+  'PASSWORD',
+] as const;
 /** Shown in place of a password: views say one was given, never what it is */
 const HIDDEN = '********';
 
@@ -76,6 +85,8 @@ export function customerView(o: Order) {
     id: o.id,
     number: o.number,
     status: o.status,
+    /** ACCEPT_GIFT: accept it in Steam. NEW_INVITE: send a new invite link (POST /orders/me/{id}/steam-invite) */
+    waitingFor: o.status === 'PROCESSING' ? o.waitingFor : null,
     kind: o.kind,
     /** The supplier signs in to the game account; still true after the password is wiped */
     loginTopup: (o.checkoutData as Record<string, unknown> | null)?.[LOGIN_TOPUP] === 'required',
@@ -187,7 +198,7 @@ async function packageForSale(packageId: string, zoneId: string, staff = false) 
       nameAr: true,
       isActive: true,
       deliverTimes: true,
-      prices: { where: { zoneId }, select: { price: true } },
+      prices: { where: { zoneId }, select: { price: true, zone: { select: { currencyCode: true } } } },
       productRegion: {
         select: {
           isActive: true,
@@ -285,6 +296,8 @@ async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
     throw ApiError.badRequest(`At most ${settings.maxOrderQuantity} per order`);
   }
   const { pack, product, region } = await packageForSale(body.packageId, zoneId, staff);
+  // A Steam account can own a game once
+  if (product.kind === 'STEAM_GAME' && body.quantity > 1) throw ApiError.badRequest('One gift per order');
   const unitPrice = pack.prices[0]?.price;
   // 0 is a price someone forgot to fill, never a free package
   if (!unitPrice?.gt(0))
@@ -316,6 +329,19 @@ async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
     }
   }
   const eligible = eligibleOffers(offers, settings.testMode, checkoutData.serverProviderId);
+  const [cheapest] = eligible;
+  if (
+    product.kind === 'STEAM_GAME' &&
+    cheapest &&
+    (await costsMoreThanPaid(
+      cheapest,
+      unitPrice,
+      pack.prices[0]!.zone.currencyCode,
+      Number(settings.maxCostIncreasePct),
+    ))
+  ) {
+    throw ApiError.conflict('Out of stock right now', { code: 'OUT_OF_STOCK' });
+  }
   if (
     !(await hasPayableOffer(
       eligible,
@@ -659,6 +685,8 @@ export async function savedAccounts(userId: string, productId: string) {
       ...(await ownOrdersWhere(userId)),
       productId,
       status: 'COMPLETED',
+      // An invite link works once: never filled in again
+      kind: { not: 'STEAM_GAME' },
       accountKey: { not: null },
       accountHidden: false,
     },
@@ -682,6 +710,25 @@ export async function removeSavedAccount(userId: string, productId: string, key:
     where: { userId, productId, accountKey: key },
     data: { accountHidden: true },
   });
+}
+
+/** The customer's new Steam invite link, after theirs didn't work: the gift is bought again with it */
+export async function sendSteamInvite(userId: string, id: string, inviteUrl: string) {
+  const order = await prisma.order.findFirst({
+    where: { id, ...(await ownOrdersWhere(userId)) },
+    select: { checkoutData: true, number: true },
+  });
+  if (!order) throw ApiError.notFound('Order not found');
+  const checkoutData = { ...(order.checkoutData as Prisma.JsonObject), STEAM_INVITE: inviteUrl };
+  const { count } = await prisma.order.updateMany({
+    where: { id, status: 'PROCESSING', waitingFor: 'NEW_INVITE' },
+    data: { checkoutData, accountKey: accountKeyOf(checkoutData), waitingFor: null, retriedAt: new Date() },
+  });
+  if (count === 0) throw ApiError.conflict('This order is not waiting for a new link');
+  const updated = await getMine(userId, id);
+  logOrder(updated, 'order.new_invite', `Customer sent a new Steam invite link for order #${order.number}`);
+  wakeFulfillment();
+  return updated;
 }
 
 /** The customer gives up on an order they haven't paid */
@@ -936,7 +983,14 @@ export async function refresh(id: string) {
 /** Nothing was bought for it yet (unpaid, or paid and not started, or failed) */
 export async function cancel(id: string, reason?: string) {
   const { count } = await prisma.order.updateMany({
-    where: { id, status: { in: ['PENDING_PAYMENT', 'PAID', 'FAILED'] } },
+    where: {
+      id,
+      OR: [
+        { status: { in: ['PENDING_PAYMENT', 'PAID', 'FAILED'] } },
+        // The supplier gave the money back and the customer never sent a new link
+        { status: 'PROCESSING', waitingFor: 'NEW_INVITE' },
+      ],
+    },
     data: { status: 'CANCELED', ...(reason && { failureReason: reason }) },
   });
   if (count === 0) throw ApiError.conflict('This order can no longer be canceled');
@@ -991,6 +1045,12 @@ export async function markAttemptFailed(id: string, attemptId: string) {
   });
   if (sending > 0)
     throw ApiError.conflict('This provider order is still being sent, try again in a few minutes');
+  // The customer can still accept it in Steam: bought again or refunded, they would have both
+  const sent = await prisma.order.count({ where: { id, waitingFor: 'ACCEPT_GIFT' } });
+  if (sent > 0)
+    throw ApiError.conflict(
+      'This gift is in Steam and can still be accepted. If it is not, GalaxyLink refunds it',
+    );
   const { count } = await prisma.orderAttempt.updateMany({
     where: { id: attemptId, orderId: id, status: { in: ['PROCESSING', 'UNKNOWN'] } },
     data: { status: 'FAILED', error: 'Marked as failed by support' },

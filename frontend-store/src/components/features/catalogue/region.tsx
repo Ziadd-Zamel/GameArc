@@ -529,7 +529,7 @@ function KindTag({ kind, size = "sm" }: { kind: ProductKind; size?: "sm" | "md" 
   const t = useTranslations("Store");
   return (
     <Badge type={kind === "TOPUP" ? "topup" : "giftcard"} size={size === "sm" ? "sm" : "md"}>
-      {kind === "TOPUP" ? t("topup") : t("giftKind")}
+      {kind === "TOPUP" ? t("topup") : kind === "STEAM_GAME" ? t("steamGift") : t("giftKind")}
     </Badge>
   );
 }
