@@ -12,14 +12,13 @@ import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
 import { absoluteUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
 import { productPath } from "@/lib/utils/product-path";
-import { toHeroGames } from "./_components/to-hero-games";
 import TopupAgain from "./_components/topup-again";
 import TopupsHero from "./_components/topups-hero";
 
 /*
- * /top-ups: the games that are topped up directly. A banner with the most asked-for ones in their own artwork (the
- * dashboard's picks first), "top up again" for signed-in customers, two special rows by the kind of game (from the
- * product's category in the dashboard; a row without enough games hides), then every game with a search.
+ * /top-ups: the games that are topped up directly. A moving wall of them behind the title and a large search, "top up
+ * again" for signed-in customers, two special rows by the kind of game (from the product's category in the dashboard; a
+ * row without enough games hides), then every game with a search.
  */
 const BATTLE = ["battle-royale", "shooters"];
 const ANIME = ["gacha-anime"];
@@ -57,7 +56,6 @@ export default async function TopupsPage({ params }: Props) {
   if (error && process.env.NEXT_PHASE !== "phase-production-build") throw error;
   if (!products) return <ReloadPage />;
 
-  const featured = await toHeroGames(products, [...(home?.popular ?? []), ...(home?.topups ?? [])], locale);
   const row = (categories: string[]) => {
     const games = products.filter((p) => categories.includes(p.category.slug) && p.fromPrice !== null);
     return games.length < ROW_MIN ? [] : games.slice(0, ROW_MAX);
@@ -85,7 +83,7 @@ export default async function TopupsPage({ params }: Props) {
           })}
         />
       ) : null}
-      <TopupsHero games={featured} />
+      <TopupsHero products={products} picks={[...(home?.popular ?? []), ...(home?.topups ?? [])]} />
       <TopupAgain />
       <ProductRail
         id="topups-anime"
