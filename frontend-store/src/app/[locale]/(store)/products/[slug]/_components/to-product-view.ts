@@ -126,7 +126,10 @@ export function toProductView(p: StoreProduct, locale: string): ProductView {
     const byGroup = new Map<string, PackageOption[]>();
     for (const pack of r.packages) {
       const key = pack.groupId ?? "";
-      byGroup.set(key, [...(byGroup.get(key) ?? []), toPackage(withPicture(pack, r.packages, p.imageUrl), master)]);
+      byGroup.set(key, [
+        ...(byGroup.get(key) ?? []),
+        toPackage(withPicture(pack, r.packages, p.imageUrl), master),
+      ]);
     }
     const groups: PackageGroup[] = [...byGroup.entries()].map(([id, options]) => ({
       id: id || "all",

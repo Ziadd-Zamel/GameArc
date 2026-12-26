@@ -466,7 +466,7 @@ export default function ProductView({
                 )}
               </div>
               {(pkg?.deliverTimes ?? 1) > 1 ? (
-                <DoubleNote units={pkg?.units} className="mt-3" />
+                <DoubleNote units={pkg?.units} name={pkg?.name ?? ""} className="mt-3" />
               ) : null}
               {offer ? (
                 <p className="mt-3 flex gap-2 rounded-[12px] bg-lime-subtle px-3 py-2 text-[13px] leading-[1.6] font-semibold text-lime-text [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:flex-none">

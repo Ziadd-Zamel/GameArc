@@ -44,7 +44,7 @@ import {
 
 import LoginForm from "../../(auth)/_components/login-form";
 import RegisterForm from "../../(auth)/_components/register-form";
-import { DoubleSum } from "@/components/features/product/package-options";
+import { DoubleEach, DoubleTotal } from "@/components/features/product/package-options";
 import { PriceSummary } from "./price-summary";
 import type { ProductView } from "../../products/[slug]/_components/to-product-view";
 
@@ -82,6 +82,7 @@ export default function CheckoutView({
 }) {
   // Translation
   const t = useTranslations("Store.checkout");
+  const ts = useTranslations("Store");
   const tp = useTranslations("Store.product");
   const ta = useTranslations("Store.auth");
   const tn = useTranslations("Store.payNames");
@@ -192,6 +193,7 @@ export default function CheckoutView({
   }
 
   const { pkg, region } = line;
+  const double = (pkg.deliverTimes ?? 1) > 1;
   const gift = view.kind === "GIFT_CARD";
   const thumb = gift ? (view.art ?? view.thumb) : view.thumb;
   const unpaid = existing.data?.status === "PENDING_PAYMENT" ? existing.data : null;
@@ -476,15 +478,18 @@ export default function CheckoutView({
                     <bdi dir="ltr">× {draft.quantity}</bdi>
                   </>
                 ) : null}
-                {(pkg.deliverTimes ?? 1) > 1 ? (
-                  <span className="mt-1.5 flex w-fit items-center gap-2 rounded-full bg-navy py-1 ps-1 pe-3 text-[13px] font-bold text-white dark:ring-1 dark:ring-white/12">
-                    <span dir="ltr" aria-hidden className="rounded-full bg-lime px-2 text-navy">
-                      ×2
-                    </span>
-                    <DoubleSum units={pkg.units} total />
-                  </span>
+                {double && !pkg.units ? (
+                  <span className="block text-[13px] font-medium text-fg-muted">{ts("doubleTwice")}</span>
                 ) : null}
               </OrderRow>
+              {double && pkg.units ? (
+                <OrderRow label={ts("doubleGet")}>
+                  <DoubleTotal units={pkg.units} name={pkg.name} />
+                  <span className="mt-0.5 block text-[13px] font-medium text-fg-muted">
+                    <DoubleEach units={pkg.units} />
+                  </span>
+                </OrderRow>
+              ) : null}
               {region ? <OrderRow label={tp("regionTitle")}>{region}</OrderRow> : null}
 
               {/* The account it is delivered to: its name in the game first, when it was checked */}

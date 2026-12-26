@@ -823,6 +823,8 @@
     },
     "cardLogin": "Login",
     "doubleBadge": "Double",
+    "doubleGet": "You get",
+    "doubleEach": "{n} each time, in two top-ups",
     "doubleHow": "Your account is topped up twice, one after the other",
     "doubleTwice": "Topped up twice",
     "reviews": {

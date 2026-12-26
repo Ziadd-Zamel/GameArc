@@ -272,43 +272,85 @@ function packageArt(option: PackageOption, rank: number, of: number, art?: Curre
 
 const isDouble = (o: { deliverTimes?: number }) => (o.deliverTimes ?? 1) > 1;
 
-/** A double's two amounts, "325 + 325", and with `total` what they make; in words when it is not an amount */
-export function DoubleSum({ units, total }: { units?: number | null; total?: boolean }) {
+/** A double's two amounts on its tile, "325 + 325"; in words when it is not an amount */
+function DoubleSum({ units }: { units?: number | null }) {
   const t = useTranslations("Store");
   const n = useNumber();
   if (!units) return t("doubleTwice");
   return (
     <bdi dir="ltr" className="tabular-nums">
       {n(units)} + {n(units)}
-      {total ? <> = {n(units * 2)}</> : null}
     </bdi>
   );
 }
 
-/** What a double brings, beside the price: the sum large, and that it comes in two top-ups */
-export function DoubleNote({ units, className }: { units?: number | null; className?: string }) {
+/** All a double brings, "650 UC": the unit is the word left in the package's name */
+export function DoubleTotal({ units, name }: { units: number; name: string }) {
+  const n = useNumber();
+  const unit = name.replace(/[\d.,+\s]+/g, " ").trim();
+  return (
+    <>
+      <bdi className="tabular-nums">{n(units * 2)}</bdi>
+      {/^\S{1,12}$/.test(unit) ? <> {unit}</> : null}
+    </>
+  );
+}
+
+/** How it comes: "325, twice" */
+export function DoubleEach({ units }: { units: number }) {
+  const t = useTranslations("Store");
+  const n = useNumber();
+  return t("doubleEach", { n: n(units) });
+}
+
+/** What a double brings, beside the price: all of it large, and that it comes in two top-ups */
+export function DoubleNote({
+  units,
+  name,
+  className,
+}: {
+  units?: number | null;
+  name: string;
+  className?: string;
+}) {
   const t = useTranslations("Store");
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-[14px] bg-[linear-gradient(120deg,#0b1f3d,#14407c)] px-3.5 py-3 text-white dark:ring-1 dark:ring-white/12",
+        "flex items-center gap-3 rounded-[14px] bg-[linear-gradient(120deg,#0b1f3d,#14407c)] px-3.5 py-3 text-white",
         className,
       )}
     >
-      <span
-        dir="ltr"
-        aria-hidden
-        className="grid size-10 flex-none place-items-center rounded-full bg-lime font-heading text-[17px] leading-none font-extrabold text-navy"
-      >
-        ×2
-      </span>
+      <DoubleMark className="size-10 text-[17px]" />
       <p className="min-w-0 text-[13px] leading-[1.5] text-white/80">
         <strong className="block font-heading text-[18px] leading-[1.35] font-extrabold text-white">
-          <DoubleSum units={units} total />
+          {units ? (
+            <>
+              {t("doubleGet")} <DoubleTotal units={units} name={name} />
+            </>
+          ) : (
+            t("doubleTwice")
+          )}
         </strong>
-        {t("doubleHow")}
+        {units ? <DoubleEach units={units} /> : t("doubleHow")}
       </p>
     </div>
+  );
+}
+
+/** The lime "×2" disc of a double */
+function DoubleMark({ className }: { className?: string }) {
+  return (
+    <span
+      dir="ltr"
+      aria-hidden
+      className={cn(
+        "inline-grid flex-none place-items-center rounded-full bg-lime font-heading leading-none font-extrabold text-navy",
+        className,
+      )}
+    >
+      ×2
+    </span>
   );
 }
 
