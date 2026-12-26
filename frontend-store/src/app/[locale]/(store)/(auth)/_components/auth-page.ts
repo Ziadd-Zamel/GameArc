@@ -4,8 +4,10 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { redirect } from "@/i18n/navigation";
+import { getMe } from "@/lib/api/user.api";
 import { getAccessToken } from "@/lib/auth/session";
 import { needsRenewal } from "@/lib/auth/tokens";
+import catchError from "@/lib/utils/catch-error";
 
 /*
  * Helpers shared by the sign-in pages:
@@ -13,8 +15,8 @@ import { needsRenewal } from "@/lib/auth/tokens";
  *    Browsers drop tabs and line breaks and read \ as /, so those are refused anywhere in it.
  *  - authMetadata: the page title; sign-in pages are never indexed.
  *  - leaveIfSignedIn: a signed-in customer opening login, register or forgot password goes back where they were going.
- *    Only with a live access token (the proxy renews it before render): dead cookies left by a failed renewal must
- *    never lock the customer out of signing in again.
+ *    Only when the API still knows the session: a token can outlive it (logged out everywhere, blocked), and those
+ *    dead cookies must never lock the customer out of signing in again.
  */
 export function safeNext(next: string | string[] | undefined) {
   const value = Array.isArray(next) ? next[0] : next;
@@ -31,5 +33,7 @@ export async function authMetadata(
 
 export async function leaveIfSignedIn(locale: string, next: string | null) {
   const token = await getAccessToken();
-  if (token && !needsRenewal(token)) redirect({ href: next ?? "/", locale });
+  if (!token || needsRenewal(token)) return;
+  const [user] = await catchError(() => getMe());
+  if (user) redirect({ href: next ?? "/", locale });
 }
