@@ -7,7 +7,7 @@ import { useWatch } from "react-hook-form";
 import { SectionCard } from "@/components/shared/section-card";
 import { FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { STORE_HOST } from "@/config/store";
+import { STORE_HOST, storeProductPath } from "@/config/store";
 import { CONTENT_LIMIT, PRODUCT_KINDS, slugify } from "@/lib/schemas/product.schema";
 import { cn } from "@/lib/utils/cn";
 import { FieldPair, Hint, Message, type ProductForm, SwitchField, TextField } from "./form-parts";
@@ -36,6 +36,7 @@ export default function ProductContent({
   const nameEn = useWatch({ control: form.control, name: "nameEn" });
   // A Steam game is added and edited in its own section: its type and category never change
   const steam = form.formState.defaultValues?.kind === "STEAM_GAME";
+  const kind = form.watch("kind");
   const kinds = PRODUCT_KINDS.filter((k) => k !== "STEAM_GAME");
 
   // On a new product the link follows the English name until the admin edits the link
@@ -196,7 +197,8 @@ export default function ProductContent({
                   )}
                 >
                   <span className="flex shrink-0 items-center border-e border-border-default bg-surface-raised px-3 text-weaker">
-                    {STORE_HOST}/products/
+                    {STORE_HOST}
+                    {storeProductPath(kind)}/
                   </span>
                   <FormControl>
                     <input

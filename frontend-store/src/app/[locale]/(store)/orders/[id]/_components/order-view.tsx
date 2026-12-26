@@ -53,6 +53,7 @@ export default function OrderView({
       number: bought.number,
       productId: bought.productId,
       productSlug: bought.productSlug,
+      kind: bought.kind,
       value: toMoney(bought.totalPrice) ?? 0,
       currency: bought.currency,
       quantity: bought.quantity,

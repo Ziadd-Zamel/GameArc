@@ -113,7 +113,7 @@ const pixelPath = z
   .trim()
   .min(1)
   .max(255)
-  .regex(/^\/[^\s?#]*$/, 'A store path starting with /, e.g. /products/pubg-mobile or /products/*');
+  .regex(/^\/[^\s?#]*$/, 'A store path starting with /, e.g. /top-ups/pubg-mobile or /top-ups/*');
 
 const pixelFields = z.object({
   platform: z.enum(['GTM', 'GA4', 'META', 'TIKTOK', 'GOOGLE_ADS', 'SNAP']),

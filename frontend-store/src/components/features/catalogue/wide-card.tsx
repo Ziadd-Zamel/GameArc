@@ -1,16 +1,18 @@
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { cn } from "cn";
 
 import { Price, PriceUnavailable } from "@/components/features/catalogue/price";
 import { Link } from "@/i18n/navigation";
+import { productPath } from "@/lib/utils/product-path";
 
-/** A Steam game as a wide cover, with its box, name and price. The whole card is one link */
-export default function GameCard({ game }: { game: StoreProductCard }) {
+/** A game as its wide artwork, with its cover, name and price. The whole card is one link */
+export default function WideCard({ product }: { product: StoreProductCard }) {
   const t = useTranslations("Store");
-  const wide = game.wideImageUrl ?? game.imageUrl;
+  const wide = product.wideImageUrl ?? product.imageUrl;
   return (
     <Link
-      href={`/products/${game.slug}`}
+      href={productPath(product.kind, product.slug)}
       className="group/game relative flex h-full flex-col overflow-hidden rounded-[20px] bg-surface text-fg-strong no-underline shadow-[inset_0_0_0_1px_var(--border-subtle)] outline-none transition-[translate,box-shadow] duration-(--duration-base) ease-out hover:-translate-y-1 hover:shadow-[0_22px_40px_-20px_rgb(0_0_0/0.9)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-focus-ring motion-reduce:transition-none"
     >
       <span className="relative block aspect-[2/1] overflow-hidden bg-navy">
@@ -29,26 +31,29 @@ export default function GameCard({ game }: { game: StoreProductCard }) {
         />
       </span>
       <span className="relative flex flex-1 items-end gap-3 px-3.5 pb-3.5">
-        {game.imageUrl ? (
+        {product.imageUrl ? (
           <Image
-            src={game.imageUrl}
+            src={product.imageUrl}
             alt=""
             width={64}
-            height={96}
+            height={product.kind === "STEAM_GAME" ? 96 : 64}
             sizes="64px"
-            className="-mt-10 h-24 w-16 flex-none rounded-[8px] object-cover shadow-[0_8px_18px_-6px_rgb(0_0_0/0.9)]"
+            className={cn(
+              "w-16 flex-none rounded-[10px] object-cover shadow-[0_8px_18px_-6px_rgb(0_0_0/0.9)]",
+              product.kind === "STEAM_GAME" ? "-mt-10 h-24" : "-mt-6 h-16",
+            )}
           />
         ) : null}
         <span className="flex min-w-0 flex-1 flex-col gap-1 self-end">
           <span dir="auto" className="line-clamp-2 text-start text-[16px] leading-snug font-bold">
-            {game.name}
+            {product.name}
           </span>
-          {game.fromPrice === null ? (
+          {product.fromPrice === null ? (
             <PriceUnavailable label={t("outOfStock")} />
           ) : (
             <Price
-              amount={Number(game.fromPrice)}
-              was={game.compareAtPrice ? Number(game.compareAtPrice) : null}
+              amount={Number(product.fromPrice)}
+              was={product.compareAtPrice ? Number(product.compareAtPrice) : null}
               from
               discount="percent"
             />

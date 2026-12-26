@@ -34,7 +34,7 @@ declare type StoreProductCard = {
   name: string;
   imageUrl: string | null;
   imageAlt: string | null;
-  /** Steam games: the wide artwork (about 3:1, no title on it). Missing from an older API */
+  /** The wide artwork (about 3:1, no title on it), when there is one. Missing from an older API */
   wideImageUrl?: string | null;
   category: { slug: string; name: string };
   tags: { label: string }[];
@@ -92,11 +92,6 @@ declare type StoreShop = {
 
 /** An old slug: send the visitor to the new one (permanent redirect) */
 declare type StoreRedirect = { redirect: string };
-
-declare type StoreCategoryPage = Paginated<StoreProductCard> & {
-  zone: StoreZone;
-  category: StoreCategory & SeoTexts;
-};
 
 declare type StoreProductsPage = Paginated<StoreProductCard> & { zone: StoreZone };
 
@@ -210,8 +205,7 @@ declare type StoreTextPage = SeoTexts & {
 };
 
 declare type StoreSitemap = {
-  products: { slug: string; updatedAt: IsoDate }[];
-  categories: { slug: string; updatedAt: IsoDate }[];
+  products: { slug: string; kind?: ProductKind; updatedAt: IsoDate }[];
   pages: { key: StorePageKey; updatedAt: IsoDate }[];
 };
 

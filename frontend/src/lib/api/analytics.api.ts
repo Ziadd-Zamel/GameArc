@@ -1,6 +1,7 @@
 import "server-only";
 
 import { api } from "@/lib/connection/api-client";
+import { storeProductPath } from "@/config/store";
 
 export const ANALYTICS_PRODUCT_SORTS: AnalyticsProductSort[] = [
   "views",
@@ -58,36 +59,25 @@ export async function getTrackingPixels() {
 }
 
 /**
- * Every product and category, for the pixel scope picker and the visitors' product filter.
- * The list endpoints answer at most 100 rows a page, so this walks the pages (capped at 1,000 rows).
+ * Every product, for the pixel scope picker and the visitors' product filter.
+ * The list endpoint answers at most 100 rows a page, so this walks the pages (capped at 1,000 rows).
  */
-export async function getPixelPathOptions(
-  types: PixelPathOption["type"][] = ["product", "category"],
-): Promise<ApiResult<PixelPathOption[]>> {
+export async function getPixelPathOptions(): Promise<ApiResult<PixelPathOption[]>> {
   const options: PixelPathOption[] = [];
-  const sources = [
-    ["/products", "product"],
-    ["/categories", "category"],
-  ] as const;
-
-  for (const [endpoint, type] of sources.filter(([, ty]) => types.includes(ty))) {
-    for (let page = 1; page <= 10; page++) {
-      const res = await api.get<Paginated<ProductListItem | CategoryListItem>>(endpoint, {
-        query: { page, limit: 100 },
+  for (let page = 1; page <= 10; page++) {
+    const res = await api.get<Paginated<ProductListItem>>("/products", { query: { page, limit: 100 } });
+    if (!res.ok) return res;
+    for (const item of res.data.data) {
+      options.push({
+        path: storeProductPath(item.kind, item.slug),
+        oldPath: `/products/${item.slug}`,
+        nameEn: item.nameEn,
+        nameAr: item.nameAr,
+        imageUrl: item.imageUrl,
+        id: item.id,
       });
-      if (!res.ok) return res;
-      for (const item of res.data.data) {
-        options.push({
-          path: `/${type === "product" ? "products" : "categories"}/${item.slug}`,
-          nameEn: item.nameEn,
-          nameAr: item.nameAr,
-          imageUrl: item.imageUrl,
-          type,
-          id: item.id,
-        });
-      }
-      if (page >= res.data.meta.totalPages) break;
     }
+    if (page >= res.data.meta.totalPages) break;
   }
 
   return { ok: true, status: 200, data: options };

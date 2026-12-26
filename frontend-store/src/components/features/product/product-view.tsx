@@ -40,6 +40,7 @@ import { useQuote, useSession } from "@/hooks";
 import { findSteamInvite } from "@/lib/utils/steam-invite";
 import { toMoney } from "@/lib/utils/localize";
 
+import { kindPath } from "@/lib/utils/product-path";
 import { GameDetails } from "./game-details";
 import { GameScreenshots } from "./game-screenshots";
 import { ProductReviews } from "./product-reviews";
@@ -140,6 +141,7 @@ export default function ProductView({
   firstPurchase,
   ordersEnabled,
   homeLabel,
+  kindLabel,
 }: {
   view: View;
   regions: Region[];
@@ -150,6 +152,8 @@ export default function ProductView({
   firstPurchase: PublicSettings["firstPurchase"];
   ordersEnabled: boolean;
   homeLabel: string;
+  /** The page this product belongs to: Top-ups, Gift cards or Gift games */
+  kindLabel: string;
 }) {
   // Translation
   const t = useTranslations("Store.product");
@@ -325,7 +329,7 @@ export default function ProductView({
 
   const crumbs = [
     { label: homeLabel, href: "/" },
-    { label: view.category.name, href: view.category.href },
+    { label: kindLabel, href: kindPath(view.kind) },
     { label: view.name },
   ];
   // Gift cards show no banner: the card artwork is the page's picture

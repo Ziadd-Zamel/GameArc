@@ -7,6 +7,7 @@ import { TableBuilder } from "@/components/shared/table/table-builder";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { storeProductPath } from "@/config/store";
 import { Link, useRouter } from "@/i18n/navigation";
 import ProductsFilters from "./products-filters";
 import ProductsRowActionsMenu from "./products-row-actions-menu";
@@ -112,7 +113,7 @@ export default function ProductsTable({
               {/* Store link */}
               <TableCell>
                 <span dir="ltr" className="text-sm text-weak">
-                  /products/{product.slug}
+                  {storeProductPath(product.kind, product.slug)}
                 </span>
               </TableCell>
 

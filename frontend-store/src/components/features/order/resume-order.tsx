@@ -25,7 +25,9 @@ import {
  * stays saved.
  */
 const HIDDEN_ON = [
-  "/products/",
+  "/top-ups/",
+  "/gift-cards/",
+  "/gift-games/",
   "/checkout",
   "/orders",
   "/login",

@@ -59,7 +59,21 @@ const nextConfig: NextConfig = {
   },
   // Browsers and crawlers ask for this address on their own
   async redirects() {
-    return [{ source: "/favicon.ico", destination: "/brand/favicon.png", permanent: true }];
+    return [
+      { source: "/favicon.ico", destination: "/brand/favicon.png", permanent: true },
+      // The category pages are gone: old links and search results land on the page that has their products
+      {
+        source: "/:locale(ar|en)/categories/gift-cards",
+        destination: "/:locale/gift-cards",
+        permanent: true,
+      },
+      {
+        source: "/:locale(ar|en)/categories/steam-games",
+        destination: "/:locale/gift-games",
+        permanent: true,
+      },
+      { source: "/:locale(ar|en)/categories/:slug*", destination: "/:locale/top-ups", permanent: true },
+    ];
   },
   async headers() {
     return [

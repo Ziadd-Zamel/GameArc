@@ -168,8 +168,8 @@ function toCard(p: CardRow, zone: StoreZone, rates: ExchangeRates | null) {
     nameAr: p.nameAr,
     // Top-ups show their square cover; gift cards their card artwork
     imageUrl: uploadUrl(p.kind === 'TOPUP' ? p.imagePath : (p.cardImagePath ?? p.imagePath)),
-    /** Steam games: the wide artwork, without a title on it */
-    wideImageUrl: p.kind === 'STEAM_GAME' ? uploadUrl(p.bannerPath) : null,
+    /** The wide artwork, for the banners of the store's pages */
+    wideImageUrl: uploadUrl(p.bannerPath),
     imageAltEn: p.imageAltEn,
     imageAltAr: p.imageAltAr,
     category: p.category,
@@ -531,25 +531,20 @@ export async function products(query: StoreProductsQuery) {
 }
 
 /**
- * Everything the store shows, for sitemap.xml: live products and categories (by slug) and pages with
+ * Everything the store shows, for sitemap.xml: live products (by slug and kind) and pages with
  * content, each with when it last changed. Not priced, so not per zone.
  */
 export function sitemap() {
   return cached('sitemap', async () => {
-    const [products, categories, pages] = await Promise.all([
+    const [products, pages] = await Promise.all([
       prisma.product.findMany({
         where: visibleProduct,
         orderBy: productOrder,
-        select: { slug: true, updatedAt: true },
-      }),
-      prisma.category.findMany({
-        where: { isActive: true, products: { some: { isActive: true } } },
-        orderBy: [{ sortOrder: 'asc' }, { nameEn: 'asc' }],
-        select: { slug: true, updatedAt: true },
+        select: { slug: true, kind: true, updatedAt: true },
       }),
       publishedPages(),
     ]);
-    return { products, categories, pages };
+    return { products, pages };
   });
 }
 

@@ -206,18 +206,9 @@
           "giftCards": "Gift cards for the top platforms: iTunes, PlayStation, Google Play, Steam"
         }
       },
-      "categories": {
-        "title": "Browse categories",
-        "subtitle": "Pick your type of game and see its top-ups and cards"
-      },
       "topups": {
         "title": "Game top-ups",
         "subtitle": "Pick your game and pack, enter your details and pay in EGP"
-      },
-      "popular": {
-        "title": "Most popular",
-        "subtitle": "The games players top up the most",
-        "kicker": "Trending now"
       },
       "giftCards": {
         "title": "Gift cards",
@@ -242,7 +233,7 @@
         "steps": {
           "choose": {
             "title": "Pick your game and pack",
-            "text": "From the categories or search, then choose the pack that suits you."
+            "text": "From the top-ups and gift cards pages or the search, then choose the pack that suits you."
           },
           "details": {
             "title": "Enter your account details",
@@ -271,20 +262,15 @@
             "text": "Our support team helps with any order."
           }
         }
+      },
+      "giftGames": {
+        "title": "Steam games as gifts",
+        "subtitle": "Pay in EGP and get the game as a gift on your Steam account"
       }
     },
     "rail": {
       "previous": "Previous",
       "next": "Next"
-    },
-    "categories": {
-      "title": "Categories",
-      "subtitle": "Every type of game and card in one place",
-      "count": "{n, plural, one {# category} other {# categories}}",
-      "metaTitle": "Game and gift card categories · GameArc",
-      "metaDescription": "Browse GameArc categories: game top-ups and digital gift cards in Egypt, priced in Egyptian pounds.",
-      "emptyTitle": "No categories yet",
-      "emptyText": "No categories with products have been added yet. Check back soon."
     },
     "category": {
       "metaTitle": "{name} · GameArc",
@@ -973,18 +959,21 @@
     "steamGift": "Steam gift",
     "howToSteam": "How to get the game",
     "topupsPage": {
-      "metaName": "Game top-ups",
       "metaTitle": "Game top-ups in Egypt, paid in EGP · GameArc",
       "metaDescription": "Pick your game and top it up directly in Egypt: PUBG Mobile, Free Fire and more. Most games need only your player ID, and you pay in Egyptian pounds.",
-      "title": "Which game do you play?",
-      "subtitle": "Pick your game and pack, enter your details and pay in EGP.",
-      "searchPlaceholder": "Type your game’s name…",
-      "searchLabel": "Search for a game",
-      "typesTitle": "Choose a game type",
-      "allTypes": "All games",
-      "allGames": "All games",
-      "results": "Search results",
-      "showAll": "Show all games",
+      "title": "Game top-ups",
+      "subtitle": "Pick your game, enter your details and pay in EGP.",
+      "action": "Top up now",
+      "battle": {
+        "title": "Battle royale and shooters",
+        "text": "Top up and get back to the fight"
+      },
+      "anime": {
+        "title": "The anime world",
+        "text": "Anime games and open worlds"
+      },
+      "all": "All top-up games",
+      "search": "Search for a game",
       "again": "Top up again"
     },
     "giftCardsPage": {
@@ -1014,14 +1003,16 @@
           "title": "Copy the code",
           "text": "It shows on your order page and stays there, with how to use it."
         }
-      }
+      },
+      "action": "Choose a value",
+      "all": "All gift cards",
+      "search": "Search for a card"
     },
     "giftGamesPage": {
       "metaTitle": "Steam games as gifts in Egypt, paid in EGP · GameArc",
       "metaDescription": "Buy PC games on Steam in Egypt and pay in Egyptian pounds. The game arrives as a gift to your Steam account and stays in your library.",
       "title": "Steam games as gifts",
       "subtitle": "Pay in EGP and get the game as a gift on your Steam account.",
-      "featured": "Featured game",
       "see": "See the game",
       "budgetTitle": "What’s your budget?",
       "budget": {
@@ -1048,6 +1039,10 @@
         }
       },
       "egypt": "For Steam accounts whose country is Egypt. Check that you don’t already own the game."
-    }
+    },
+    "spotlight": {
+      "choose": "Choose a product"
+    },
+    "showAll": "Show all"
   }
 }

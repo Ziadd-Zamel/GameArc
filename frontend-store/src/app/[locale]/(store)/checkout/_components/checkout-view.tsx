@@ -47,7 +47,8 @@ import LoginForm from "../../(auth)/_components/login-form";
 import RegisterForm from "../../(auth)/_components/register-form";
 import { DoubleEach, DoubleTotal } from "@/components/features/product/package-options";
 import { PriceSummary } from "./price-summary";
-import type { ProductView } from "../../products/[slug]/_components/to-product-view";
+import { productPath } from "@/lib/utils/product-path";
+import type { ProductView } from "@/components/features/product/to-product-view";
 
 /*
  * The checkout (Acwady's flow, GameArc's look):
@@ -188,7 +189,7 @@ export default function CheckoutView({
             title={t("emptyTitle")}
             description={t("emptyText")}
             action={
-              <Link href="/shop" className={buttonVariants()}>
+              <Link href="/" className={buttonVariants()}>
                 {t("browse")}
               </Link>
             }
@@ -344,7 +345,7 @@ export default function CheckoutView({
                   {t("heldOpen")}
                 </Link>
               ) : null}
-              <Link href={`/products/${view.slug}`} className={noticeLink}>
+              <Link href={productPath(view.kind, view.slug)} className={noticeLink}>
                 {t("otherPackage")}
               </Link>
             </>
@@ -405,7 +406,7 @@ export default function CheckoutView({
             className="lg:col-span-2"
             actions={
               passwordGone ? (
-                <Link href={`/products/${view.slug}`} className={buttonVariants({ size: "sm" })}>
+                <Link href={productPath(view.kind, view.slug)} className={buttonVariants({ size: "sm" })}>
                   {t("change")}
                 </Link>
               ) : undefined
@@ -514,7 +515,7 @@ export default function CheckoutView({
               </strong>
               {/* The one way to change the order: the product page opens with this choice filled in */}
               <Link
-                href={`/products/${view.slug}`}
+                href={productPath(view.kind, view.slug)}
                 className={cn(buttonVariants({ variant: "outline", size: "sm" }), "flex-none")}
               >
                 <PencilIcon aria-hidden />

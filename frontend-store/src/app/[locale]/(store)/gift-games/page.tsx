@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ChevronLeftIcon, GiftIcon, LinkIcon, WalletIcon } from "lucide-react";
+import { GiftIcon, LinkIcon, WalletIcon } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { cn } from "cn";
 
 import CataloguePagination from "@/components/features/catalogue/catalogue-pagination";
 import CatalogueState from "@/components/features/catalogue/catalogue-state";
-import { Price } from "@/components/features/catalogue/price";
+import Spotlight from "@/components/features/catalogue/spotlight";
+import { toSpotlight } from "@/components/features/catalogue/to-spotlight";
+import WideCard from "@/components/features/catalogue/wide-card";
 import { StepsLine } from "@/components/features/layout/steps-line";
-import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getStoreProducts } from "@/lib/api/product.api";
 import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
@@ -17,14 +17,14 @@ import { JsonLd } from "@/lib/meta/json-ld/json-ld";
 import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
 import { absoluteUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
-import GameCard from "./_components/game-card";
+import { productPath } from "@/lib/utils/product-path";
 
 // Made on every visit: it reads the budget and page from the address
 export const dynamic = "force-dynamic";
 
 /*
- * /gift-games: PC games sent as a Steam gift. Always dark, with wide covers: the first game that can be bought (the
- * dashboard's order) stands large in the banner, then the budget (?budget=), the games, and how the gift arrives.
+ * /gift-games: PC games sent as a Steam gift. Always dark, with wide covers: a banner with the first games that can
+ * be bought (the dashboard's order), then the budget (?budget=), the games, and how the gift arrives.
  * In the menus only while there are games; without any, the page says so and is not indexed. A budget is not indexed.
  */
 type Props = {
@@ -81,9 +81,7 @@ export default async function GiftGamesPage({ params, searchParams }: Props) {
   if (error) throw error;
   if (page > Math.max(1, list.meta.totalPages)) notFound();
   const games = list.data;
-  const featured = first?.data.find((p) => p.wideImageUrl && p.fromPrice !== null);
-  // On the first page the featured game is already in the banner
-  const shown = budget || page > 1 ? games : games.filter((p) => p.id !== featured?.id);
+  const featured = toSpotlight(first?.data ?? [], [], locale, true);
   const url = absoluteUrl(locale, "gift-games");
 
   return (
@@ -97,7 +95,7 @@ export default async function GiftGamesPage({ params, searchParams }: Props) {
             description: t("metaDescription"),
             items: games.map((p) => ({
               name: p.name,
-              url: absoluteUrl(locale, `products/${p.slug}`),
+              url: absoluteUrl(locale, productPath(p.kind, p.slug).slice(1)),
               image: p.imageUrl ?? undefined,
             })),
             breadcrumbs: [
@@ -108,52 +106,7 @@ export default async function GiftGamesPage({ params, searchParams }: Props) {
         />
       ) : null}
 
-      {/* The banner: phones have the words, then the featured game as a card; from lg its artwork fills the far side */}
-      <section className="relative isolate w-full overflow-hidden">
-        <div className="container-page flex flex-col gap-4 pt-6 lg:min-h-[460px] lg:justify-between lg:gap-10 lg:py-10">
-          <div className="flex flex-col gap-1.5 lg:max-w-[26rem] lg:gap-3">
-            <h1 className="font-heading text-[28px] leading-[1.2] font-extrabold text-white sm:text-[36px] lg:text-[44px]">
-              {t("title")}
-            </h1>
-            <p className="text-[15px] leading-7 text-fg-body lg:text-[17px]">{t("subtitle")}</p>
-          </div>
-          {featured ? (
-            <div className="relative isolate flex min-h-[270px] flex-col items-start justify-end gap-2 overflow-hidden rounded-[22px] p-4 shadow-[inset_0_0_0_1px_var(--border-subtle)] sm:min-h-[340px] sm:p-6 lg:static lg:isolation-auto lg:min-h-0 lg:overflow-visible lg:rounded-none lg:p-0 lg:shadow-none">
-              <div aria-hidden className="absolute inset-0 -z-10 lg:start-[31%]">
-                <Image
-                  src={featured.wideImageUrl!}
-                  alt=""
-                  fill
-                  priority
-                  sizes="(min-width: 1024px) 100vw, (min-width: 640px) 170vw, 230vw"
-                  className="object-cover object-[60%_25%] lg:object-[50%_20%]"
-                />
-                <span className="absolute inset-0 bg-[linear-gradient(to_top,var(--bg-page)_15%,transparent_80%)] lg:bg-[linear-gradient(to_top,var(--bg-page),transparent_40%)]" />
-                <span className="absolute inset-0 hidden bg-[linear-gradient(to_right,var(--bg-page),transparent_38%)] lg:block lg:rtl:bg-[linear-gradient(to_left,var(--bg-page),transparent_38%)]" />
-              </div>
-              <p className="text-[13px] font-bold text-lime">{t("featured")}</p>
-              <h2
-                dir="auto"
-                className="font-heading text-[24px] leading-tight font-bold text-white lg:max-w-[24rem] lg:text-[32px]"
-              >
-                {featured.name}
-              </h2>
-              <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-start sm:gap-6">
-                <Price
-                  amount={Number(featured.fromPrice)}
-                  was={featured.compareAtPrice ? Number(featured.compareAtPrice) : null}
-                  size="lg"
-                  from
-                />
-                <Link href={`/products/${featured.slug}`} className={buttonVariants({ size: "lg" })}>
-                  {t("see")}
-                  <ChevronLeftIcon aria-hidden className="ltr:rotate-180" />
-                </Link>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      </section>
+      <Spotlight look="art" title={t("title")} subtitle={t("subtitle")} action={t("see")} items={featured} />
 
       <div className="container-page flex flex-col gap-5 py-7 lg:gap-7 lg:py-10">
         {first?.meta.total ? (
@@ -189,9 +142,9 @@ export default async function GiftGamesPage({ params, searchParams }: Props) {
         {games.length ? (
           <>
             <ul aria-label={t("title")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-              {shown.map((p) => (
+              {games.map((p) => (
                 <li key={p.id}>
-                  <GameCard game={p} />
+                  <WideCard product={p} />
                 </li>
               ))}
             </ul>

@@ -15,7 +15,7 @@ const FALLBACK = [
     id: "silverPalace",
     src: "/home/slide-silver-palace.webp",
     back: "/home/slide-silver-palace-back.webp",
-    href: "/products/silver-palace",
+    href: "/top-ups/silver-palace",
   },
   { id: "topup", src: "/home/slide-topup.jpg", back: null, href: null },
   { id: "giftCards", src: "/home/slide-gift-cards.jpg", back: null, href: null },

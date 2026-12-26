@@ -25,7 +25,7 @@ export type ProductView = {
   /** The square picture: every small thumbnail elsewhere (checkout) */
   thumb: Artwork | null;
   banner: Artwork | null;
-  category: { name: string; href: string };
+  category: string;
   steps: string[];
   faqs: { q: string; a: string }[];
   fields: StoreCheckoutField[];
@@ -171,14 +171,15 @@ export function toProductView(p: StoreProduct, locale: string): ProductView {
     art,
     thumb: p.imageUrl ? { src: p.imageUrl, alt: p.imageAlt ?? p.name, width: 1024, height: 1024 } : null,
     banner: p.bannerUrl ? { src: p.bannerUrl, alt: "", width: 1600, height: 500 } : null,
-    category: { name: p.category.name, href: `/categories/${p.category.slug}` },
+    category: p.category.name,
     steps: p.steps.map((s) => s.text),
     faqs: p.faqs.map((f) => ({ q: f.question, a: f.answer })),
     fields: p.checkoutFields,
     playerCheck: p.playerCheck,
     reviews: p.reviews,
     regions,
-    screenshots: p.screenshots,
-    gameInfo: p.gameInfo,
+    // Missing from an older server, while a new version goes live
+    screenshots: p.screenshots ?? [],
+    gameInfo: p.gameInfo ?? null,
   };
 }

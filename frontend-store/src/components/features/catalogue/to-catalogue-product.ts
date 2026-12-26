@@ -1,4 +1,5 @@
 import type { CatalogueProduct } from "@/components/features/types";
+import { productPath } from "@/lib/utils/product-path";
 
 /*
  * Turns the API's bilingual product card (StoreProductCard) into the localised shape the catalogue components take.
@@ -42,7 +43,7 @@ export function toCatalogueProduct(p: StoreProductCard, locale: string): Catalog
     slug: p.slug,
     kind: p.kind,
     name,
-    href: `/products/${p.slug}`,
+    href: productPath(p.kind, p.slug),
     art: p.imageUrl ? { src: p.imageUrl, alt: p.imageAlt ?? name, width, height } : null,
     category: { slug: p.category.slug, name: p.category.name },
     login: p.loginTopup,

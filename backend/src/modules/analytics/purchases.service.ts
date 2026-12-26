@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { env } from '../../config/env';
 import { logger } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
+import { productPath } from '../../utils/product-path';
 import { trackingContext, type TrackingContext } from './analytics.schema';
 import { runsOn, serverPixels } from './pixels.service';
 
@@ -44,7 +45,7 @@ function loadOrders(ids?: string[]) {
       isTest: true,
       paidAt: true,
       tracking: true,
-      product: { select: { slug: true } },
+      product: { select: { slug: true, kind: true } },
       user: { select: { email: true, phone: true } },
     },
   });
@@ -80,7 +81,7 @@ export async function reportPaidOrders(ids?: string[]) {
       const t = readTracking(o.tracking);
       // Only orders the store marked for ad measurement are sent to the ad platforms
       if (!t.adConsent) return [];
-      const path = o.product ? `/products/${o.product.slug}` : '/';
+      const path = o.product ? productPath(o.product.kind, o.product.slug) : '/';
       return pixels.filter((p) => runsOn(p, path)).map((p) => send(p, o, t));
     }),
   );
@@ -104,7 +105,7 @@ function purchaseEvent(o: PaidOrder) {
     type: 'PURCHASE' as const,
     visitorId: t.visitorId ?? `u_${o.userId.replace(/-/g, '').slice(0, 30)}`,
     sessionId: t.sessionId ?? `o_${o.id.replace(/-/g, '').slice(0, 30)}`,
-    path: o.product ? `/products/${o.product.slug}` : '/orders',
+    path: o.product ? productPath(o.product.kind, o.product.slug) : '/orders',
     productId: o.productId,
     packageId: o.packageId,
     orderId: o.id,

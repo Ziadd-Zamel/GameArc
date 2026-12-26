@@ -141,7 +141,7 @@ doc({
   path: '/store/sitemap',
   tag,
   summary:
-    'For sitemap.xml: every live product and category (slug) and published page (key), with when each changed',
+    'For sitemap.xml: every live product (slug and kind) and published page (key), with when each changed',
 });
 router.get('/sitemap', async (_req: Request, res: Response) => {
   res.json(await store.sitemap());

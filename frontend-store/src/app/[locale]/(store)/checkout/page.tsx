@@ -7,7 +7,7 @@ import { getPublicSettings } from "@/lib/api/settings.api";
 import catchError from "@/lib/utils/catch-error";
 import { isRedirect } from "@/lib/utils/is-redirect";
 
-import { toProductView } from "../products/[slug]/_components/to-product-view";
+import { toProductView } from "@/components/features/product/to-product-view";
 import CheckoutView from "./_components/checkout-view";
 
 // Made on every visit: it reads the request (see generateStaticParams in the [locale] layout)

@@ -92,10 +92,15 @@ export async function forStore() {
   };
 }
 
-/** Does a pixel run on this store path ("/products/pubg-mobile")? A trailing * matches the rest of the path */
+/** Does a pixel run on this store path ("/top-ups/pubg-mobile")? A trailing * matches the rest of the path */
 export function runsOn(pixel: Pick<TrackingPixel, 'scope' | 'paths'>, path: string) {
   if (pixel.scope === 'ALL') return true;
-  return pixel.paths.some((p) => (p.endsWith('*') ? path.startsWith(p.slice(0, -1)) : path === p));
+  // Rules written for /products/… keep working: each product had that address before its kind's page
+  const slug = path.match(/^\/(?:top-ups|gift-cards|gift-games)\/([^/]+)$/)?.[1];
+  const paths = slug ? [path, `/products/${slug}`] : [path];
+  return pixel.paths.some((p) =>
+    paths.some((at) => (p.endsWith('*') ? at.startsWith(p.slice(0, -1)) : at === p)),
+  );
 }
 
 /** Pixels that send purchases from the server: active, with a token that still opens */

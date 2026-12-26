@@ -27,7 +27,7 @@ import { Link } from "@/i18n/navigation";
  *    sits plainly on the page. Under 620px of width the artwork shrinks beside the title and the rest runs full width.
  *  - HeroBackdrop: a banner as a decorative backdrop (aria-hidden), shaded so text on it stays readable. It is
  *    cropped to fill, so nothing that must be read may sit in the banner file itself.
- *  - ProductChips: what the product is (type), where it works (region) and its category, as small chips.
+ *  - ProductChips: what the product is (type) and where it works (region), as small chips.
  *  - Banner: a banner shown whole, as a rounded figure.
  */
 function HeroBackdrop({
@@ -89,7 +89,6 @@ function ProductChips({
   kind,
   login,
   regions,
-  category,
   variant = "chips",
   className,
 }: {
@@ -97,7 +96,6 @@ function ProductChips({
   /** A login top-up (the product asks for the game account password): said plainly, never "direct" */
   login?: boolean;
   regions: Region[];
-  category?: { name: string; href: string };
   /** chips: the pills; eyebrow: the phone card's: the product card's badge, then its flags and how many regions */
   variant?: "chips" | "eyebrow";
   className?: string;
@@ -164,13 +162,6 @@ function ProductChips({
           <RegionList regions={regions} variant="summary" />
         </li>
       ) : null}
-      {category ? (
-        <li className={cn(chip, onDark)}>
-          <Link href={category.href} className="text-inherit no-underline hover:underline">
-            {category.name}
-          </Link>
-        </li>
-      ) : null}
     </ul>
   );
 }
@@ -185,7 +176,6 @@ function ProductHeader({
   crumbs,
   crumbsLabel,
   crumbsMore,
-  category,
   regions,
   lead,
   note,
@@ -200,7 +190,6 @@ function ProductHeader({
   crumbsLabel: string;
   /** The "…" button's label on phones ("Show full path"). */
   crumbsMore: string;
-  category?: { name: string; href: string };
   regions: Region[];
   lead?: string;
   note?: string;
@@ -301,7 +290,6 @@ function ProductHeader({
         <ProductChips
           kind={kind}
           regions={regions}
-          category={category}
           className="[grid-area:chips] @max-[620px]/ph:self-start"
         />
         {lead ? (

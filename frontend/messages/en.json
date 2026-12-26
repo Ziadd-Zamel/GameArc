@@ -1332,7 +1332,7 @@
     "button_ar": "Button (Arabic)",
     "button_en": "Button (English)",
     "link": "Link",
-    "link_hint": "A store page like /products/valorant, or a full https:// link. Empty = not a link",
+    "link_hint": "A store page like /gift-cards/valorant, or a full https:// link. Empty = not a link",
     "shown": "Shown on the store",
     "move_up": "Move up",
     "move_down": "Move down",
@@ -1344,7 +1344,7 @@
     "text_ar": "Arabic",
     "text_en": "English",
     "validation": {
-      "link": "Use a store page like /products/valorant or an https:// link",
+      "link": "Use a store page like /gift-cards/valorant or an https:// link",
       "image": "Upload a picture"
     },
     "toasts": {
@@ -1453,13 +1453,13 @@
     "section": {
       "categories": "Categories",
       "topups": "Top-up products",
-      "popular": "Popular products",
+      "popular": "The big banner of the Top-ups and Gift cards pages",
       "gift-cards": "Gift card products"
     },
     "section_hint": {
       "categories": "The categories shown under the banner, in this order. Up to {limit}.",
       "topups": "Top-up products to feature, in this order. Up to {limit}.",
-      "popular": "Your best sellers, shown with a special look. Mix top-ups and gift cards. Up to {limit}.",
+      "popular": "Top-ups picked here open the Top-ups page, gift cards open the Gift cards page. The rest is filled from your other picks. Up to {limit}.",
       "gift-cards": "Gift card products to feature, in this order. Up to {limit}."
     },
     "add": {
@@ -1753,14 +1753,13 @@
     "test_event_code_hint": "Only while testing in the platform's Events Manager. Clear it when you're done, or events stay marked as tests.",
     "pages": "Pages",
     "paths_none": "No pages chosen yet.",
-    "paths_search": "Search products and categories…",
+    "paths_search": "Search products…",
     "paths_no_match": "Nothing matches.",
     "products_group": "Products",
-    "categories_group": "Categories",
     "remove_path": "Remove",
     "custom_path": "Any path",
     "add_path": "Add",
-    "custom_path_hint": "Any store path, e.g. /checkout. End it with * to cover everything under it, e.g. /products/*.",
+    "custom_path_hint": "Any store path, e.g. /checkout. End it with * to cover everything under it, e.g. /top-ups/*.",
     "path_invalid": "A path starts with / and has no spaces. Only a * at the end is allowed.",
     "active_hint": "Turned-off pixels stay saved but don't load",
     "pixel_validation": {

@@ -170,12 +170,13 @@ declare type TrackingPixel = Omit<TrackingPixelBody, "serverToken"> & {
   updatedAt: string;
 };
 
-/** A product or category the pixel scope picker can add as a path */
+/** A product the pixel scope picker can add as a path */
 declare type PixelPathOption = {
   id: string;
   path: string;
   nameEn: string;
   nameAr: string;
   imageUrl: string | null;
-  type: "product" | "category";
+  /** Its address before each kind had its own page */
+  oldPath: string;
 };

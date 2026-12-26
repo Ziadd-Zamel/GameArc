@@ -7,7 +7,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-/** The store home page, top to bottom: banner, categories, top-ups, popular, gift cards, FAQs, plus its SEO */
+/** The store home page, top to bottom: banner, top-ups, the pages' banners, gift cards, FAQs, plus its SEO */
 export default function Page() {
   return <HomePageManager />;
 }
