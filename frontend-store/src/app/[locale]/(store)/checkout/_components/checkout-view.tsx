@@ -44,7 +44,7 @@ import {
 
 import LoginForm from "../../(auth)/_components/login-form";
 import RegisterForm from "../../(auth)/_components/register-form";
-import { DoubleText } from "@/components/features/product/package-options";
+import { DoubleSum } from "@/components/features/product/package-options";
 import { PriceSummary } from "./price-summary";
 import type { ProductView } from "../../products/[slug]/_components/to-product-view";
 
@@ -477,8 +477,11 @@ export default function CheckoutView({
                   </>
                 ) : null}
                 {(pkg.deliverTimes ?? 1) > 1 ? (
-                  <span className="block text-[13px] font-semibold text-accent-text">
-                    <DoubleText units={pkg.units} />
+                  <span className="mt-1.5 flex w-fit items-center gap-2 rounded-full bg-navy py-1 ps-1 pe-3 text-[13px] font-bold text-white dark:ring-1 dark:ring-white/12">
+                    <span dir="ltr" aria-hidden className="rounded-full bg-lime px-2 text-navy">
+                      ×2
+                    </span>
+                    <DoubleSum units={pkg.units} total />
                   </span>
                 ) : null}
               </OrderRow>

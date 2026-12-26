@@ -547,7 +547,6 @@
       },
       "payWith": "Pay with",
       "instead": "Available now instead",
-      "double": "Your account is topped up twice, one after the other",
       "firstPurchase": "First-purchase discount",
       "firstPurchaseNew": "New customer? Your first purchase is EGP {amount} off, taken off at checkout",
       "firstPurchaseYours": "EGP {amount} off your first purchase, taken off at checkout",
@@ -823,7 +822,8 @@
       "policies": "The policies in full"
     },
     "cardLogin": "Login",
-    "doubleAs": "Arrives as",
+    "doubleBadge": "Double",
+    "doubleHow": "Your account is topped up twice, one after the other",
     "doubleTwice": "Topped up twice",
     "reviews": {
       "title": "Customer reviews",

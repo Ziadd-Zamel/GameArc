@@ -19,7 +19,7 @@ import type { CatalogueProduct, Region } from "@/components/features/types";
 import { ProductInfo } from "@/components/features/product/content";
 import PaymentLogos from "@/components/features/payment/payment-logos";
 import { ChoiceChips } from "@/components/features/product/choice-chips";
-import { DoubleText, PackageOptions } from "@/components/features/product/package-options";
+import { DoubleNote, PackageOptions } from "@/components/features/product/package-options";
 import { HeroBackdrop, ProductChips } from "@/components/features/product/product-header";
 import { Alert } from "@/components/ui/alert";
 import {
@@ -466,13 +466,7 @@ export default function ProductView({
                 )}
               </div>
               {(pkg?.deliverTimes ?? 1) > 1 ? (
-                <p className="mt-3 rounded-[12px] bg-accent-subtle px-3 py-2 text-[13px] leading-[1.6] text-fg-body">
-                  <strong className="text-fg-strong">
-                    <DoubleText units={pkg?.units} />
-                  </strong>
-                  {" · "}
-                  {t("double")}
-                </p>
+                <DoubleNote units={pkg?.units} className="mt-3" />
               ) : null}
               {offer ? (
                 <p className="mt-3 flex gap-2 rounded-[12px] bg-lime-subtle px-3 py-2 text-[13px] leading-[1.6] font-semibold text-lime-text [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:flex-none">

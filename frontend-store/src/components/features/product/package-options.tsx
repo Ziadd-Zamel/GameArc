@@ -270,16 +270,45 @@ function packageArt(option: PackageOption, rank: number, of: number, art?: Curre
   return art[tier] ?? art.icon ?? null;
 }
 
-/** A double, in words: "Arrives as 60 + 60", or that it comes twice when the package is not an amount */
-export function DoubleText({ units }: { units?: number | null }) {
+const isDouble = (o: { deliverTimes?: number }) => (o.deliverTimes ?? 1) > 1;
+
+/** A double's two amounts, "325 + 325", and with `total` what they make; in words when it is not an amount */
+export function DoubleSum({ units, total }: { units?: number | null; total?: boolean }) {
   const t = useTranslations("Store");
   const n = useNumber();
-  return units ? (
-    <>
-      {t("doubleAs")} <bdi>{n(units)}</bdi> + <bdi>{n(units)}</bdi>
-    </>
-  ) : (
-    t("doubleTwice")
+  if (!units) return t("doubleTwice");
+  return (
+    <bdi dir="ltr" className="tabular-nums">
+      {n(units)} + {n(units)}
+      {total ? <> = {n(units * 2)}</> : null}
+    </bdi>
+  );
+}
+
+/** What a double brings, beside the price: the sum large, and that it comes in two top-ups */
+export function DoubleNote({ units, className }: { units?: number | null; className?: string }) {
+  const t = useTranslations("Store");
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-3 rounded-[14px] bg-[linear-gradient(120deg,#0b1f3d,#14407c)] px-3.5 py-3 text-white dark:ring-1 dark:ring-white/12",
+        className,
+      )}
+    >
+      <span
+        dir="ltr"
+        aria-hidden
+        className="grid size-10 flex-none place-items-center rounded-full bg-lime font-heading text-[17px] leading-none font-extrabold text-navy"
+      >
+        ×2
+      </span>
+      <p className="min-w-0 text-[13px] leading-[1.5] text-white/80">
+        <strong className="block font-heading text-[18px] leading-[1.35] font-extrabold text-white">
+          <DoubleSum units={units} total />
+        </strong>
+        {t("doubleHow")}
+      </p>
+    </div>
   );
 }
 
@@ -292,7 +321,7 @@ function BonusLine({ option: p }: { option: PackageOption }) {
   const t = useTranslations("Store");
   const n = useNumber();
   const first = (s: string) => Number(/\d[\d,]*/.exec(s)?.[0].replace(/,/g, "") ?? 0);
-  if ((p.deliverTimes ?? 1) > 1) return <DoubleText units={p.units} />;
+  if (isDouble(p)) return <DoubleSum units={p.units} />;
   const bonus = p.bonusUnits ?? (/^\+\d/.test(p.bonusText ?? "") ? first(p.bonusText!) : 0);
   if (/\d\s*\+\s*\d/.test(p.name)) return null;
   if (p.units && bonus > 0 && bonus < p.units && first(p.name) === p.units)
@@ -859,10 +888,24 @@ function AmountPackages({
           ? group.options.map((p) => <VoucherTile key={p.id} option={p} />)
           : group.options.map((p) => {
               const off = isOff(p);
-              // A special pack stands out: "popular" glows warm orange, "best value" lime; the chosen state still wins
-              const special = off ? null : p.badge === "POPULAR" ? "hot" : p.bestValue ? "value" : null;
+              // A special pack stands out: a double is a navy card, "popular" glows warm orange, "best value" lime
+              const special = off
+                ? null
+                : isDouble(p)
+                  ? "double"
+                  : p.badge === "POPULAR"
+                    ? "hot"
+                    : p.bestValue
+                      ? "value"
+                      : null;
               const badge =
-                special === "hot" ? t("badge.POPULAR") : special === "value" ? t("bestValue") : null;
+                special === "double"
+                  ? t("doubleBadge")
+                  : special === "hot"
+                    ? t("badge.POPULAR")
+                    : special === "value"
+                      ? t("bestValue")
+                      : null;
               return (
                 <RadioPrimitive.Item
                   key={p.id}
@@ -877,6 +920,9 @@ function AmountPackages({
                       "not-data-[state=checked]:border-[#ff8a3d] not-data-[state=checked]:bg-[linear-gradient(180deg,rgb(255_138_61/0.13),transparent_60%)] not-data-[state=checked]:shadow-[0_10px_26px_-14px_rgb(255_106_26/0.7)]",
                     special === "value" &&
                       "not-data-[state=checked]:border-[#9fd12a] not-data-[state=checked]:bg-[linear-gradient(180deg,rgb(182_230_62/0.18),transparent_60%)] not-data-[state=checked]:shadow-[0_10px_26px_-14px_rgb(132_176_20/0.75)]",
+                    // Stays navy when chosen: a lime ring and mark say so instead of the light blue
+                    special === "double" &&
+                      "border-[#1d4a86] bg-[linear-gradient(160deg,#14407c,#0b1f3d_65%)] text-white shadow-[0_12px_26px_-14px_rgb(11_31_61/0.9)] not-data-disabled:hover:border-lime data-[state=checked]:border-lime data-[state=checked]:bg-[linear-gradient(160deg,#14407c,#0b1f3d_65%)] data-[state=checked]:shadow-[inset_0_0_0_1px_var(--color-lime),0_12px_26px_-14px_rgb(11_31_61/0.9)]",
                     stack
                       ? "grid-cols-[minmax(0,1fr)] content-between justify-items-center gap-y-0.5 px-2 pt-3 pb-2.5 text-center [grid-template-areas:'art''title''sub''bonus''price'] @min-[440px]/picker:gap-y-1 @min-[440px]/picker:px-2.5 @min-[440px]/picker:pt-5 @min-[440px]/picker:pb-3.5"
                       : "min-h-[104px] grid-cols-[auto_minmax(0,1fr)] px-3 pt-3.5 pb-3 [grid-template-areas:'art_title''art_sub''art_bonus''price_price'] @max-[439px]/picker:min-h-0 @max-[439px]/picker:grid-cols-[minmax(0,1fr)] @max-[439px]/picker:gap-y-[3px] @max-[439px]/picker:px-2.5 @max-[439px]/picker:pb-2.5 @max-[439px]/picker:[grid-template-areas:'art''title''sub''bonus''price']",
@@ -892,11 +938,24 @@ function AmountPackages({
                           : "bg-[linear-gradient(90deg,#c8f25a,#9fd12a)] text-navy",
                       )}
                     >
-                      {special === "hot" ? <FlameIcon aria-hidden /> : <StarIcon aria-hidden />}
+                      {special === "double" ? (
+                        <span dir="ltr" aria-hidden>
+                          ×2
+                        </span>
+                      ) : special === "hot" ? (
+                        <FlameIcon aria-hidden />
+                      ) : (
+                        <StarIcon aria-hidden />
+                      )}
                       {badge}
                     </span>
                   ) : null}
-                  <RadioPrimitive.Indicator className="absolute end-2.5 top-2.5 inline-grid size-5 place-items-center rounded-full bg-accent-solid text-white [&>svg]:size-[13px] [&>svg]:stroke-3">
+                  <RadioPrimitive.Indicator
+                    className={cn(
+                      "absolute end-2.5 top-2.5 inline-grid size-5 place-items-center rounded-full bg-accent-solid text-white [&>svg]:size-[13px] [&>svg]:stroke-3",
+                      special === "double" && "bg-lime text-navy",
+                    )}
+                  >
                     <CheckIcon aria-hidden />
                   </RadioPrimitive.Indicator>
                   {p.art && stack ? (
@@ -907,15 +966,24 @@ function AmountPackages({
                           "before:absolute before:inset-[8%] before:-z-0 before:rounded-full before:blur-xl before:content-['']",
                         special === "hot" && "before:bg-[rgb(255_138_61/0.45)]",
                         special === "value" && "before:bg-[rgb(182_230_62/0.5)]",
+                        special === "double" && "before:bg-[rgb(96_156_255/0.55)]",
                       )}
                     >
-                      <Image
-                        src={p.art.src}
-                        alt=""
-                        width={168}
-                        height={168}
-                        className="absolute inset-0 size-full rounded-[14px] object-contain drop-shadow-[0_6px_10px_rgb(4_12_32/0.22)]"
-                      />
+                      {/* A double shows its picture twice, one behind the other */}
+                      {(special === "double" ? ["back", "front"] : ["one"]).map((layer) => (
+                        <Image
+                          key={layer}
+                          src={p.art!.src}
+                          alt=""
+                          width={168}
+                          height={168}
+                          className={cn(
+                            "absolute inset-0 size-full rounded-[14px] object-contain drop-shadow-[0_6px_10px_rgb(4_12_32/0.22)]",
+                            layer === "back" && "translate-x-[24%] -translate-y-[6%] scale-[0.82] rotate-6",
+                            layer === "front" && "-translate-x-[14%] translate-y-[4%] scale-90",
+                          )}
+                        />
+                      ))}
                     </span>
                   ) : null}
                   {p.art && !stack ? (
@@ -943,8 +1011,14 @@ function AmountPackages({
                       {p.duration}
                     </span>
                   ) : null}
-                  {p.bonusText || (p.deliverTimes ?? 1) > 1 ? (
-                    <span className="text-[12px] font-bold text-accent-text [grid-area:bonus] group-data-disabled/pack:opacity-55">
+                  {p.bonusText || isDouble(p) ? (
+                    <span
+                      className={cn(
+                        "text-[12px] font-bold text-accent-text [grid-area:bonus] group-data-disabled/pack:opacity-55",
+                        special === "double" &&
+                          "rounded-full bg-lime/15 px-2.5 py-0.5 text-[13px] text-lime ring-1 ring-lime/40",
+                      )}
+                    >
                       <BonusLine option={p} />
                     </span>
                   ) : null}
@@ -961,11 +1035,23 @@ function AmountPackages({
                       </span>
                     ) : (
                       <>
-                        <Amount value={p.price} size="md" className="font-heading font-extrabold" />
+                        <Amount
+                          value={p.price}
+                          size="md"
+                          className={cn(
+                            "font-heading font-extrabold",
+                            special === "double" && "text-white [&_[data-slot=amount-cur]]:text-white/80",
+                          )}
+                        />
                         {p.compareAtPrice && p.compareAtPrice > p.price ? (
                           <s>
                             <span className="sr-only">{t("was")} </span>
-                            <Amount value={p.compareAtPrice} size="xs" muted />
+                            <Amount
+                              value={p.compareAtPrice}
+                              size="xs"
+                              muted
+                              className={cn(special === "double" && "text-white/70")}
+                            />
                           </s>
                         ) : null}
                       </>
