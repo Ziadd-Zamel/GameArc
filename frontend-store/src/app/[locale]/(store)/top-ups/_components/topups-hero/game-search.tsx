@@ -4,7 +4,6 @@ import * as React from "react";
 import Image from "next/image";
 import { ChevronLeftIcon, SearchIcon, XIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { cn } from "cn";
 
 import { Price } from "@/components/features/catalogue/price";
 import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product";
@@ -15,34 +14,22 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { errorMessage } from "@/lib/errors";
 import { useTypedNames } from "./use-typed-names";
 
-/** The pages that have this search, by the name of their words */
-export type HeroTexts = "topupsPage" | "giftCardsPage";
-
-/** Products with a word that starts with what was typed come first: "pu" is PUBG before Silver Palace */
-function bestFirst(products: StoreProductCard[], term: string) {
+/** Games with a word that starts with what was typed come first: "pu" is PUBG before Silver Palace */
+function bestFirst(games: StoreProductCard[], term: string) {
   const typed = term.toLowerCase();
   const starts = (p: StoreProductCard) =>
     [p.name.toLowerCase(), p.slug.replaceAll("-", " ")].some((name) => ` ${name}`.includes(` ${typed}`));
-  return [...products.filter(starts), ...products.filter((p) => !starts(p))];
+  return [...games.filter(starts), ...games.filter((p) => !starts(p))];
 }
 
 /*
- * A page banner's search, for one kind of product. While it rests, its placeholder types out names of products on
- * sale. The ones that match
+ * The Top-ups banner's search. While it rests, its placeholder types out names of games on sale. The games that match
  * open under it with their prices while typing (the API knows both languages and forgives typing mistakes). Enter or
  * the lime button opens the first, the arrows move through them, Escape closes.
  */
-export default function HeroSearch({
-  kind,
-  texts,
-  names,
-}: {
-  kind: "TOPUP" | "GIFT_CARD";
-  texts: HeroTexts;
-  names: string[];
-}) {
+export default function GameSearch({ names }: { names: string[] }) {
   // Translation
-  const t = useTranslations(`Store.${texts}`);
+  const t = useTranslations("Store.topupsPage");
   const ts = useTranslations("Store.search");
   const locale = useLocale();
   const router = useRouter();
@@ -57,10 +44,10 @@ export default function HeroSearch({
   const typed = useTypedNames(names, open || Boolean(q));
 
   // Queries
-  const search = useProductSearch(term, { kind, limit: 6, minLength: 1, delay: 200 });
+  const search = useProductSearch(term, { kind: "TOPUP", limit: 6, minLength: 1, delay: 200 });
 
   // Variables
-  const found = bestFirst(term ? (search.data?.data ?? []) : [], term).map((p) =>
+  const games = bestFirst(term ? (search.data?.data ?? []) : [], term).map((p) =>
     toCatalogueProduct(p, locale),
   );
   const waiting = !search.data && !search.isError;
@@ -74,7 +61,7 @@ export default function HeroSearch({
       return;
     }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const stops = [input.current, ...(root.current?.querySelectorAll<HTMLElement>("[data-found]") ?? [])];
+    const stops = [input.current, ...(root.current?.querySelectorAll<HTMLElement>("[data-game]") ?? [])];
     const next =
       stops[stops.indexOf(document.activeElement as HTMLElement) + (e.key === "ArrowDown" ? 1 : -1)];
     if (!next) return;
@@ -89,7 +76,7 @@ export default function HeroSearch({
       className="relative z-10 w-full max-w-[720px]"
       onSubmit={(e) => {
         e.preventDefault();
-        if (found[0]) router.push(found[0].href);
+        if (games[0]) router.push(games[0].href);
         else input.current?.focus();
       }}
       onKeyDown={move}
@@ -140,29 +127,24 @@ export default function HeroSearch({
           id={list}
           className="absolute inset-x-0 top-[calc(100%+14px)] overflow-hidden rounded-[22px] bg-surface p-2 text-start text-fg-strong shadow-[0_0_0_1px_var(--card-edge),0_30px_60px_-20px_rgb(11_31_61/0.55)]"
         >
-          {found.length ? (
+          {games.length ? (
             <ul>
-              {found.map((p) => (
-                <li key={p.id}>
+              {games.map((g) => (
+                <li key={g.id}>
                   <Link
-                    href={p.href}
-                    data-found
+                    href={g.href}
+                    data-game
                     className="flex items-center gap-3 rounded-[16px] p-2 text-fg-strong no-underline outline-none hover:bg-hover focus-visible:bg-hover focus-visible:shadow-[inset_0_0_0_2px_var(--color-lime)]"
                   >
-                    <span
-                      className={cn(
-                        "relative block h-12 flex-none overflow-hidden bg-sunken",
-                        kind === "GIFT_CARD" ? "w-[34px] rounded-[6px]" : "w-12 rounded-[12px]",
-                      )}
-                    >
-                      {p.art ? (
-                        <Image src={p.art.src} alt="" fill sizes="48px" className="object-cover" />
+                    <span className="relative block size-12 flex-none overflow-hidden rounded-[12px] bg-sunken">
+                      {g.art ? (
+                        <Image src={g.art.src} alt="" fill sizes="48px" className="object-cover" />
                       ) : null}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[15px] font-bold lg:text-[16px]">
-                      {p.name}
+                      {g.name}
                     </span>
-                    {p.fromPrice !== null ? <Price amount={p.fromPrice} size="sm" from /> : null}
+                    {g.fromPrice !== null ? <Price amount={g.fromPrice} size="sm" from /> : null}
                     <ChevronLeftIcon
                       aria-hidden
                       className="size-[18px] flex-none text-fg-muted ltr:rotate-180"

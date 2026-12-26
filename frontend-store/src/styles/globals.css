@@ -320,7 +320,6 @@ html {
   --animate-wall-rise: wall-rise 50s linear infinite alternate;
   /* Top-ups banner: a row of game pictures, twice over, slides by half its width; now and then one lights up */
   --animate-wall-slide: wall-slide 120s linear infinite;
-  --animate-wall-climb: wall-climb 120s linear infinite;
   --animate-wall-light: wall-light 16s ease-in-out infinite;
   /* Special package badges: a light sweeps across now and then (flips in RTL via --flip) */
   --animate-shine: shine 3.6s ease-in-out infinite;
@@ -337,11 +336,6 @@ html {
   @keyframes wall-slide {
     to {
       transform: translateX(-50%);
-    }
-  }
-  @keyframes wall-climb {
-    to {
-      transform: translateY(-50%);
     }
   }
   @keyframes wall-light {

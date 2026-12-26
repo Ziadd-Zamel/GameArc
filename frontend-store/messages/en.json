@@ -1007,12 +1007,8 @@
           "text": "It shows on your order page and stays there, with how to use it."
         }
       },
-      "all": "All gift cards",
-      "heading": "Gift <slab>cards</slab>",
-      "which": "Which card do you want to buy?",
-      "suggested": "Suggested cards",
-      "search": "Search for a card",
-      "notFound": "No card by that name. Try a shorter one."
+      "action": "Choose a value",
+      "all": "All gift cards"
     },
     "giftGamesPage": {
       "metaTitle": "Steam games as gifts in Egypt, paid in EGP · GameArc",
