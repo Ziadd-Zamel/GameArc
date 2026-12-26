@@ -199,7 +199,8 @@ function GameIdField({
   }, [canAsk, value, server]);
 
   const foundName = result?.name;
-  React.useEffect(() => {
+  // Before the next tap is handled: Buy pressed right after the last digit must never send a shorter ID
+  React.useLayoutEffect(() => {
     onChange?.({ state, value, server, name: foundName });
   }, [onChange, state, value, server, foundName]);
 
