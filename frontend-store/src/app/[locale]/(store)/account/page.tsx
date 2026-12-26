@@ -9,6 +9,9 @@ import { storeContact } from "@/lib/store-contact";
 
 import AccountView from "./_components/account-view";
 
+// Made on every visit: it reads the request (see generateStaticParams in the [locale] layout)
+export const dynamic = "force-dynamic";
+
 /* /account: my orders, my details and security (?tab=, ?status=). Signed out → log in and come back. Never indexed. */
 type Props = { params: Promise<{ locale: string }> };
 

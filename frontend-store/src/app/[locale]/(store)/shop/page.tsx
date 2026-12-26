@@ -12,6 +12,9 @@ import { absoluteUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
 import ShopBrowser from "./_components/shop-browser";
 
+// Made on every visit: it reads the request (see generateStaticParams in the [locale] layout)
+export const dynamic = "force-dynamic";
+
 /*
  * /shop, the store: every product (GET /store/products), 24 to a page.
  *  - The search box, the type chips, the products and the page links are ShopBrowser: it starts from the list read

@@ -10,6 +10,9 @@ import { isRedirect } from "@/lib/utils/is-redirect";
 import { toProductView } from "../products/[slug]/_components/to-product-view";
 import CheckoutView from "./_components/checkout-view";
 
+// Made on every visit: it reads the request (see generateStaticParams in the [locale] layout)
+export const dynamic = "force-dynamic";
+
 /*
  * /checkout?product=:slug: pay for what was chosen on a product page. The product (with today's prices) comes from the
  * API here; the package, quantity and account fields come from the browser's saved choice (lib/purchase/draft), read by

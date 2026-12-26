@@ -24,8 +24,13 @@ import { ogLocale } from "@/lib/meta/seo-host";
  */
 const PAINT_SCRIPT = `try{var d=document.documentElement;var m=/(?:^|; )ga_me=([^;]+)/.exec(document.cookie);if(m){d.classList.add("signed-in");d.style.setProperty("--shopper",JSON.stringify(decodeURIComponent(m[1])))}if(/(?:^|; )theme=dark(?:;|$)/.test(document.cookie))d.classList.add("dark")}catch(e){}try{var n=performance.getEntriesByType("navigation")[0],k=function(){return"y:"+location.pathname},c=function(){d.classList.toggle("scrolled",scrollY>200)};addEventListener("scroll",c,{passive:true});addEventListener("load",c);addEventListener("pagehide",function(){sessionStorage[k()]=scrollY});if(n&&n.type!=="navigate"&&sessionStorage[k()]>200)d.classList.add("scrolled")}catch(e){}`;
 
+/*
+ * No page is made during the build: it runs without the API, so each would be saved empty and marked noindex, and the
+ * first visitor after a deploy (or Google) would get it. The first visit makes the page with its data, then it is cached.
+ * A page that reads the request (searchParams, cookies) must therefore say `dynamic = "force-dynamic"`, or it fails.
+ */
 export function generateStaticParams() {
-  return routing.locales.map((locale) => ({ locale }));
+  return [];
 }
 
 export async function generateMetadata({

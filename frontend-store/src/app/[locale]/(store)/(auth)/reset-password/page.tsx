@@ -5,6 +5,9 @@ import { authMetadata } from "../_components/auth-page";
 import AuthShell from "../_components/auth-shell";
 import ResetForm from "../_components/reset-form";
 
+// Made on every visit: it reads the request (see generateStaticParams in the [locale] layout)
+export const dynamic = "force-dynamic";
+
 /*
  * /reset-password?token=: the page the reset email links to (the API builds `${APP_URL}/${locale}/reset-password?token=`).
  * Open to signed-in customers too (the reset ends every session anyway). Never indexed.
