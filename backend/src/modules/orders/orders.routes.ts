@@ -17,6 +17,7 @@ import {
   markPaidBody,
   myOrdersQuery,
   noteBody,
+  payBody,
   placeOrderBody,
   quoteBody,
   reasonBody,
@@ -84,7 +85,8 @@ doc({
     'Checkout for a signed-in customer: place an order (waits for payment) for the account in the token, never a ' +
     'user id from the body. Price from the customer zone, calculated on the server; fields by the product checkout ' +
     'fields. Optional header Idempotency-Key (UUID): the same key again returns the same order. The answer has ' +
-    'paymentUrl (Cashly) when online payment is on; without one, retry POST /orders/me/{id}/pay',
+    'paymentUrl (Cashly, or Just2Pay for paymentProvider JUST2PAY) when online payment is on; without one, retry ' +
+    'POST /orders/me/{id}/pay',
   auth: true,
   body: placeOrderBody,
   status: 201,
@@ -165,9 +167,12 @@ doc({
   method: 'post',
   path: '/orders/me/{id}/pay',
   tag,
-  summary: 'The payment link for one of my unpaid orders (made now if placing the order could not get one)',
+  summary:
+    'The payment link for one of my unpaid orders (made now if placing the order could not get one). ' +
+    'paymentProvider pays it another way',
   auth: true,
   params: idParams,
+  body: payBody,
 });
 router.post('/me/:id/pay', localized, orderLimiter, orders.payLink);
 

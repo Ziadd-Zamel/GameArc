@@ -27,12 +27,21 @@ export const checkoutFieldsSchema = z
 
 export const idempotencyKeyField = z.string().uuid("A new UUID per purchase attempt");
 
+const paymentProviderField = z.enum(["CASHLY", "JUST2PAY"]);
+
+/** Pays an unpaid order; without a provider, the one it was last sent to */
+export const payOrderSchema = z
+  .object({ id: uuidField, paymentProvider: paymentProviderField.optional() })
+  .strict();
+
 const orderRequest = {
   packageId: uuidField,
   quantity: z.number().int().min(1).max(100).default(1),
   fields: checkoutFieldsSchema.default({}),
   /** The listId from getServers, when the server was picked from that list */
   serverListId: uuidField.optional(),
+  /** One of the public settings' paymentMethods */
+  paymentProvider: paymentProviderField.optional(),
 };
 
 const couponCode = z.string().trim().min(1).max(40);
@@ -112,6 +121,7 @@ export const myOrdersSchema = z
   .strict();
 
 export type PlaceOrderInput = z.input<typeof placeOrderSchema>;
+export type PayOrderInput = z.input<typeof payOrderSchema>;
 export type QuoteInput = z.input<typeof quoteSchema>;
 export type ReviewInput = z.input<typeof reviewSchema>;
 export type CheckoutInput = z.input<typeof checkoutSchema>;

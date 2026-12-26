@@ -4,6 +4,7 @@ import { api } from "@/lib/connection/api-client";
 import { storeAction } from "@/lib/connection/store-action";
 import {
   myOrdersSchema,
+  payOrderSchema,
   placeOrderSchema,
   quoteSchema,
   removeSavedAccountSchema,
@@ -82,8 +83,9 @@ export const placeOrderService = storeAction(
 
 /** The payment link for one of my unpaid orders (made now if placing the order couldn't get one) */
 export const payOrderService = storeAction(
-  idSchema,
-  ({ id }, ctx) => api.post<PayLink>(`/orders/me/${id}/pay`, { ...ctx.auth, timeoutMs: 30_000 }),
+  payOrderSchema,
+  ({ id, ...json }, ctx) =>
+    api.post<PayLink>(`/orders/me/${id}/pay`, { json, ...ctx.auth, timeoutMs: 30_000 }),
   { auth: "required" },
 );
 

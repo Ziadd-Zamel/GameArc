@@ -288,6 +288,41 @@ describe('environment validation', () => {
     ).toEqual([]);
   });
 
+  const just2pay = {
+    JUST2PAY_ENABLED: 'true',
+    JUST2PAY_API_KEY: 'j2p_test_dummy',
+    JUST2PAY_WEBHOOK_SECRET: 'dummy',
+    JUST2PAY_SANDBOX: 'true',
+  };
+  const devServer = { ...prod, CASHLY_SANDBOX: 'true' };
+
+  it('Just2Pay is off, and in test mode, unless asked for', () => {
+    // Empty, as docker-compose passes values nobody set
+    const empty = { JUST2PAY_ENABLED: '', JUST2PAY_API_URL: '', JUST2PAY_API_KEY: '', JUST2PAY_SANDBOX: '' };
+    for (const given of [prod, { ...prod, ...empty }])
+      expect(envSchema.parse(given)).toMatchObject({
+        JUST2PAY_ENABLED: false,
+        JUST2PAY_SANDBOX: true,
+        JUST2PAY_API_URL: 'https://ecomm.j2p.me',
+      });
+  });
+
+  it('the development server takes Just2Pay test keys', () => {
+    expect(envSchema.safeParse({ ...devServer, ...just2pay }).error?.issues ?? []).toEqual([]);
+  });
+
+  it.each([
+    ['in real Production', { CASHLY_SANDBOX: undefined }],
+    ['with live payments', { JUST2PAY_SANDBOX: 'false' }],
+    ['with a live key', { JUST2PAY_API_KEY: 'j2p_live_dummy' }],
+    ['without a key', { JUST2PAY_API_KEY: undefined }],
+    ['without its webhook secret', { JUST2PAY_WEBHOOK_SECRET: undefined }],
+    ['over http', { JUST2PAY_API_URL: 'http://ecomm.j2p.me' }],
+    ['with a mistyped switch', { JUST2PAY_ENABLED: 'yes' }],
+  ])('Just2Pay is refused %s', (_name, change) => {
+    expect(envSchema.safeParse({ ...devServer, ...just2pay, ...change }).success).toBe(false);
+  });
+
   it('real GamesDrop purchases are refused outside production', () => {
     for (const NODE_ENV of ['development', 'test']) {
       expect(envSchema.safeParse({ ...local, NODE_ENV, GAMESDROP_TEST_MODE: 'false' }).success).toBe(false);

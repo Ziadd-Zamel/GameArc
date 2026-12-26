@@ -77,7 +77,7 @@ function RadioCardItem({
   force,
   id,
   className,
-}: ItemProps & CardProps) {
+}: Omit<ItemProps, "title"> & CardProps) {
   const autoId = React.useId();
   const itemId = id ?? autoId;
   return (
@@ -130,7 +130,7 @@ function RadioCardItem({
  * card as the target, with title, description, icon, trailing value and an unavailable reason.
  */
 function RadioGroupItem(
-  props: (ItemProps & { variant?: "default" }) | (ItemProps & CardProps & { variant: "card" }),
+  props: (ItemProps & { variant?: "default" }) | (Omit<ItemProps, "title"> & CardProps & { variant: "card" }),
 ) {
   return props.variant === "card" ? <RadioCardItem {...props} /> : <RadioDot {...props} />;
 }

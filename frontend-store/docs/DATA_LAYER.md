@@ -104,7 +104,7 @@ Catalogue reads (and settings) are cached by Next for 60 seconds through `catalo
 | `useProduct(slug, { zone, initialData })`                                    | a product refreshed in the browser                                                                                                                           |
 | `useErrorMessage(error)`                                                     | `{ message, field(name), retry, kind, code }` in the page's language                                                                                         |
 
-The checkout and order hooks send the browser to Cashly when there is a payment link. Pass `{ redirectToPayment: false }` to handle it yourself.
+The checkout and order hooks send the browser to the payment page (Cashly, or Just2Pay for a card) when there is a payment link. `paymentProvider` picks it, from the public settings' `paymentMethods`. Pass `{ redirectToPayment: false }` to handle it yourself.
 
 ## 6. Usage
 

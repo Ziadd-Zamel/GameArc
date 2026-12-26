@@ -1,5 +1,5 @@
 import { recordActivity } from '../../lib/activity';
-import { Prisma, type CheckoutSession, type Order } from '@prisma/client';
+import { Prisma, type CheckoutSession, type Order, type PaymentProvider } from '@prisma/client';
 import { env, publicUrl } from '../../config/env';
 import { logger } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
@@ -106,18 +106,11 @@ async function assertStillOnSale(order: Order) {
     throw ApiError.conflict('The price changed, place the order again', { code: 'PRICE_CHANGED' });
 }
 
-/**
- * Creates the order's payment page and keeps its link. An order that already has one keeps it.
- * A failure leaves the order unpaid without a link: the customer can ask again (payLink) and an admin can
- * still mark it paid.
- * justQuoted: this same request checked the supplier's price, stock and balance a moment ago (a new order), so the
- * customer doesn't wait for the same answer twice. Any later payment of the order checks again.
- */
-export async function createPayment(order: Order, { justQuoted = false } = {}): Promise<Order> {
-  if (order.paymentUrl || order.status !== 'PENDING_PAYMENT' || !canPayOnline(order)) return order;
-  if (!justQuoted) await assertStillOnSale(order);
+/** An unpaid order may be paid now: still sold at its price, and a supplier can still deliver it */
+export async function assertPayable(order: Order) {
+  await assertStillOnSale(order);
   const checkout = (order.checkoutData ?? {}) as Record<string, unknown>;
-  if (checkout.liveSupplierQuote === 'required' && !justQuoted) {
+  if (checkout.liveSupplierQuote === 'required') {
     const providerId = typeof checkout.serverProviderId === 'string' ? checkout.serverProviderId : null;
     const offers = order.packageId
       ? eligibleOffers(await sellOffers(order.packageId), order.isTest, providerId)
@@ -128,6 +121,18 @@ export async function createPayment(order: Order, { justQuoted = false } = {}): 
       throw ApiError.conflict('Out of stock right now', { code: 'OUT_OF_STOCK' });
     }
   }
+}
+
+/**
+ * Creates the order's payment page and keeps its link. An order that already has one keeps it.
+ * A failure leaves the order unpaid without a link: the customer can ask again (payLink) and an admin can
+ * still mark it paid.
+ * justQuoted: this same request checked the supplier's price, stock and balance a moment ago (a new order), so the
+ * customer doesn't wait for the same answer twice. Any later payment of the order checks again.
+ */
+export async function createPayment(order: Order, { justQuoted = false } = {}): Promise<Order> {
+  if (order.paymentUrl || order.status !== 'PENDING_PAYMENT' || !canPayOnline(order)) return order;
+  if (!justQuoted) await assertPayable(order);
   const amount = payableAmount(order.totalPrice);
   try {
     const page = await newPaymentPage({ kind: 'order', id: order.id }, amount);
@@ -166,29 +171,6 @@ export async function createPayment(order: Order, { justQuoted = false } = {}): 
 export async function ownOrdersWhere(userId: string): Promise<Prisma.OrderWhereInput> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { ordersVisibleFrom: true } });
   return { userId, ...(user?.ordersVisibleFrom && { createdAt: { gte: user.ordersVisibleFrom } }) };
-}
-
-/** The customer's pay link: the open one, or a new one if it expired (pages last 30 minutes) or never came */
-export async function payLink(userId: string, orderId: string) {
-  let order = await prisma.order.findFirst({ where: { id: orderId, ...(await ownOrdersWhere(userId)) } });
-  if (!order) throw ApiError.notFound('Order not found');
-  if (order.status !== 'PENDING_PAYMENT') throw ApiError.conflict('This order is not waiting for payment');
-  if (!canPayOnline(order))
-    throw ApiError.badRequest('Online payment is not available for this order', {
-      code: 'PAYMENT_UNAVAILABLE',
-    });
-  if (order.paymentUrl && !(await pageStillOpen(order.paymentInvoiceId))) {
-    // Only the page just checked: a parallel request may have put a new one in its place already
-    await prisma.order.updateMany({
-      where: { id: order.id, paymentInvoiceId: order.paymentInvoiceId },
-      data: { paymentUrl: null },
-    });
-    order = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
-  }
-  const withLink = await createPayment(order);
-  if (!withLink.paymentUrl)
-    throw new ApiError(502, "The payment page couldn't be opened. Try again in a minute.");
-  return { paymentUrl: withLink.paymentUrl, amount: withLink.paymentAmount?.toString() ?? null };
 }
 
 /**
@@ -299,14 +281,19 @@ const orderTarget = (order: Order): PaymentTarget => ({
 });
 
 /** Keeps why a payment wasn't accepted, once (the same reason again writes and logs nothing) */
-async function noteIssue(order: Order, reason: string, source: 'webhook' | 'check') {
+export async function noteIssue(
+  order: Pick<Order, 'id' | 'number'>,
+  reason: string,
+  source: 'webhook' | 'check',
+  provider: PaymentProvider = 'CASHLY',
+) {
   const issue = reason.slice(0, 255);
   const { count } = await prisma.order.updateMany({
     where: { id: order.id, paidAt: null, OR: [{ paymentIssue: null }, { paymentIssue: { not: issue } }] },
     data: { paymentIssue: issue },
   });
   if (count === 0) return;
-  logger.warn({ orderId: order.id, source }, 'Cashly payment not accepted');
+  logger.warn({ orderId: order.id, source }, `${PROVIDER_NAME[provider]} payment not accepted`);
   recordActivity({
     area: 'PAYMENT',
     action: 'payment.not_verified',
@@ -371,7 +358,33 @@ export async function confirmPayment(
     return;
   }
 
-  const ref = verified.token;
+  await settleOrder(order, {
+    provider: 'CASHLY',
+    ref: verified.token,
+    amountPiasters: verified.amountPiasters,
+    sandbox: cashlySandbox(),
+    source,
+  });
+}
+
+export type VerifiedPayment = {
+  provider: PaymentProvider;
+  /** The provider's id of what was paid */
+  ref: string;
+  amountPiasters: number;
+  /** Simulated money: it pays for a test order, never bought from a supplier for real */
+  sandbox: boolean;
+  source: 'webhook' | 'check';
+};
+export const PROVIDER_NAME: Record<PaymentProvider, string> = { CASHLY: 'Cashly', JUST2PAY: 'Just2Pay' };
+
+/**
+ * A payment the provider confirmed and the caller verified: the order moves to PAID, once. One conditional update, so
+ * of any number of reports running at the same time exactly one pays the order and wakes fulfilment.
+ */
+export async function settleOrder(order: Order, payment: VerifiedPayment) {
+  const { ref, sandbox, source } = payment;
+  const name = PROVIDER_NAME[payment.provider];
   const { count } = await prisma.order.updateMany({
     where: {
       id: order.id,
@@ -381,24 +394,25 @@ export async function confirmPayment(
     data: {
       status: 'PAID',
       paidAt: new Date(),
-      paymentMethod: PAYMENT_METHOD,
+      paymentMethod: payment.provider,
+      paymentProvider: payment.provider,
       paymentRef: ref,
       paymentIssue: null,
       failureReason: null,
       // A simulated payment pays for a test order: never bought from a provider for real
-      ...(cashlySandbox() && { isTest: true }),
+      ...(sandbox && { isTest: true }),
     },
   });
-  if (count === 0) return paymentMissedTheOrder(order.id, ref);
+  if (count === 0) return paymentMissedTheOrder(order.id, payment);
 
-  logger.info({ orderId: order.id, source }, 'Order paid through Cashly');
+  logger.info({ orderId: order.id, source }, `Order paid through ${name}`);
   recordActivity({
     area: 'PAYMENT',
     action: 'payment.paid',
-    message: `Order #${order.number} paid through Cashly (${(verified.amountPiasters / 100).toFixed(2)} EGP${source === 'check' ? ', found by the status check' : ''})${cashlySandbox() ? ' [sandbox: delivered as a test order]' : ''}`,
+    message: `Order #${order.number} paid through ${name} (${(payment.amountPiasters / 100).toFixed(2)} EGP${source === 'check' ? ', found by the status check' : ''})${sandbox ? ' [sandbox: delivered as a test order]' : ''}`,
     target: { type: 'order', id: order.id, label: `#${order.number}` },
   });
-  if ((await getSettings()).autoFulfill || cashlySandbox()) wakeFulfillment();
+  if ((await getSettings()).autoFulfill || sandbox) wakeFulfillment();
 }
 
 /**
@@ -410,20 +424,32 @@ async function paidTwice(order: Order, event: WebhookEvent, fetched?: ProviderPa
   // Same checks as any payment: a page that isn't provably this order's (merchant id) is never counted
   const verified = await verifyPayment(orderTarget(order), event, fetched);
   if (!verified.ok) return;
-  const page = verified.token.slice(0, 40);
-  const amount = `${(verified.amountPiasters / 100).toFixed(2)} ${order.currency}`;
+  await notePaidTwice(order, 'CASHLY', verified.token, verified.amountPiasters);
+}
+
+/** A second real payment for an order that is already paid: support is told once to refund it */
+export async function notePaidTwice(
+  order: Pick<Order, 'id' | 'number' | 'currency' | 'paymentMethod'>,
+  provider: PaymentProvider,
+  ref: string,
+  amountPiasters: number,
+) {
+  const name = PROVIDER_NAME[provider];
+  const page = ref.slice(0, 40);
+  const amount = `${(amountPiasters / 100).toFixed(2)} ${order.currency}`;
+  const paidOnline = order.paymentMethod !== null && order.paymentMethod in PROVIDER_NAME;
   // Marked paid by hand (often because this very payment's webhook was late): support checks before refunding
   const issue = (
-    order.paymentMethod === PAYMENT_METHOD
-      ? `Paid twice through Cashly (${page}): refund the extra ${amount}`
-      : `Marked paid by hand, and Cashly also confirms page ${page} (${amount}): refund it if it is a second payment`
+    paidOnline
+      ? `Paid twice through ${name} (${page}): refund the extra ${amount}`
+      : `Marked paid by hand, and ${name} also confirms page ${page} (${amount}): refund it if it is a second payment`
   ).slice(0, 255);
   const { count } = await prisma.order.updateMany({
     where: { id: order.id, OR: [{ paymentIssue: null }, { paymentIssue: { not: issue } }] },
     data: { paymentIssue: issue },
   });
   if (count === 0) return;
-  logger.warn({ orderId: order.id }, 'Order paid twice through Cashly');
+  logger.warn({ orderId: order.id }, `Order paid twice through ${name}`);
   recordActivity({
     area: 'PAYMENT',
     action: 'payment.paid_twice',
@@ -438,13 +464,24 @@ async function paidTwice(order: Order, event: WebhookEvent, fetched?: ProviderPa
  * nothing to do. Only an order that is really cancelled (by the customer or an admin) gets the "paid after
  * cancel" note, once, so support refunds or delivers it.
  */
-async function paymentMissedTheOrder(orderId: string, ref: string) {
+async function paymentMissedTheOrder(orderId: string, { provider, ref, amountPiasters }: VerifiedPayment) {
+  const name = PROVIDER_NAME[provider];
   const now = await prisma.order.findUnique({
     where: { id: orderId },
-    select: { id: true, number: true, status: true, paidAt: true },
+    select: {
+      id: true,
+      number: true,
+      status: true,
+      paidAt: true,
+      paymentRef: true,
+      paymentMethod: true,
+      currency: true,
+    },
   });
+  // Another payment (the other provider's, or marked by hand) came in at the same moment
+  if (now?.paidAt && now.paymentRef !== ref) return notePaidTwice(now, provider, ref, amountPiasters);
   if (!now || now.paidAt || now.status !== 'CANCELED') return;
-  const note = `Paid through Cashly (${ref}) after it was cancelled. Refund or deliver it.`;
+  const note = `Paid through ${name} (${ref}) after it was cancelled. Refund or deliver it.`;
   const { count } = await prisma.order.updateMany({
     where: {
       id: orderId,
@@ -456,12 +493,12 @@ async function paymentMissedTheOrder(orderId: string, ref: string) {
     data: { adminNote: note, paymentUrl: null },
   });
   if (count === 0) return;
-  logger.warn({ orderId }, 'Cashly payment for an order that was cancelled');
+  logger.warn({ orderId }, `${name} payment for an order that was cancelled`);
   recordActivity({
     area: 'PAYMENT',
     action: 'payment.after_cancel',
     level: 'WARNING',
-    message: `Order #${now.number} was paid through Cashly after it was cancelled: refund or deliver it`,
+    message: `Order #${now.number} was paid through ${name} after it was cancelled: refund or deliver it`,
     target: { type: 'order', id: orderId, label: `#${now.number}` },
   });
 }

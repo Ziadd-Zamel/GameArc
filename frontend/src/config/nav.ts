@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   ChartNoAxesCombined,
+  CreditCard,
   FileText,
   FolderTree,
   Globe,
@@ -52,6 +53,7 @@ export const NAV_ITEMS: NavItem[] = [
     ),
   },
   { name: "orders", href: `/orders`, icon: ShoppingBag },
+  { name: "payments", href: `/payments`, icon: CreditCard },
   { name: "discounts", href: `/discounts`, icon: TicketPercent },
   { name: "reviews", href: `/reviews`, icon: Star },
   {

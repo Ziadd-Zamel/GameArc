@@ -664,6 +664,12 @@ exports[`modules/orders/orders.schema.ts > empty input: same defaults and missin
       "ok": false,
     },
   },
+  "payBody": {
+    "asExported": {
+      "data": {},
+      "ok": true,
+    },
+  },
   "placeOrderBody": {
     "asExported": {
       "missing": [
@@ -734,6 +740,20 @@ exports[`modules/orders/orders.schema.ts > empty input: same defaults and missin
         "packageId",
       ],
       "ok": false,
+    },
+  },
+}
+`;
+
+exports[`modules/payments/payment-providers.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "listPaymentsQuery": {
+    "asExported": {
+      "data": {
+        "limit": 20,
+        "page": 1,
+      },
+      "ok": true,
     },
   },
 }

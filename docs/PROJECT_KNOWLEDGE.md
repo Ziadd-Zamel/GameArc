@@ -295,6 +295,18 @@ Request | Access | Purpose | Handler → operation | Validation / middleware | R
 `GET /api/v1/providers/:id/balance` | providers:read | Our live account balance at the provider | providers.controller.ts:19 balance → providersService.getBalance | idParams | 38
 `POST /api/v1/providers/:id/sync` | providers:write | sync | providers.controller.ts:23 sync → providersService.startSync | idParams | 49
 
+### payments/payment-providers.routes.ts
+
+Related tests · backend/test/just2pay.test.ts. How card payments work: [JUST2PAY.md](JUST2PAY.md)
+
+Request | Purpose
+---|---
+`POST /api/v1/webhooks/just2pay` | Just2Pay's signed events (just2pay.webhook.ts)
+`GET /api/v1/payment-providers` | Whether Cashly and Just2Pay are set up, switched on and answering (never a key)
+`POST /api/v1/payment-providers/just2pay/test` | Does the key work, and can cards be paid
+`GET /api/v1/payment-providers/payments` | Card payments, newest first (status, issues)
+`POST /api/v1/payment-providers/payments/:id/check` | Ask Just2Pay about one payment now
+
 ### regions/regions.routes.ts
 
 Related tests · direct path match not verified
@@ -608,6 +620,7 @@ CASHLY_SECRET_KEY | Cashly API access | 139 | 86
 CASHLY_WEBHOOK_SECRET | Cashly event verification | 140 | 87
 CASHLY_BASE_URL | Payment API origin | 141 | —
 CASHLY_SANDBOX | Payment environment | 146 | 88
+JUST2PAY_ENABLED, _API_URL, _API_KEY, _WEBHOOK_SECRET, _SANDBOX | Card payments, simulated only ([JUST2PAY.md](JUST2PAY.md)) | config/env.ts | docker-compose.prod.yml
 SMS_PROVIDER | SMS transport | 152 | 84
 CODES_ENCRYPTION_KEY | Voucher encryption | 158 | 69
 PROVIDER_LOOKUP_DAILY_LIMIT | Player lookup budget | 167 | 103

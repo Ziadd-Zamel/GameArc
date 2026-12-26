@@ -41,6 +41,11 @@ declare type EmailCodeSent = { expiresInSeconds: number; resendInSeconds: number
 /** What the customer typed at checkout, by field kind */
 declare type CheckoutFieldValues = Partial<Record<CheckoutFieldKind, string>>;
 
+/** CASHLY: e-wallets and InstaPay. JUST2PAY: bank cards */
+declare type PaymentProvider = "CASHLY" | "JUST2PAY";
+/** sandbox: its payments are simulated, no money moves */
+declare type PaymentMethod = { provider: PaymentProvider; sandbox: boolean };
+
 declare type CustomerOrder = {
   id: string;
   number: number;
@@ -70,6 +75,8 @@ declare type CustomerOrder = {
   createdAt: IsoDate;
   paidAt: IsoDate | null;
   completedAt: IsoDate | null;
+  /** The way to pay it was last sent to */
+  paymentProvider: PaymentProvider;
   /** Where to pay, while the order waits for payment */
   paymentUrl: string | null;
   paymentAmount: DecimalString | null;

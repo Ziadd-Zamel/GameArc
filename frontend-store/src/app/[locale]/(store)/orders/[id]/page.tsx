@@ -8,7 +8,7 @@ import { storeContact } from "@/lib/store-contact";
 
 import OrderView from "./_components/order-view";
 
-/* /orders/:id: one of my orders (Cashly returns here after paying). Read in the browser, for the signed-in owner only. Never indexed. */
+/* /orders/:id: one of my orders (the payment page returns here). Read in the browser, for the signed-in owner only. Never indexed. */
 type Props = { params: Promise<{ locale: string; id: string }> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -27,7 +27,11 @@ export default async function OrderPage({ params }: Props) {
   const whatsapp = storeContact(settings.ok ? settings.data : null).whatsapp?.shown ?? null;
   return (
     <SessionBoundary>
-      <OrderView id={id} whatsapp={whatsapp} />
+      <OrderView
+        id={id}
+        whatsapp={whatsapp}
+        paymentMethods={(settings.ok && settings.data.paymentMethods) || []}
+      />
     </SessionBoundary>
   );
 }

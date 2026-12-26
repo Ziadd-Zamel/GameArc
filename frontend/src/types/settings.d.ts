@@ -22,6 +22,8 @@ declare type StoreSettings = {
   firstPurchaseLevels: FirstPurchaseLevel[];
   firstPurchaseTopupsOnly: boolean;
   testMode: boolean;
+  /** Card payments (Just2Pay) offered in the store, where the server is set up for them */
+  just2payEnabled: boolean;
   requirePhoneOtp: boolean;
   maintenanceMode: boolean;
   maintenanceMessageEn: string | null;

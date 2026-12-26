@@ -597,6 +597,7 @@
       "total": "Total",
       "pay": "Pay now",
       "payNote": "You pay on Cashly's secure payment page",
+      "payNoteCard": "You pay on Just2Pay's secure payment page",
       "paying": "Getting the payment ready",
       "unavailable": "This package is no longer available, go back and choose another",
       "emptyTitle": "Nothing to check out",
@@ -669,6 +670,7 @@
       },
       "total": "Total",
       "date": "Ordered on",
+      "paidBy": "Paid by",
       "player": "Player name",
       "codes": "Card codes",
       "copy": "Copy",
@@ -862,6 +864,17 @@
       "AE": "UAE"
     },
     "showSoldOut": "Show unavailable packages ({n})",
+    "payChoice": {
+      "label": "Choose how to pay",
+      "test": "Test",
+      "CASHLY": {
+        "title": "E-wallet or InstaPay"
+      },
+      "JUST2PAY": {
+        "title": "Bank card",
+        "text": "A test payment only: nothing is taken from your card"
+      }
+    },
     "payNames": {
       "vodafone": "Vodafone Cash",
       "instapay": "InstaPay",

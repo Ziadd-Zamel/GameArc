@@ -1,0 +1,105 @@
+"use client";
+
+import { Loader2, PlugZap } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import CopyButton from "@/components/shared/copy-button";
+import { SectionCard } from "@/components/shared/section-card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { useSwitchJust2Pay, useTestJust2Pay } from "../_hooks/use-payments";
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-2.5 text-sm not-last:border-b not-last:border-border-default">
+      <span className="shrink-0 text-weaker">{label}</span>
+      <span className="min-w-0 text-end font-medium text-strong">{children}</span>
+    </div>
+  );
+}
+
+function Title({ name, configured, sandbox }: { name: string; configured: boolean; sandbox: boolean }) {
+  const t = useTranslations("Payments");
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <bdi>{name}</bdi>
+      <Badge variant={configured ? "success" : "neutral"} tone="subtle" shape="rounded">
+        {t(configured ? "configured" : "not_configured")}
+      </Badge>
+      {configured && sandbox ? (
+        <Badge variant="warning" tone="subtle" shape="rounded">
+          {t("sandbox")}
+        </Badge>
+      ) : null}
+    </span>
+  );
+}
+
+export default function ProviderCards({ providers: { cashly, just2pay } }: { providers: PaymentProviders }) {
+  const t = useTranslations("Payments");
+  const format = useFormatter();
+  const { isPending: isTesting, testJust2Pay } = useTestJust2Pay();
+  const { isPending: isSwitching, switchJust2Pay } = useSwitchJust2Pay();
+  const date = (value: string | null) =>
+    value ? format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" }) : t("never");
+
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <SectionCard
+        title={<Title name="Just2Pay" configured={just2pay.configured} sandbox={just2pay.sandbox} />}
+      >
+        <label
+          htmlFor="just2pay-enabled"
+          className="flex items-start justify-between gap-4 rounded-xl bg-surface-neutral p-3"
+        >
+          <span className="space-y-1">
+            <span className="block text-sm font-medium text-strong">{t("show_cards")}</span>
+            <span className="block text-sm text-weaker">
+              {t(just2pay.configured ? "show_cards_hint" : "not_configured_hint")}
+            </span>
+          </span>
+          <Switch
+            id="just2pay-enabled"
+            checked={just2pay.enabled}
+            // It can always be switched off
+            disabled={isSwitching || (!just2pay.configured && !just2pay.enabled)}
+            onCheckedChange={(on) => switchJust2Pay(on)}
+          />
+        </label>
+        <div className="mt-2">
+          <Row label={t("webhook_url")}>
+            <span className="flex items-center justify-end gap-1">
+              <span dir="ltr" className="break-all">
+                {just2pay.webhookUrl}
+              </span>
+              <CopyButton value={just2pay.webhookUrl} />
+            </span>
+          </Row>
+          <Row label={t("last_ping")}>{date(just2pay.lastPingAt)}</Row>
+          <Row label={t("last_event")}>{date(just2pay.lastPaymentEventAt)}</Row>
+          <Row label={t("waiting_events")}>{just2pay.waitingEvents}</Row>
+          <Row label={t("open_payments")}>{just2pay.open}</Row>
+          <Row label={t("issues_30d")}>
+            <span className={just2pay.issues ? "text-error" : undefined}>{just2pay.issues}</span>
+          </Row>
+        </div>
+        {just2pay.configured ? (
+          <Button
+            variant="outline"
+            size="md"
+            className="mt-3 rounded-lg"
+            disabled={isTesting}
+            onClick={() => testJust2Pay()}
+          >
+            {isTesting ? <Loader2 className="size-4 animate-spin" /> : <PlugZap className="size-4" />}
+            {t("test_connection")}
+          </Button>
+        ) : null}
+      </SectionCard>
+
+      <SectionCard title={<Title name="Cashly" configured={cashly.configured} sandbox={cashly.sandbox} />}>
+        <p className="text-sm text-weaker">{t("cashly_hint")}</p>
+      </SectionCard>
+    </div>
+  );
+}

@@ -40,6 +40,11 @@ export const checkoutFields = z
   .strict();
 export type CheckoutFields = z.infer<typeof checkoutFields>;
 
+/** CASHLY: e-wallets and InstaPay. JUST2PAY: cards. Only those GET /settings/public lists work */
+const paymentProviderField = z.enum(['CASHLY', 'JUST2PAY']);
+/** POST /orders/me/{id}/pay: without one, the provider chosen last */
+export const payBody = z.object({ paymentProvider: paymentProviderField.optional() }).strict();
+
 export const placeOrderBody = z
   .object({
     packageId: z.string().uuid(),
@@ -56,6 +61,7 @@ export const placeOrderBody = z
     /** The visit that placed it (ad click ids, anonymous visitor ids): see docs/ANALYTICS_AND_TRACKING.md */
     // A bad value is dropped, never a reason to refuse an order
     tracking: trackingContext.optional().catch(undefined),
+    paymentProvider: paymentProviderField.optional(),
   })
   .strict();
 export type PlaceOrderBody = z.infer<typeof placeOrderBody>;

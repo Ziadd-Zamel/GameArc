@@ -82,6 +82,10 @@ declare type OrderDetails = Omit<OrderListItem, "user"> & {
   /** The whole-pound amount the invoice asks for */
   paymentAmount: string | null;
   paymentCheckedAt: string | null;
+  /** Why a payment could not be accepted, or that it was paid twice */
+  paymentIssue: string | null;
+  /** Its card payments (Just2Pay), newest first */
+  payments: CardPayment[];
   adminNote: string | null;
   retriedAt: string | null;
   updatedAt: string;

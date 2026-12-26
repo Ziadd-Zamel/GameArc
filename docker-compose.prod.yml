@@ -88,6 +88,12 @@ services:
       CASHLY_SECRET_KEY: ${CASHLY_SECRET_KEY:-}
       CASHLY_WEBHOOK_SECRET: ${CASHLY_WEBHOOK_SECRET:-}
       CASHLY_SANDBOX: ${CASHLY_SANDBOX:-}
+      # Card payments, simulated only: never enabled in production (the API refuses to start)
+      JUST2PAY_ENABLED: ${JUST2PAY_ENABLED:-false}
+      JUST2PAY_API_URL: ${JUST2PAY_API_URL:-https://ecomm.j2p.me}
+      JUST2PAY_API_KEY: ${JUST2PAY_API_KEY:-}
+      JUST2PAY_WEBHOOK_SECRET: ${JUST2PAY_WEBHOOK_SECRET:-}
+      JUST2PAY_SANDBOX: ${JUST2PAY_SANDBOX:-true}
       # Empty = that provider is off
       G2BULK_API_KEY: ${G2BULK_API_KEY:-}
       G2BULK_WEBHOOK_SECRET: ${G2BULK_WEBHOOK_SECRET:-}

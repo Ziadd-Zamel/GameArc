@@ -195,7 +195,10 @@ Body `{ packageId, quantity, fields, couponCode, replacesOrderId }`. Saves nothi
 
 ### Payment return and tracking
 
-- Cashly sends the customer back to `{APP_URL}/orders/{orderId}`. No token is ever in that URL.
+- `paymentProvider` (`CASHLY` or `JUST2PAY`) in the order, checkout and `/orders/me/:id/pay` bodies picks how to pay, from
+  `paymentMethods` in `GET /settings/public`. Left out: Cashly, or for `/pay` the one the order was last sent to. One that
+  is not offered answers 400. Card payments: [JUST2PAY.md](JUST2PAY.md).
+- The payment page sends the customer back to `{APP_URL}/orders/{orderId}`. No token is ever in that URL.
 - The storefront reads the order with `GET /orders/me/{id}` (signed in). Status goes
   `PENDING_PAYMENT → PAID → PROCESSING → COMPLETED` (or `FAILED` / `CANCELED` / `REFUNDED`). Gift card `codes`
   appear once the order is delivered, only to its owner.

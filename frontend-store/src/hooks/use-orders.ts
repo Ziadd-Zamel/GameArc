@@ -5,6 +5,7 @@ import { queryKeys } from "@/lib/query/keys";
 import type {
   CheckoutInput,
   MyOrdersInput,
+  PayOrderInput,
   PlaceOrderInput,
   QuoteInput,
   ReviewInput,
@@ -85,10 +86,10 @@ export function usePlaceOrder({ redirectToPayment = true }: RedirectOption = {})
   return { ...mutation, newAttempt: attempt.next };
 }
 
-/** The payment link for an unpaid order, then (by default) Cashly */
+/** The payment link for an unpaid order, then (by default) its payment page */
 export function usePayOrder({ redirectToPayment = true }: RedirectOption = {}) {
   return useMutation({
-    mutationFn: (id: string) => callAction(payOrderService, { id }),
+    mutationFn: (input: PayOrderInput) => callAction(payOrderService, input),
     onSuccess: (link) => {
       if (redirectToPayment) goToPayment(link.paymentUrl);
     },

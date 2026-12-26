@@ -10,6 +10,7 @@ export const logger = pino({
       'req.headers.cookie',
       'req.headers["x-store-key"]',
       'req.headers["x-cashly-signature"]',
+      'req.headers["just2pay-signature"]',
       'res.headers["set-cookie"]',
       '*.password',
       '*.currentPassword',

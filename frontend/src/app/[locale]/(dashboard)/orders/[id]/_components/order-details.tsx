@@ -50,6 +50,8 @@ import ProviderAvatar from "../../../compare/_components/provider-avatar";
 import { OrderKindBadge } from "../../_components/order-kind-badge";
 import { AttemptStatusBadge, OrderStatusBadge } from "../../_components/order-status-badge";
 import { useOrderActions } from "../../_hooks/use-order-actions";
+import CheckPaymentButton from "../../../payments/_components/check-payment-button";
+import { PaymentStatusBadge } from "../../../payments/_components/payment-status-badge";
 
 /** While providers are working on it, the page reads the order again every few seconds */
 const LIVE_EVERY_MS = 5_000;
@@ -736,7 +738,63 @@ function Payment({ order }: { order: OrderDetails }) {
           {!order.paidAt && <Row label={t("payment_checked_at")}>{date(order.paymentCheckedAt) ?? "—"}</Row>}
         </>
       )}
+      {order.paymentIssue ? (
+        <p dir="ltr" className="mt-2 rounded-xl bg-warning-weakest p-3 text-sm text-warning">
+          {order.paymentIssue}
+        </p>
+      ) : null}
+      {order.payments.length ? <CardPayments payments={order.payments} /> : null}
     </SectionCard>
+  );
+}
+
+/** Its Just2Pay pages: what each one was told, and a way to ask again */
+function CardPayments({ payments }: { payments: CardPayment[] }) {
+  const t = useTranslations("Payments");
+  const format = useFormatter();
+  const date = dateOf(format);
+  return (
+    <div className="mt-3 space-y-3">
+      <h3 className="text-sm font-semibold text-strong">{t("card_payments")}</h3>
+      {payments.map((p) => (
+        <div key={p.id} className="rounded-xl bg-surface-neutral p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="flex flex-wrap items-center gap-2">
+              <PaymentStatusBadge status={p.status} />
+              {p.sandbox ? <span className="text-xs text-warning">{t("sandbox")}</span> : null}
+            </span>
+            <CheckPaymentButton payment={p} />
+          </div>
+          <div className="mt-1">
+            <Row label={t("amount")}>{moneyOf(format)(p.amount, p.currency)}</Row>
+            <Row label={t("date")}>{date(p.createdAt)}</Row>
+            <Row label={t("checked_at")}>{date(p.checkedAt) ?? "—"}</Row>
+            <Row label={t("reference")}>
+              <span dir="ltr" className="break-all">
+                {p.merchantReference}
+              </span>
+            </Row>
+            {p.paymentId ? (
+              <Row label={t("payment_id")}>
+                <span dir="ltr" className="break-all">
+                  {p.paymentId}
+                </span>
+              </Row>
+            ) : null}
+            {p.reason ? (
+              <Row label={t("reason")}>
+                <span dir="ltr">{p.reason}</span>
+              </Row>
+            ) : null}
+          </div>
+          {p.issue ? (
+            <p dir="ltr" className="pt-1 text-xs text-error">
+              {p.issue}
+            </p>
+          ) : null}
+        </div>
+      ))}
+    </div>
   );
 }
 

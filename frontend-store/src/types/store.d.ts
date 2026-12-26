@@ -212,6 +212,8 @@ declare type PublicSettings = {
   /** False while orders are switched off or the store is in maintenance */
   ordersEnabled: boolean;
   maxOrderQuantity: number;
+  /** The ways to pay that work now */
+  paymentMethods: PaymentMethod[];
   /** Sign-up and new-customer checkout need the SMS code first (sendRegisterOtp) */
   requirePhoneOtp: boolean;
   maintenance: { enabled: boolean; message: string | null };

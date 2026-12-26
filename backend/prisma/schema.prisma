@@ -760,75 +760,77 @@ enum OrderAttemptStatus {
 
 /// A customer's purchase of one package. Names and prices are copied in, so later catalog edits don't change it.
 model Order {
-  id               String          @id @default(uuid())
+  id               String           @id @default(uuid())
   /// The number customers and support use (#100023)
-  number           Int             @unique @default(autoincrement())
+  number           Int              @unique @default(autoincrement())
   userId           String
-  user             User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user             User             @relation(fields: [userId], references: [id], onDelete: Restrict)
   productId        String?
-  product          Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  product          Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
   packageId        String?
-  package          ProductPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  package          ProductPackage?  @relation(fields: [packageId], references: [id], onDelete: SetNull)
   zoneId           String
-  zone             Zone            @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  zone             Zone             @relation(fields: [zoneId], references: [id], onDelete: Restrict)
   kind             ProductKind
-  productNameEn    String          @db.VarChar(150)
-  productNameAr    String          @db.VarChar(150)
-  packageNameEn    String          @db.VarChar(150)
-  packageNameAr    String          @db.VarChar(150)
-  regionCode       String          @db.VarChar(30)
-  quantity         Int             @default(1)
+  productNameEn    String           @db.VarChar(150)
+  productNameAr    String           @db.VarChar(150)
+  packageNameEn    String           @db.VarChar(150)
+  packageNameAr    String           @db.VarChar(150)
+  regionCode       String           @db.VarChar(30)
+  quantity         Int              @default(1)
   /// The package's deliverTimes when it was ordered: suppliers are asked for quantity × deliverTimes
-  deliverTimes     Int             @default(1)
+  deliverTimes     Int              @default(1)
   /// The package's normal price. A discount never changes it, only totalPrice
-  unitPrice        Decimal         @db.Decimal(14, 2)
+  unitPrice        Decimal          @db.Decimal(14, 2)
   /// What the customer pays: unitPrice × quantity − discountAmount
-  totalPrice       Decimal         @db.Decimal(14, 2)
-  discountAmount   Decimal         @default(0) @db.Decimal(14, 2)
+  totalPrice       Decimal          @db.Decimal(14, 2)
+  discountAmount   Decimal          @default(0) @db.Decimal(14, 2)
   discountKind     DiscountKind?
   couponId         String?
-  coupon           Coupon?         @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  coupon           Coupon?          @relation(fields: [couponId], references: [id], onDelete: SetNull)
   /// The code as it was used, kept when the coupon is deleted
-  couponCode       String?         @db.VarChar(30)
+  couponCode       String?          @db.VarChar(30)
   /// The zone's currency, e.g. EGP
-  currency         String          @db.VarChar(3)
+  currency         String           @db.VarChar(3)
   /// What the customer typed at checkout, by field kind: {"PLAYER_ID": "5123456789"}
-  checkoutData     Json            @default("{}")
+  checkoutData     Json             @default("{}")
   /// The game account it is for, in lower case (player ID, else username, email or phone): finds an account's earlier
   /// orders for the first-purchase discount and the saved player IDs
-  accountKey       String?         @db.VarChar(254)
+  accountKey       String?          @db.VarChar(254)
   /// The customer removed this account from their saved ones
-  accountHidden    Boolean         @default(false)
+  accountHidden    Boolean          @default(false)
   /// The player's name, when a provider confirmed the ID
-  playerName       String?         @db.VarChar(100)
-  status           OrderStatus     @default(PENDING_PAYMENT)
+  playerName       String?          @db.VarChar(100)
+  status           OrderStatus      @default(PENDING_PAYMENT)
   /// Set while the order is PROCESSING and only the customer can move it on
   waitingFor       OrderWait?
-  paymentMethod    String?         @db.VarChar(50)
-  paymentRef       String?         @db.VarChar(255)
+  /// The way to pay the customer chose last. null = Cashly (orders from before there was a choice)
+  paymentProvider  PaymentProvider?
+  paymentMethod    String?          @db.VarChar(50)
+  paymentRef       String?          @db.VarChar(255)
   /// The payment gateway's invoice (Cashly's client secret, ps_…), its pay link and the amount asked: whole pounds,
   /// as wallets and InstaPay don't send piastres
-  paymentInvoiceId String?         @unique @db.VarChar(100)
+  paymentInvoiceId String?          @unique @db.VarChar(100)
   /// The Idempotency-Key of the request that placed it (checkout-register): a retry returns this order
-  idempotencyKey   String?         @unique @db.VarChar(100)
-  paymentUrl       String?         @db.VarChar(500)
-  paymentAmount    Decimal?        @db.Decimal(14, 2)
+  idempotencyKey   String?          @unique @db.VarChar(100)
+  paymentUrl       String?          @db.VarChar(500)
+  paymentAmount    Decimal?         @db.Decimal(14, 2)
   /// The currency the gateway took the invoice in (EGP). A payment is accepted only in the order's currency
-  paymentCurrency  String?         @db.VarChar(3)
+  paymentCurrency  String?          @db.VarChar(3)
   /// Why the last payment report was not accepted (short, no secrets): support reads it, the status check retries
-  paymentIssue     String?         @db.VarChar(255)
+  paymentIssue     String?          @db.VarChar(255)
   /// When the gateway was last asked about this invoice (the backup to its webhook)
   paymentCheckedAt DateTime?
   paidAt           DateTime?
   /// Codes or keys delivered (gift cards). Never logged.
-  deliveredCodes   String[]        @default([])
+  deliveredCodes   String[]         @default([])
   /// What the providers charged, in USD
-  costUsd          Decimal?        @db.Decimal(14, 4)
+  costUsd          Decimal?         @db.Decimal(14, 4)
   /// Why it failed, in words support can read
-  failureReason    String?         @db.VarChar(500)
-  adminNote        String?         @db.VarChar(1000)
+  failureReason    String?          @db.VarChar(500)
+  adminNote        String?          @db.VarChar(1000)
   /// Placed in test mode: delivered by test or mock provider orders, nothing real was bought
-  isTest           Boolean         @default(false)
+  isTest           Boolean          @default(false)
   /// Set when an admin retries a failed order: providers that failed before it may be tried again
   retriedAt        DateTime?
   completedAt      DateTime?
@@ -837,9 +839,10 @@ model Order {
   tracking         Json?
   /// Set once the purchase was sent to the ad platforms (Meta CAPI, TikTok Events API, GA4): never sent twice
   trackedAt        DateTime?
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
   attempts         OrderAttempt[]
+  payments         PaymentAttempt[]
   visitorEvents    VisitorEvent[]
   review           Review?
 
@@ -853,6 +856,78 @@ model Order {
   @@index([zoneId])
   @@index([trackedAt, paidAt])
   @@map("orders")
+}
+
+enum PaymentProvider {
+  /// E-wallets and InstaPay
+  CASHLY
+  /// Cards (hosted checkout)
+  JUST2PAY
+}
+
+enum PaymentAttemptStatus {
+  /// Saved, the provider's answer not known yet: asked again with the same idempotency key and body
+  CREATING
+  OPEN
+  PROCESSING
+  PAID
+  FAILED
+  EXPIRED
+}
+
+/// One card payment page (Just2Pay session) made for an order. Cashly's page is on the order itself.
+model PaymentAttempt {
+  id                String               @id @default(uuid())
+  orderId           String
+  order             Order                @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider          PaymentProvider
+  status            PaymentAttemptStatus @default(CREATING)
+  /// Ours, unique across every environment of the merchant account
+  merchantReference String               @unique @db.VarChar(64)
+  idempotencyKey    String               @unique @db.VarChar(100)
+  /// The exact body sent: a retry must repeat it byte for byte. No customer data in it
+  requestBody       String               @db.VarChar(2000)
+  amountPiasters    Int
+  currency          String               @db.VarChar(3)
+  sessionId         String?              @unique @db.VarChar(100)
+  checkoutUrl       String?              @db.VarChar(1000)
+  /// The provider's payment inside the session
+  paymentId         String?              @db.VarChar(100)
+  /// Why it failed, in the provider's words (provider_declined, customer_cancelled…)
+  reason            String?              @db.VarChar(100)
+  /// Why a reported payment was not accepted: support reads it
+  issue             String?              @db.VarChar(255)
+  expiresAt         DateTime
+  checkedAt         DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  @@index([orderId, createdAt])
+  @@index([status, checkedAt])
+  @@index([createdAt])
+  @@map("payment_attempts")
+}
+
+/// A verified payment webhook. The unique event id makes a repeat harmless; the payment itself is always read from the
+/// provider, so only what finds it is kept (never the body).
+model PaymentEvent {
+  id                String          @id @default(uuid())
+  provider          PaymentProvider
+  eventId           String          @db.VarChar(100)
+  type              String          @db.VarChar(60)
+  sessionId         String?         @db.VarChar(100)
+  merchantReference String?         @db.VarChar(64)
+  /// What came of it, when it was not simply followed
+  note              String?         @db.VarChar(255)
+  /// null = still to be followed (the check retries it)
+  processedAt       DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([provider, eventId])
+  @@index([processedAt, createdAt])
+  @@index([provider, type, createdAt])
+  @@map("payment_events")
 }
 
 /// One try at buying an order from one provider. The order moves to the next provider when a try is refused.
@@ -994,6 +1069,8 @@ model StoreSetting {
   defaultMarginPct        Decimal  @default(15) @db.Decimal(5, 2)
   /// Orders skip payment and are delivered by test / mock provider orders. Never on in a live store.
   testMode                Boolean  @default(false)
+  /// Card payments (Just2Pay) are offered at checkout. Works only where the server is set up for them
+  just2payEnabled         Boolean  @default(false)
   /// Sign-up needs the SMS code (send-otp, then the code). Off: the phone is still required, saved unverified
   requirePhoneOtp         Boolean  @default(false)
   /// The first-purchase discount: given by itself to a customer with no earlier paid order

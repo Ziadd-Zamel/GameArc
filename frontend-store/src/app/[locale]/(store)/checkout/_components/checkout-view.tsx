@@ -11,6 +11,7 @@ import CatalogueState from "@/components/features/catalogue/catalogue-state";
 import { CardHeader, DetailsIcon, OrderIcon, PaymentIcon } from "@/components/features/order/card-header";
 import { OrderRow } from "@/components/features/order/order-row";
 import { OrderThumb } from "@/components/features/order/order-thumb";
+import { PaymentChoice, pickMethod } from "@/components/features/payment/payment-choice";
 import PaymentLogos from "@/components/features/payment/payment-logos";
 import { ArtPending } from "@/components/features/catalogue/product-art";
 import { Alert } from "@/components/ui/alert";
@@ -56,7 +57,7 @@ import type { ProductView } from "../../products/[slug]/_components/to-product-v
  *    store's own forms (sign-up asks for the emailed code). Either form goes straight on to pay once signed in.
  *  - One button for the whole page: signed out it sends the open form and then pays, signed in it pays. Below lg
  *    it comes with the total right after the form, part of the page; from lg it is in the order card beside.
- *    Paying places the order (POST /orders, one idempotency key per attempt) and goes to Cashly. A customer who comes
+ *    Paying places the order (POST /orders, one idempotency key per attempt) and goes to the payment page (Cashly, or Just2Pay for a card). A customer who comes
  *    back without paying continues here: the button pays that same order. Once it is paid, its own page takes over.
  * The price and its discount come from POST /orders/quote, asked again when the code or the customer changes; the
  * order is sent with the total shown, and the server refuses it when it would cost more.
@@ -76,9 +77,11 @@ function useDraft(slug: string | undefined): PurchaseDraft | null | undefined {
 export default function CheckoutView({
   view,
   ordersEnabled,
+  paymentMethods,
 }: {
   view: ProductView | null;
   ordersEnabled: boolean;
+  paymentMethods: PaymentMethod[];
 }) {
   // Translation
   const t = useTranslations("Store.checkout");
@@ -100,6 +103,7 @@ export default function CheckoutView({
   const slug = draft?.slug;
   const router = useRouter();
   const [tab, setTab] = React.useState("register");
+  const [wantedMethod, setWantedMethod] = React.useState<PaymentProvider | null>(null);
   const [formPending, setFormPending] = React.useState(false);
   // Signed in from this page's form: paying starts by itself, once (PayOnce)
   const [signedInHere, setSignedInHere] = React.useState(false);
@@ -135,7 +139,7 @@ export default function CheckoutView({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- newAttempt is a new function on every render
   }, [orderId, slug, orderStatus, orderGone, router]);
 
-  // Back from Cashly with the browser's back button: the page returns as it was left, with the button still busy
+  // Back from the payment page with the browser's back button: the page returns as it was left, with the button still busy
   const { reset: resetPlace } = placeOrder;
   const { reset: resetPay } = payOrder;
   React.useEffect(() => {
@@ -198,6 +202,7 @@ export default function CheckoutView({
   const gift = view.kind === "GIFT_CARD";
   const thumb = gift ? (view.art ?? view.thumb) : view.thumb;
   const unpaid = existing.data?.status === "PENDING_PAYMENT" ? existing.data : null;
+  const method = pickMethod(paymentMethods, wantedMethod ?? unpaid?.paymentProvider);
   // An order already made keeps its price
   const quoted = orderId ? undefined : quote.data;
   const total = toMoney(unpaid?.totalPrice ?? quoted?.total) ?? pkg.price * draft.quantity;
@@ -239,7 +244,10 @@ export default function CheckoutView({
     placeOrder.reset();
     if (orderId) {
       // Paid or cancelled meanwhile: the order's new status decides (see the effect above)
-      payOrder.mutate(orderId, { onError: () => void refetchOrder(), onSettled: free });
+      payOrder.mutate(
+        { id: orderId, paymentProvider: method },
+        { onError: () => void refetchOrder(), onSettled: free },
+      );
       return;
     }
     // Changed after leaving Cashly: the first order goes. Already paid or cancelled: nothing to do
@@ -252,6 +260,7 @@ export default function CheckoutView({
         expectedTotal: total,
         ...(code && couponWorks ? { couponCode: code } : {}),
         ...(draft.serverListId ? { serverListId: draft.serverListId } : {}),
+        paymentProvider: method,
       },
       {
         // The order page clears the saved choice once it is paid
@@ -260,7 +269,7 @@ export default function CheckoutView({
           setDraftOrder(view.slug, order.id);
           if (order.paymentUrl) return;
           if (order.status !== "PENDING_PAYMENT") return router.push(`/orders/${order.id}`);
-          // Cashly gave no payment page: stay here, the next press asks for it again
+          // No payment page came: stay here, the next press asks for it again
           placeOrder.reset();
           toast.error(t("payFailed"));
         },
@@ -344,20 +353,28 @@ export default function CheckoutView({
       ) : null}
     </div>
   );
+  // More than one way to pay: picked before the button. One: its logos under it, as ever
+  const several = paymentMethods.length > 1 || method === "JUST2PAY";
+  const choice =
+    several && method ? (
+      <PaymentChoice methods={paymentMethods} value={method} onChange={setWantedMethod} disabled={paying} />
+    ) : null;
   const methods = (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[14px] text-fg-muted">{t("methods")}</span>
-        <PaymentLogos
-          named
-          names={{ vodafone: tn("vodafone"), instapay: tn("instapay"), orange: tn("orange") }}
-          className="gap-3 text-fg-body"
-          logoClassName="h-8"
-        />
-      </div>
+      {several ? null : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[14px] text-fg-muted">{t("methods")}</span>
+          <PaymentLogos
+            named
+            names={{ vodafone: tn("vodafone"), instapay: tn("instapay"), orange: tn("orange") }}
+            className="gap-3 text-fg-body"
+            logoClassName="h-8"
+          />
+        </div>
+      )}
       <p className="flex items-center justify-center gap-1.5 text-[13px] text-fg-muted">
         <LockIcon aria-hidden className="size-3.5" />
-        {t("payNote")}
+        {t(method === "JUST2PAY" ? "payNoteCard" : "payNote")}
       </p>
     </>
   );
@@ -475,6 +492,7 @@ export default function CheckoutView({
           <section aria-labelledby="co-pay" className={cn(card, "flex flex-col gap-4 lg:hidden")}>
             <CardHeader id="co-pay" icon={PaymentIcon} title={t("payment")} />
             {price}
+            {choice}
             {action("w-full")}
             {methods}
           </section>
@@ -552,6 +570,7 @@ export default function CheckoutView({
 
           <div className="hidden flex-col gap-3.5 lg:flex">
             <div className="border-t border-divider pt-3.5">{price}</div>
+            {choice}
             {action("w-full")}
             {methods}
           </div>

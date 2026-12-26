@@ -255,6 +255,9 @@ SMS_PROVIDER=off
 CASHLY_SECRET_KEY=
 CASHLY_WEBHOOK_SECRET=
 
+# --- Card payments (Just2Pay): simulated only, so Development only. See JUST2PAY.md ---
+JUST2PAY_ENABLED=false
+
 # --- Providers. Empty = that provider is off ---
 FOXRELOAD_API_KEY=
 # Required with a FoxReload key. Production: false (real purchases). Development: true (mock orders only)
@@ -300,6 +303,7 @@ Every variable:
 | `CASHLY_SECRET_KEY`                           | no             | Cashly dashboard, `sk_live_…`                   | A sandbox key `sk_test_…` is refused in production                                                                   |
 | `CASHLY_WEBHOOK_SECRET`                       | with Cashly    | Cashly dashboard                                | Webhook URL to give Cashly: `https://api.gamearck.com/api/v1/payments/cashly/webhook`                                |
 | `CASHLY_SANDBOX`                              | no             | empty in production; `true` for development     | `true` = sandbox key only (live refused). Each payment page sends its webhook to its own `PUBLIC_URL`                |
+| `JUST2PAY_ENABLED`                            | no             | `false` in production; `true` for development   | Test payments only: the API won't start with it in production. The other four values: [JUST2PAY.md](JUST2PAY.md)     |
 | `FOXRELOAD_API_KEY`                           | no             | provider panel                                  |                                                                                                                      |
 | `FOXRELOAD_TEST_MODE`                         | with FoxReload | `false` in production; `true` for development   | `true` = mock orders only (`isMock`), real orders skip FoxReload. The API won't start without it when the key is set |
 | `GALAXYLINK_CLIENT_ID` / `GALAXYLINK_API_KEY` | no             | provider panel                                  | No test mode: sells only on production, never with `CASHLY_SANDBOX=true`                                             |

@@ -3,6 +3,7 @@ import { recordActivity } from '../../lib/activity';
 import { logOrder } from './orders.activity';
 import { canAfford, isNoFunds, markEmpty, spend } from '../providers/providers.balance';
 import { NOT_PAID_IN_TIME, checkUnpaidInvoices } from '../payments/payments.service';
+import { checkCardPayments } from '../payments/just2pay.service';
 import type { Order, OrderAttempt, OrderAttemptStatus, OrderWait } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import { logger } from '../../lib/logger';
@@ -157,6 +158,7 @@ async function tick() {
   // Backup to Cashly's webhook: ask about open payment pages (paced inside). Not awaited: a slow or unreachable
   // Cashly never holds up the deliveries of orders already paid
   void checkUnpaidInvoices().catch((err: unknown) => logger.error({ err }, 'Cashly payment check failed'));
+  void checkCardPayments().catch((err: unknown) => logger.error({ err }, 'Just2Pay payment check failed'));
 
   const settings = await getSettings();
   // Two batches: orders waiting for a supplier's answer never keep new paid ones from being bought
