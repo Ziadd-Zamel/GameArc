@@ -3,6 +3,14 @@ import { paginationQuery } from '../../utils/pagination';
 import { trackingContext } from '../analytics/analytics.schema';
 import { emailField, phoneField, searchField } from '../../utils/validators';
 
+/** Typed in any case, spaces ignored */
+export const couponCodeField = z
+  .string()
+  .trim()
+  .max(40)
+  .transform((v) => v.replace(/\s+/g, '').toUpperCase())
+  .refine((v) => /^[A-Z0-9_-]{3,30}$/.test(v), 'A code has 3 to 30 letters, numbers, - or _');
+
 const text = z.string().trim().min(1).max(64);
 
 /** What the customer typed at checkout, by checkout field kind (the product says which it needs) */
@@ -27,6 +35,10 @@ export const placeOrderBody = z
     fields: checkoutFields.default({}),
     /** The `listId` from GET /orders/servers when the server was picked from that list */
     serverListId: z.string().uuid().optional(),
+    /** A discount code. One that doesn't work refuses the order (409 COUPON_…) */
+    couponCode: couponCodeField.optional(),
+    /** The total the customer saw: the order is refused (409 PRICE_CHANGED) when it would now cost more */
+    expectedTotal: z.number().min(0).max(100_000_000).optional(),
     /** The store's country, used only when the account has none yet (it is then saved on the account) */
     zoneId: z.string().uuid().optional(),
     /** The visit that placed it (ad click ids, anonymous visitor ids): see docs/ANALYTICS_AND_TRACKING.md */
@@ -51,6 +63,25 @@ export const verifyPlayerBody = z
   })
   .strict();
 export type VerifyPlayerBody = z.infer<typeof verifyPlayerBody>;
+
+/** The price of an order before it is placed */
+export const quoteBody = z
+  .object({
+    packageId: z.string().uuid(),
+    quantity: z.number().int().min(1).max(100).default(1),
+    /** The game account, when known: a player who bought before gets no first-purchase discount */
+    fields: checkoutFields.omit({ PASSWORD: true }).default({}),
+    couponCode: z.string().trim().min(1).max(40).optional(),
+    /** The caller's unpaid order this one will replace (cancelled first): what it holds is free again */
+    replacesOrderId: z.string().uuid().optional(),
+  })
+  .strict();
+export type QuoteBody = z.infer<typeof quoteBody>;
+
+export const savedAccountsQuery = z.object({ productId: z.string().uuid() });
+export const removeSavedAccountBody = z
+  .object({ productId: z.string().uuid(), key: z.string().min(1).max(254) })
+  .strict();
 
 export const serversQuery = z.object({ packageId: z.string().uuid() });
 

@@ -69,11 +69,15 @@ const displayFields = {
   badge: packageBadge.nullable(),
 };
 
+/** 2 = a double: one purchase tops the same account up twice (top-ups only) */
+const deliverTimes = z.number().int().min(1).max(2);
+
 const packageFields = z.object({
   ...displayFields,
   nameEn: z.string().trim().min(1).max(150),
   nameAr: z.string().trim().min(1).max(150),
   isActive: z.boolean(),
+  deliverTimes,
   /** One price per zone it is sold in. A zone left out doesn't sell the package */
   prices: z
     .array(zonePrice)
@@ -89,6 +93,7 @@ const packageFields = z.object({
 export const createPackageBody = packageFields
   .extend({
     isActive: z.boolean().default(true),
+    deliverTimes: deliverTimes.default(1),
     groupId: displayFields.groupId.default(null),
     imagePath: displayFields.imagePath.default(null),
     units: displayFields.units.default(null),

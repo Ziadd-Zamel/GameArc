@@ -1,7 +1,7 @@
 import { type Request, type Response, Router } from 'express';
 import { doc } from '../../docs/openapi';
 import { localized } from '../../middlewares/locale';
-import { authLimiter, orderLimiter, registerLimiter } from '../../middlewares/rate-limit';
+import { authLimiter, couponLimiter, orderLimiter, registerLimiter } from '../../middlewares/rate-limit';
 import { checkoutBody, idempotencyHeader } from './checkout.schema';
 import * as checkout from './checkout.service';
 
@@ -28,6 +28,7 @@ router.post(
   localized,
   authLimiter,
   orderLimiter,
+  couponLimiter,
   registerLimiter,
   async (req: Request, res: Response) => {
     const key = idempotencyHeader.parse(req.get('Idempotency-Key'));

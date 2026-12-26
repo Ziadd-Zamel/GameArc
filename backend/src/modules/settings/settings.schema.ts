@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { emailField, phoneField } from '../../utils/validators';
+import { emailField, moneyField as money, phoneField } from '../../utils/validators';
 
 const url = z
   .string()
@@ -43,6 +43,13 @@ export const updateSettingsBody = z
     maxOrderQuantity: z.number().int().min(1).max(100),
     defaultMarginPct: z.number().min(0).max(500),
     testMode: z.boolean(),
+    // First-purchase discount (Discounts page)
+    firstPurchaseEnabled: z.boolean(),
+    firstPurchaseType: z.enum(['FIXED', 'PERCENT']),
+    firstPurchaseValue: money.gt(0),
+    firstPurchaseMaxDiscount: money.gt(0).nullable(),
+    firstPurchaseMinOrder: money,
+    firstPurchaseTopupsOnly: z.boolean(),
     // Sign-up
     requirePhoneOtp: z.boolean(),
     // Maintenance

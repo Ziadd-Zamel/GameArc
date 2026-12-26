@@ -1,7 +1,7 @@
 import { isCustomer } from '../../config/roles';
 import { logOrder } from './orders.activity';
 import { canPayOnline, createPayment, ownOrdersWhere } from '../payments/payments.service';
-import { type Order, Prisma } from '@prisma/client';
+import { type Order, Prisma, type Role } from '@prisma/client';
 import { logger } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/api-error';
@@ -10,6 +10,8 @@ import { type ExchangeRates, getRates } from '../exchange-rates/exchange-rates.s
 import { getSettings } from '../settings/settings.service';
 import { uploadUrl } from '../uploads/uploads.service';
 import {
+  accountKeyOf,
+  costOfUnits,
   eligibleOffers,
   forgetPasswords,
   hasPayableOffer,
@@ -17,18 +19,21 @@ import {
   sealSecrets,
   sellOffers,
 } from './orders.offers';
+import { couponCodeField } from './orders.schema';
 import type {
   CheckoutFields,
   ListOrdersQuery,
   MarkPaidBody,
   MyOrdersQuery,
   PlaceOrderBody,
+  QuoteBody,
   VerifyPlayerBody,
 } from './orders.schema';
 import { wakeFulfillment } from './orders.fulfillment';
 import { checkableServers, checkerLists, checkPlayer, type PlayerCheck } from './orders.player-check';
 import { openCode } from '../../lib/code-vault';
 import { recordActivity } from '../../lib/activity';
+import { type DiscountBasis, discountForOrder, priceWithDiscount } from '../discounts/discounts.pricing';
 import { env } from '../../config/env';
 
 /** A customer may leave at most this many orders unpaid at once */
@@ -81,7 +86,12 @@ export function customerView(o: Order) {
     packageNameAr: o.packageNameAr,
     regionCode: o.regionCode,
     quantity: o.quantity,
+    /** 2 = a double: the account is topped up twice for this price */
+    deliverTimes: o.deliverTimes,
     unitPrice: o.unitPrice.toString(),
+    discountAmount: o.discountAmount.toString(),
+    discountKind: o.discountKind,
+    couponCode: o.couponCode,
     totalPrice: o.totalPrice.toString(),
     currency: o.currency,
     fields: shownFields(o.checkoutData),
@@ -149,6 +159,7 @@ function adminView(o: AdminOrder, rates: ExchangeRates | null) {
       provider: a.provider,
       providerSku: a.providerSku,
       itemName: a.itemName,
+      quantity: a.quantity,
       transactionId: a.transactionId,
       providerOrderId: a.providerOrderId,
       status: a.status,
@@ -175,6 +186,7 @@ async function packageForSale(packageId: string, zoneId: string, staff = false) 
       nameEn: true,
       nameAr: true,
       isActive: true,
+      deliverTimes: true,
       prices: { where: { zoneId }, select: { price: true } },
       productRegion: {
         select: {
@@ -184,6 +196,7 @@ async function packageForSale(packageId: string, zoneId: string, staff = false) 
             select: {
               id: true,
               kind: true,
+              categoryId: true,
               nameEn: true,
               nameAr: true,
               isActive: true,
@@ -232,7 +245,7 @@ async function storeOpen() {
   return settings;
 }
 
-type OrderRequest = Omit<PlaceOrderBody, 'zoneId'>;
+type OrderRequest = Omit<PlaceOrderBody, 'zoneId' | 'couponCode' | 'expectedTotal'>;
 
 /**
  * The server an order was picked with, from the supplier's list: its code, its name for the order page, and the list.
@@ -303,11 +316,18 @@ async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
     }
   }
   const eligible = eligibleOffers(offers, settings.testMode, checkoutData.serverProviderId);
-  if (!(await hasPayableOffer(eligible, checkoutData, body.quantity, Number(settings.maxCostIncreasePct)))) {
+  if (
+    !(await hasPayableOffer(
+      eligible,
+      checkoutData,
+      body.quantity * pack.deliverTimes,
+      Number(settings.maxCostIncreasePct),
+    ))
+  ) {
     throw ApiError.conflict('Out of stock right now', { code: 'OUT_OF_STOCK' });
   }
   if (eligible.some((offer) => offer.adapter.quoteOrder)) checkoutData.liveSupplierQuote = 'required';
-  return { settings, pack, product, region, unitPrice, checkoutData };
+  return { settings, pack, product, region, unitPrice, checkoutData, eligible };
 }
 
 /** Would this order be accepted in this country? Throws the reason it wouldn't. Changes nothing */
@@ -315,18 +335,23 @@ export async function checkOrder(zoneId: string, body: OrderRequest, staff = fal
   await prepareOrder(zoneId, body, staff);
 }
 
-/** The order as it will be saved, without its customer: checked, priced, its fields filled */
+/**
+ * The order as it will be saved, without its customer or discount: checked, priced, its fields filled. basis is what
+ * its discount is worked out from, when it is saved (discountForOrder).
+ */
 export async function orderDraft(
   zone: { id: string; currencyCode: string },
   body: OrderRequest,
   staff = false,
 ) {
-  const { settings, pack, product, region, unitPrice, checkoutData } = await prepareOrder(
+  const { settings, pack, product, region, unitPrice, checkoutData, eligible } = await prepareOrder(
     zone.id,
     body,
     staff,
   );
-  return {
+  const subtotal = unitPrice.mul(body.quantity);
+  const accountKey = accountKeyOf(checkoutData);
+  const draft = {
     productId: product.id,
     packageId: pack.id,
     zoneId: zone.id,
@@ -337,14 +362,81 @@ export async function orderDraft(
     packageNameAr: pack.nameAr,
     regionCode: region.code,
     quantity: body.quantity,
+    deliverTimes: pack.deliverTimes,
     unitPrice,
-    totalPrice: unitPrice.mul(body.quantity),
+    totalPrice: subtotal,
     currency: zone.currencyCode,
+    accountKey,
     checkoutData: sealSecrets(checkoutData),
     isTest: settings.testMode,
   } satisfies Omit<Prisma.OrderUncheckedCreateInput, 'userId'>;
+  const basis: DiscountBasis = {
+    kind: product.kind,
+    categoryId: product.categoryId,
+    productId: product.id,
+    packageId: pack.id,
+    subtotal,
+    cost: await costOfUnits(eligible, body.quantity * pack.deliverTimes, zone.currencyCode),
+    isTest: settings.testMode,
+    accountKey,
+    settings,
+  };
+  return { draft, basis };
 }
-export type OrderDraft = Awaited<ReturnType<typeof orderDraft>>;
+
+/**
+ * What an order would cost now, with the discount it would get. For the checkout: nothing is saved, no supplier is
+ * asked. No user: a new customer, whose account is made with the order.
+ */
+export async function quote(user: { id: string; role: Role } | undefined, body: QuoteBody, staff = false) {
+  const [settings, account] = await Promise.all([
+    getSettings(),
+    user && prisma.user.findUnique({ where: { id: user.id }, select: { zone: true } }),
+  ]);
+  const zone =
+    account?.zone ?? (await prisma.zone.findFirst({ where: { code: 'EG', isActive: true } })) ?? undefined;
+  if (!zone) throw ApiError.badRequest('Choose your country first');
+  const [{ pack, product }, linked] = await Promise.all([
+    packageForSale(body.packageId, zone.id, staff),
+    sellOffers(body.packageId),
+  ]);
+  const unitPrice = pack.prices[0]?.price;
+  if (!unitPrice?.gt(0))
+    throw ApiError.badRequest('This package is not sold in your country', { code: 'NOT_SOLD_HERE' });
+  const subtotal = unitPrice.mul(body.quantity);
+  const offers = eligibleOffers(linked, settings.testMode);
+  const code = couponCodeField.safeParse(body.couponCode);
+  const priced = await priceWithDiscount(
+    {
+      kind: product.kind,
+      categoryId: product.categoryId,
+      productId: product.id,
+      packageId: pack.id,
+      subtotal,
+      cost: await costOfUnits(offers, body.quantity * pack.deliverTimes, zone.currencyCode),
+      isTest: settings.testMode,
+      accountKey: accountKeyOf(body.fields),
+      settings,
+    },
+    { userId: user?.id ?? null, isCustomer: !user || isCustomer(user), replaces: body.replacesOrderId },
+    code.success ? code.data : undefined,
+  );
+  return {
+    currency: zone.currencyCode,
+    subtotal: subtotal.toString(),
+    discount: priced.discount && {
+      kind: priced.discount.kind,
+      amount: priced.discount.amount.toString(),
+      code: priced.discount.coupon?.code ?? null,
+    },
+    total: priced.total.toString(),
+    coupon:
+      body.couponCode && !code.success
+        ? { code: body.couponCode, status: 'INVALID' as const, minOrder: null }
+        : priced.coupon,
+    firstPurchaseHeldBy: priced.firstPurchaseHeldBy,
+  };
+}
 
 /**
  * An order whose money already arrived (a guest checkout paid on its payment page): saved as paid and handed to
@@ -425,7 +517,8 @@ export async function place(
   }
   if (!user.zone?.isActive) throw ApiError.badRequest('Choose your country first');
 
-  const draft = await orderDraft(user.zone, body, staff);
+  const { draft, basis } = await orderDraft(user.zone, body, staff);
+  const buyer = { userId, isCustomer: isCustomer(user) };
 
   let order: Order;
   try {
@@ -435,8 +528,15 @@ export async function place(
       const unpaid = await tx.order.count({ where: { userId, status: 'PENDING_PAYMENT' } });
       if (unpaid >= MAX_UNPAID)
         throw ApiError.conflict('Pay or cancel your unpaid orders first', { code: 'UNPAID_LIMIT' });
+      const discount = await discountForOrder(tx, basis, buyer, body);
       return tx.order.create({
-        data: { ...draft, userId, idempotencyKey, ...(body.tracking && { tracking: body.tracking }) },
+        data: {
+          ...draft,
+          ...discount,
+          userId,
+          idempotencyKey,
+          ...(body.tracking && { tracking: body.tracking }),
+        },
       });
     });
   } catch (err) {
@@ -455,7 +555,7 @@ export async function place(
   logOrder(
     order,
     'order.placed',
-    `Order #${order.number} placed: ${order.productNameEn} – ${order.packageNameEn} × ${order.quantity} (${order.totalPrice} ${order.currency})${order.isTest ? ' [test]' : ''}`,
+    `Order #${order.number} placed: ${order.productNameEn} – ${order.packageNameEn} × ${order.quantity} (${order.totalPrice} ${order.currency}${discountText(order)})${order.isTest ? ' [test]' : ''}`,
   );
 
   // Test mode skips paying, unless Cashly runs on its sandbox: then the test order goes through its page
@@ -464,6 +564,12 @@ export async function place(
   // The payment page (Cashly: e-wallet / InstaPay). Without one the order still waits for an admin's mark paid
   return customerView(await createPayment(order, { justQuoted: true }));
 }
+
+/** For the activity log: ", 15 off with CODE" */
+export const discountText = (o: Order) =>
+  o.discountKind
+    ? `, ${o.discountAmount} off${o.couponCode ? ` with ${o.couponCode}` : ': first purchase'}`
+    : '';
 
 /** The order an Idempotency-Key already made: only its own customer gets it back (with its payment page) */
 async function replayOrder(userId: string, idempotencyKey: string) {
@@ -517,10 +623,61 @@ export async function listMine(userId: string, query: MyOrdersQuery) {
 export async function getMine(userId: string, id: string) {
   const order = await prisma.order.findFirst({
     where: { id, ...(await ownOrdersWhere(userId)) },
-    include: myOrderInclude,
+    include: {
+      product: {
+        select: {
+          ...myOrderInclude.product.select,
+          // How to redeem, shown under a delivered code
+          steps: { orderBy: { sortOrder: 'asc' }, select: { textEn: true, textAr: true } },
+        },
+      },
+      review: { select: { rating: true, comment: true, status: true } },
+      attempts: { where: { status: 'COMPLETED' }, select: { quantity: true } },
+    },
   });
   if (!order) throw ApiError.notFound('Order not found');
-  return myOrderView(order);
+  const { review, attempts, ...o } = order;
+  return {
+    ...myOrderView(o),
+    steps: o.kind === 'GIFT_CARD' ? (o.product?.steps ?? []) : [],
+    review,
+    canReview: o.status === 'COMPLETED' && !review && o.productId !== null,
+    /** How many of quantity × deliverTimes arrived */
+    deliveredUnits: attempts.reduce((sum, a) => sum + a.quantity, 0),
+  };
+}
+
+/** The game accounts the customer topped up before in a product, newest first: one tap fills them in again */
+const SAVED_ACCOUNTS = 5;
+export async function savedAccounts(userId: string, productId: string) {
+  const rows = await prisma.order.findMany({
+    where: {
+      ...(await ownOrdersWhere(userId)),
+      productId,
+      status: 'COMPLETED',
+      accountKey: { not: null },
+      accountHidden: false,
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+    select: { accountKey: true, checkoutData: true, playerName: true },
+  });
+  const out = new Map<string, { key: string; fields: CheckoutFields; playerName: string | null }>();
+  for (const { accountKey, checkoutData, playerName } of rows) {
+    const { PASSWORD: _never, ...fields } = shownFields(checkoutData);
+    const seen = out.get(accountKey!);
+    if (seen) seen.playerName ??= playerName;
+    else if (out.size < SAVED_ACCOUNTS) out.set(accountKey!, { key: accountKey!, fields, playerName });
+  }
+  return [...out.values()];
+}
+
+/** Forgets one of them (its orders stay). Ordering for it again brings it back */
+export async function removeSavedAccount(userId: string, productId: string, key: string) {
+  await prisma.order.updateMany({
+    where: { userId, productId, accountKey: key },
+    data: { accountHidden: true },
+  });
 }
 
 /** The customer gives up on an order they haven't paid */

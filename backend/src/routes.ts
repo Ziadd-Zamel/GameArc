@@ -22,6 +22,8 @@ import overviewRoutes from './modules/overview/overview.routes';
 import checkoutRoutes from './modules/checkout/checkout.routes';
 import analyticsRoutes from './modules/analytics/analytics.routes';
 import { pixelRoutes, storeTrackingRoutes } from './modules/analytics/analytics.routes';
+import discountsRoutes from './modules/discounts/discounts.routes';
+import reviewsRoutes from './modules/reviews/reviews.routes';
 import { logAdminChanges } from './middlewares/activity';
 
 /** All versioned API routes, mounted at /api/v1. Register new modules here. */
@@ -56,5 +58,8 @@ api.use('/overview', overviewRoutes);
 api.use('/checkout', checkoutRoutes);
 api.use('/analytics', analyticsRoutes);
 api.use('/tracking-pixels', pixelRoutes);
+
+api.use('/coupons', discountsRoutes);
+api.use('/reviews', reviewsRoutes);
 
 export default api;

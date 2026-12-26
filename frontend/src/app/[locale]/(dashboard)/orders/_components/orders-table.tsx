@@ -76,7 +76,7 @@ export default function OrdersTable({ orders, counts, pagination, responsePagina
                 </span>
                 <span className="text-xs text-weaker">
                   {locale === "ar" ? order.packageNameAr : order.packageNameEn}
-                  {order.quantity > 1 ? ` × ${order.quantity}` : ""}
+                  {order.quantity * order.deliverTimes > 1 ? ` × ${order.quantity * order.deliverTimes}` : ""}
                 </span>
                 <OrderKindBadge order={order} />
               </div>
@@ -86,6 +86,11 @@ export default function OrdersTable({ orders, counts, pagination, responsePagina
               <span dir="ltr" className="font-semibold">
                 {format.number(Number(order.totalPrice), { style: "currency", currency: order.currency })}
               </span>
+              {order.discountKind && Number(order.discountAmount) > 0 ? (
+                <span className="block text-xs text-success">
+                  {t(`discount.${order.discountKind}`, { code: order.couponCode ?? "" })}
+                </span>
+              ) : null}
             </TableCell>
 
             <TableCell>

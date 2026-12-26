@@ -123,7 +123,8 @@ export async function createPayment(order: Order, { justQuoted = false } = {}): 
       ? eligibleOffers(await sellOffers(order.packageId), order.isTest, providerId)
       : [];
     const settings = await getSettings();
-    if (!(await hasPayableOffer(offers, checkout, order.quantity, Number(settings.maxCostIncreasePct)))) {
+    const units = order.quantity * order.deliverTimes;
+    if (!(await hasPayableOffer(offers, checkout, units, Number(settings.maxCostIncreasePct)))) {
       throw ApiError.conflict('Out of stock right now', { code: 'OUT_OF_STOCK' });
     }
   }

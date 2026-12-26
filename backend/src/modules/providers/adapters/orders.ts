@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import type { OrderResult, OrderState, ServerOption } from './types';
 import { ProviderError } from './utils';
 
@@ -31,6 +32,10 @@ export function priceJumped(live: string, expected: string | null, maxIncreasePc
   if (expected === null || Number(expected) <= 0) return false;
   return Number(live) > Number(expected) * (1 + maxIncreasePct / 100) + 1e-9;
 }
+
+/** Exact: a unit price × units, and a total ÷ units */
+export const times = (price: string, units: number) => new Prisma.Decimal(price).mul(units).toString();
+export const perUnit = (total: string, units: number) => new Prisma.Decimal(total).div(units).toString();
 
 export const codesFrom = (...values: unknown[]): string[] =>
   values

@@ -10,6 +10,8 @@ import {
   ScrollText,
   Settings,
   ShoppingBag,
+  Star,
+  TicketPercent,
   Users,
   Wallet,
 } from "lucide-react";
@@ -49,6 +51,8 @@ export const NAV_ITEMS: NavItem[] = [
     ),
   },
   { name: "orders", href: `/orders`, icon: ShoppingBag },
+  { name: "discounts", href: `/discounts`, icon: TicketPercent },
+  { name: "reviews", href: `/reviews`, icon: Star },
   {
     name: "analytics",
     icon: ChartNoAxesCombined,

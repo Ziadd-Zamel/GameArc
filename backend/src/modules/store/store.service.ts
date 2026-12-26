@@ -16,7 +16,8 @@ import {
   usable,
 } from '../products/packages.service';
 import { uploadUrl } from '../uploads/uploads.service';
-import { paginated, toSkipTake } from '../../utils/pagination';
+import { paginated, type PaginationQuery, toSkipTake } from '../../utils/pagination';
+import { publicReviews } from '../reviews/reviews.service';
 import type { StoreCategoryQuery, StoreProductsQuery } from './store.routes';
 import { searchProducts } from './store.search';
 
@@ -27,6 +28,8 @@ import { searchProducts } from './store.search';
  */
 
 const CACHE_MS = 15_000;
+/** Reviews that come with the product page */
+const FIRST_REVIEWS = 5;
 const cache = new Map<string, { at: number; value: unknown }>();
 
 /** Loads in progress: requests that arrive together while the copy is old share one load, not one each */
@@ -535,6 +538,15 @@ export function sitemap() {
   });
 }
 
+/** More of a product's approved reviews, a page at a time */
+export function productReviews(slug: string, query: PaginationQuery) {
+  return cached(`reviews:${slug}:${query.page}:${query.limit}`, async () => {
+    const row = await prisma.product.findFirst({ where: { slug, ...visibleProduct }, select: { id: true } });
+    if (!row) throw ApiError.notFound('Product not found');
+    return publicReviews(row.id, query);
+  });
+}
+
 // ── Product page ────────────────────────────────────────────────────────
 
 const productSelect = (zoneId: string) =>
@@ -601,6 +613,7 @@ const productSelect = (zoneId: string) =>
             bonusEn: true,
             bonusAr: true,
             badge: true,
+            deliverTimes: true,
             prices: { where: { zoneId }, select: { zoneId: true, price: true, compareAtPrice: true } },
             offers: offerSelect,
           },
@@ -651,7 +664,7 @@ export async function product(slug: string, zoneCode?: string) {
             id: p.id,
             groupId: p.groupId,
             isActive: true,
-            units: p.units === null ? null : Number(p.units),
+            units: p.units === null ? null : Number(p.units) * p.deliverTimes,
             canSell,
             prices: p.prices.map((x) => ({ zoneId: x.zoneId, price: Number(x.price) })),
           })),
@@ -674,6 +687,8 @@ export async function product(slug: string, zoneCode?: string) {
               bonusEn: p.bonusEn,
               bonusAr: p.bonusAr,
               badge: p.badge,
+              /** 2 = a double: tops the account up twice, units each time */
+              deliverTimes: p.deliverTimes,
               bestValue: bestValue.has(p.id),
               price: price.price.toString(),
               compareAtPrice:
@@ -688,7 +703,10 @@ export async function product(slug: string, zoneCode?: string) {
       .filter((r) => r.packages.length > 0);
 
     const usedGroups = new Set(storeRegions.flatMap((r) => r.packages.map((p) => p.groupId)));
-    const related = await cards({ categoryId: cat.id, id: { not: row.id } }, zone, 8);
+    const [related, reviews] = await Promise.all([
+      cards({ categoryId: cat.id, id: { not: row.id } }, zone, 8),
+      publicReviews(row.id, { page: 1, limit: FIRST_REVIEWS }),
+    ]);
 
     return {
       zone,
@@ -705,6 +723,8 @@ export async function product(slug: string, zoneCode?: string) {
           .map((g) => ({ id: g.id, nameEn: g.nameEn, nameAr: g.nameAr })),
         regions: storeRegions,
         playerCheck: hasPlayerCheck(row.slug),
+        /** Approved reviews by real buyers: {count, average, data: the newest, meta} */
+        reviews,
       },
       related,
     };

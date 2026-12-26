@@ -20,7 +20,12 @@ declare type OrderListItem = {
   packageNameAr: string;
   regionCode: string;
   quantity: number;
+  /** 2 = a double: the account is topped up twice */
+  deliverTimes: number;
   unitPrice: string;
+  discountAmount: string;
+  discountKind: "COUPON" | "FIRST_PURCHASE" | null;
+  couponCode: string | null;
   totalPrice: string;
   currency: string;
   fields: Partial<Record<OrderFieldKind, string>>;
@@ -44,6 +49,8 @@ declare type OrderAttempt = {
   provider: { id: string; name: string; slug: string };
   providerSku: string;
   itemName: string;
+  /** How many of the item this one order asked for */
+  quantity: number;
   transactionId: string;
   providerOrderId: string | null;
   status: OrderAttemptStatus;

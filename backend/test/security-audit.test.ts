@@ -222,6 +222,18 @@ describe('GA-SEC-05: a new payment page for an old order', () => {
     expect(cashly.made).toBe(0);
   });
 
+  it('asks the supplier about both units of a double', async () => {
+    const quoteOrder = vi.fn(async () => undefined);
+    cheap.adapter.quoteOrder = quoteOrder;
+    const { order, pay } = await oldOrder(await catalog());
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { deliverTimes: 2, checkoutData: { liveSupplierQuote: 'required' } },
+    });
+    expect((await pay()).status).toBe(200);
+    expect(quoteOrder).toHaveBeenCalledWith(expect.anything(), 2);
+  });
+
   it('parallel requests after the page expired all get the same new page (GA-SEC-07)', async () => {
     const { order, pay } = await oldOrder(await catalog());
     cashly.pages.set('ps_old', { status: 'cancelled' });

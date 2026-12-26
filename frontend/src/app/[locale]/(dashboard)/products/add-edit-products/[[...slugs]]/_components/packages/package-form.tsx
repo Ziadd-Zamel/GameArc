@@ -33,6 +33,7 @@ type PackageFormProps = {
   link: ProductRegionItem;
   zones: PackageZone[];
   groups: PackageGroup[];
+  kind: ProductKind;
   /** Empty = a new package */
   pack?: ProductPackage;
   /** After a save: the package's id (a new one gets its id here) */
@@ -61,6 +62,7 @@ export default function PackageForm({
   link,
   zones,
   groups,
+  kind,
   pack,
   onSaved,
   onDeleted,
@@ -98,6 +100,7 @@ export default function PackageForm({
       nameEn: pack?.nameEn ?? "",
       nameAr: pack?.nameAr ?? "",
       isActive: pack?.isActive ?? true,
+      double: (pack?.deliverTimes ?? 1) > 1,
       prices: shownZones.map((z) => ({
         zoneId: z.id,
         price: priced.get(z.id) ? String(Number(priced.get(z.id)!.price)) : "",
@@ -108,15 +111,18 @@ export default function PackageForm({
       offerIds: pack?.offers.map((o) => o.id) ?? [],
     },
   });
-  const [prices, offerIds, units, bonusUnits, nameEn] = useWatch({
+  const [prices, offerIds, units, bonusUnits, nameEn, double] = useWatch({
     control: form.control,
-    name: ["prices", "offerIds", "units", "bonusUnits", "nameEn"],
+    name: ["prices", "offerIds", "units", "bonusUnits", "nameEn", "double"],
   });
 
   const linked = offerIds
     .map((id) => offers.find((o) => o.id === id))
     .filter((o): o is PackageOffer => Boolean(o));
   const best = bestOffer(linked);
+  // A double is bought twice
+  const times = double ? 2 : 1;
+  const costUsd = best?.priceUsd != null ? best.priceUsd * times : null;
 
   const baseNum = Number(units.replace(",", "."));
   const bonusNum = Number(bonusUnits.replace(",", "."));
@@ -164,6 +170,7 @@ export default function PackageForm({
       nameEn: values.nameEn,
       nameAr: values.nameAr,
       isActive: values.isActive,
+      deliverTimes: values.double ? 2 : 1,
       // A zone without a price doesn't sell the package
       prices: values.prices
         .filter((p) => p.price !== "")
@@ -423,12 +430,30 @@ export default function PackageForm({
                     {bonusUnits.trim() && !Number.isNaN(bonusNum)
                       ? `${format.number(baseNum)} + ${format.number(bonusNum)} = ${format.number(total)}`
                       : format.number(total)}
+                    {double ? ` × 2 = ${format.number(round2(total * 2))}` : null}
                   </span>
                 </>
               ) : (
                 t("units_hint")
               )}
             </p>
+            {kind === "TOPUP" ? (
+              <FormField
+                control={form.control}
+                name="double"
+                render={({ field: f }) => (
+                  <FormItem className="mt-3 flex items-center justify-between gap-4 rounded-xl border border-border-default p-3">
+                    <div>
+                      <FormLabel className="text-sm font-semibold text-strong">{t("double")}</FormLabel>
+                      <p className="text-xs leading-5 text-weaker">{t("double_hint")}</p>
+                    </div>
+                    <FormControl>
+                      <Switch checked={f.value} onCheckedChange={f.onChange} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            ) : null}
           </SectionCard>
 
           {/* Prices */}
@@ -439,7 +464,7 @@ export default function PackageForm({
               <div className="space-y-3">
                 {shownZones.map((z, i) => {
                   const typed = prices[i]?.price ?? "";
-                  const calc = profitOf(amountOrNull(typed), best?.priceUsd ?? null, z.rate);
+                  const calc = profitOf(amountOrNull(typed), costUsd, z.rate);
                   return (
                     <div
                       key={z.id}
@@ -488,7 +513,7 @@ export default function PackageForm({
                         {calc ? (
                           <>
                             <p className="text-weaker">
-                              {t("cost")}{" "}
+                              {t(double ? "cost_double" : "cost")}{" "}
                               <span dir="ltr" className="tabular-nums">
                                 {money(calc.cost, z.currencyCode)}
                               </span>

@@ -324,6 +324,9 @@ function Hero({ order }: { order: OrderDetails }) {
             {order.quantity > 1 ? ` × ${order.quantity}` : ""}
             <span className="text-weaker"> · {order.regionCode}</span>
           </p>
+          {order.deliverTimes > 1 && (
+            <p className="text-sm font-semibold text-brand-primary">{t("double")}</p>
+          )}
           {order.loginTopup && live && <p className="text-xs text-warning">{t("login_topup_hint")}</p>}
           {live && (
             <p className="flex items-center gap-1.5 text-xs text-brand-primary">
@@ -343,6 +346,12 @@ function Hero({ order }: { order: OrderDetails }) {
           {order.quantity > 1 && (
             <p className="text-xs text-weaker" dir="ltr">
               {order.quantity} × {money(order.unitPrice, order.currency)}
+            </p>
+          )}
+          {order.discountKind && Number(order.discountAmount) > 0 && (
+            <p className="text-xs font-semibold text-success">
+              {t(`discount.${order.discountKind}`, { code: order.couponCode ?? "" })}{" "}
+              <span dir="ltr">−{money(order.discountAmount, order.currency)}</span>
             </p>
           )}
         </div>
@@ -542,6 +551,7 @@ function Attempt({ order, attempt: a }: { order: OrderDetails; attempt: OrderAtt
           </div>
           <p dir="auto" className="truncate text-xs text-weaker">
             {a.itemName}
+            {a.quantity > 1 ? ` × ${a.quantity}` : ""}
           </p>
         </div>
         <div className="text-end">

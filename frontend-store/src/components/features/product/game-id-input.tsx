@@ -8,6 +8,7 @@ import { AccountCard } from "@/components/features/product/account-card";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { InlineLoading } from "@/components/ui/spinner";
 import { latinDigits } from "@/lib/utils/latin-digits";
 
 /** Per-game configuration: validation and lookup come from the game, never from one global rule. */
@@ -16,8 +17,10 @@ type GameIdConfig = {
   charset: "numeric" | "text";
   pattern: RegExp;
   maxLength: number;
-  /** Whether the game offers an account lookup. Without it there is no verify button. */
+  /** Whether the game offers an account lookup. The ID is then checked by itself, a moment after it is typed. */
   lookup: boolean;
+  /** Something the lookup needs (the server) is still missing: nothing is asked until it is there */
+  waiting?: boolean;
   /** Optional second field (Server / Zone ID). */
   server?: { pattern: RegExp; maxLength: number };
 };
@@ -59,7 +62,6 @@ type GameIdTexts = {
   helper: React.ReactNode;
   invalid: string;
   required?: string;
-  verify: string;
   checking: string;
   found: string;
   /** The found account's card: "Account name", "ID" and the edit button's name */
@@ -74,17 +76,20 @@ type GameIdTexts = {
   help: { label: string; title: string; steps: string[] };
 };
 
+/** How long typing must stop before the ID is checked */
+const PAUSE_MS = 1000;
+
 const clean = (v: string, charset: GameIdConfig["charset"], max: number) => {
   const a = latinDigits(v).trim();
   return (charset === "numeric" ? a.replace(/\D/g, "") : a.replace(/\s/g, "")).slice(0, max);
 };
 
 /**
- * Game account ID: label + help link · field (and server field) with a short verify button beside
- * it on every width · one message line. Once the account is found, its card (name, ID,
- * edit) takes the place of all of it; edit brings the field back with the ID in it.
- * empty → entered → ready → checking → found | notfound | unavailable; invalid after leaving the field
- * or pressing verify. Any edit clears the previous result.
+ * Game account ID: label + help link · field (and server field) · one message line. The ID is checked by itself, once,
+ * when typing stops or the field is left; "Try again" shows only when the check failed. Once the account is found, its
+ * card (name, ID, edit) takes the place of all of it; edit brings the field back with the ID in it.
+ * empty → entered → ready → checking → found | notfound | unavailable; invalid after leaving the field. Any edit
+ * clears the previous result.
  */
 function GameIdField({
   texts,
@@ -127,6 +132,10 @@ function GameIdField({
         : null,
   );
   const run = React.useRef(0);
+  const asked = React.useRef<string | null>(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  // The card replaces the field while it is being typed in: the cursor goes to the card's button, not nowhere
+  const [typing, setTyping] = React.useState(false);
   // Back from the account card: the cursor goes to the field
   const [editing, setEditing] = React.useState(false);
 
@@ -158,6 +167,7 @@ function GameIdField({
       return;
     }
     if (!lookup) return;
+    asked.current = `${value}|${server}`;
     const ticket = ++run.current;
     setResult({ state: "checking" });
     let r: LookupResult;
@@ -167,10 +177,26 @@ function GameIdField({
       r = { status: "error" };
     }
     if (ticket !== run.current) return;
+    setTyping(document.activeElement === inputRef.current);
     if (r.status === "unsupported") return setResult(null);
     if (r.status === "note") return setResult({ state: "note", message: r.message });
     setResult(r.status === "found" ? { state: "found", name: r.name } : { state: r.status });
   };
+
+  // By itself, and never twice for the same ID: a failed check is asked again only by the customer
+  const canAsk = state === "ready" && config.lookup && !config.waiting;
+  const auto = () => {
+    if (canAsk && asked.current !== `${value}|${server}`) void verify();
+  };
+  const latestAuto = React.useRef(auto);
+  React.useLayoutEffect(() => {
+    latestAuto.current = auto;
+  });
+  React.useEffect(() => {
+    if (!canAsk) return;
+    const timer = setTimeout(() => latestAuto.current(), PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [canAsk, value, server]);
 
   const foundName = result?.name;
   React.useEffect(() => {
@@ -191,26 +217,32 @@ function GameIdField({
         <span>{error ?? (!value ? (texts.required ?? texts.invalid) : texts.invalid)}</span>
       </FieldError>
     );
-  } else if (state === "note" || state === "notfound") {
+  } else if (state === "notfound") {
     message = (
       <FieldDescription id={msgId} data-tone="warning" role="status">
         <AlertTriangle aria-hidden />
-        <span>{state === "notfound" ? texts.notFound : result?.message}</span>
+        <span>{texts.notFound}</span>
       </FieldDescription>
     );
-  } else if (state === "unavailable" || state === "error") {
+  } else if (state === "note" || state === "unavailable" || state === "error") {
     message = (
       <FieldDescription id={msgId} data-tone="warning" role="status">
         <AlertTriangle aria-hidden />
         <span>
-          {state === "error" ? (texts.error ?? texts.unavailable) : texts.unavailable}{" "}
-          <button
-            type="button"
-            className="font-semibold text-accent-text underline underline-offset-3"
-            onClick={() => void verify()}
-          >
-            {texts.retry}
-          </button>
+          {state === "note"
+            ? result?.message
+            : state === "error"
+              ? (texts.error ?? texts.unavailable)
+              : texts.unavailable}{" "}
+          {config.waiting ? null : (
+            <button
+              type="button"
+              className="font-semibold text-accent-text underline underline-offset-3"
+              onClick={() => void verify()}
+            >
+              {texts.retry}
+            </button>
+          )}
         </span>
       </FieldDescription>
     );
@@ -224,7 +256,7 @@ function GameIdField({
   } else {
     message = (
       <FieldDescription id={msgId} role={state === "checking" || !config.lookup ? "status" : undefined}>
-        {state === "checking" ? texts.checking : texts.helper}
+        {state === "checking" ? <InlineLoading>{texts.checking}</InlineLoading> : texts.helper}
       </FieldDescription>
     );
   }
@@ -243,6 +275,7 @@ function GameIdField({
               variant="ghost"
               size="icon"
               aria-label={texts.edit}
+              autoFocus={typing}
               onClick={() => edit(() => setEditing(true))}
             >
               <PencilIcon aria-hidden />
@@ -287,6 +320,7 @@ function GameIdField({
 
       <div className="flex items-center gap-2">
         <Input
+          ref={inputRef}
           id={id}
           autoFocus={editing}
           className={cn(code, "min-w-0 flex-1")}
@@ -302,7 +336,11 @@ function GameIdField({
           aria-invalid={invalid || undefined}
           aria-describedby={msgId}
           onChange={(e) => edit(() => setValue(clean(e.target.value, config.charset, config.maxLength)))}
-          onBlur={() => value && setTouched(true)}
+          onBlur={() => {
+            if (!value) return;
+            setTouched(true);
+            auto();
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && config.lookup) {
               e.preventDefault();
@@ -327,16 +365,6 @@ function GameIdField({
               edit(() => setServer(clean(e.target.value, "numeric", max)));
             }}
           />
-        ) : null}
-        {config.lookup ? (
-          <Button
-            variant="secondary"
-            className="h-11 flex-none px-[18px] text-[14px]"
-            loading={state === "checking"}
-            onClick={() => void verify()}
-          >
-            {texts.verify}
-          </Button>
         ) : null}
       </div>
       {message}

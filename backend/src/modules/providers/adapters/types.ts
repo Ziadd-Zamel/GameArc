@@ -74,6 +74,8 @@ export interface ProviderAdapter extends Partial<OrderAdapter> {
   testOnly?: () => boolean;
   /** Sync the catalog at most this often, whatever PROVIDER_SYNC_INTERVAL_MINUTES says (tight daily API limits) */
   minSyncIntervalMinutes?: number;
+  /** One top-up order can buy several units for the same player: a double goes as one order of 2. Else one order each */
+  topupQuantity?: boolean;
   /** True when the provider's secrets are set in env */
   isConfigured(): boolean;
   /** Walks the provider's whole catalog, a page at a time, so a big catalog never sits in memory at once */
@@ -102,7 +104,9 @@ export type PlaceOrderInput = {
   /** Ours, unique per attempt (≤ 36 chars, [A-Za-z0-9_-]). A repeat with it never buys twice */
   transactionId: string;
   fields: OrderFields;
-  /** The price we last synced, in the provider's currency; the live price may not be higher than this by more than maxIncreasePct */
+  /** Units to buy in this one order (1 when left out). More only for top-ups of a provider with topupQuantity */
+  quantity?: number;
+  /** The price of one unit we last synced, in the provider's currency; the live price may not be higher than this by more than maxIncreasePct */
   expectedPrice: string | null;
   maxIncreasePct: number;
   /** Buy the provider's test item / a mock order instead; nothing real is bought */
@@ -123,6 +127,8 @@ export type OrderResult = {
   providerOrderId: string | null;
   /** Delivered codes / keys. Never logged */
   codes: string[];
+  /** Units that arrived, when fewer than asked */
+  delivered?: number;
   /** What the provider charged per unit, in its currency */
   price: string | null;
   currency: string | null;
@@ -134,6 +140,8 @@ export type CheckOrderInput = {
   transactionId: string;
   providerOrderId: string | null;
   sku?: string;
+  /** Units the order was placed for (1 when left out) */
+  quantity?: number;
   testMode: boolean;
 };
 

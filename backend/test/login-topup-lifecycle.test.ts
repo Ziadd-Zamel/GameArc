@@ -87,7 +87,7 @@ beforeEach(async () => {
 
 describe('taking a login order', () => {
   it('stores the password encrypted and marks the order as a login order', async () => {
-    const draft = await orderDraft(
+    const { draft } = await orderDraft(
       { id: ids.zoneId, currencyCode: 'EGP' },
       { packageId: ids.packageId, quantity: 1, fields: { EMAIL: 'a@b.co', PASSWORD: PW } },
     );

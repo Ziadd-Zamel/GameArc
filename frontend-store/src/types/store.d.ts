@@ -106,6 +106,8 @@ declare type StorePackage = {
   units: DecimalString | null;
   bonusUnits: DecimalString | null;
   bonus: string | null;
+  /** 2 = a double: the account is topped up twice, `units` each time */
+  deliverTimes: number;
   badge: PackageBadge | null;
   bestValue: boolean;
   price: DecimalString;
@@ -144,6 +146,8 @@ declare type StoreProduct = SeoTexts & {
   faqs: { question: string; answer: string }[];
   steps: { text: string }[];
   checkoutFields: StoreCheckoutField[];
+  /** Approved reviews by real buyers, the newest first */
+  reviews: ProductReviews;
   /** false: this game's Player ID can't be checked, so the page offers no check */
   playerCheck: boolean;
   imageUrl: string | null;
@@ -152,6 +156,17 @@ declare type StoreProduct = SeoTexts & {
   groups: { id: string; name: string }[];
   regions: StoreProductRegion[];
 };
+
+declare type ProductReview = {
+  id: string;
+  rating: number;
+  comment: string | null;
+  /** The buyer's first name */
+  authorName: string | null;
+  createdAt: IsoDate;
+};
+
+declare type ProductReviews = Paginated<ProductReview> & { count: number; average: number | null };
 
 declare type StoreProductPage = { zone: StoreZone; product: StoreProduct; related: StoreProductCard[] };
 
@@ -179,6 +194,14 @@ declare type PublicSettings = {
     "facebook" | "instagram" | "tiktok" | "x" | "youtube" | "telegram" | "discord",
     string | null
   >;
+  /** The first-purchase discount; null while it is off */
+  firstPurchase: {
+    type: "FIXED" | "PERCENT";
+    value: number;
+    maxDiscount: number | null;
+    minOrder: number;
+    topupsOnly: boolean;
+  } | null;
   /** False while orders are switched off or the store is in maintenance */
   ordersEnabled: boolean;
   maxOrderQuantity: number;

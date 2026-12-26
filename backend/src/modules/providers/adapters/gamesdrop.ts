@@ -1,5 +1,5 @@
 import { env } from '../../../config/env';
-import { codesFrom, priceJumped, result, writeFailure } from './orders';
+import { codesFrom, perUnit, priceJumped, result, writeFailure } from './orders';
 import type {
   CatalogBatch,
   CheckOrderInput,
@@ -173,6 +173,7 @@ function checkError(body: unknown) {
 export const gamesdrop: ProviderAdapter = {
   /** It has a daily request limit, shared with orders and player checks: four syncs a day leave room for those */
   minSyncIntervalMinutes: 6 * 60,
+  topupQuantity: true,
   isConfigured: () => Boolean(env.GAMESDROP_SHOP_TOKEN),
   testOnly: () => gamesdropTestMode(),
 
@@ -378,7 +379,9 @@ async function checkGamesDrop(base: string, input: CheckOrderInput): Promise<Ord
   if (code === 'ORDER_NOT_FOUND' || code === 'NOT_FOUND')
     return result('REJECTED', { error: 'GamesDrop has no such order' });
   if (code || !isObject(body)) throw new ProviderError(NAME, errorMessage(body) ?? 'order-status failed');
-  return asPlaced(body, fromOrder(body), input.testMode);
+  const res = asPlaced(body, fromOrder(body), input.testMode);
+  // The order's price is for all its units; the unit price was kept when it was placed
+  return (input.quantity ?? 1) > 1 ? { ...res, price: null } : res;
 }
 
 Object.assign(gamesdrop, {
@@ -389,6 +392,7 @@ Object.assign(gamesdrop, {
         error: 'GamesDrop is in test mode (GAMESDROP_TEST_MODE): test orders only',
       });
     }
+    const quantity = input.quantity ?? 1;
     const offerId = Number(input.testMode ? TEST_OFFER_GROUP : input.sku);
     if (!Number.isInteger(offerId)) return result('REJECTED', { error: 'GamesDrop: bad offer id' });
     // Whatever led here, test mode orders nothing but the test offer
@@ -399,7 +403,7 @@ Object.assign(gamesdrop, {
     // 1. The live price (create-order must send exactly this)
     let quote: Record<string, unknown>;
     try {
-      const body = await post(apiBaseUrl, '/api/v1/offers/find-one', { offerId, quantity: 1 }, true);
+      const body = await post(apiBaseUrl, '/api/v1/offers/find-one', { offerId, quantity }, true);
       if (errorCode(body) || !isObject(body))
         return result('REJECTED', { error: errorMessage(body) ?? 'GamesDrop: offer unavailable' });
       quote = body;
@@ -411,7 +415,9 @@ Object.assign(gamesdrop, {
     if (quoted !== null && quoted !== String(offerId)) {
       return result('REJECTED', { error: `GamesDrop quoted offer ${quoted} for ${offerId}: not bought` });
     }
-    const price = decimal(quote.price, quote.unitPrice);
+    // For several units, price is for all of them (create-order must send it back exactly) and unitPrice for one
+    const total = decimal(quote.price, quote.unitPrice);
+    const price = quantity > 1 && total ? (decimal(quote.unitPrice) ?? perUnit(total, quantity)) : total;
     const currency = str(quote.currency)?.toUpperCase().slice(0, 10) ?? null;
     if (price === null) return result('REJECTED', { error: 'GamesDrop: the offer has no price' });
     if (bool(quote.inStock) === false || bool(quote.canFulfillQuantity) === false)
@@ -436,9 +442,9 @@ Object.assign(gamesdrop, {
     try {
       body = await post(apiBaseUrl, '/api/v1/offers/create-order', {
         offerId,
-        price: Number(price),
+        price: Number(total),
         transactionId: input.transactionId,
-        quantity: 1,
+        quantity,
         customer,
         ...(productOfferId !== null && { productOfferId }),
       });
@@ -463,7 +469,8 @@ Object.assign(gamesdrop, {
       });
     }
     if (!isObject(body)) return result('UNKNOWN', { error: 'GamesDrop: unreadable answer' });
-    return asPlaced(body, fromOrder(body), input.testMode);
+    const placed = asPlaced(body, fromOrder(body), input.testMode);
+    return quantity > 1 ? { ...placed, price, currency: placed.currency ?? currency } : placed;
   },
 
   async checkOrder({ apiBaseUrl }: ProviderConfig, input: CheckOrderInput): Promise<OrderResult> {

@@ -57,6 +57,8 @@ export const usePackageSchema = () => {
       .min(1, { message: t("name_ar_required") })
       .max(150),
     isActive: z.boolean(),
+    /** Top-ups: the same account is topped up twice for one price */
+    double: z.boolean(),
     /** One row per zone; an empty price = not sold in that zone */
     prices: z.array(
       z.object({ zoneId: z.string(), price: amount, compareAtPrice: amount }).superRefine((v, ctx) => {
@@ -131,6 +133,7 @@ const packageBody = z.object({
   nameEn: z.string().trim().min(1).max(150),
   nameAr: z.string().trim().min(1).max(150),
   isActive: z.boolean(),
+  deliverTimes: z.number().int().min(1).max(2),
   prices: z
     .array(
       z

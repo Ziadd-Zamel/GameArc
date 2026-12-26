@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CreditCardIcon, KeyRoundIcon } from "lucide-react";
+import { CreditCardIcon, KeyRoundIcon, RotateCcwIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import CatalogueState from "@/components/features/catalogue/catalogue-state";
@@ -13,14 +13,14 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { useErrorMessage, useErrorToast, useMyOrders } from "@/hooks";
 import { Link, useRouter } from "@/i18n/navigation";
-import { continueOrder } from "@/lib/purchase/draft";
+import { buyAgain, continueOrder } from "@/lib/purchase/draft";
 import { toMoney } from "@/lib/utils/localize";
 
 /*
  * My orders (GET /orders/me, 10 to a page, ?status= from the address): a heading, status chips, then the same card per
  * order on every device (two side by side when the list has room): product type and status, artwork with name, package
  * and total, then number, date and what opening it does. An unpaid order opens the checkout; every other order opens
- * /orders/:id (its status and codes).
+ * /orders/:id (its status and codes); a delivered one can be bought again from here, package and account filled in.
  */
 export const FILTERS = ["all", "PENDING_PAYMENT", "PROCESSING", "COMPLETED", "CANCELED"] as const;
 export type Filter = (typeof FILTERS)[number];
@@ -145,58 +145,71 @@ function OrderCard({ order: o }: { order: MyOrder }) {
   const locale = useLocale();
   // Unpaid: it continues in the checkout (unless its product is gone)
   const unpaid = continueOrder(o);
+  const again = o.status === "COMPLETED" ? buyAgain(o) : null;
   const codesReady = o.status === "COMPLETED" && o.codes.length > 0;
 
   return (
-    <Link
-      href={unpaid?.href ?? `/orders/${o.id}`}
-      onClick={unpaid?.save}
-      className="flex h-full flex-col gap-3 rounded-[20px] bg-surface p-3.5 no-underline shadow-sm outline-none transition-shadow duration-(--duration-base) hover:shadow-md focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <OrderTypeTag order={o} />
-        <OrderStatusBadge status={o.status} refused={o.paymentFailed} size="sm" />
-      </div>
+    <div className="flex h-full flex-col rounded-[20px] bg-surface shadow-sm transition-shadow duration-(--duration-base) hover:shadow-md">
+      <Link
+        href={unpaid?.href ?? `/orders/${o.id}`}
+        onClick={unpaid?.save}
+        className="flex flex-1 flex-col gap-3 rounded-[20px] p-3.5 no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <OrderTypeTag order={o} />
+          <OrderStatusBadge status={o.status} refused={o.paymentFailed} size="sm" />
+        </div>
 
-      <div className="flex items-center gap-3">
-        {o.productImageUrl ? <OrderThumb src={o.productImageUrl} gift={o.kind === "GIFT_CARD"} /> : null}
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <strong className="line-clamp-2 text-[16px] leading-6 text-fg-strong">
-            <bdi>{o.productName}</bdi>
-          </strong>
-          <span className="line-clamp-2 text-[14px] leading-5 text-fg-body">
-            <bdi>{o.packageName}</bdi>
-            {o.quantity > 1 ? (
-              <>
-                {" "}
-                <bdi dir="ltr">× {o.quantity}</bdi>
-              </>
-            ) : null}
+        <div className="flex items-center gap-3">
+          {o.productImageUrl ? <OrderThumb src={o.productImageUrl} gift={o.kind === "GIFT_CARD"} /> : null}
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <strong className="line-clamp-2 text-[16px] leading-6 text-fg-strong">
+              <bdi>{o.productName}</bdi>
+            </strong>
+            <span className="line-clamp-2 text-[14px] leading-5 text-fg-body">
+              <bdi>{o.packageName}</bdi>
+              {o.quantity > 1 ? (
+                <>
+                  {" "}
+                  <bdi dir="ltr">× {o.quantity}</bdi>
+                </>
+              ) : null}
+            </span>
+          </div>
+          <Amount value={toMoney(o.totalPrice) ?? 0} size="md" className="flex-none" />
+        </div>
+
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-divider pt-3">
+          <span className="flex items-center gap-2 text-[13px] text-fg-muted tabular-nums">
+            <bdi dir="ltr" className="font-bold">
+              #{o.number}
+            </bdi>
+            <span aria-hidden className="size-[3px] rounded-full bg-current opacity-50" />
+            <span>{dateText(o.createdAt, locale)}</span>
+          </span>
+          {/* The whole card is the link: this only says what opening it does */}
+          <span
+            className={buttonVariants({
+              variant: unpaid ? "default" : codesReady ? "secondary" : "outline",
+              size: "sm",
+              className: "flex-none",
+            })}
+          >
+            {unpaid ? <CreditCardIcon aria-hidden /> : codesReady ? <KeyRoundIcon aria-hidden /> : null}
+            {t(unpaid ? "payNow" : codesReady ? "codesReady" : "view")}
           </span>
         </div>
-        <Amount value={toMoney(o.totalPrice) ?? 0} size="md" className="flex-none" />
-      </div>
-
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-divider pt-3">
-        <span className="flex items-center gap-2 text-[13px] text-fg-muted tabular-nums">
-          <bdi dir="ltr" className="font-bold">
-            #{o.number}
-          </bdi>
-          <span aria-hidden className="size-[3px] rounded-full bg-current opacity-50" />
-          <span>{dateText(o.createdAt, locale)}</span>
-        </span>
-        {/* The whole card is the link: this only says what opening it does */}
-        <span
-          className={buttonVariants({
-            variant: unpaid ? "default" : codesReady ? "secondary" : "outline",
-            size: "sm",
-            className: "flex-none",
-          })}
+      </Link>
+      {again ? (
+        <Link
+          href={again.href}
+          onClick={again.save}
+          className={buttonVariants({ variant: "ghost", size: "sm", className: "mx-3.5 mb-3.5" })}
         >
-          {unpaid ? <CreditCardIcon aria-hidden /> : codesReady ? <KeyRoundIcon aria-hidden /> : null}
-          {t(unpaid ? "payNow" : codesReady ? "codesReady" : "view")}
-        </span>
-      </div>
-    </Link>
+          <RotateCcwIcon aria-hidden />
+          {t("buyAgain")}
+        </Link>
+      ) : null}
+    </div>
   );
 }

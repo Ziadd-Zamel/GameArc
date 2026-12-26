@@ -45,6 +45,8 @@ const PUBLIC_PREFIXES = ['/api/v1/auth', '/api/v1/store', '/api/v1/checkout'];
 const PUBLIC_ROUTES = new Set([
   'post /api/v1/orders/verify-player',
   'get /api/v1/orders/servers',
+  // The price with its discount, for shoppers not signed in yet
+  'post /api/v1/orders/quote',
   // The store front's settings: names, links, whether orders are open (no order rules, no test mode)
   'get /api/v1/settings/public',
 ]);
@@ -59,6 +61,9 @@ const CUSTOMER_ROUTES = new Set([
   'get /api/v1/orders/me/:id',
   'post /api/v1/orders/me/:id/cancel',
   'post /api/v1/orders/me/:id/pay',
+  'get /api/v1/orders/me/accounts',
+  'post /api/v1/orders/me/accounts/remove',
+  'post /api/v1/orders/me/:id/review',
 ]);
 
 const key = (r: Route) => `${r.method} ${r.path}`;

@@ -5,6 +5,10 @@ import { storeAction } from "@/lib/connection/store-action";
 import {
   myOrdersSchema,
   placeOrderSchema,
+  quoteSchema,
+  removeSavedAccountSchema,
+  reviewSchema,
+  savedAccountsSchema,
   serversSchema,
   verifyPlayerSchema,
 } from "@/lib/schemas/order.schema";
@@ -29,6 +33,34 @@ export const getServersService = storeAction(
   serversSchema,
   (data, ctx) => api.get<ServerList>("/orders/servers", { query: data, ...ctx.auth, timeoutMs: 25_000 }),
   { auth: "optional" },
+);
+
+/** What an order would cost, with its discount. Nothing is placed or held */
+export const quoteOrderService = storeAction(
+  quoteSchema,
+  (data, ctx) => api.post<OrderQuote>("/orders/quote", { json: data, ...ctx.auth }),
+  { auth: "optional" },
+);
+
+/** The game accounts I topped up before in a product */
+export const getSavedAccountsService = storeAction(
+  savedAccountsSchema,
+  (query, ctx) => api.get<SavedAccount[]>("/orders/me/accounts", { query, ...ctx.auth }),
+  { auth: "required" },
+);
+
+export const removeSavedAccountService = storeAction(
+  removeSavedAccountSchema,
+  (data, ctx) => api.post<null>("/orders/me/accounts/remove", { json: data, ...ctx.auth }),
+  { auth: "required" },
+);
+
+/** Reviews one of my delivered orders, once. It shows in the store after the team approves it */
+export const reviewOrderService = storeAction(
+  reviewSchema,
+  ({ id, ...body }, ctx) =>
+    api.post<NonNullable<MyOrder["review"]>>(`/orders/me/${id}/review`, { json: body, ...ctx.auth }),
+  { auth: "required" },
 );
 
 /**

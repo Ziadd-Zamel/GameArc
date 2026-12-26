@@ -2,7 +2,14 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { ArrowRightIcon, ChevronDownIcon, InfoIcon, ShieldCheckIcon, ZapIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  BadgePercentIcon,
+  ChevronDownIcon,
+  InfoIcon,
+  ShieldCheckIcon,
+  ZapIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "cn";
 
@@ -12,7 +19,7 @@ import type { CatalogueProduct, Region } from "@/components/features/types";
 import { ProductInfo } from "@/components/features/product/content";
 import PaymentLogos from "@/components/features/payment/payment-logos";
 import { ChoiceChips } from "@/components/features/product/choice-chips";
-import { PackageOptions } from "@/components/features/product/package-options";
+import { DoubleText, PackageOptions } from "@/components/features/product/package-options";
 import { HeroBackdrop, ProductChips } from "@/components/features/product/product-header";
 import { Alert } from "@/components/ui/alert";
 import {
@@ -28,6 +35,11 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { htmlToPlainText } from "@/lib/utils/page-html";
 import { checkoutHref, parseDraft, readDraftText, saveDraft, subscribeDraft } from "@/lib/purchase/draft";
 
+import { useQuote, useSession } from "@/hooks";
+import { toMoney } from "@/lib/utils/localize";
+
+import { ProductReviews } from "./product-reviews";
+import { SavedAccounts } from "./saved-accounts";
 import { AccountFields, checkAccount, type AccountValues } from "./account-fields";
 import { openingPackages, openingRegion, type ProductView as View } from "./to-product-view";
 
@@ -121,6 +133,7 @@ export default function ProductView({
   regions,
   related,
   servers,
+  firstPurchase,
   ordersEnabled,
   homeLabel,
 }: {
@@ -129,6 +142,8 @@ export default function ProductView({
   related: CatalogueProduct[];
   /** The game's server list, loaded with the page (null: no server field, or the list couldn't be read) */
   servers: ServerList | null;
+  /** The first-purchase discount, when it is on */
+  firstPurchase: PublicSettings["firstPurchase"];
   ordersEnabled: boolean;
   homeLabel: string;
 }) {
@@ -149,6 +164,8 @@ export default function ProductView({
   const pkg = options.find((o) => o.id === pkgId);
   const [account, setAccount] = React.useState<AccountValues>({ fields: {}, idState: "empty" });
   const [errors, setErrors] = React.useState<ReturnType<typeof checkAccount>>({});
+  // A saved account was chosen: the account step starts again with it (the ID field keeps its own text)
+  const [picks, setPicks] = React.useState(0);
   const [notice, setNotice] = React.useState<"pick" | "fixFields" | "outOfStock" | "closed" | null>(null);
 
   // Back from checkout to change something: this product's saved choice is filled in again, once, after hydration.
@@ -177,6 +194,21 @@ export default function ProductView({
   }
 
   const total = pkg ? pkg.price : null;
+
+  // Told only when this package really gets it: the API knows who bought before and what the package can give
+  const session = useSession();
+  const mayDiscount =
+    firstPurchase &&
+    ordersEnabled &&
+    pkg?.inStock &&
+    pkg.price >= firstPurchase.minOrder &&
+    (view.kind === "TOPUP" || !firstPurchase.topupsOnly) &&
+    session.data !== undefined;
+  const quote = useQuote(mayDiscount ? { packageId: pkg.id } : null, session.data?.id ?? null);
+  const offer =
+    mayDiscount && !quote.isPlaceholderData && quote.data?.discount?.kind === "FIRST_PURCHASE"
+      ? toMoney(quote.data.discount.amount)
+      : null;
   // The buy bar's picture: the package's own, else the game's
   const barArt = pkg?.art ?? view.thumb;
   // The cover's real shape (height over width), read from the picture; until then the usual one: cards 5:7, covers 2:3
@@ -229,6 +261,14 @@ export default function ProductView({
     setAccount(v);
     setErrors({});
     setNotice(null);
+  };
+
+  const pickSaved = (a: SavedAccount) => {
+    onAccount({
+      fields: { ...account.fields, ...a.fields },
+      ...(a.playerName ? { idState: "found", playerName: a.playerName } : { idState: "ready" }),
+    });
+    setPicks((n) => n + 1);
   };
 
   const buy = () => {
@@ -369,7 +409,8 @@ export default function ProductView({
                   fill
                   sizes="(min-width: 861px) 340px, 84px"
                   priority
-                  onLoad={(e) => setTall(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth)}
+                  // A picture that failed to load has no size (0 / 0)
+                  onLoad={(e) => setTall(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth || 1)}
                   className="object-contain"
                 />
               </div>
@@ -424,6 +465,21 @@ export default function ProductView({
                   <span className="text-[13px] font-semibold text-fg-muted">{soldOut ? "—" : t("none")}</span>
                 )}
               </div>
+              {(pkg?.deliverTimes ?? 1) > 1 ? (
+                <p className="mt-3 rounded-[12px] bg-accent-subtle px-3 py-2 text-[13px] leading-[1.6] text-fg-body">
+                  <strong className="text-fg-strong">
+                    <DoubleText units={pkg?.units} />
+                  </strong>
+                  {" · "}
+                  {t("double")}
+                </p>
+              ) : null}
+              {offer ? (
+                <p className="mt-3 flex gap-2 rounded-[12px] bg-lime-subtle px-3 py-2 text-[13px] leading-[1.6] font-semibold text-lime-text [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:flex-none">
+                  <BadgePercentIcon aria-hidden />
+                  {t(session.data ? "firstPurchaseYours" : "firstPurchaseNew", { amount: offer })}
+                </p>
+              ) : null}
               <Button
                 ref={buyRef}
                 size="lg"
@@ -648,11 +704,12 @@ export default function ProductView({
                 <StepHead n={numbered ? ++step : null} title={t("accountTitle")} />
                 <div className="flex flex-col gap-3.5">
                   <div className="rounded-[16px] bg-field-panel p-2 sm:rounded-[18px] sm:p-5">
+                    <SavedAccounts productId={view.id} current={account.fields} onPick={pickSaved} />
                     <AccountFields
                       slug={view.slug}
                       playerCheck={view.playerCheck}
                       // The ID field keeps its own text: a new one is made when the saved choice is filled in
-                      key={String(restored)}
+                      key={`${restored}-${picks}`}
                       fields={view.fields}
                       packageId={pkg?.id ?? firstBuyable}
                       initialServers={servers}
@@ -680,6 +737,7 @@ export default function ProductView({
             faqs={view.faqs}
           />
         </div>
+        <ProductReviews slug={view.slug} first={view.reviews} />
         {similar.length && !soldOut ? (
           <section aria-labelledby="related-h">
             <h2

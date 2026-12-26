@@ -148,6 +148,7 @@ export default async function ProductPage({ params }: Props) {
       image: data.product.cardImageUrl ?? data.product.imageUrl,
       category: view.category.name,
       sku: view.id,
+      reviews: view.reviews,
       offer: choice && {
         id: choice.pack.id,
         // The region too when the product has several: a card for one country is not for sale in another
@@ -174,6 +175,7 @@ export default async function ProductPage({ params }: Props) {
         regions={card.regions}
         related={related}
         servers={servers ?? null}
+        firstPurchase={settings?.firstPurchase ?? null}
         ordersEnabled={settings?.ordersEnabled ?? true}
         homeLabel={tn("home")}
       />

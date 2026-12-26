@@ -270,6 +270,19 @@ function packageArt(option: PackageOption, rank: number, of: number, art?: Curre
   return art[tier] ?? art.icon ?? null;
 }
 
+/** A double, in words: "Arrives as 60 + 60", or that it comes twice when the package is not an amount */
+export function DoubleText({ units }: { units?: number | null }) {
+  const t = useTranslations("Store");
+  const n = useNumber();
+  return units ? (
+    <>
+      {t("doubleAs")} <bdi>{n(units)}</bdi> + <bdi>{n(units)}</bdi>
+    </>
+  ) : (
+    t("doubleTwice")
+  );
+}
+
 /**
  * What a tile says about the free part, under the name. The name is the total on most games (330 with 30 free): then
  * "300 + 30 bonus", so nobody reads it as 360. A name that is the paid part alone keeps the catalogue's own line
@@ -279,6 +292,7 @@ function BonusLine({ option: p }: { option: PackageOption }) {
   const t = useTranslations("Store");
   const n = useNumber();
   const first = (s: string) => Number(/\d[\d,]*/.exec(s)?.[0].replace(/,/g, "") ?? 0);
+  if ((p.deliverTimes ?? 1) > 1) return <DoubleText units={p.units} />;
   const bonus = p.bonusUnits ?? (/^\+\d/.test(p.bonusText ?? "") ? first(p.bonusText!) : 0);
   if (/\d\s*\+\s*\d/.test(p.name)) return null;
   if (p.units && bonus > 0 && bonus < p.units && first(p.name) === p.units)
@@ -929,7 +943,7 @@ function AmountPackages({
                       {p.duration}
                     </span>
                   ) : null}
-                  {p.bonusText ? (
+                  {p.bonusText || (p.deliverTimes ?? 1) > 1 ? (
                     <span className="text-[12px] font-bold text-accent-text [grid-area:bonus] group-data-disabled/pack:opacity-55">
                       <BonusLine option={p} />
                     </span>

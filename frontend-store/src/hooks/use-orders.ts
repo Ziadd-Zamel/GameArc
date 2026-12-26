@@ -6,6 +6,8 @@ import type {
   CheckoutInput,
   MyOrdersInput,
   PlaceOrderInput,
+  QuoteInput,
+  ReviewInput,
   VerifyPlayerInput,
 } from "@/lib/schemas/order.schema";
 import { checkoutService } from "@/lib/services/checkout.service";
@@ -13,9 +15,13 @@ import {
   cancelOrderService,
   getMyOrderService,
   getMyOrdersService,
+  getSavedAccountsService,
   getServersService,
   payOrderService,
   placeOrderService,
+  quoteOrderService,
+  removeSavedAccountService,
+  reviewOrderService,
   verifyPlayerService,
 } from "@/lib/services/order.service";
 import { callAction } from "@/lib/utils/call-action";
@@ -105,6 +111,49 @@ export function useMyOrders(query: MyOrdersInput = {}) {
     queryFn: () => callAction(getMyOrdersService, query),
     // Another filter or page: the shown orders stay until the new ones arrive
     placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * What an order would cost with its discount; null input → nothing is asked. Another code or account: the last
+ * price stays (isPlaceholderData) until the new one arrives.
+ */
+export function useQuote(input: QuoteInput | null, userId: string | null) {
+  return useQuery({
+    queryKey: queryKeys.orders.quote(input ?? {}, userId),
+    queryFn: () => callAction(quoteOrderService, input!),
+    enabled: !!input,
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The game accounts I topped up before in a product (signed in only) */
+export function useSavedAccounts(productId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.orders.accounts(productId),
+    queryFn: () => callAction(getSavedAccountsService, { productId }),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useRemoveSavedAccount(productId: string) {
+  const qc = useQueryClient();
+  const queryKey = queryKeys.orders.accounts(productId);
+  return useMutation({
+    mutationFn: (key: string) => callAction(removeSavedAccountService, { productId, key }),
+    onSuccess: (_, key) =>
+      qc.setQueryData<SavedAccount[]>(queryKey, (list) => list?.filter((a) => a.key !== key)),
+  });
+}
+
+export function useReviewOrder(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<ReviewInput, "id">) => callAction(reviewOrderService, { id, ...input }),
+    onSuccess: (review) =>
+      qc.setQueryData<MyOrder>(queryKeys.orders.one(id), (o) => o && { ...o, review, canReview: false }),
   });
 }
 

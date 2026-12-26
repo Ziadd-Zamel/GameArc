@@ -51,7 +51,11 @@ function Amount({
 }) {
   const t = useTranslations("Store");
   const locale = useLocale();
-  const num = <span className="text-[1em]">{formatNumber(value, decimals)}</span>;
+  const num = (
+    <span dir="ltr" className="text-[1em]">
+      {formatNumber(value, decimals)}
+    </span>
+  );
   const cur = (
     <span
       data-slot="amount-cur"

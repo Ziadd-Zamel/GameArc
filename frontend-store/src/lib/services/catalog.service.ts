@@ -4,7 +4,7 @@ import { z } from "zod";
 import { api } from "@/lib/connection/api-client";
 import { CATALOGUE_REVALIDATE } from "@/lib/connection/config";
 import { noInput, storeAction } from "@/lib/connection/store-action";
-import { categoryProductsSchema, productsSchema } from "@/lib/schemas/catalog.schema";
+import { categoryProductsSchema, productReviewsSchema, productsSchema } from "@/lib/schemas/catalog.schema";
 
 /**
  * Catalogue reads the browser asks for after the page has loaded: live search, "load more" and the avatar picker.
@@ -30,6 +30,11 @@ export const getAvatarsService = storeAction(noInput, () =>
   api.get<StoreAvatar[]>("/store/avatars", {
     next: { revalidate: CATALOGUE_REVALIDATE, tags: ["store", "avatars"] },
   }),
+);
+
+/** More of a product's reviews, a page at a time */
+export const getProductReviewsService = storeAction(productReviewsSchema, ({ slug, ...query }) =>
+  api.get<ProductReviews>(`/store/products/${encodeURIComponent(slug)}/reviews`, { query, ...cache }),
 );
 
 /** A product page's data, e.g. to refresh stock and prices without reloading */

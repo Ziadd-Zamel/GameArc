@@ -498,7 +498,6 @@
         "helper": "You'll find it on your profile in the game",
         "invalid": "The Player ID isn't valid",
         "required": "Type your Player ID",
-        "verify": "Check",
         "checking": "Checking",
         "found": "Account found",
         "accountName": "Account name",
@@ -506,8 +505,8 @@
         "edit": "Edit the ID",
         "notFound": "We couldn't confirm this ID. Review it before paying",
         "unavailable": "Can't check right now, make sure the ID is right",
-        "serverFirst": "Enter the server first, then press Check",
-        "wait": "Too many tries. Wait a minute, then press Check",
+        "serverFirst": "Enter the server first",
+        "wait": "Too many tries. Wait a minute, then",
         "error": "Couldn't check, try again",
         "retry": "Try again",
         "help": {
@@ -547,7 +546,16 @@
         "ask": "Not sure? Ask us before you buy"
       },
       "payWith": "Pay with",
-      "instead": "Available now instead"
+      "instead": "Available now instead",
+      "double": "Your account is topped up twice, one after the other",
+      "firstPurchase": "First-purchase discount",
+      "firstPurchaseNew": "New customer? Your first purchase is EGP {amount} off, taken off at checkout",
+      "firstPurchaseYours": "EGP {amount} off your first purchase, taken off at checkout",
+      "saved": {
+        "title": "Your saved accounts",
+        "remove": "Forget {id}",
+        "removed": "Forgotten"
+      }
     },
     "checkout": {
       "metaTitle": "Checkout · GameArc",
@@ -585,7 +593,30 @@
         "action": "Continue",
         "close": "Hide"
       },
-      "payFailed": "The payment page couldn't be opened, try again"
+      "payFailed": "The payment page couldn't be opened, try again",
+      "price": "Price",
+      "discount": {
+        "FIRST_PURCHASE": "First-purchase discount",
+        "COUPON": "Code {code}"
+      },
+      "totalChanged": "Your total is now EGP {total}. Check it, then pay",
+      "held": "Your first-purchase discount is on order #{n}, not paid yet. Pay it or cancel it to use the discount here.",
+      "heldOpen": "Open the order",
+      "coupon": {
+        "ask": "Have a discount code?",
+        "label": "Discount code",
+        "apply": "Apply",
+        "remove": "Remove the code",
+        "applied": "The code works",
+        "BEATEN": "The code works, but your first-purchase discount is bigger, so we used that",
+        "INVALID": "This code isn't valid",
+        "EXPIRED": "This code has ended",
+        "USED_UP": "This code is used up",
+        "USED_BY_YOU": "You already used this code",
+        "MIN_ORDER": "This code needs an order of EGP {min} or more",
+        "NOT_FOR_THIS": "This code doesn't work on this package",
+        "failed": "Couldn't check the code, try again"
+      }
     },
     "order": {
       "metaTitle": "Order {n} · GameArc",
@@ -661,7 +692,25 @@
         "keep": "Keep it",
         "confirm": "Yes, cancel it"
       },
-      "refusedGone": "The payment was cancelled or ran out, and this product is no longer available. Message us if you already paid."
+      "refusedGone": "The payment was cancelled or ran out, and this product is no longer available. Message us if you already paid.",
+      "redeem": "How to redeem it",
+      "price": "Price",
+      "delivery2": "Top-ups",
+      "twice": "Twice, one after the other",
+      "arrived": "{n} of {total} arrived",
+      "review": {
+        "title": "How was your order?",
+        "text": "Your review helps other players. Only your first name is shown.",
+        "rating": "Your rating",
+        "star": "{n, plural, one {# star} other {# stars}}",
+        "comment": "Tell us more (optional)",
+        "send": "Send review",
+        "pick": "Choose the stars first",
+        "thanks": "Thank you for your review",
+        "PENDING": "It shows on the product page once we approve it.",
+        "APPROVED": "It is on the product page now.",
+        "REJECTED": "It isn't shown on the product page."
+      }
     },
     "account": {
       "metaTitle": "My account · GameArc",
@@ -699,7 +748,8 @@
           "PROCESSING": "Processing",
           "COMPLETED": "Completed",
           "CANCELED": "Cancelled"
-        }
+        },
+        "buyAgain": "Buy again"
       },
       "profile": {
         "name": "Name",
@@ -772,6 +822,16 @@
       "text": "Quick answers about top-ups, payment, codes and refunds.",
       "policies": "The policies in full"
     },
-    "cardLogin": "Login"
+    "cardLogin": "Login",
+    "doubleAs": "Arrives as",
+    "doubleTwice": "Topped up twice",
+    "reviews": {
+      "title": "Customer reviews",
+      "count": "{n, plural, one {# review} other {# reviews}}",
+      "stars": "{n} out of 5",
+      "more": "Show more reviews",
+      "buyer": "GameArc customer",
+      "verified": "Bought here"
+    }
   }
 }

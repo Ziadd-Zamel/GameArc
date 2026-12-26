@@ -32,7 +32,8 @@ import { sealCode } from '../../lib/code-vault';
  * Buys paid orders from the providers. Runs in one process only (the cluster primary, see server.ts),
  * and one order is never worked on twice at once, so nothing is bought twice.
  *
- * Each unit of an order is bought on its own, cheapest provider first. A provider that refuses
+ * Each unit of an order is bought on its own, cheapest provider first. A double (deliverTimes 2) is one provider order
+ * of 2 where the provider takes a quantity, else two orders, the second only after the first arrived. A provider that refuses
  * (out of stock, price up, bad player ID) or fails is skipped for the next one. A provider order with no clear
  * answer (UNKNOWN) may have gone through, so nothing more is bought for the order until it is checked.
  * Provider orders still running are checked every 30 s at first, then less often.
@@ -202,6 +203,7 @@ async function saveResult(attempt: OrderAttempt, res: OrderResult): Promise<Orde
         price: res.price ?? attempt.price,
         currency: res.currency ?? attempt.currency,
         error: res.error,
+        ...(res.delivered !== undefined && { quantity: res.delivered }),
         checkedAt: new Date(),
       },
     });
@@ -241,6 +243,7 @@ async function checkAttempt(
       transactionId: attempt.transactionId,
       sku: attempt.providerSku,
       providerOrderId: attempt.providerOrderId,
+      quantity: attempt.quantity,
       testMode: isTest,
     });
     const tooSoon =
@@ -294,13 +297,31 @@ async function work(orderId: string) {
     );
   }
 
-  const count = (s: OrderAttemptStatus[]) => attempts.filter((a) => s.includes(a.status)).length;
+  const units = order.quantity * order.deliverTimes;
+  const isDouble = order.deliverTimes > 1;
+  /** Units, not provider orders: one order may buy two */
+  const count = (s: OrderAttemptStatus[]) =>
+    attempts.reduce((sum, a) => (s.includes(a.status) ? sum + a.quantity : sum), 0);
   let completed = count(['COMPLETED']);
   let inFlight = count(IN_FLIGHT);
   let lastError: string | null = null;
 
   // 2. Buy what is still missing (never while a provider order has no clear answer)
-  let need = order.quantity - completed - inFlight;
+  let need = units - completed - inFlight;
+  // A double tops the same account up again: only after the provider order before it is settled
+  if (isDouble && inFlight > 0) need = 0;
+  // A provider delivered part of a double: support looks before any more is bought (a retry goes on)
+  const partly = attempts.find(
+    (a) =>
+      isDouble &&
+      a.status === 'COMPLETED' &&
+      a.error &&
+      a.createdAt.getTime() >= (order.retriedAt?.getTime() ?? 0),
+  );
+  if (need > 0 && partly) {
+    need = 0;
+    lastError = partly.error;
+  }
   // A login order without its password is held for support: never sent with incomplete login details
   if (need > 0 && loginMissing(data)) {
     need = 0;
@@ -311,11 +332,16 @@ async function work(orderId: string) {
     const fields = adapterFields(data);
     const serverProviderId = typeof data.serverProviderId === 'string' ? data.serverProviderId : null;
     const since = order.retriedAt?.getTime() ?? 0;
-    const key = (providerId: string, sku: string) => `${providerId}:${sku}`;
+    const key = (providerId: string, sku: string, quantity: number) => `${providerId}:${sku}:${quantity}`;
+    /** A refused order of 2 may still go as two orders of 1 (some games take one at a time); a failed one may not */
     const failed = new Set(
       attempts
         .filter((a) => (a.status === 'REJECTED' || a.status === 'FAILED') && a.createdAt.getTime() >= since)
-        .map((a) => key(a.providerId, a.providerSku)),
+        .flatMap((a) =>
+          (a.status === 'FAILED' ? [1, a.quantity] : [a.quantity]).map((q) =>
+            key(a.providerId, a.providerSku, q),
+          ),
+        ),
     );
     lastError = [...attempts].reverse().find((a) => a.error)?.error ?? null;
 
@@ -324,16 +350,27 @@ async function work(orderId: string) {
       : [];
 
     let stop = false;
-    for (; need > 0 && !stop; need--) {
-      let placed = false;
-      let tried = 0;
-      for (const offer of offers) {
-        if (failed.has(key(offer.provider.id, offer.sku))) continue;
-        if (tried > 0 && !settings.tryNextProvider) break;
-        tried++;
+    while (need > 0 && !stop) {
+      let placed = 0;
+      const tried = new Set<string>();
+      const together = Math.min(order.deliverTimes, need);
+      const tries = offers.flatMap((offer) =>
+        together > 1 && offer.adapter.topupQuantity
+          ? [
+              { offer, quantity: together },
+              { offer, quantity: 1 },
+            ]
+          : [{ offer, quantity: 1 }],
+      );
+      for (const { offer, quantity } of tries) {
+        if (failed.has(key(offer.provider.id, offer.sku, quantity))) continue;
+        if (tried.size > 0 && !tried.has(offer.id) && !settings.tryNextProvider) break;
+        tried.add(offer.id);
 
         // Low-balance guard: a provider that can't pay for it is skipped, the next cheapest is tried
-        if (!order.isTest && !(await canAfford(offer.provider.id, offer.price, offer.currency))) {
+        // (a double is bought from a provider that can pay for all of it)
+        const cost = offer.price && String(Number(offer.price) * (isDouble ? need : quantity));
+        if (!order.isTest && !(await canAfford(offer.provider.id, cost, offer.currency))) {
           lastError = `${offer.provider.name}: balance too low`;
           logger.warn(
             { orderId: order.id, provider: offer.provider.slug },
@@ -345,7 +382,7 @@ async function work(orderId: string) {
             `${offer.provider.name} skipped for order #${order.number}: balance too low`,
             'WARNING',
           );
-          tried--;
+          tried.delete(offer.id);
           continue;
         }
 
@@ -360,6 +397,7 @@ async function work(orderId: string) {
             itemName: offer.name.slice(0, 255),
             transactionId: transactionId(order, offer.provider.slug, attempts.length + 1),
             status: 'UNKNOWN',
+            quantity,
           },
         });
         let res: OrderResult;
@@ -369,6 +407,7 @@ async function work(orderId: string) {
             sku: offer.sku,
             transactionId: attempt.transactionId,
             fields,
+            quantity,
             expectedPrice: offer.price,
             maxIncreasePct: Number(settings.maxCostIncreasePct),
             testMode: order.isTest,
@@ -389,7 +428,7 @@ async function work(orderId: string) {
         logOrder(
           order,
           'order.sent',
-          `Order #${order.number} sent to ${offer.provider.name}: ${res.state.toLowerCase()}${res.error ? ` – ${res.error}` : ''}`,
+          `Order #${order.number} sent to ${offer.provider.name}${quantity > 1 ? ` (× ${quantity})` : ''}: ${res.state.toLowerCase()}${res.error ? ` – ${res.error}` : ''}`,
           res.state === 'REJECTED' || res.state === 'UNKNOWN' || res.state === 'FAILED' ? 'WARNING' : 'INFO',
           {
             provider: offer.provider.slug,
@@ -404,37 +443,42 @@ async function work(orderId: string) {
         );
 
         if (!order.isTest && (res.state === 'COMPLETED' || res.state === 'PROCESSING')) {
-          await spend(offer.provider.id, res.price ?? offer.price, res.currency ?? offer.currency);
+          const unit = res.price ?? offer.price;
+          await spend(
+            offer.provider.id,
+            unit && String(Number(unit) * quantity),
+            res.currency ?? offer.currency,
+          );
         }
         if (res.state === 'REJECTED' && isNoFunds(res.error)) await markEmpty(offer.provider.id);
-        if (res.state === 'COMPLETED') completed++;
-        if (res.state === 'PROCESSING') inFlight++;
-        if (res.state === 'COMPLETED' || res.state === 'PROCESSING') {
-          placed = true;
+        if (res.state === 'COMPLETED' || res.state === 'PROCESSING' || res.state === 'UNKNOWN') {
+          placed = quantity;
+          // No clear answer, a double still on its way, or only part of it: nothing more now
+          if (res.state === 'UNKNOWN' || (isDouble && res.state === 'PROCESSING')) stop = true;
+          if (isDouble && res.state === 'COMPLETED' && res.error) {
+            stop = true;
+            lastError = res.error;
+          }
           break;
         }
-        if (res.state === 'UNKNOWN') {
-          inFlight++;
-          stop = true;
-          placed = true;
-          break;
-        }
-        failed.add(key(offer.provider.id, offer.sku));
+        failed.add(key(offer.provider.id, offer.sku, quantity));
+        if (res.state === 'FAILED') failed.add(key(offer.provider.id, offer.sku, 1));
         lastError = res.error;
       }
       if (!placed) break;
+      need -= placed;
     }
   }
 
   // 3. Done, failed, or still waiting on providers
   completed = count(['COMPLETED']);
   inFlight = count(IN_FLIGHT);
-  if (completed >= order.quantity) {
+  if (completed >= units) {
     await complete(order.id, attempts);
   } else if (inFlight === 0) {
     const reason =
       completed > 0
-        ? `Only ${completed} of ${order.quantity} delivered. ${lastError ?? ''}`
+        ? `Only ${completed} of ${units} delivered. ${lastError ?? ''}`
         : (lastError ?? 'No provider can deliver this package right now');
     await prisma.order.update({
       where: { id: order.id },
@@ -451,7 +495,7 @@ async function costOf(attempts: OrderAttempt[]) {
   for (const a of attempts) {
     if (a.status !== 'COMPLETED') continue;
     const usd = toUsd(a.price, a.currency, rates);
-    if (usd !== null) total += usd;
+    if (usd !== null) total += usd * a.quantity;
   }
   return new Prisma.Decimal(total.toFixed(4));
 }

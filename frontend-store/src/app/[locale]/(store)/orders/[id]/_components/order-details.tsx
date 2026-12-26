@@ -31,6 +31,9 @@ import { Link } from "@/i18n/navigation";
 import { queryKeys } from "@/lib/query/keys";
 import { toMoney } from "@/lib/utils/localize";
 import { splitCodes } from "@/lib/utils/split-codes";
+import { HowTo } from "@/components/features/product/content";
+
+import { OrderReview } from "./order-review";
 
 /*
  * What an order's page shows: the status on top, in words for what was bought (a gift card, an ID top-up or a login
@@ -149,6 +152,7 @@ function CancelOrder({ id }: { id: string }) {
 export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp: string | null }) {
   const t = useTranslations("Store.order");
   const tp = useTranslations("Store.product");
+  const tc = useTranslations("Store.checkout");
   const locale = useLocale();
 
   const type = o.kind === "GIFT_CARD" ? "gift" : o.loginTopup ? "login" : "topup";
@@ -162,6 +166,9 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
   // The supplier finished without a code: support sends it, so never "your codes are here"
   const codesMissing = codesMissingOn(o);
   const codes = splitCodes(o.codes);
+  const steps = (o.steps ?? []).map((s) => s.text).filter(Boolean);
+  const discount = toMoney(o.discountAmount) ?? 0;
+  const units = o.quantity * o.deliverTimes;
   // The password is never shown, not even hidden
   const account = Object.entries(o.fields).filter(([kind, v]) => v && kind !== "PASSWORD");
 
@@ -222,6 +229,14 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
                 </bdi>
               </OrderRow>
             ))}
+            {o.deliverTimes > 1 ? (
+              <OrderRow label={t("delivery2")}>
+                {/* Only one of the two arrived so far, or at all: said plainly */}
+                {o.deliveredUnits && o.deliveredUnits < units
+                  ? t("arrived", { n: o.deliveredUnits, total: units })
+                  : t("twice")}
+              </OrderRow>
+            ) : null}
             {o.playerName ? (
               <OrderRow label={t("player")}>
                 <bdi>{o.playerName}</bdi>
@@ -247,6 +262,12 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
                 />
               ))}
               <p className="text-[13px] text-fg-muted">{t("codesNote")}</p>
+              {steps.length ? (
+                <div className="mt-1 border-t border-divider pt-4">
+                  <h3 className="mb-3 text-[15px] font-bold text-fg-strong">{t("redeem")}</h3>
+                  <HowTo steps={steps} heading={false} />
+                </div>
+              ) : null}
             </div>
           ) : type === "gift" && codesComing ? (
             <p className="mt-3 border-t border-divider pt-3 text-[14px] text-fg-muted">{t("codesSoon")}</p>
@@ -266,6 +287,18 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
               <OrderStatusBadge status={o.status} refused={o.paymentFailed} size="sm" />
             </OrderRow>
             <OrderRow label={t("date")}>{dateText(o.createdAt, locale)}</OrderRow>
+            {discount && o.discountKind ? (
+              <>
+                <OrderRow label={t("price")}>
+                  <Amount value={(toMoney(o.totalPrice) ?? 0) + discount} size="sm" />
+                </OrderRow>
+                <OrderRow label={tc(`discount.${o.discountKind}`, { code: o.couponCode ?? "" })}>
+                  <span className="[&_*]:text-lime-text">
+                    <Amount value={-discount} size="sm" />
+                  </span>
+                </OrderRow>
+              </>
+            ) : null}
           </dl>
           <div className="flex items-baseline justify-between gap-3 border-t border-divider pt-3.5 font-bold text-fg-strong">
             <span>{t("total")}</span>
@@ -304,6 +337,8 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
           ) : null}
           {waiting ? <CancelOrder id={o.id} /> : null}
         </section>
+
+        <OrderReview order={o} className={card} />
       </div>
     </>
   );

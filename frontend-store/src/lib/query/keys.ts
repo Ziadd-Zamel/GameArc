@@ -8,6 +8,9 @@ export const queryKeys = {
     all: ["orders"] as const,
     list: (query: object) => ["orders", "list", query] as const,
     one: (id: string) => ["orders", "one", id] as const,
+    // Under "orders": they go when the customer signs out
+    accounts: (productId: string) => ["orders", "accounts", productId] as const,
+    quote: (input: object, userId: string | null) => ["orders", "quote", input, userId] as const,
   },
   servers: (packageId: string) => ["servers", packageId] as const,
   catalog: {
@@ -16,6 +19,7 @@ export const queryKeys = {
     products: (query: object) => ["catalog", "products", query] as const,
     category: (slug: string, query: object) => ["catalog", "category", slug, query] as const,
     product: (slug: string, zone?: string) => ["catalog", "product", slug, zone ?? ""] as const,
+    reviews: (slug: string) => ["catalog", "reviews", slug] as const,
     avatars: ["catalog", "avatars"] as const,
   },
 };

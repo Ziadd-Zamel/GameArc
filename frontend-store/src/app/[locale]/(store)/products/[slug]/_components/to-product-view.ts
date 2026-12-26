@@ -30,6 +30,7 @@ export type ProductView = {
   faqs: { q: string; a: string }[];
   fields: StoreCheckoutField[];
   playerCheck: boolean;
+  reviews: ProductReviews;
   regions: ProductRegion[];
 };
 
@@ -58,6 +59,7 @@ const toPackage = (p: StorePackage, art: Artwork | null): PackageOption => ({
   units: p.units === null ? null : Number(p.units),
   bonusUnits: p.bonusUnits === null ? null : Number(p.bonusUnits),
   bonusText: p.bonus,
+  deliverTimes: p.deliverTimes,
   badge: p.badge,
   bestValue: p.bestValue,
   price: toMoney(p.price) ?? 0,
@@ -151,6 +153,7 @@ export function toProductView(p: StoreProduct, locale: string): ProductView {
     faqs: p.faqs.map((f) => ({ q: f.question, a: f.answer })),
     fields: p.checkoutFields,
     playerCheck: p.playerCheck,
+    reviews: p.reviews,
     regions,
   };
 }

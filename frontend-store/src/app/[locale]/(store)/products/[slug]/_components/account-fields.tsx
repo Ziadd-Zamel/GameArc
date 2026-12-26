@@ -136,6 +136,9 @@ export function AccountFields({
   const checkKey = `${packageId}|${value.fields.SERVER_ID ?? ""}`;
   const noCheck = !playerCheck || uncheckable === checkKey;
 
+  const serverMissing =
+    !value.fields.SERVER_ID?.trim() && fields.some((f) => f.kind === "SERVER_ID" && f.required);
+
   const set = (kind: CheckoutFieldKind, v: string, extra?: Partial<AccountValues>) =>
     onChange({
       ...value,
@@ -192,9 +195,7 @@ export function AccountFields({
   const lookup = async (id: string): Promise<LookupResult> => {
     if (!packageId) return { status: "unavailable" };
     const server = value.fields.SERVER_ID?.trim();
-    // Without its server, a real player would come back as not found
-    if (!server && fields.some((f) => f.kind === "SERVER_ID" && f.required))
-      return { status: "note", message: t("id.serverFirst") };
+    if (serverMissing) return { status: "note", message: t("id.serverFirst") };
     try {
       const res = await verify.mutateAsync({
         packageId,
@@ -251,6 +252,8 @@ export function AccountFields({
                 pattern: playerIdPattern(slug),
                 maxLength: 64,
                 lookup: Boolean(packageId) && !login && !noCheck,
+                // Without its server, a real player would come back as not found
+                waiting: serverMissing,
               }}
               lookup={lookup}
               defaultValue={value.fields.PLAYER_ID ?? ""}

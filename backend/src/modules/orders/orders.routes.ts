@@ -3,6 +3,7 @@ import { doc } from '../../docs/openapi';
 import { authenticate, authorize, optionalAuth } from '../../middlewares/auth';
 import { localized } from '../../middlewares/locale';
 import {
+  couponLimiter,
   orderLimiter,
   providerLookupHourlyLimiter,
   providerLookupLimiter,
@@ -17,10 +18,14 @@ import {
   myOrdersQuery,
   noteBody,
   placeOrderBody,
+  quoteBody,
   reasonBody,
+  removeSavedAccountBody,
+  savedAccountsQuery,
   serversQuery,
   verifyPlayerBody,
 } from './orders.schema';
+import { createReviewBody } from '../reviews/reviews.schema';
 
 const router = Router();
 const tag = 'Orders';
@@ -53,6 +58,18 @@ doc({
 // Only the general limit: lists are kept an hour per package, so shoppers sharing an IP can't use up the providers' quota
 router.get('/servers', optionalAuth, orders.servers);
 
+doc({
+  method: 'post',
+  path: '/orders/quote',
+  tag,
+  summary:
+    'What an order would cost now: {subtotal, discount: {kind: COUPON|FIRST_PURCHASE, amount, code}|null, total, coupon: ' +
+    '{status: APPLIED|BEATEN|INVALID|EXPIRED|USED_UP|USED_BY_YOU|MIN_ORDER|NOT_FOR_THIS}|null, firstPurchaseHeldBy}. ' +
+    'Signed in or not; saves nothing. Send total back as expectedTotal with the order',
+  body: quoteBody,
+});
+router.post('/quote', optionalAuth, couponLimiter, orders.quote);
+
 router.use(authenticate);
 
 // ── Customer (store front) ──────────────────────────────────────────────
@@ -70,10 +87,45 @@ doc({
   body: placeOrderBody,
   status: 201,
 });
-router.post('/', localized, orderLimiter, orders.place);
+router.post('/', localized, orderLimiter, couponLimiter, orders.place);
 
 doc({ method: 'get', path: '/orders/me', tag, summary: 'My orders', auth: true, query: myOrdersQuery });
 router.get('/me', localized, orders.listMine);
+
+// Before /me/:id, which would take "accounts" for an id
+doc({
+  method: 'get',
+  path: '/orders/me/accounts',
+  tag,
+  summary: 'The game accounts I topped up before in a product (never passwords), newest first, at most 5',
+  auth: true,
+  query: savedAccountsQuery,
+});
+router.get('/me/accounts', orders.savedAccounts);
+
+doc({
+  method: 'post',
+  path: '/orders/me/accounts/remove',
+  tag,
+  summary: 'Forget one of my saved game accounts (its orders stay)',
+  auth: true,
+  body: removeSavedAccountBody,
+  status: 204,
+});
+router.post('/me/accounts/remove', orders.removeSavedAccount);
+
+doc({
+  method: 'post',
+  path: '/orders/me/{id}/review',
+  tag,
+  summary:
+    'Review one of my delivered orders, once: 1 to 5 stars and an optional comment. Shown after approval',
+  auth: true,
+  params: idParams,
+  body: createReviewBody,
+  status: 201,
+});
+router.post('/me/:id/review', orderLimiter, orders.review);
 
 doc({
   method: 'get',

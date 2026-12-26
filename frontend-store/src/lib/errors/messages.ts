@@ -20,6 +20,22 @@ const BY_CODE: Record<string, Words> = {
     ar: "سعر الباقة تغيّر، اطلبها من جديد بالسعر الحالي",
     en: "The price of this package changed, order it again at the current price",
   },
+  COUPON_INVALID: { ar: "كود الخصم غير صحيح", en: "This discount code isn't valid" },
+  COUPON_EXPIRED: { ar: "انتهت مدة كود الخصم", en: "This discount code has ended" },
+  COUPON_USED_UP: { ar: "انتهت مرات استخدام كود الخصم", en: "This discount code is used up" },
+  COUPON_USED_BY_YOU: {
+    ar: "استخدمت كود الخصم هذا من قبل",
+    en: "You already used this discount code",
+  },
+  COUPON_MIN_ORDER: {
+    ar: "قيمة الطلب أقل من المطلوب لكود الخصم",
+    en: "This order is too small for the discount code",
+  },
+  COUPON_NOT_FOR_THIS: {
+    ar: "كود الخصم لا يعمل على هذه الباقة",
+    en: "This discount code doesn't work on this package",
+  },
+  ALREADY_REVIEWED: { ar: "قيّمت هذا الطلب من قبل", en: "You already reviewed this order" },
   SERVER_OUTDATED: {
     ar: "ارجع إلى صفحة المنتج واختر السيرفر من جديد",
     en: "Go back to the product and choose the server again",
