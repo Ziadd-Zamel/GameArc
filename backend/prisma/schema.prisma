@@ -1071,6 +1071,8 @@ model StoreSetting {
   testMode                Boolean  @default(false)
   /// Card payments (Just2Pay) are offered at checkout. Works only where the server is set up for them
   just2payEnabled         Boolean  @default(false)
+  /// Cashly offered at checkout, where its key is set
+  cashlyEnabled           Boolean  @default(true)
   /// Sign-up needs the SMS code (send-otp, then the code). Off: the phone is still required, saved unverified
   requirePhoneOtp         Boolean  @default(false)
   /// The first-purchase discount: given by itself to a customer with no earlier paid order

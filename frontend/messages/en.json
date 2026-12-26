@@ -1939,12 +1939,12 @@
   },
   "Payments": {
     "title": "Payments",
-    "description": "The ways to pay in the store, and every card payment",
+    "description": "The ways to pay in the store, and every Just2Pay payment",
     "configured": "Set up",
     "not_configured": "Not set up",
     "sandbox": "Test payments only",
-    "show_cards": "Offer bank cards in the store",
-    "show_cards_hint": "Customers see it at checkout beside e-wallets and InstaPay. For now it takes test payments only: no money moves and nothing is bought.",
+    "show_cards": "Offer Just2Pay in the store",
+    "show_cards_hint": "Customers see at checkout what Just2Pay takes now, listed below. For now it takes test payments only: no money moves and nothing is bought.",
     "not_configured_hint": "The server has no Just2Pay key yet, or this is Production, where test payments are not allowed.",
     "webhook_url": "Webhook address",
     "last_ping": "Last test event",
@@ -1954,13 +1954,11 @@
     "issues_30d": "Payments that need a look (30 days)",
     "never": "None yet",
     "test_connection": "Test the connection",
-    "test_ok": "The key works and cards can be paid",
-    "test_no_card": "The key works, but Just2Pay says cards can't be paid yet",
+    "test_ok": "The key works. Just2Pay takes: {methods}",
     "test_failed": "Just2Pay didn't accept the request ({error})",
-    "switched_on": "Cards are offered in the store",
-    "switched_off": "Cards are hidden from the store",
-    "cashly_hint": "E-wallets and InstaPay. Its key is set on the server, and it is offered whenever that key is there.",
-    "list_title": "{count, plural, =0 {No card payments yet} one {# card payment} other {# card payments}}",
+    "switched_on": "Just2Pay is offered in the store",
+    "switched_off": "Just2Pay is hidden from the store",
+    "list_title": "{count, plural, =0 {No Just2Pay payments yet} one {# Just2Pay payment} other {# Just2Pay payments}}",
     "all_statuses": "All statuses",
     "all_payments": "All payments",
     "only_issues": "Only those that need a look",
@@ -1973,7 +1971,7 @@
     "actions": "Actions",
     "check_now": "Check now",
     "checked": "Just2Pay says: {status}",
-    "card_payments": "Card payments (Just2Pay)",
+    "card_payments": "Just2Pay payments",
     "checked_at": "Last checked",
     "payment_id": "Payment number",
     "reason": "Reason",
@@ -1984,6 +1982,19 @@
       "PAID": "Paid",
       "FAILED": "Failed",
       "EXPIRED": "Expired"
-    }
+    },
+    "show_cashly": "Offer Cashly in the store",
+    "show_cashly_hint": "E-wallets and InstaPay. Switched off, new orders are paid through Just2Pay only. Payments already started still count.",
+    "takes_now": "What it takes now",
+    "takes_nothing": "Nothing: not offered",
+    "method": {
+      "CARD": "Bank card",
+      "WALLET": "E-wallet",
+      "INSTAPAY": "InstaPay"
+    },
+    "test_unclear": "The key works, but Just2Pay didn't say what it takes. The store offers bank cards",
+    "test_none": "The key works, but Just2Pay says nothing can be paid yet",
+    "cashly_on": "Cashly is offered in the store",
+    "cashly_off": "Cashly is hidden from the store"
   }
 }

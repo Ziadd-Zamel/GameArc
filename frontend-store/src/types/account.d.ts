@@ -44,7 +44,12 @@ declare type CheckoutFieldValues = Partial<Record<CheckoutFieldKind, string>>;
 /** CASHLY: e-wallets and InstaPay. JUST2PAY: bank cards */
 declare type PaymentProvider = "CASHLY" | "JUST2PAY";
 /** sandbox: its payments are simulated, no money moves */
-declare type PaymentMethod = { provider: PaymentProvider; sandbox: boolean };
+declare type PaymentMethod = {
+  provider: PaymentProvider;
+  sandbox: boolean;
+  /** What its page takes. Missing from an older API: cards for Just2Pay */
+  accepts?: ("CARD" | "WALLET" | "INSTAPAY")[];
+};
 
 declare type CustomerOrder = {
   id: string;

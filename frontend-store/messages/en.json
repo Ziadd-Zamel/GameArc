@@ -871,8 +871,14 @@
         "title": "E-wallet or InstaPay"
       },
       "JUST2PAY": {
-        "title": "Bank card",
-        "text": "A test payment only: nothing is taken from your card"
+        "CARD": "Bank card",
+        "WALLET": "E-wallet",
+        "INSTAPAY": "InstaPay",
+        "CARD_WALLET": "Bank card or e-wallet",
+        "CARD_INSTAPAY": "Bank card or InstaPay",
+        "WALLET_INSTAPAY": "E-wallet or InstaPay",
+        "CARD_WALLET_INSTAPAY": "Bank card, e-wallet or InstaPay",
+        "text": "A test payment only: no money is taken"
       }
     },
     "payNames": {

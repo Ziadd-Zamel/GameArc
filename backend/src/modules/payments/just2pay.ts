@@ -269,16 +269,36 @@ export const getPayment = async (id: string, background = false) =>
     unwrap(await call('GET', `/payments/${encodeURIComponent(id)}`, { background }), ['data', 'payment']),
   );
 
-/** Can a shopper pay by card now? null when the answer doesn't clearly say */
-export async function cardPayable(): Promise<boolean | null> {
+export type PayWith = 'CARD' | 'WALLET' | 'INSTAPAY';
+const PAY_WITH: [PayWith, RegExp][] = [
+  ['INSTAPAY', /insta_?pay/],
+  ['WALLET', /^(e_?|mobile_?)?wallets?$|vodafone_?cash|orange_?(cash|money)|etisalat_?cash|we_?pay/],
+  ['CARD', /^(credit_?|debit_?|bank_?)?cards?$/],
+];
+
+/**
+ * What a shopper can pay with on its page now, in its own words. Apple Pay and the like are left out: its page groups
+ * them under wallets, but they are not what the store calls an e-wallet. Wallets and InstaPay count only when it clearly says
+ * yes; a card it lists without saying counts as yes. null when the answer names none of them.
+ */
+export async function payableWith(): Promise<PayWith[] | null> {
   const methods = pickArray(await call('GET', '/payment-methods'), ['payment_methods', 'methods', 'items']);
-  const card = methods.find((m) =>
-    [m.id, m.code, m.type, m.method, m.key].some((v) => str(v)?.toLowerCase() === 'card'),
-  );
-  if (!card) return null;
-  for (const key of ['payable', 'available', 'can_pay', 'enabled', 'active'])
-    if (typeof card[key] === 'boolean') return card[key];
-  return null;
+  const found = new Map<PayWith, boolean>();
+  for (const m of methods) {
+    const names = [m.id, m.code, m.method, m.key, m.type].map((v) =>
+      str(v)
+        ?.toLowerCase()
+        .replace(/[\s-]+/g, '_'),
+    );
+    if (names.some((n) => n && /apple|google|samsung/.test(n))) continue;
+    const kind = names.map((n) => n && PAY_WITH.find(([, re]) => re.test(n))?.[0]).find(Boolean);
+    if (!kind) continue;
+    const said = ['payable', 'available', 'can_pay', 'enabled', 'active'].map((k) => m[k]);
+    const on = said.find((v) => typeof v === 'boolean') ?? kind === 'CARD';
+    found.set(kind, found.get(kind) === true || on === true);
+  }
+  if (found.size === 0) return null;
+  return (['CARD', 'WALLET', 'INSTAPAY'] as const).filter((k) => found.get(k));
 }
 
 export const just2paySignatureValid = (rawBody: Buffer, header: string | undefined, nowMs = Date.now()) =>

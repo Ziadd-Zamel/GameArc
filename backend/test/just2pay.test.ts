@@ -4,7 +4,7 @@ import type { PaymentAttempt } from '@prisma/client';
 import { env } from '../src/config/env';
 import type { ProviderAdapter } from '../src/modules/providers/adapters/types';
 import { getSession, just2payConfigured, resetJust2PayLimits } from '../src/modules/payments/just2pay';
-import { checkCardPayments, forgetCardsWork } from '../src/modules/payments/just2pay.service';
+import { checkCardPayments, forgetWhatWorks } from '../src/modules/payments/just2pay.service';
 import {
   SIGNUP_CODE,
   createCatalog,
@@ -96,7 +96,7 @@ async function cardOrder(over = {}) {
 beforeEach(async () => {
   j2p = fakeJust2Pay();
   resetJust2PayLimits();
-  forgetCardsWork();
+  forgetWhatWorks();
   cashly.status = 'unpaid';
   cashly.made = 0;
   fulfil.wakes = 0;
@@ -108,7 +108,13 @@ beforeEach(async () => {
     CASHLY_SECRET_KEY: 'sk_test_dummy',
   });
   await resetDb();
-  await setSettings({ testMode: false, ordersEnabled: true, maintenanceMode: false, just2payEnabled: true });
+  await setSettings({
+    testMode: false,
+    ordersEnabled: true,
+    maintenanceMode: false,
+    just2payEnabled: true,
+    cashlyEnabled: true,
+  });
   zoneId = (await createZone('EG', 'EGP')).id;
   buyer = await signedIn({ zoneId });
   adapters.set('fake', fakeAdapter().adapter);
@@ -683,11 +689,62 @@ describe('offered only where it works', () => {
     ['this is Production', () => void Object.assign(env, { NODE_ENV: 'production', CASHLY_SANDBOX: false })],
   ])('hidden and refused when %s', async (_name, change) => {
     await change();
-    forgetCardsWork();
+    forgetWhatWorks();
     // Just2Pay's own answer arrives in the background: the shopper never waits for it
     await settled(async () => expect(await methods()).toEqual(['CASHLY']));
     expect((await place()).status).toBe(400);
     expect(await prisma.order.count()).toBe(0);
+  });
+
+  it.each<[string, boolean | null, Record<string, unknown>[], string[]]>([
+    ['a wallet it can take', true, [{ id: 'mobile_wallets', available: true }], ['CARD', 'WALLET']],
+    [
+      'InstaPay too',
+      true,
+      [
+        { code: 'instapay', payable: true },
+        { id: 'pm_1', type: 'wallet', enabled: true },
+      ],
+      ['CARD', 'WALLET', 'INSTAPAY'],
+    ],
+    ['only a wallet', false, [{ method: 'Vodafone Cash', active: true }], ['WALLET']],
+    ['a wallet that is off', true, [{ id: 'wallet', available: false }], ['CARD']],
+    ['a wallet it says nothing about', true, [{ id: 'wallet' }], ['CARD']],
+    ['Apple Pay, no e-wallet', true, [{ id: 'apple_pay', type: 'wallet', available: true }], ['CARD']],
+    ['nothing we know', null, [{ id: 'valu', available: true }], ['CARD']],
+  ])('offers what Just2Pay takes: %s', async (_name, card, more, expected) => {
+    j2p.state.cardPayable = card;
+    j2p.state.methods = more;
+    forgetWhatWorks();
+    await settled(async () => {
+      const { paymentMethods } = (await http('get', '/api/v1/settings/public')).body;
+      expect(paymentMethods[1]).toEqual({ provider: 'JUST2PAY', sandbox: true, accepts: expected });
+    });
+  });
+
+  it('Cashly switched off: hidden, refused, and orders go to Just2Pay', async () => {
+    await setSettings({ cashlyEnabled: false });
+    expect(await methods()).toEqual(['JUST2PAY']);
+    expect((await place({ paymentProvider: 'CASHLY' })).status).toBe(400);
+    const res = await place({ paymentProvider: undefined });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect((await prisma.order.findFirstOrThrow()).paymentProvider).toBe('JUST2PAY');
+  });
+
+  it('with Cashly off and Just2Pay taking nothing, no order is made', async () => {
+    await setSettings({ cashlyEnabled: false });
+    j2p.state.cardPayable = false;
+    forgetWhatWorks();
+    await settled(async () => expect(await methods()).toEqual([]));
+    expect((await place({ paymentProvider: undefined })).status).toBe(400);
+    expect(await prisma.order.count()).toBe(0);
+  });
+
+  it('one way to pay always stays switched on', async () => {
+    await setSettings({ cashlyEnabled: false });
+    await expect(setSettings({ just2payEnabled: false })).rejects.toThrow('at least one');
+    await setSettings({ cashlyEnabled: true, just2payEnabled: false });
+    await expect(setSettings({ cashlyEnabled: false })).rejects.toThrow('at least one');
   });
 
   it('Production refuses simulated payments even when everything else is set', async () => {
@@ -733,7 +790,7 @@ describe('dashboard', () => {
     });
     expect(list.body.data[0]).toMatchObject({ id: attempt.id, order: { id: order.id } });
     const test = await http('post', '/api/v1/payment-providers/just2pay/test', { token: admin.accessToken });
-    expect(test.body).toEqual({ ok: true, cardPayable: true, error: null });
+    expect(test.body).toEqual({ ok: true, accepts: ['CARD'], error: null });
   });
 
   it('is for staff only', async () => {

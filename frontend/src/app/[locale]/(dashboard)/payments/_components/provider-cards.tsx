@@ -7,7 +7,7 @@ import { SectionCard } from "@/components/shared/section-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { useSwitchJust2Pay, useTestJust2Pay } from "../_hooks/use-payments";
+import { useSwitchProvider, useTestJust2Pay } from "../_hooks/use-payments";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -15,6 +15,32 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
       <span className="shrink-0 text-weaker">{label}</span>
       <span className="min-w-0 text-end font-medium text-strong">{children}</span>
     </div>
+  );
+}
+
+function OfferSwitch({
+  id,
+  label,
+  hint,
+  checked,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <label htmlFor={id} className="flex items-start justify-between gap-4 rounded-xl bg-surface-neutral p-3">
+      <span className="space-y-1">
+        <span className="block text-sm font-medium text-strong">{label}</span>
+        <span className="block text-sm text-weaker">{hint}</span>
+      </span>
+      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+    </label>
   );
 }
 
@@ -39,7 +65,7 @@ export default function ProviderCards({ providers: { cashly, just2pay } }: { pro
   const t = useTranslations("Payments");
   const format = useFormatter();
   const { isPending: isTesting, testJust2Pay } = useTestJust2Pay();
-  const { isPending: isSwitching, switchJust2Pay } = useSwitchJust2Pay();
+  const { isPending: isSwitching, switchProvider } = useSwitchProvider();
   const date = (value: string | null) =>
     value ? format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" }) : t("never");
 
@@ -48,25 +74,19 @@ export default function ProviderCards({ providers: { cashly, just2pay } }: { pro
       <SectionCard
         title={<Title name="Just2Pay" configured={just2pay.configured} sandbox={just2pay.sandbox} />}
       >
-        <label
-          htmlFor="just2pay-enabled"
-          className="flex items-start justify-between gap-4 rounded-xl bg-surface-neutral p-3"
-        >
-          <span className="space-y-1">
-            <span className="block text-sm font-medium text-strong">{t("show_cards")}</span>
-            <span className="block text-sm text-weaker">
-              {t(just2pay.configured ? "show_cards_hint" : "not_configured_hint")}
-            </span>
-          </span>
-          <Switch
-            id="just2pay-enabled"
-            checked={just2pay.enabled}
-            // It can always be switched off
-            disabled={isSwitching || (!just2pay.configured && !just2pay.enabled)}
-            onCheckedChange={(on) => switchJust2Pay(on)}
-          />
-        </label>
+        <OfferSwitch
+          id="just2pay-enabled"
+          label={t("show_cards")}
+          hint={t(just2pay.configured ? "show_cards_hint" : "not_configured_hint")}
+          checked={just2pay.enabled}
+          // It can always be switched off
+          disabled={isSwitching || (!just2pay.configured && !just2pay.enabled)}
+          onChange={(just2payEnabled) => switchProvider({ just2payEnabled })}
+        />
         <div className="mt-2">
+          <Row label={t("takes_now")}>
+            {just2pay.accepts.map((m) => t(`method.${m}`)).join(" · ") || t("takes_nothing")}
+          </Row>
           <Row label={t("webhook_url")}>
             <span className="flex items-center justify-end gap-1">
               <span dir="ltr" className="break-all">
@@ -98,7 +118,14 @@ export default function ProviderCards({ providers: { cashly, just2pay } }: { pro
       </SectionCard>
 
       <SectionCard title={<Title name="Cashly" configured={cashly.configured} sandbox={cashly.sandbox} />}>
-        <p className="text-sm text-weaker">{t("cashly_hint")}</p>
+        <OfferSwitch
+          id="cashly-enabled"
+          label={t("show_cashly")}
+          hint={t("show_cashly_hint")}
+          checked={cashly.enabled}
+          disabled={isSwitching}
+          onChange={(cashlyEnabled) => switchProvider({ cashlyEnabled })}
+        />
       </SectionCard>
     </div>
   );

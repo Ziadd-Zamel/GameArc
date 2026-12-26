@@ -10,7 +10,7 @@ export const checkPaymentService = adminAction(checkPaymentSchema, async ({ id }
 );
 
 export const testJust2PayService = adminAction(testJust2PaySchema, async () =>
-  api.post<{ ok: boolean; cardPayable: boolean | null; error: string | null }>(
+  api.post<{ ok: boolean; accepts: PayWith[] | null; error: string | null }>(
     "/payment-providers/just2pay/test",
     { json: {} },
   ),

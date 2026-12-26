@@ -67,8 +67,9 @@ export const updateSettingsBody = z
     maxOrderQuantity: z.number().int().min(1).max(100),
     defaultMarginPct: z.number().min(0).max(500),
     testMode: z.boolean(),
-    /** Card payments (Just2Pay) offered at checkout */
+    /** Just2Pay (cards, and what else it takes) and Cashly (e-wallets, InstaPay) offered at checkout */
     just2payEnabled: z.boolean(),
+    cashlyEnabled: z.boolean(),
     // First-purchase discount (Discounts page)
     firstPurchaseEnabled: z.boolean(),
     firstPurchaseLevels,

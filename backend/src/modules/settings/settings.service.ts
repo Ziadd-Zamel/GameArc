@@ -44,6 +44,12 @@ export async function update(data: UpdateSettingsBody) {
   if (data.just2payEnabled && !just2payConfigured()) {
     throw ApiError.badRequest('Just2Pay is not set up on this server');
   }
+  if (data.cashlyEnabled === false || data.just2payEnabled === false) {
+    const next = { ...(await getSettings()), ...data };
+    if (!next.cashlyEnabled && !(next.just2payEnabled && just2payConfigured())) {
+      throw ApiError.badRequest('Keep at least one way to pay switched on');
+    }
+  }
   const value = await prisma.storeSetting.update({ where: { id: ID }, data });
   cached = { value, at: Date.now() };
   return view(value);
@@ -76,7 +82,7 @@ export async function getPublic() {
       : null,
     ordersEnabled: s.ordersEnabled && !s.maintenanceMode,
     maxOrderQuantity: s.maxOrderQuantity,
-    /** The ways to pay that work now: CASHLY (e-wallets, InstaPay), JUST2PAY (cards) */
+    /** The ways to pay that work now: each with what it takes (CARD, WALLET, INSTAPAY) */
     paymentMethods: await paymentMethods(),
     /** Sign-up and checkout-register need the SMS code: call /auth/register/send-otp first, then send `otp` */
     requirePhoneOtp: s.requirePhoneOtp,

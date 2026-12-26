@@ -11,21 +11,22 @@ import {
   type Just2PayEvent,
   type Just2PayPayment,
   type Just2PaySession,
+  type PayWith,
   MAX_PIASTERS,
   MIN_PIASTERS,
-  cardPayable,
   createSession,
   expireSession,
   getPayment,
   getSession,
   just2payConfigured,
   listPayments,
+  payableWith,
   sessionBody,
 } from './just2pay';
 import { assertPayable, noteIssue, notePaidTwice, settleOrder } from './payments.service';
 
 /**
- * Card payments through Just2Pay's hosted page. Each page is a PaymentAttempt, saved before Just2Pay is asked, so a
+ * Payments through Just2Pay's hosted page (cards, and wallets or InstaPay once it takes them). Each page is a PaymentAttempt, saved before Just2Pay is asked, so a
  * lost answer is asked again with the same idempotency key and body. A webhook or the customer coming back is only a
  * reason to look: an order is paid when Just2Pay's own API says so and everything matches the attempt.
  */
@@ -44,50 +45,51 @@ const totalPiasters = (order: Pick<Order, 'totalPrice'>) => order.totalPrice.mul
 // ── Offered or not ──────────────────────────────────────────────────────
 
 const PAYABLE_FOR_MS = 5 * 60 * 1000;
-let payable: { value: boolean; at: number } | null = null;
+/** Until it answers, and when its answer is unclear: cards, the one method its reference promises */
+const ASSUMED: PayWith[] = ['CARD'];
+let payable: { value: PayWith[]; at: number } | null = null;
 
 /**
- * Just2Pay's own word on whether cards work now. Only a clear no (or a refused key) takes the choice away. Asked in the
- * background every few minutes: no page or order ever waits for it.
+ * Just2Pay's own word on what its page takes now. Only a clear no (or a refused key) takes the choice away. Asked in
+ * the background every few minutes: no page or order ever waits for it.
  */
-function cardsWork() {
-  const last = payable?.value ?? true;
-  if (!payable || Date.now() - payable.at > PAYABLE_FOR_MS) void askCardsWork(last);
+function takesNow() {
+  const last = payable?.value ?? ASSUMED;
+  if (!payable || Date.now() - payable.at > PAYABLE_FOR_MS) void askWhatWorks(last);
   return last;
 }
 
-async function askCardsWork(last: boolean) {
+async function askWhatWorks(last: PayWith[]) {
   // Others go by the last answer meanwhile
   payable = { value: last, at: Date.now() };
   let value = last;
   try {
-    value = (await cardPayable()) ?? true;
+    value = (await payableWith()) ?? ASSUMED;
   } catch (err) {
-    if (err instanceof Just2PayError && [401, 403].includes(err.status)) value = false;
+    if (err instanceof Just2PayError && [401, 403].includes(err.status)) value = [];
   }
   payable = { value, at: Date.now() };
 }
 
 /** Staff test the connection: the answer also decides what the store offers from now on */
-export async function testCards() {
-  const answer = await cardPayable();
-  payable = { value: answer ?? true, at: Date.now() };
+export async function testMethods() {
+  const answer = await payableWith();
+  payable = { value: answer ?? ASSUMED, at: Date.now() };
   return answer;
 }
-export const forgetCardsWork = () => {
+export const forgetWhatWorks = () => {
   payable = null;
 };
 
-/** Customers may pay by card now: the server is set up, the dashboard's switch is on, and Just2Pay takes cards */
-export async function cardPaymentsOn() {
-  return just2payConfigured() && (await getSettings()).just2payEnabled && cardsWork();
+/** What customers may pay with through Just2Pay now. Empty: not set up, switched off, or it takes nothing */
+export async function just2payTakes(): Promise<PayWith[]> {
+  return just2payConfigured() && (await getSettings()).just2payEnabled ? takesNow() : [];
 }
+export const just2payOn = async () => (await just2payTakes()).length > 0;
 
 export async function canPayByCard(order: Pick<Order, 'currency' | 'totalPrice'>) {
   const amount = totalPiasters(order);
-  return (
-    order.currency === 'EGP' && amount >= MIN_PIASTERS && amount <= MAX_PIASTERS && (await cardPaymentsOn())
-  );
+  return order.currency === 'EGP' && amount >= MIN_PIASTERS && amount <= MAX_PIASTERS && (await just2payOn());
 }
 
 // ── Opening a page ──────────────────────────────────────────────────────

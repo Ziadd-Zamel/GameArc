@@ -336,11 +336,11 @@ export function OrderDetails({
               />
             </OrderRow>
             <OrderRow label={t("date")}>{dateText(o.createdAt, locale)}</OrderRow>
-            {/* Card payments are simulated for now: said on the order too */}
+            {/* Just2Pay payments are simulated for now: said on the order too */}
             {o.paidAt && o.paymentProvider === "JUST2PAY" ? (
               <OrderRow label={t("paidBy")}>
                 <span className="flex flex-wrap items-center gap-2">
-                  {tpay("JUST2PAY.title")}
+                  <bdi>Just2Pay</bdi>
                   {o.isTest ? (
                     <Badge tone="warning" size="sm">
                       {tpay("test")}

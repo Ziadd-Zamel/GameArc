@@ -7,7 +7,7 @@ import { paginated, toSkipTake } from '../../utils/pagination';
 import { getSettings } from '../settings/settings.service';
 import { cashlyConfigured, cashlySandbox } from './cashly';
 import { Just2PayError, just2payConfigured } from './just2pay';
-import { CHECK_FOR_MS, refreshAttempt, testCards } from './just2pay.service';
+import { CHECK_FOR_MS, just2payTakes, refreshAttempt, testMethods } from './just2pay.service';
 import type { ListPaymentsQuery } from './payment-providers.schema';
 
 /** The dashboard's view of the payment providers. Never a key or a secret, only whether they are set */
@@ -23,8 +23,9 @@ const lastEvent = (type: Prisma.StringFilter | string) =>
   });
 
 export async function overview() {
-  const [settings, ping, event, waitingEvents, open, issues] = await Promise.all([
+  const [settings, accepts, ping, event, waitingEvents, open, issues] = await Promise.all([
     getSettings(),
+    just2payTakes(),
     lastEvent('test.ping'),
     lastEvent({ startsWith: 'payment.' }),
     prisma.paymentEvent.count({
@@ -44,11 +45,13 @@ export async function overview() {
     }),
   ]);
   return {
-    cashly: { configured: cashlyConfigured(), sandbox: cashlySandbox() },
+    cashly: { configured: cashlyConfigured(), enabled: settings.cashlyEnabled, sandbox: cashlySandbox() },
     just2pay: {
       configured: just2payConfigured(),
       enabled: settings.just2payEnabled,
       sandbox: true,
+      /** What the store offers through it now */
+      accepts,
       webhookUrl: `${publicUrl}/api/v1/webhooks/just2pay`,
       lastPingAt: ping?.createdAt ?? null,
       lastPaymentEventAt: event?.createdAt ?? null,
@@ -59,14 +62,14 @@ export async function overview() {
   };
 }
 
-/** Asks Just2Pay a harmless question with our key: does it work, and can shoppers pay by card? */
+/** Asks Just2Pay a harmless question with our key: does it work, and what can shoppers pay with? */
 export async function testJust2Pay() {
   if (!just2payConfigured()) throw ApiError.badRequest('Just2Pay is not set up on this server');
   try {
-    return { ok: true, cardPayable: await testCards(), error: null };
+    return { ok: true, accepts: await testMethods(), error: null };
   } catch (err) {
     if (!(err instanceof Just2PayError)) throw err;
-    return { ok: false, cardPayable: null, error: err.code };
+    return { ok: false, accepts: null, error: err.code };
   }
 }
 

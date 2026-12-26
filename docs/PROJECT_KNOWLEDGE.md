@@ -303,7 +303,7 @@ Request | Purpose
 ---|---
 `POST /api/v1/webhooks/just2pay` | Just2Pay's signed events (just2pay.webhook.ts)
 `GET /api/v1/payment-providers` | Whether Cashly and Just2Pay are set up, switched on and answering (never a key)
-`POST /api/v1/payment-providers/just2pay/test` | Does the key work, and can cards be paid
+`POST /api/v1/payment-providers/just2pay/test` | Does the key work, and what can be paid with (card, wallet, InstaPay)
 `GET /api/v1/payment-providers/payments` | Card payments, newest first (status, issues)
 `POST /api/v1/payment-providers/payments/:id/check` | Ask Just2Pay about one payment now
 

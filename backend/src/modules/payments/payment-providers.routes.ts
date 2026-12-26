@@ -23,7 +23,7 @@ doc({
   method: 'post',
   path: '/payment-providers/just2pay/test',
   tag,
-  summary: "Asks Just2Pay with this server's key whether shoppers can pay by card: {ok, cardPayable, error}",
+  summary: "Asks Just2Pay with this server's key what shoppers can pay with: {ok, accepts, error}",
   auth: true,
 });
 router.post('/just2pay/test', authorize('settings:write'), providers.testJust2Pay);

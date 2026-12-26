@@ -34,10 +34,12 @@ export function useTestJust2Pay() {
   const { isPending, mutate } = useMutation({
     mutationFn: async () => await callAction(testJust2PayService, {}),
 
-    onSuccess: ({ ok, cardPayable, error }) => {
+    onSuccess: ({ ok, accepts, error }) => {
       if (!ok) toast.error(t("test_failed", { error: error ?? "" }));
-      else if (cardPayable) toast.success(t("test_ok"));
-      else toast.error(t("test_no_card"));
+      else if (!accepts) toast.warning(t("test_unclear"));
+      else if (accepts.length)
+        toast.success(t("test_ok", { methods: accepts.map((m) => t(`method.${m}`)).join(" · ") }));
+      else toast.error(t("test_none"));
     },
 
     onError: (error: Error) => {
@@ -48,16 +50,17 @@ export function useTestJust2Pay() {
   return { isPending, testJust2Pay: mutate };
 }
 
-// Show or hide card payments in the store
-export function useSwitchJust2Pay() {
+// Show or hide a provider in the store
+export function useSwitchProvider() {
   const t = useTranslations("Payments");
 
   const { isPending, mutate } = useMutation({
-    mutationFn: async (just2payEnabled: boolean) =>
-      await callAction(updateSettingsService, { just2payEnabled }),
+    mutationFn: async (change: { just2payEnabled: boolean } | { cashlyEnabled: boolean }) =>
+      await callAction(updateSettingsService, change),
 
-    onSuccess: ({ just2payEnabled }) => {
-      toast.success(t(just2payEnabled ? "switched_on" : "switched_off"));
+    onSuccess: (_settings, change) => {
+      if ("cashlyEnabled" in change) toast.success(t(change.cashlyEnabled ? "cashly_on" : "cashly_off"));
+      else toast.success(t(change.just2payEnabled ? "switched_on" : "switched_off"));
     },
 
     onError: (error: Error) => {
@@ -65,5 +68,5 @@ export function useSwitchJust2Pay() {
     },
   });
 
-  return { isPending, switchJust2Pay: mutate };
+  return { isPending, switchProvider: mutate };
 }

@@ -22,14 +22,18 @@ declare type CardPayment = {
 
 declare type CardPaymentRow = CardPayment & { order: { id: string; number: number; status: OrderStatus } };
 
+declare type PayWith = "CARD" | "WALLET" | "INSTAPAY";
+
 /** Whether each provider is set up. The API never sends a key */
 declare type PaymentProviders = {
-  cashly: { configured: boolean; sandbox: boolean };
+  cashly: { configured: boolean; enabled: boolean; sandbox: boolean };
   just2pay: {
     configured: boolean;
     /** The dashboard's own switch */
     enabled: boolean;
     sandbox: boolean;
+    /** What the store offers through it now */
+    accepts: PayWith[];
     webhookUrl: string;
     lastPingAt: string | null;
     lastPaymentEventAt: string | null;

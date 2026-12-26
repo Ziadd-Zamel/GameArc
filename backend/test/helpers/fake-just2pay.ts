@@ -19,6 +19,8 @@ export function fakeJust2Pay() {
     next: [] as ({ status: number; error?: string; retryAfter?: string } | 'network' | 'lost-answer')[],
     /** null: the list has no card row */
     cardPayable: true as boolean | null,
+    /** Other methods it lists, as it lists them */
+    methods: [] as Record<string, unknown>[],
     /** Replaces what GET /payments answers */
     payments: null as Record<string, unknown>[] | null,
     /** Changes what GET /payments/{id} answers */
@@ -97,7 +99,10 @@ export function fakeJust2Pay() {
     }
     if (url.pathname === '/payment-methods')
       return json(200, {
-        data: state.cardPayable === null ? [] : [{ id: 'card', available: state.cardPayable }],
+        data: [
+          ...(state.cardPayable === null ? [] : [{ id: 'card', available: state.cardPayable }]),
+          ...state.methods,
+        ],
       });
     return refuse(404, 'not_found');
   }

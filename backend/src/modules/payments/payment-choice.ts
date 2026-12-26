@@ -3,35 +3,48 @@ import { recordActivity } from '../../lib/activity';
 import { logger } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/api-error';
+import { getSettings } from '../settings/settings.service';
 import { cashlyConfigured, cashlySandbox } from './cashly';
 import { Just2PayError } from './just2pay';
-import { canPayByCard, cardPaymentsOn, closeOpenCardPage, openCardPage } from './just2pay.service';
+import { canPayByCard, closeOpenCardPage, just2payOn, just2payTakes, openCardPage } from './just2pay.service';
 import { canPayOnline, createPayment, ownOrdersWhere, pageStillOpen } from './payments.service';
 
-/** Which provider an order is paid through: Cashly (e-wallets, InstaPay) or Just2Pay (cards) */
+/** Which provider an order is paid through: Cashly (e-wallets, InstaPay) or Just2Pay (cards, and what else it takes) */
 
-/** The ways to pay the store shows now. `sandbox`: payments are simulated */
+/** The dashboard's switch. Pages already open can still be paid, and are followed as ever */
+const cashlyOffered = async () => (await getSettings()).cashlyEnabled;
+
+/** The ways to pay the store shows now. `sandbox`: payments are simulated. `accepts`: what the page takes */
 export async function paymentMethods() {
+  const accepts = await just2payTakes();
   return [
-    ...(cashlyConfigured() ? [{ provider: 'CASHLY' as const, sandbox: cashlySandbox() }] : []),
-    ...((await cardPaymentsOn()) ? [{ provider: 'JUST2PAY' as const, sandbox: true }] : []),
+    ...(cashlyConfigured() && (await cashlyOffered())
+      ? [{ provider: 'CASHLY' as const, sandbox: cashlySandbox(), accepts: ['WALLET', 'INSTAPAY'] as const }]
+      : []),
+    ...(accepts.length ? [{ provider: 'JUST2PAY' as const, sandbox: true, accepts }] : []),
   ];
 }
 
-/** Checked before an order is saved. With no choice: Cashly, or cards where they are the only way */
+/** Checked before an order is saved. With no choice: Cashly, or Just2Pay where it is the only way */
 export async function chosenProvider(wanted: PaymentProvider | undefined): Promise<PaymentProvider> {
-  if (wanted === 'JUST2PAY' && !(await cardPaymentsOn())) throw unavailable();
+  const cashly = await cashlyOffered();
+  if (wanted === 'JUST2PAY' ? !(await just2payOn()) : wanted && !cashly) throw unavailable();
   if (wanted) return wanted;
-  return !cashlyConfigured() && (await cardPaymentsOn()) ? 'JUST2PAY' : 'CASHLY';
+  if (cashly && cashlyConfigured()) return 'CASHLY';
+  if (await just2payOn()) return 'JUST2PAY';
+  // Switched off is never the same as not set up: an order must not go on without a way to pay it
+  if (!cashly) throw unavailable();
+  return 'CASHLY';
 }
 
 const unavailable = () =>
   ApiError.badRequest('This way to pay is not available for this order', { code: 'PAYMENT_UNAVAILABLE' });
 
-export const canPayWith = (
+export const canPayWith = async (
   provider: PaymentProvider | null,
   order: Pick<Order, 'currency' | 'isTest' | 'totalPrice'>,
-): boolean | Promise<boolean> => (provider === 'JUST2PAY' ? canPayByCard(order) : canPayOnline(order));
+): Promise<boolean> =>
+  provider === 'JUST2PAY' ? canPayByCard(order) : canPayOnline(order) && (await cashlyOffered());
 
 /** An order with its newest card page, for customerView */
 export type OrderWithPayments = Order & { payments?: CardPage[] };
