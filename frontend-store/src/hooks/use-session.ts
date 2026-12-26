@@ -42,8 +42,9 @@ export function useSession() {
     queryKey: queryKeys.session,
     queryFn: async () => {
       const user = await callAction(getSessionService, undefined);
-      // The session ended on the server (logout elsewhere, expiry): drop the last customer's orders and gift codes
-      if (!user) qc.removeQueries({ queryKey: queryKeys.orders.all });
+      // The session ended on the server (logout elsewhere, expiry): drop the last customer's orders and gift codes.
+      // Never for a guest: it would drop the checkout's price on its way, and the button would wait for it forever
+      if (!user && qc.getQueryData(queryKeys.session)) qc.removeQueries({ queryKey: queryKeys.orders.all });
       return user;
     },
     staleTime: 5 * 60_000,
