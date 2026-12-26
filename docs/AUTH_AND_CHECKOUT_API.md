@@ -177,6 +177,7 @@ Body `{ packageId, quantity, fields, couponCode, replacesOrderId }`. Saves nothi
   `/settings/public`). A discount may sell below the supplier's cost: that is the owner's choice.
 - Send `couponCode` and the `total` shown as `expectedTotal` with `POST /orders` or `POST /checkout`. The server works
   the price out again: `409 PRICE_CHANGED` when it is now higher, `409 COUPON_<status>` when the code no longer works.
+- Codes don't work on a double (`deliverTimes` 2): `NOT_FOR_THIS`. The first-purchase discount does.
 - An unpaid order holds its use of a code; a cancelled or refunded one gives it back.
 
 ### Double top-up, saved accounts, reviews

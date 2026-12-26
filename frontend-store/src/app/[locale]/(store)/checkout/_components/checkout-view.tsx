@@ -154,7 +154,9 @@ export default function CheckoutView({
   // The price with its discount. An order already made has its own
   const account = { ...draft?.fields };
   delete account.PASSWORD;
-  const code = draft?.couponCode;
+  // Discount codes don't work on a double: one kept from another package is not sent
+  const double = (line?.pkg.deliverTimes ?? 1) > 1;
+  const code = double ? undefined : draft?.couponCode;
   const quote = useQuote(
     draft && line && !orderId && line.pkg.inStock && !session.isPending
       ? {
@@ -193,7 +195,6 @@ export default function CheckoutView({
   }
 
   const { pkg, region } = line;
-  const double = (pkg.deliverTimes ?? 1) > 1;
   const gift = view.kind === "GIFT_CARD";
   const thumb = gift ? (view.art ?? view.thumb) : view.thumb;
   const unpaid = existing.data?.status === "PENDING_PAYMENT" ? existing.data : null;
@@ -307,6 +308,7 @@ export default function CheckoutView({
       coupon={quoted?.coupon ?? null}
       held={quoted?.firstPurchaseHeldBy ?? null}
       editable={!orderId}
+      takesCode={!double}
       failed={quote.isError}
       onCode={(next) => setDraftCoupon(view.slug, next)}
     />

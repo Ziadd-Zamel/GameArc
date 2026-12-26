@@ -21,6 +21,8 @@ export type DiscountBasis = {
   productId: string;
   packageId: string;
   subtotal: Prisma.Decimal;
+  /** 2 = a double: codes don't work on it */
+  deliverTimes: number;
   isTest: boolean;
   accountKey: string | null;
   /** Read before the order's transaction, which must not wait for a second connection */
@@ -78,7 +80,7 @@ async function couponDiscount(
   // Off and not started read the same as a code that doesn't exist
   if (!coupon?.isActive || (coupon.startsAt && coupon.startsAt > now)) return { problem: 'INVALID' };
   if (coupon.endsAt && coupon.endsAt <= now) return { problem: 'EXPIRED' };
-  if (!worksOn(coupon, basis)) return { problem: 'NOT_FOR_THIS' };
+  if (basis.deliverTimes > 1 || !worksOn(coupon, basis)) return { problem: 'NOT_FOR_THIS' };
   if (coupon.minOrder && basis.subtotal.lt(coupon.minOrder))
     return { problem: 'MIN_ORDER', minOrder: coupon.minOrder.toString() };
 

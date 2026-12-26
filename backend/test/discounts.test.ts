@@ -137,6 +137,20 @@ describe('a coupon', () => {
     expect(res.body).toMatchObject({ total: '250', discount: null, coupon: { status } });
   });
 
+  it('never works on a double, shown or ordered', async () => {
+    await coupon({ packageIds: [cat.pack.id] });
+    await prisma.productPackage.update({ where: { id: cat.pack.id }, data: { deliverTimes: 2 } });
+    expect((await quote({ couponCode: 'SAVE10' })).body).toMatchObject({
+      total: '250',
+      discount: null,
+      coupon: { status: 'NOT_FOR_THIS' },
+    });
+    const { accessToken } = await customer();
+    const res = await order(accessToken, { couponCode: 'SAVE10' });
+    expect(res.status).toBe(409);
+    expect(await prisma.order.count()).toBe(0);
+  });
+
   it('may sell below what the supplier charges: the owner decides', async () => {
     await coupon({ value: 100 });
     expect((await quote({ couponCode: 'SAVE10' })).body.total).toBe('150');

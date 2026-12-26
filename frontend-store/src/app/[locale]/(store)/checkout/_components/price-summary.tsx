@@ -28,6 +28,7 @@ export function PriceSummary({
   coupon,
   held,
   editable,
+  takesCode,
   failed,
   onCode,
 }: {
@@ -42,6 +43,8 @@ export function PriceSummary({
   held: OrderQuote["firstPurchaseHeldBy"];
   /** False once the order exists: its price is settled */
   editable: boolean;
+  /** False for a double: codes don't work on it */
+  takesCode: boolean;
   /** The price could not be asked */
   failed: boolean;
   onCode: (code: string | null) => void;
@@ -51,7 +54,7 @@ export function PriceSummary({
   const works = answered?.status === "APPLIED";
   return (
     <div className="flex flex-col gap-3">
-      {editable ? (
+      {editable && takesCode ? (
         <CouponBox key={code ?? ""} code={code} busy={updating} works={works} onCode={onCode}>
           {code && failed ? (
             <FieldError>{t("coupon.failed")}</FieldError>

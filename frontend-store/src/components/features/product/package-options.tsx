@@ -315,15 +315,10 @@ export function DoubleNote({
 }) {
   const t = useTranslations("Store");
   return (
-    <div
-      className={cn(
-        "flex items-center gap-3 rounded-[14px] bg-[linear-gradient(120deg,#0b1f3d,#14407c)] px-3.5 py-3 text-white",
-        className,
-      )}
-    >
+    <div className={cn("flex items-center gap-3 rounded-[14px] bg-lime-subtle px-3.5 py-3", className)}>
       <DoubleMark className="size-10 text-[17px]" />
-      <p className="min-w-0 text-[13px] leading-[1.5] text-white/80">
-        <strong className="block font-heading text-[18px] leading-[1.35] font-extrabold text-white">
+      <p className="min-w-0 text-[13px] leading-[1.5] text-fg-body">
+        <strong className="block font-heading text-[18px] leading-[1.35] font-extrabold text-fg-strong">
           {units ? (
             <>
               {t("doubleGet")} <DoubleTotal units={units} name={name} />
@@ -930,7 +925,7 @@ function AmountPackages({
           ? group.options.map((p) => <VoucherTile key={p.id} option={p} />)
           : group.options.map((p) => {
               const off = isOff(p);
-              // A special pack stands out: a double is a navy card, "popular" glows warm orange, "best value" lime
+              // A special pack stands out: a double has a lime selection, "popular" glows warm orange, "best value" lime
               const special = off
                 ? null
                 : isDouble(p)
@@ -962,9 +957,9 @@ function AmountPackages({
                       "not-data-[state=checked]:border-[#ff8a3d] not-data-[state=checked]:bg-[linear-gradient(180deg,rgb(255_138_61/0.13),transparent_60%)] not-data-[state=checked]:shadow-[0_10px_26px_-14px_rgb(255_106_26/0.7)]",
                     special === "value" &&
                       "not-data-[state=checked]:border-[#9fd12a] not-data-[state=checked]:bg-[linear-gradient(180deg,rgb(182_230_62/0.18),transparent_60%)] not-data-[state=checked]:shadow-[0_10px_26px_-14px_rgb(132_176_20/0.75)]",
-                    // Stays navy when chosen: a lime ring and mark say so instead of the light blue
+                    // Its badge says it is a double; chosen, it turns lime instead of the usual blue
                     special === "double" &&
-                      "border-[#1d4a86] bg-[linear-gradient(160deg,#14407c,#0b1f3d_65%)] text-white shadow-[0_12px_26px_-14px_rgb(11_31_61/0.9)] not-data-disabled:hover:border-lime data-[state=checked]:border-lime data-[state=checked]:bg-[linear-gradient(160deg,#14407c,#0b1f3d_65%)] data-[state=checked]:shadow-[inset_0_0_0_1px_var(--color-lime),0_12px_26px_-14px_rgb(11_31_61/0.9)]",
+                      "not-data-disabled:hover:border-[#9fd12a] data-[state=checked]:border-[#9fd12a] data-[state=checked]:bg-surface data-[state=checked]:bg-[linear-gradient(180deg,rgb(182_230_62/0.2),transparent_65%)] data-[state=checked]:shadow-[inset_0_0_0_1px_#9fd12a,0_10px_26px_-14px_rgb(132_176_20/0.75)]",
                     stack
                       ? "grid-cols-[minmax(0,1fr)] content-between justify-items-center gap-y-0.5 px-2 pt-3 pb-2.5 text-center [grid-template-areas:'art''title''sub''bonus''price'] @min-[440px]/picker:gap-y-1 @min-[440px]/picker:px-2.5 @min-[440px]/picker:pt-5 @min-[440px]/picker:pb-3.5"
                       : "min-h-[104px] grid-cols-[auto_minmax(0,1fr)] px-3 pt-3.5 pb-3 [grid-template-areas:'art_title''art_sub''art_bonus''price_price'] @max-[439px]/picker:min-h-0 @max-[439px]/picker:grid-cols-[minmax(0,1fr)] @max-[439px]/picker:gap-y-[3px] @max-[439px]/picker:px-2.5 @max-[439px]/picker:pb-2.5 @max-[439px]/picker:[grid-template-areas:'art''title''sub''bonus''price']",
@@ -1004,11 +999,10 @@ function AmountPackages({
                     <span
                       className={cn(
                         "relative mb-1 block size-14 transition-transform @min-[440px]/picker:mb-2 @min-[440px]/picker:size-[76px] duration-200 [grid-area:art] group-hover/pack:-translate-y-0.5 group-hover/pack:scale-105 group-data-[state=checked]/pack:scale-105 group-data-disabled/pack:opacity-55 @min-[700px]/picker:size-[84px]",
-                        special &&
+                        (special === "hot" || special === "value") &&
                           "before:absolute before:inset-[8%] before:-z-0 before:rounded-full before:blur-xl before:content-['']",
                         special === "hot" && "before:bg-[rgb(255_138_61/0.45)]",
                         special === "value" && "before:bg-[rgb(182_230_62/0.5)]",
-                        special === "double" && "before:bg-[rgb(96_156_255/0.55)]",
                       )}
                     >
                       {/* A double shows its picture twice, one behind the other */}
@@ -1058,7 +1052,7 @@ function AmountPackages({
                       className={cn(
                         "text-[12px] font-bold text-accent-text [grid-area:bonus] group-data-disabled/pack:opacity-55",
                         special === "double" &&
-                          "rounded-full bg-lime/15 px-2.5 py-0.5 text-[13px] text-lime ring-1 ring-lime/40",
+                          "rounded-full bg-lime-subtle px-2.5 py-0.5 text-[13px] text-lime-text",
                       )}
                     >
                       <BonusLine option={p} />
@@ -1077,23 +1071,11 @@ function AmountPackages({
                       </span>
                     ) : (
                       <>
-                        <Amount
-                          value={p.price}
-                          size="md"
-                          className={cn(
-                            "font-heading font-extrabold",
-                            special === "double" && "text-white [&_[data-slot=amount-cur]]:text-white/80",
-                          )}
-                        />
+                        <Amount value={p.price} size="md" className="font-heading font-extrabold" />
                         {p.compareAtPrice && p.compareAtPrice > p.price ? (
                           <s>
                             <span className="sr-only">{t("was")} </span>
-                            <Amount
-                              value={p.compareAtPrice}
-                              size="xs"
-                              muted
-                              className={cn(special === "double" && "text-white/70")}
-                            />
+                            <Amount value={p.compareAtPrice} size="xs" muted />
                           </s>
                         ) : null}
                       </>
