@@ -13,22 +13,9 @@ import { isRtl } from "@/i18n/routing";
 
 const TURN = 3500;
 
-/** A calm take on each card's brand colour, by the end of its address; dark enough for white text */
-const COLOURS: Record<string, string> = {
-  "playstation-store": "bg-[#24478f]",
-  "steam-wallet": "bg-[#23506e]",
-  "google-play": "bg-[#8c4541]",
-  "apple-gift-card": "bg-[#5f4a99]",
-  xbox: "bg-[#2c6036]",
-};
-const colourOf = (href: string) => COLOURS[href.split("/").pop() ?? ""] ?? "bg-[#24478f]";
-
-/** Widths of the arcs behind the cards */
-const ARCS = ["w-[560px]", "w-[900px]", "w-[1260px]", "w-[1640px]", "w-[2060px]"];
-
 /*
  * A few large gift cards standing side by side in 3D on a floor that mirrors them, all turned towards the one in the
- * middle, whose name and button stand below. The whole section wears that card's colour, with wide arcs behind.
+ * middle, whose colours softly light the page behind them and whose name and button stand below.
  *  - It turns by itself every 3.5 seconds; never while hovered, focused, off screen, hidden or under reduced motion,
  *    and no more once the visitor has turned it (swipe, drag, the arrows).
  *  - From lg the cards fit the screen's height, so the button is seen without scrolling.
@@ -74,48 +61,44 @@ export default function CardsStage({ cards }: { cards: CatalogueProduct[] }) {
   return (
     <section
       ref={root}
-      className="relative isolate w-full overflow-hidden pt-4 pb-11 lg:pt-6 lg:pb-16"
+      className="relative isolate w-full overflow-hidden pt-4 pb-6 lg:pt-7 lg:pb-8"
       onPointerEnter={(e) => e.pointerType === "mouse" && setPaused(true)}
       onPointerLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      {/* The middle card's colour, ending in an arc */}
+      {/* The middle card's colours on the page, calm, and gone before the next section */}
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 overflow-hidden [border-radius:0_0_50%_50%/0_0_26px_26px] lg:[border-radius:0_0_50%_50%/0_0_60px_60px]"
+        className="absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.55),#000_45%,transparent_96%)]"
       >
-        {cards.map((c, i) => (
-          <span
-            key={c.id}
-            className={cn(
-              "absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none",
-              colourOf(c.href),
-              i !== active && "opacity-0",
-            )}
-          />
-        ))}
-        {ARCS.map((width) => (
-          <span
-            key={width}
-            className={cn(
-              "absolute top-[48%] left-1/2 aspect-square -translate-1/2 rounded-full bg-white/4 ring-1 ring-white/8",
-              width,
-            )}
-          />
-        ))}
+        {cards.map((c, i) =>
+          Math.abs(place(i)) < 2 && c.art ? (
+            <Image
+              key={c.id}
+              src={c.art.src}
+              alt=""
+              fill
+              sizes="64px"
+              className={cn(
+                "scale-125 object-cover blur-[90px] brightness-150 saturate-150 transition-opacity duration-700 motion-reduce:transition-none",
+                i === active ? "opacity-35 dark:opacity-30" : "opacity-0",
+              )}
+            />
+          ) : null,
+        )}
       </div>
 
-      <h1 className="text-center font-heading text-[40px] leading-[1.3] font-extrabold text-white lg:text-[64px]">
+      <h1 className="text-center font-heading text-[40px] leading-[1.3] font-extrabold text-fg-strong lg:text-[64px]">
         {t("title")}
       </h1>
-      <p className="container-page mt-1 text-center text-[15px] font-semibold text-white lg:mt-1 lg:text-[20px]">
+      <p className="container-page mt-1 text-center text-[15px] font-semibold text-fg-body lg:mt-1 lg:text-[20px]">
         {t("subtitle")}
       </p>
 
       <ul
         aria-label={t("title")}
-        className="relative mt-5 h-[calc(var(--w)*1.4+52px)] cursor-grab touch-pan-y select-none [--w:196px] active:cursor-grabbing sm:[--w:220px] lg:mt-6 lg:[--w:clamp(210px,(100svh-575px)/1.4,264px)] xl:[--w:clamp(210px,(100svh-575px)/1.4,312px)]"
+        className="relative mt-5 h-[calc(var(--w)*1.4+52px)] cursor-grab touch-pan-y select-none [--w:196px] active:cursor-grabbing sm:[--w:220px] lg:mt-6 lg:[--w:clamp(210px,(100svh-540px)/1.4,264px)] xl:[--w:clamp(210px,(100svh-540px)/1.4,312px)]"
         onPointerDown={(e) => {
           from.current = e.clientX;
           dragged.current = false;
@@ -135,7 +118,7 @@ export default function CardsStage({ cards }: { cards: CatalogueProduct[] }) {
           const at = place(i);
           const far = Math.abs(at);
           const side = Math.sign(at) * (rtl ? -1 : 1);
-          const x = far ? side * (0.86 + (far - 1) * 0.74) : 0;
+          const x = far ? side * (0.82 + (far - 1) * 0.6) : 0;
           return (
             <li
               key={c.id}
@@ -169,7 +152,7 @@ export default function CardsStage({ cards }: { cards: CatalogueProduct[] }) {
               {/* Its reflection on the floor */}
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-x-0 top-[calc(100%+3px)] h-[10%] overflow-hidden rounded-t-[18px] [mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.5),transparent_95%)]"
+                className="pointer-events-none absolute inset-x-0 top-[calc(100%+3px)] h-[10%] overflow-hidden rounded-t-[18px] [mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.32),transparent_95%)]"
               >
                 <Image
                   src={c.art!.src}
@@ -195,7 +178,7 @@ export default function CardsStage({ cards }: { cards: CatalogueProduct[] }) {
             <ChevronLeftIcon aria-hidden className="rtl:-scale-x-100" />
           </Button>
           <div className="flex min-w-0 flex-1 flex-col items-center gap-2.5 text-center sm:max-w-[420px]">
-            <p className="line-clamp-1 font-heading text-[20px] font-extrabold text-white lg:text-[30px]">
+            <p className="line-clamp-1 font-heading text-[20px] font-extrabold text-fg-strong lg:text-[30px]">
               {current.name}
             </p>
             <Link href={current.href} className={buttonVariants({ size: "lg", className: "px-9" })}>
