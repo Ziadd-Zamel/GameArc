@@ -1006,7 +1006,9 @@
           "text": "It shows on your order page and stays there, with how to use it."
         }
       },
-      "all": "All gift cards"
+      "all": "All gift cards",
+      "subtitle": "Balance for your account, or a gift for a friend.",
+      "buy": "Buy this card"
     },
     "giftGamesPage": {
       "metaTitle": "Steam games as gifts in Egypt, paid in EGP · GameArc",

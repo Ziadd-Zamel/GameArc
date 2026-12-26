@@ -18,7 +18,7 @@ import { productPath } from "@/lib/utils/product-path";
 import CardsStage from "./_components/cards-stage";
 
 /*
- * /gift-cards: the digital cards. The five biggest cards on a stage (the dashboard's picks first), two special
+ * /gift-cards: the digital cards. The five biggest cards in 3D (the dashboard's picks first), two special
  * rows of the others: cards for a store or platform (the "gift-cards" category) and cards for one game (any other category), then every
  * card, 15 a page, and how a card is bought.
  */
