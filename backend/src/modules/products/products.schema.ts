@@ -137,6 +137,8 @@ export const listProductsQuery = paginationQuery.extend({
     .transform((v) => v === 'true')
     .optional(),
   kind: productKind.optional(),
+  /** Leaves out the Steam games, which have a list of their own (/steam-games/added) */
+  withoutSteam: z.literal('true').optional(),
   categoryId: z.string().uuid().optional(),
   search: searchField.optional(),
 });

@@ -34,9 +34,9 @@ export default function ProductContent({
   const t = useTranslations("Products");
   const locale = useLocale();
   const nameEn = useWatch({ control: form.control, name: "nameEn" });
-  const savedKind = form.formState.defaultValues?.kind;
-  // A Steam game is added from its own page and stays one
-  const kinds = PRODUCT_KINDS.filter((k) => (savedKind === "STEAM_GAME") === (k === "STEAM_GAME"));
+  // A Steam game is added and edited in its own section: its type and category never change
+  const steam = form.formState.defaultValues?.kind === "STEAM_GAME";
+  const kinds = PRODUCT_KINDS.filter((k) => k !== "STEAM_GAME");
 
   // On a new product the link follows the English name until the admin edits the link
   const slugEdited = useRef(!isNew);
@@ -53,58 +53,60 @@ export default function ProductContent({
       {/* Main column: what the product is */}
       <div className="space-y-6 lg:col-span-2">
         {/* Top-up or gift card */}
-        <SectionCard title={t("kind")}>
-          <FormField
-            control={form.control}
-            name="kind"
-            render={({ field }) => (
-              <FormItem className="w-full">
-                <FormLabel className="sr-only">{t("kind")}</FormLabel>
-                <div role="radiogroup" aria-label={t("kind")} className="grid gap-3 sm:grid-cols-2">
-                  {kinds.map((kind) => {
-                    const Icon = KIND_ICON[kind];
-                    const selected = field.value === kind;
-                    return (
-                      <button
-                        key={kind}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        disabled={disabled}
-                        onClick={() => field.onChange(kind)}
-                        className={cn(
-                          "relative flex items-start gap-3 rounded-xl border-2 p-4 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-primary disabled:cursor-not-allowed",
-                          selected
-                            ? "border-brand-primary bg-brand-primary-weakest"
-                            : "border-border-default hover:border-border-weaker disabled:opacity-60",
-                        )}
-                      >
-                        <span
+        {steam ? null : (
+          <SectionCard title={t("kind")}>
+            <FormField
+              control={form.control}
+              name="kind"
+              render={({ field }) => (
+                <FormItem className="w-full">
+                  <FormLabel className="sr-only">{t("kind")}</FormLabel>
+                  <div role="radiogroup" aria-label={t("kind")} className="grid gap-3 sm:grid-cols-2">
+                    {kinds.map((kind) => {
+                      const Icon = KIND_ICON[kind];
+                      const selected = field.value === kind;
+                      return (
+                        <button
+                          key={kind}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          disabled={disabled}
+                          onClick={() => field.onChange(kind)}
                           className={cn(
-                            "flex size-10 shrink-0 items-center justify-center rounded-lg",
-                            selected ? "bg-brand-primary text-white" : "bg-surface-neutral text-weak",
+                            "relative flex items-start gap-3 rounded-xl border-2 p-4 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-primary disabled:cursor-not-allowed",
+                            selected
+                              ? "border-brand-primary bg-brand-primary-weakest"
+                              : "border-border-default hover:border-border-weaker disabled:opacity-60",
                           )}
                         >
-                          <Icon className="size-5" />
-                        </span>
-                        <span className="space-y-1">
-                          <span className="block text-sm font-semibold text-strong">
-                            {t(`kinds.${kind}`)}
+                          <span
+                            className={cn(
+                              "flex size-10 shrink-0 items-center justify-center rounded-lg",
+                              selected ? "bg-brand-primary text-white" : "bg-surface-neutral text-weak",
+                            )}
+                          >
+                            <Icon className="size-5" />
                           </span>
-                          <span className="block text-xs leading-5 text-weaker">
-                            {t(`kind_hints.${kind}`)}
+                          <span className="space-y-1">
+                            <span className="block text-sm font-semibold text-strong">
+                              {t(`kinds.${kind}`)}
+                            </span>
+                            <span className="block text-xs leading-5 text-weaker">
+                              {t(`kind_hints.${kind}`)}
+                            </span>
                           </span>
-                        </span>
-                        {selected && <Check className="absolute end-3 top-3 size-4 text-brand-primary" />}
-                      </button>
-                    );
-                  })}
-                </div>
-                <Hint>{t("kind_hint")}</Hint>
-              </FormItem>
-            )}
-          />
-        </SectionCard>
+                          {selected && <Check className="absolute end-3 top-3 size-4 text-brand-primary" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <Hint>{t("kind_hint")}</Hint>
+                </FormItem>
+              )}
+            />
+          </SectionCard>
+        )}
 
         {/* Names and short descriptions */}
         <SectionCard title={t("basic_info")}>
@@ -219,46 +221,50 @@ export default function ProductContent({
 
       {/* Side column: where the product lives and shows */}
       <div className="space-y-6">
-        <SectionCard title={t("category")}>
-          <FormField
-            control={form.control}
-            name="categoryId"
-            render={({ field }) => (
-              <FormItem className="w-full">
-                <FormLabel className="sr-only">{t("category")}</FormLabel>
-                <Select value={field.value || undefined} onValueChange={field.onChange} disabled={disabled}>
-                  <FormControl>
-                    <SelectTrigger size="dashboard" className="w-full">
-                      <SelectValue placeholder={t("choose_category")} />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {locale === "ar" ? c.nameAr : c.nameEn}
-                        {!c.isActive && <span className="text-xs text-weaker">({t("inactive")})</span>}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Hint>{categories.length ? t("category_hint") : t("no_categories")}</Hint>
-                <Message />
-              </FormItem>
-            )}
-          />
-        </SectionCard>
-
-        <SectionCard title={t("visibility")}>
-          <div className="space-y-3">
-            <SwitchField
-              form={form}
-              name="isActive"
-              label={t("status")}
-              description={t("active_hint")}
-              disabled={disabled}
+        {steam ? null : (
+          <SectionCard title={t("category")}>
+            <FormField
+              control={form.control}
+              name="categoryId"
+              render={({ field }) => (
+                <FormItem className="w-full">
+                  <FormLabel className="sr-only">{t("category")}</FormLabel>
+                  <Select value={field.value || undefined} onValueChange={field.onChange} disabled={disabled}>
+                    <FormControl>
+                      <SelectTrigger size="dashboard" className="w-full">
+                        <SelectValue placeholder={t("choose_category")} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {categories.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          {locale === "ar" ? c.nameAr : c.nameEn}
+                          {!c.isActive && <span className="text-xs text-weaker">({t("inactive")})</span>}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Hint>{categories.length ? t("category_hint") : t("no_categories")}</Hint>
+                  <Message />
+                </FormItem>
+              )}
             />
-          </div>
-        </SectionCard>
+          </SectionCard>
+        )}
+
+        {steam ? null : (
+          <SectionCard title={t("visibility")}>
+            <div className="space-y-3">
+              <SwitchField
+                form={form}
+                name="isActive"
+                label={t("status")}
+                description={t("active_hint")}
+                disabled={disabled}
+              />
+            </div>
+          </SectionCard>
+        )}
 
         <ProductReadiness form={form} packages={packages} onOpenTab={onOpenTab} />
 

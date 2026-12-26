@@ -49,20 +49,12 @@ export default function ProductsTable({
         title={t("title")}
         description={t("description", { count: responsePagination.total })}
         action={
-          <>
-            <Button variant="outline" size="md" className="rounded-lg" asChild>
-              <Link href="/products/steam-games">
-                <Gamepad2 className="size-4" />
-                {t("steam_games")}
-              </Link>
-            </Button>
-            <Button size="md" className="rounded-lg" asChild>
-              <Link href="/products/add-edit-products">
-                <Plus className="size-4" />
-                {t("add_product")}
-              </Link>
-            </Button>
-          </>
+          <Button size="md" className="rounded-lg" asChild>
+            <Link href="/products/add-edit-products">
+              <Plus className="size-4" />
+              {t("add_product")}
+            </Link>
+          </Button>
         }
       />
 

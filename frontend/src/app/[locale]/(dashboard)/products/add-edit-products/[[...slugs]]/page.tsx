@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { PageErrorState } from "@/components/shared/page-states";
 import { getCategories } from "@/lib/api/category.api";
 import { getProductById, getProductPackages } from "@/lib/api/product.api";
+import { redirect } from "@/i18n/navigation";
 import catchError from "@/lib/utils/catch-error";
 import ProductForm from "./_components/product-form";
 
@@ -32,6 +33,10 @@ export default async function Page({ params }: { params: Promise<{ slugs?: strin
     const t = await getTranslations("Products");
     return <PageErrorState error={error ?? ""} backHref="/products" backLabel={t("back_to_list")} />;
   }
+
+  // A Steam game has its own edit page; older links to it still come here
+  if (productResult?.[0]?.kind === "STEAM_GAME")
+    redirect({ href: `/steam-games/${productId}`, locale: await getLocale() });
 
   return (
     <ProductForm

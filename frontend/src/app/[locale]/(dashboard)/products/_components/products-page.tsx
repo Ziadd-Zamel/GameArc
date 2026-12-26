@@ -15,7 +15,7 @@ interface ProductsPageProps {
 
 export default async function ProductsPage({ page, per_page, ...filters }: ProductsPageProps) {
   const [[payload, error], [categories]] = await Promise.all([
-    catchError(() => getProducts({ page, per_page, ...filters })),
+    catchError(() => getProducts({ page, per_page, ...filters, withoutSteam: true })),
     // For the category filter; the list still works without it
     catchError(() => getCategories({ per_page: 100 })),
   ]);

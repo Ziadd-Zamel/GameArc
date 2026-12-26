@@ -13,6 +13,9 @@ import {
 import { galaxylink } from '../src/modules/providers/adapters/galaxylink';
 import type { PlaceOrderInput } from '../src/modules/providers/adapters/types';
 import { runSync } from '../src/modules/providers/providers.sync';
+import { listProductsQuery } from '../src/modules/products/products.schema';
+import * as products from '../src/modules/products/products.service';
+import { listAddedQuery } from '../src/modules/steam-games/steam-games.schema';
 import * as games from '../src/modules/steam-games/steam-games.service';
 import { editionName } from '../src/modules/steam-games/steam-games.texts';
 import { createProvider, createUser, createZone, prisma, resetDb, setSettings } from './helpers/db';
@@ -184,6 +187,82 @@ describe('adding a game', () => {
     );
     expect(editionName('Call of Duty®', 'Call of Duty®: Black Ops 6').nameEn).toBe('Black Ops 6');
     expect(editionName('Ready or Not', 'Ready Or Not').nameEn).toBe('Standard Edition');
+  });
+});
+
+describe('the added games in the dashboard', () => {
+  it('lists only Steam games, with cost, price and profit, and Products leaves them out', async () => {
+    const s = await shop();
+    const { data, meta } = await games.listAdded(listAddedQuery.parse({}));
+    expect(meta.total).toBe(1);
+    expect(data[0]).toMatchObject({ id: s.productId, steamAppId: 412020, isActive: true });
+    expect(data[0]!.editions.map((e) => [e.nameEn, e.cost, e.price, e.profit, e.marginPct])).toEqual([
+      ['Standard Edition', 100, 125, 25, 20],
+      ['Gold Edition', 200, 250, 50, 20],
+    ]);
+    const found = async (search: string) =>
+      (await games.listAdded(listAddedQuery.parse({ search }))).meta.total;
+    expect([await found('metro'), await found('412020'), await found('zelda')]).toEqual([1, 1, 0]);
+    expect((await games.listAdded(listAddedQuery.parse({ isActive: 'false' }))).meta.total).toBe(0);
+    expect((await products.list(listProductsQuery.parse({ withoutSteam: 'true' }))).meta.total).toBe(0);
+    expect((await products.list(listProductsQuery.parse({}))).meta.total).toBe(1);
+  });
+
+  it('a new profit and discount give a new price, and a hidden edition stays hidden', async () => {
+    const s = await shop();
+    const [standard, gold] = s.packs.map((p) => p.id);
+    const { editions } = await games.updateEditions(s.productId, {
+      editions: [
+        { id: standard!, isActive: true, marginPct: 50, discount: { type: 'PERCENT', value: 10 } },
+        { id: gold!, isActive: false, marginPct: 20, discount: null },
+      ],
+    });
+    // 100 ÷ 0.5 = 200, less 10%
+    expect(editions[0]).toMatchObject({ price: 180, fullPrice: 200, profit: 80, marginPct: 50 });
+    expect(editions[1]).toMatchObject({ price: 250, isActive: false, discount: null });
+    const back = await games.updateEditions(s.productId, {
+      editions: [{ id: standard!, isActive: true, marginPct: 20, discount: null }],
+    });
+    expect(back.editions[0]).toMatchObject({ price: 125, fullPrice: 125, discount: null });
+  });
+
+  it('refuses another product and another game’s editions', async () => {
+    const s = await shop();
+    const change = { isActive: true, marginPct: 10, discount: null };
+    await expect(
+      games.updateEditions(s.productId, { editions: [{ id: crypto.randomUUID(), ...change }] }),
+    ).rejects.toThrow('not on this game');
+    await expect(
+      games.updateEditions(crypto.randomUUID(), { editions: [{ id: s.packageId, ...change }] }),
+    ).rejects.toThrow('not found');
+    await prisma.product.update({ where: { id: s.productId }, data: { kind: 'TOPUP' } });
+    await expect(games.editionsOf(s.productId)).rejects.toThrow('not found');
+  });
+
+  it('adds an edition left out before, once', async () => {
+    await createZone('EG', 'EGP');
+    await prisma.region.create({ data: { code: 'EG', nameEn: 'Egypt', nameAr: 'مصر' } });
+    await createProvider('galaxylink');
+    const { id } = await games.add({ appId: 412020, packageIds: [298828], marginPct: 20 });
+    const before = await games.editionsOf(id);
+    expect([before.editions.length, before.more.map((e) => e.packageId)]).toEqual([1, [298833]]);
+    const after = await games.addEditions(id, { packageIds: [298833], marginPct: 50 });
+    expect(after.editions.map((e) => [e.nameEn, e.price])).toEqual([
+      ['Standard Edition', 125],
+      ['Gold Edition', 400],
+    ]);
+    expect((await games.editionsOf(id)).more).toEqual([]);
+    await expect(games.addEditions(id, { packageIds: [298833], marginPct: 50 })).rejects.toThrow('already');
+  });
+
+  it('the page still opens while GalaxyLink is down', async () => {
+    const s = await shop();
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: string | URL, init?: RequestInit) => {
+      if (new URL(input).pathname.startsWith('/steam-gifts')) throw new Error('down');
+      return answer(input, init);
+    });
+    expect(await games.editionsOf(s.productId)).toMatchObject({ more: [], editions: [{}, {}] });
   });
 });
 

@@ -32,7 +32,7 @@ export default async function Page({ searchParams }: MainPageProps) {
     resolvedParams.status === "active" || resolvedParams.status === "inactive"
       ? resolvedParams.status
       : undefined;
-  const kind = PRODUCT_KINDS.find((k) => k === resolvedParams.kind);
+  const kind = PRODUCT_KINDS.find((k) => k !== "STEAM_GAME" && k === resolvedParams.kind);
   const categoryId =
     resolvedParams.category && UUID.test(resolvedParams.category) ? resolvedParams.category : undefined;
 

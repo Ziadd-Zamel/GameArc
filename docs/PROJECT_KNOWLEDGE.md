@@ -339,6 +339,10 @@ Request | Purpose
 `GET /api/v1/steam-games/ready` | The games whose Arabic and English texts are written (ready-games.ts)
 `POST /api/v1/steam-games` | Add a game as a hidden product: pictures, texts, editions, prices
 `POST /api/v1/steam-games/refresh` | Prices and stock of the added games now
+`GET /api/v1/steam-games/added` | The games in the store, with each edition's price, cost and profit
+`GET /api/v1/steam-games/:id/editions` | One added game, and the supplier's editions it does not sell yet
+`PUT /api/v1/steam-games/:id/editions` | Set the profit, discount and visibility of editions; the price follows the cost
+`POST /api/v1/steam-games/:id/editions` | Sell more editions of an added game
 
 ### store-pages/store-pages.routes.ts
 
@@ -447,7 +451,7 @@ Backend paths here start in `backend/src/modules/`. S starts in `frontend-store/
 
 Products of kind STEAM_GAME are bought from GalaxyLink as Steam gifts, for accounts in Egypt (Steam region TR there).
 
-1. **Adding.** Dashboard → Products → Steam games. The game becomes a hidden product; its pictures go to that environment's own storage and its texts come from the code (steam-games/ready-games.ts, or a plain text for other games), so a game is added the same way on every environment. Its editions are `topups` rows with the SKU `steam:<region>:<AppID>:<packageId>`, left out of the normal catalogue sync.
+1. **Adding.** Dashboard → Steam games → Add a game. Steam games have their own section (list, add page, edit page) and are left out of the Products list. The game becomes a hidden product; its pictures go to that environment's own storage and its texts come from the code (steam-games/ready-games.ts, or a plain text for other games), so a game is added the same way on every environment. Its editions are `topups` rows with the SKU `steam:<region>:<AppID>:<packageId>`, left out of the normal catalogue sync.
 2. **Price.** `PackagePrice.autoMarginPct` keeps the price at cost ÷ (1 − margin), rounded up, after every refresh (30 minutes, with the provider sync turned on). Steam sales end, so a fixed price can fall below cost.
 3. **Buying.** The checkout field STEAM_INVITE is a quick invite link. One gift per order, never a double, no first-purchase discount.
 4. **Delivery.** The order stays PROCESSING with `Order.waitingFor`: ACCEPT_GIFT (sent, the customer accepts it in Steam) or NEW_INVITE (the link did not work and nothing is held by the supplier: the customer sends another, or staff cancel). Each step sends an email.

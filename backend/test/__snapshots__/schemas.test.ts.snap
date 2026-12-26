@@ -1046,11 +1046,37 @@ exports[`modules/settings/settings.schema.ts > empty input: same defaults and mi
 
 exports[`modules/steam-games/steam-games.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
 {
+  "addEditionsBody": {
+    "asExported": {
+      "missing": [
+        "marginPct",
+        "packageIds",
+      ],
+      "ok": false,
+    },
+  },
   "addGameBody": {
     "asExported": {
       "missing": [
         "appId",
         "marginPct",
+      ],
+      "ok": false,
+    },
+  },
+  "listAddedQuery": {
+    "asExported": {
+      "data": {
+        "limit": 20,
+        "page": 1,
+      },
+      "ok": true,
+    },
+  },
+  "saveEditionsBody": {
+    "asExported": {
+      "missing": [
+        "editions",
       ],
       "ok": false,
     },

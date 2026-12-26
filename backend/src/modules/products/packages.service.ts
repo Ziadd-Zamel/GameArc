@@ -149,7 +149,7 @@ export const usable = (o: OfferView) =>
   (o.inStock === true || (o.inStock === null && o.kind === 'TOPUP' && o.provider.slug === 'g2bulk'));
 
 /** The item an order would go to: the cheapest usable one */
-function bestOf(offers: OfferView[]) {
+export function bestOf(offers: OfferView[]) {
   return offers.filter(usable).sort((a, b) => a.priceUsd! - b.priceUsd!)[0] ?? null;
 }
 

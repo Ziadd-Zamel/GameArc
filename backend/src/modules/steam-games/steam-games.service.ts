@@ -3,8 +3,15 @@ import { logger } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/api-error';
 import { toUsd } from '../catalog/catalog.compare';
-import { getRates } from '../exchange-rates/exchange-rates.service';
-import { applyAutoPrices, priceWithMargin } from '../products/packages.service';
+import { type ExchangeRates, getRates } from '../exchange-rates/exchange-rates.service';
+import { paginated, toSkipTake } from '../../utils/pagination';
+import {
+  applyAutoPrices,
+  bestOf,
+  fromTopup,
+  priceWithMargin,
+  topupSelect,
+} from '../products/packages.service';
 import {
   STEAM_BATCH,
   STEAM_SKU_PREFIX,
@@ -16,8 +23,14 @@ import {
   steamSku,
 } from '../providers/adapters/galaxylink-steam';
 import { getAdapter } from '../providers/adapters';
-import { removeUpload } from '../uploads/uploads.service';
-import type { AddGameBody, SearchGamesQuery } from './steam-games.schema';
+import { removeUpload, uploadUrl } from '../uploads/uploads.service';
+import type {
+  AddEditionsBody,
+  AddGameBody,
+  ListAddedQuery,
+  SaveEditionsBody,
+  SearchGamesQuery,
+} from './steam-games.schema';
 import { saveGamePictures } from './steam-games.pictures';
 import { READY_GAMES } from './ready-games';
 import { type GameTexts, editionName, gameTexts } from './steam-games.texts';
@@ -179,6 +192,28 @@ const editionData = (e: SteamEdition) => ({
   lastSyncedAt: new Date(),
 });
 
+/** The chosen editions, cheapest first, with what each costs us now in the zone's currency */
+function priceEditions(
+  game: SteamGame,
+  packageIds: number[] | undefined,
+  rates: ExchangeRates | null,
+  currency: string,
+) {
+  const editions = game.editions.filter(
+    (e) => e.price !== null && (!packageIds || packageIds.includes(e.packageId)),
+  );
+  if (!editions.length || (packageIds && editions.length !== packageIds.length))
+    throw ApiError.badRequest('Some of these editions are not sold in our region');
+  const rate = rates?.rates[currency];
+  return editions
+    .map((e) => {
+      const usd = toUsd(new Prisma.Decimal(e.price!), e.currency, rates);
+      if (!rate || usd === null) throw ApiError.conflict('No exchange rate right now, try again in a minute');
+      return { e, cost: usd * rate };
+    })
+    .sort((a, b) => a.cost - b.cost);
+}
+
 /** Adds a game as a hidden product: pictures, texts, editions and prices filled in */
 export async function add({ appId, packageIds, marginPct }: AddGameBody) {
   const exists = await prisma.product.findUnique({ where: { steamAppId: appId }, select: { id: true } });
@@ -192,17 +227,7 @@ export async function add({ appId, packageIds, marginPct }: AddGameBody) {
   ]);
   if (!game) throw ApiError.notFound('GalaxyLink does not sell this game in our region');
   if (!zone || !regionRow) throw ApiError.badRequest('Add Egypt to the zones and the regions first');
-  const editions = game.editions.filter(
-    (e) => e.price !== null && (!packageIds || packageIds.includes(e.packageId)),
-  );
-  if (!editions.length || (packageIds && editions.length !== packageIds.length))
-    throw ApiError.badRequest('Some of these editions are not sold in our region');
-  const rate = rates?.rates[zone.currencyCode];
-  const priced = editions
-    .map((e) => ({ e, usd: toUsd(new Prisma.Decimal(e.price!), e.currency, rates) }))
-    .sort((a, b) => (a.usd ?? 0) - (b.usd ?? 0));
-  if (!rate || priced.some((p) => p.usd === null))
-    throw ApiError.conflict('No exchange rate right now, try again in a minute');
+  const priced = priceEditions(game, packageIds, rates, zone.currencyCode);
 
   const { cover, banner } = await saveGamePictures(appId);
   if (!cover) {
@@ -252,13 +277,13 @@ export async function add({ appId, packageIds, marginPct }: AddGameBody) {
             create: {
               regionId: regionRow.id,
               packages: {
-                create: priced.map(({ e, usd }, i) => ({
+                create: priced.map(({ e, cost }, i) => ({
                   ...editionName(game.name, e.name),
                   sortOrder: i + 1,
                   prices: {
                     create: {
                       zoneId: zone.id,
-                      price: priceWithMargin(usd! * rate, marginPct),
+                      price: priceWithMargin(cost, marginPct),
                       autoMarginPct: marginPct,
                     },
                   },
@@ -278,6 +303,226 @@ export async function add({ appId, packageIds, marginPct }: AddGameBody) {
       throw ApiError.conflict('This game is already in the products');
     throw err;
   }
+}
+
+const addedSelect = {
+  id: true,
+  nameEn: true,
+  nameAr: true,
+  slug: true,
+  steamAppId: true,
+  imagePath: true,
+  isActive: true,
+  regions: {
+    select: {
+      packages: {
+        orderBy: { sortOrder: 'asc' },
+        select: {
+          id: true,
+          nameEn: true,
+          nameAr: true,
+          isActive: true,
+          prices: {
+            where: { zone: { code: ZONE } },
+            select: {
+              price: true,
+              compareAtPrice: true,
+              autoMarginPct: true,
+              discountType: true,
+              discountValue: true,
+              zone: { select: { currencyCode: true } },
+            },
+          },
+          offers: { select: { topup: { select: topupSelect } } },
+        },
+      },
+    },
+  },
+} satisfies Prisma.ProductSelect;
+
+type AddedRow = Prisma.ProductGetPayload<{ select: typeof addedSelect }>;
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+function toAdded({ regions, imagePath, ...game }: AddedRow, rates: ExchangeRates | null) {
+  return {
+    ...game,
+    imageUrl: uploadUrl(imagePath),
+    editions: regions.flatMap((r) =>
+      r.packages.map(({ prices: [p], offers, ...pack }) => {
+        const items = offers.flatMap((o) => (o.topup ? [fromTopup(o.topup, rates)] : []));
+        const best = bestOf(items);
+        // Out of stock: the last known cost still tells what it earns
+        const usd = (best ?? items[0])?.priceUsd ?? null;
+        const rate = rates?.rates[p?.zone.currencyCode ?? 'EGP'];
+        const cost = usd !== null && rate ? round2(usd * rate) : null;
+        const price = p ? Number(p.price) : null;
+        return {
+          ...pack,
+          inStock: best !== null,
+          saleEndsAt: (best ?? items[0])?.priceEndsAt ?? null,
+          cost,
+          price,
+          /** The price before the discount */
+          fullPrice: p?.compareAtPrice ? Number(p.compareAtPrice) : price,
+          profit: cost !== null && price !== null ? round2(price - cost) : null,
+          /** The profit to keep, % of the price; null = a price typed by hand */
+          marginPct: p?.autoMarginPct ? Number(p.autoMarginPct) : null,
+          discount:
+            p?.discountType && p.discountValue
+              ? { type: p.discountType, value: Number(p.discountValue) }
+              : null,
+        };
+      }),
+    ),
+  };
+}
+
+/** The games in the store, newest first */
+export async function listAdded(query: ListAddedQuery) {
+  const appId = /^\d{1,9}$/.test(query.search ?? '') ? Number(query.search) : undefined;
+  const where: Prisma.ProductWhereInput = {
+    kind: 'STEAM_GAME',
+    ...(query.isActive !== undefined && { isActive: query.isActive }),
+    ...(query.search && {
+      OR: [
+        { nameEn: { contains: query.search, mode: 'insensitive' as const } },
+        { nameAr: { contains: query.search } },
+        ...(appId ? [{ steamAppId: appId }] : []),
+      ],
+    }),
+  };
+  const [[rows, total], rates] = await Promise.all([
+    prisma.$transaction([
+      prisma.product.findMany({
+        where,
+        select: addedSelect,
+        orderBy: { createdAt: 'desc' },
+        ...toSkipTake(query),
+      }),
+      prisma.product.count({ where }),
+    ]),
+    getRates().catch(() => null),
+  ]);
+  return paginated(
+    rows.map((r) => toAdded(r, rates)),
+    total,
+    query,
+  );
+}
+
+async function addedOrThrow(id: string) {
+  const row = await prisma.product.findFirst({ where: { id, kind: 'STEAM_GAME' }, select: addedSelect });
+  if (!row?.steamAppId) throw ApiError.notFound('Steam game not found');
+  return { ...row, steamAppId: row.steamAppId };
+}
+
+/** The Steam packages a game already sells */
+const soldPackageIds = (row: AddedRow) =>
+  new Set(
+    row.regions.flatMap((r) =>
+      r.packages.flatMap((p) =>
+        p.offers.flatMap((o) => parseSteamSku(o.topup?.providerSku ?? '')?.packageId ?? []),
+      ),
+    ),
+  );
+
+/** An added game's editions, and the supplier's other ones (none while the supplier does not answer) */
+export async function editionsOf(id: string) {
+  const row = await addedOrThrow(id);
+  const [rates, more] = await Promise.all([getRates().catch(() => null), otherEditions(row).catch(() => [])]);
+  return { ...toAdded(row, rates), more };
+}
+
+async function otherEditions(row: AddedRow & { steamAppId: number }) {
+  const from = await supplier();
+  if (!from) return [];
+  const sold = soldPackageIds(row);
+  const [game] = await gameViews(await gamesByIds(from.base, [row.steamAppId], from.region));
+  return game?.editions.filter((e) => e.price !== null && !sold.has(e.packageId)) ?? [];
+}
+
+export async function updateEditions(id: string, { editions }: SaveEditionsBody) {
+  const [row, zone, rates] = await Promise.all([
+    addedOrThrow(id),
+    prisma.zone.findUnique({ where: { code: ZONE }, select: { id: true } }),
+    getRates().catch(() => null),
+  ]);
+  if (!zone) throw ApiError.badRequest('Add Egypt to the zones first');
+  const saved = new Map(toAdded(row, rates).editions.map((e) => [e.id, e]));
+  const writes = editions.flatMap(({ id: packageId, isActive, marginPct, discount }) => {
+    const edition = saved.get(packageId);
+    if (!edition) throw ApiError.badRequest('Some editions are not on this game');
+    if (edition.price === null && edition.cost === null)
+      throw ApiError.conflict('No cost for this edition right now, try again in a minute');
+    const rule = {
+      autoMarginPct: marginPct,
+      discountType: discount?.type ?? null,
+      discountValue: discount?.value ?? null,
+    };
+    return [
+      prisma.productPackage.update({ where: { id: packageId }, data: { isActive } }),
+      prisma.packagePrice.upsert({
+        where: { packageId_zoneId: { packageId, zoneId: zone.id } },
+        create: { ...rule, packageId, zoneId: zone.id, price: priceWithMargin(edition.cost ?? 0, marginPct) },
+        update: rule,
+      }),
+    ];
+  });
+  await prisma.$transaction(writes);
+  await applyAutoPrices();
+  return toAdded(await addedOrThrow(id), rates);
+}
+
+/** Sells more of the supplier's editions, after the ones already there */
+export async function addEditions(id: string, { packageIds, marginPct }: AddEditionsBody) {
+  const [row, { id: providerId, base, region }, zone, link, rates] = await Promise.all([
+    addedOrThrow(id),
+    supplierOrThrow(),
+    prisma.zone.findUnique({ where: { code: ZONE }, select: { id: true, currencyCode: true } }),
+    prisma.productRegion.findFirst({
+      where: { productId: id },
+      orderBy: { sortOrder: 'asc' },
+      select: { id: true, packages: { select: { sortOrder: true } } },
+    }),
+    getRates().catch(() => null),
+  ]);
+  if (!zone || !link) throw ApiError.badRequest('Add Egypt to the zones and the regions first');
+  const sold = soldPackageIds(row);
+  if (packageIds.some((p) => sold.has(p))) throw ApiError.conflict('This edition is already on the game');
+  const [game] = await live(gamesByIds(base, [row.steamAppId], region));
+  if (!game) throw ApiError.notFound('GalaxyLink does not sell this game in our region');
+  const priced = priceEditions(game, packageIds, rates, zone.currencyCode);
+  const last = Math.max(0, ...link.packages.map((p) => p.sortOrder));
+  await prisma.$transaction(async (tx) => {
+    const topupIds = await saveEditions(
+      tx,
+      providerId,
+      region,
+      game,
+      priced.map((p) => p.e),
+    );
+    await tx.productRegion.update({
+      where: { id: link.id },
+      data: {
+        packages: {
+          create: priced.map(({ e, cost }, i) => ({
+            ...editionName(game.name, e.name),
+            sortOrder: last + i + 1,
+            prices: {
+              create: {
+                zoneId: zone.id,
+                price: priceWithMargin(cost, marginPct),
+                autoMarginPct: marginPct,
+              },
+            },
+            offers: { create: { topupId: topupIds[i]! } },
+          })),
+        },
+      },
+    });
+  });
+  return toAdded(await addedOrThrow(id), rates);
 }
 
 let refreshing: Promise<{ games: number; prices: number }> | null = null;

@@ -16,7 +16,6 @@ const KIND_ITEMS = [
   { label: "Products.all_kinds", value: "all" },
   { label: "Products.kinds.TOPUP", value: "TOPUP" },
   { label: "Products.kinds.GIFT_CARD", value: "GIFT_CARD" },
-  { label: "Products.kinds.STEAM_GAME", value: "STEAM_GAME" },
 ];
 
 export default function ProductsFilters({ categories }: { categories: CategoryListItem[] }) {

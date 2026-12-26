@@ -71,6 +71,22 @@ const RULES: Rule[] = [
     (l) => `Added the Steam game ${named('product', l)}`,
   ),
   rule(
+    'PUT',
+    /^\/steam-games\/[^/]+\/editions$/,
+    'CATALOG',
+    'product.updated',
+    'product',
+    (l) => `Changed the prices of the Steam game ${named('product', l)}`,
+  ),
+  rule(
+    'POST',
+    /^\/steam-games\/[^/]+\/editions$/,
+    'CATALOG',
+    'package.created',
+    'product',
+    (l) => `Added editions to the Steam game ${named('product', l)}`,
+  ),
+  rule(
     'POST',
     /^\/products$/,
     'CATALOG',

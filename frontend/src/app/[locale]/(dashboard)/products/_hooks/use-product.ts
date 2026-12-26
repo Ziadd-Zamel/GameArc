@@ -37,8 +37,8 @@ export function useCreateProduct() {
   return { isPending, createProduct: mutate };
 }
 
-// Update product
-export function useUpdateProduct() {
+// Update product, then back to the list (or stay on the page)
+export function useUpdateProduct({ stay = false } = {}) {
   const t = useTranslations("Products");
   const router = useRouter();
 
@@ -48,7 +48,7 @@ export function useUpdateProduct() {
 
     onSuccess: () => {
       toast.success(t("updated"));
-      router.push(`/products`);
+      if (!stay) router.push(`/products`);
     },
 
     onError: (error: Error) => {
