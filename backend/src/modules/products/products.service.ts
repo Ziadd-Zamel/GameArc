@@ -12,6 +12,7 @@ const listSelect = {
   nameEn: true,
   nameAr: true,
   slug: true,
+  steamAppId: true,
   imagePath: true,
   isActive: true,
   sortOrder: true,
@@ -105,6 +106,7 @@ async function toDetail({ oldSlugs, ...row }: DetailRow) {
 export async function list(query: ListProductsQuery) {
   const where: Prisma.ProductWhereInput = {
     ...(query.isActive !== undefined && { isActive: query.isActive }),
+    ...(query.withoutSteam && { kind: { not: 'STEAM_GAME' as const } }),
     ...(query.kind && { kind: query.kind }),
     ...(query.categoryId && { categoryId: query.categoryId }),
     ...(query.search && {

@@ -128,6 +128,8 @@ async function firstPurchaseDiscount(
 ): Promise<{ discount: Discount | null; held: { id: string; number: number } | null }> {
   const none = { discount: null, held: null };
   const rule = firstPurchaseLevel(basis.settings, basis.subtotal);
+  // Steam games leave too little profit for it
+  if (basis.kind === 'STEAM_GAME') return none;
   if (!rule || !buyer.isCustomer || (basis.settings.firstPurchaseTopupsOnly && basis.kind !== 'TOPUP'))
     return none;
   const off = amountOff(rule, basis.subtotal);

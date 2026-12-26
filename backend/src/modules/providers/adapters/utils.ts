@@ -60,6 +60,8 @@ type RequestOptions = {
    * is an answer, not a reason to send it again. A 429 is refused up front and still waited out
    */
   once?: boolean;
+  /** false: one try only, when someone waits for the answer */
+  retry?: boolean;
 };
 
 /**
@@ -71,7 +73,7 @@ export async function requestJson(
   provider: string,
   url: string,
   init: RequestInit = {},
-  { throttle, timeoutMs = TIMEOUT_MS, read, once }: RequestOptions = {},
+  { throttle, timeoutMs = TIMEOUT_MS, read, once, retry = true }: RequestOptions = {},
 ): Promise<unknown> {
   let res: Response;
   for (let attempt = 0; ; attempt++) {
@@ -88,7 +90,7 @@ export async function requestJson(
       // A dropped connection mid-sync shouldn't throw away minutes of work: reads are retried.
       // Writes (orders later) never are, a repeat could buy twice.
       const isRead = read || !init.method || init.method.toUpperCase() === 'GET';
-      if (!isRead || attempt >= MAX_NETWORK_RETRIES) throw new ProviderError(provider, reason, 0);
+      if (!isRead || !retry || attempt >= MAX_NETWORK_RETRIES) throw new ProviderError(provider, reason, 0);
       const wait = 2000 * 2 ** attempt; // 2s, 4s, 8s
       logger.warn({ provider, reason, waitMs: wait }, 'Provider unreachable, retrying');
       await sleep(wait);
@@ -96,7 +98,7 @@ export async function requestJson(
     }
 
     const busy = res.status === 429 || (res.status === 503 && !once);
-    if (!busy || attempt >= MAX_RETRIES) break;
+    if (!busy || !retry || attempt >= MAX_RETRIES) break;
     const wait = Math.min(retryDelay(res, attempt) + 100, MAX_WAIT_MS);
     logger.warn({ provider, status: res.status, waitMs: wait }, 'Provider busy, retrying');
     await res.body?.cancel();

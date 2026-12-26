@@ -54,11 +54,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!result.ok || isRedirect(result.data)) return {};
   const p = result.data.product;
   const gift = p.kind === "GIFT_CARD";
+  const steam = p.kind === "STEAM_GAME";
+  const cover = p.cardImageUrl ?? (steam ? p.imageUrl : null);
   // Texts: the dashboard's SEO fields, else words buyers search for ("شحن … في مصر بالجنيه", "بطاقة … كود")
   // and the real lowest price when there is one
   const from = lowestPrice(p);
   const fromLine = from !== null ? t("metaFrom", { price: priceText(from) }) : "";
-  const fallbackTitle = gift ? t("metaTitleGift", { name: p.name }) : t("metaTitleTopup", { name: p.name });
+  const fallbackTitle = t(gift ? "metaTitleGift" : steam ? "metaTitleSteam" : "metaTitleTopup", {
+    name: p.name,
+  });
   const fallbackDescription = [
     shortText(p.description ?? "", 120) || t("metaFallback", { name: p.name }),
     fromLine,
@@ -70,8 +74,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     path: `products/${p.slug}`,
     title: p.metaTitle || fallbackTitle,
     description: p.metaDescription || fallbackDescription,
-    image: p.cardImageUrl
-      ? { url: p.cardImageUrl, width: gift ? 500 : 600, height: gift ? 700 : 900, alt: p.imageAlt || p.name }
+    image: cover
+      ? { url: cover, width: gift ? 500 : 600, height: gift ? 700 : 900, alt: p.imageAlt || p.name }
       : null,
   });
 }

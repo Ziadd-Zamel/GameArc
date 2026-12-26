@@ -1,6 +1,6 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
 import { env } from '../../config/env';
 import { isObject, requestJson, str } from '../providers/adapters/utils';
+import { timestampedSignatureValid } from './signature';
 
 /**
  * Cashly (cashlyeg.me): the customer pays by e-wallet (Vodafone, Etisalat, Orange, WE) or InstaPay straight into
@@ -178,25 +178,9 @@ export async function getPayment(token: string): Promise<ProviderPayment> {
   };
 }
 
-/** Older than this (or from the future), a signed webhook is refused: a replayed copy can't be reused */
-const SIGNATURE_WINDOW_S = 300;
-
-/** True when Cashly signed this exact body, within the last 5 minutes. Compared in constant time. */
-export function signatureValid(rawBody: Buffer, header: string | undefined, nowMs = Date.now()): boolean {
-  if (!env.CASHLY_WEBHOOK_SECRET || !header) return false;
-  const parts = new Map(
-    header.split(',').map((pair) => {
-      const [k, ...v] = pair.trim().split('=');
-      return [k, v.join('=')] as const;
-    }),
-  );
-  const t = Number(parts.get('t'));
-  const v1 = (parts.get('v1') ?? '').toLowerCase();
-  if (!Number.isInteger(t) || Math.abs(Math.floor(nowMs / 1000) - t) > SIGNATURE_WINDOW_S) return false;
-  if (!/^[0-9a-f]{64}$/.test(v1)) return false;
-  const expected = createHmac('sha256', env.CASHLY_WEBHOOK_SECRET).update(`${t}.`).update(rawBody).digest();
-  return timingSafeEqual(expected, Buffer.from(v1, 'hex'));
-}
+/** True when Cashly signed this exact body, within the last 5 minutes */
+export const signatureValid = (rawBody: Buffer, header: string | undefined, nowMs = Date.now()) =>
+  timestampedSignatureValid(rawBody, header, env.CASHLY_WEBHOOK_SECRET, nowMs);
 
 export type WebhookEvent = {
   /** The payment page's client secret (ps_…), when the event carries it */

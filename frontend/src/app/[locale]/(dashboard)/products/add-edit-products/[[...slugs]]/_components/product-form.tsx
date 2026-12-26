@@ -2,7 +2,8 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { endOfDay, format, parseISO } from "date-fns";
-import { Loader2, Pencil } from "lucide-react";
+import { useIsMutating } from "@tanstack/react-query";
+import { Eye, EyeOff, Loader2, Pencil, Store } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { type FieldErrors, useForm, useWatch } from "react-hook-form";
@@ -11,9 +12,10 @@ import { pageTabs } from "@/components/shared/page-tabs";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { PRODUCT_TABS, type ProductFields, useProductSchema } from "@/lib/schemas/product.schema";
-import { useCreateProduct, useUpdateProduct } from "../../../_hooks/use-product";
+import { useCreateProduct, useToggleProduct, useUpdateProduct } from "../../../_hooks/use-product";
+import type { ReactNode } from "react";
 import ProductPackages from "./packages/product-packages";
 import ProductCheckout from "./product-checkout";
 import ProductContent from "./product-content";
@@ -43,27 +45,34 @@ export default function ProductForm({
   product,
   categories,
   packages,
+  steamEditions,
 }: {
   product?: Product;
   categories: CategoryListItem[];
   /** The saved product's regions and packages */
   packages?: ProductPackagesTree;
+  /** A Steam game (steam-games/[id]): its editions and prices, first, in place of the packages */
+  steamEditions?: ReactNode;
 }) {
   // Translation
   const t = useTranslations("Products");
   const locale = useLocale();
   const router = useRouter();
+  const steam = Boolean(steamEditions);
 
   // View or edit (?mode=view comes from the list)
   const [mode, setMode] = useQueryState("mode");
-  const isViewMode = Boolean(product) && mode === "view";
+  const isViewMode = Boolean(product) && !steam && mode === "view";
   // The open tab is in the URL (?tab=packages after creating a product)
-  const [tabParam, setTab] = useQueryState("tab", parseAsStringLiteral(ALL_TABS).withDefault("content"));
+  const [tabParam, setTab] = useQueryState("tab", parseAsStringLiteral(ALL_TABS));
 
   // Product hooks
   const { isPending: isCreating, createProduct } = useCreateProduct();
-  const { isPending: isUpdating, updateProduct } = useUpdateProduct();
+  const { isPending: isUpdating, updateProduct } = useUpdateProduct({ stay: steam });
+  const { isPending: isToggling, toggleProduct } = useToggleProduct();
   const isPending = isCreating || isUpdating;
+  // The editions save on their own; the same Save button waits for them
+  const isSaving = useIsMutating() > 0;
 
   // Schema and form
   const productSchema = useProductSchema();
@@ -110,15 +119,14 @@ export default function ProductForm({
     },
   });
 
-  // Gift cards are delivered as a code: the customer types nothing, so there is no checkout tab
+  // A gift card needs nothing from the customer, and a Steam game always the invite link: no checkout tab
   const kind = useWatch({ control: form.control, name: "kind" });
   const formTabs = FORM_TABS.filter((t) => t !== "checkout" || kind === "TOPUP");
-  const tabs: Tab[] = packages ? [...formTabs, "packages"] : formTabs;
-  const tab: Tab = tabs.includes(tabParam) ? tabParam : "content";
+  const tabs: Tab[] = steam ? ["packages", ...formTabs] : packages ? [...formTabs, "packages"] : formTabs;
+  const tab: Tab = tabParam && tabs.includes(tabParam) ? tabParam : tabs[0];
 
   // Submit
   function onSubmit({ image, banner, cardImage, noteEndsOn, checkoutFields, ...values }: ProductFields) {
-    const topup = values.kind === "TOPUP";
     const data = {
       ...values,
       // The schema makes sure there is a product picture
@@ -126,8 +134,8 @@ export default function ProductForm({
       bannerPath: banner?.path ?? null,
       cardImagePath: cardImage?.path ?? null,
       noteEndsAt: noteEndsOn ? endOfDay(parseISO(noteEndsOn)).toISOString() : null,
-      // Only top-ups ask the customer for anything
-      checkoutFields: topup ? checkoutFields : [],
+      // A gift card asks the customer for nothing
+      checkoutFields: values.kind === "GIFT_CARD" ? [] : checkoutFields,
     };
     if (product) updateProduct({ id: product.id, ...data });
     else createProduct(data);
@@ -143,6 +151,16 @@ export default function ProductForm({
   const errorTabs = new Set(Object.keys(form.formState.errors).map(tabOf));
   const hasError = (tabName: Tab) => tabName !== "packages" && errorTabs.has(tabName);
 
+  // Show or hide a Steam game; the form keeps the same value, so a later save doesn't undo it
+  const isActive = useWatch({ control: form.control, name: "isActive" });
+  function toggleShown() {
+    if (!product) return;
+    toggleProduct(
+      { id: product.id, field: "isActive", value: !isActive },
+      { onSuccess: () => form.setValue("isActive", !isActive) },
+    );
+  }
+
   const name = product ? (locale === "ar" ? product.nameAr : product.nameEn) : null;
 
   return (
@@ -150,9 +168,44 @@ export default function ProductForm({
       <div className="space-y-6">
         {/* Header */}
         <PageHeader
-          breadcrumbs={[{ label: t("title"), href: `/products` }, { label: name ?? t("add_product") }]}
+          breadcrumbs={[
+            steam
+              ? { label: t("steam_games"), href: `/steam-games` }
+              : { label: t("title"), href: `/products` },
+            { label: name ?? t("add_product") },
+          ]}
           action={
-            isViewMode ? (
+            steam && product ? (
+              <>
+                <Button
+                  type="submit"
+                  form={tab === "packages" ? "editions-form" : "product-form"}
+                  disabled={isSaving}
+                  size="lg"
+                  className="rounded-lg"
+                >
+                  {isSaving && <Loader2 className="size-4 animate-spin" />}
+                  {t("save")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="rounded-lg"
+                  disabled={isToggling}
+                  onClick={toggleShown}
+                >
+                  {isActive ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  {isActive ? t("steam_hide") : t("steam_show")}
+                </Button>
+                <Button variant="ghost" size="lg" className="rounded-lg" asChild>
+                  <Link href={`/products/preview/${product.id}`}>
+                    <Store className="size-4" />
+                    {t("preview_store")}
+                  </Link>
+                </Button>
+              </>
+            ) : isViewMode ? (
               <Button
                 type="button"
                 size="lg"
@@ -211,7 +264,7 @@ export default function ProductForm({
                 className={pageTabs.trigger}
                 indicatorClassName={pageTabs.indicator}
               >
-                {t(`tab_${tabName}`)}
+                {steam && tabName === "packages" ? t("tab_editions") : t(`tab_${tabName}`)}
                 {hasError(tabName) && (
                   <span className="size-1.5 rounded-full bg-error" aria-label={t("tab_has_errors")} />
                 )}
@@ -256,8 +309,15 @@ export default function ProductForm({
             </TabsContent>
           </form>
 
+          {/* Kept mounted, so changes not saved yet stay while another tab is open */}
+          {steam && (
+            <TabsContent value="packages" forceMount className="data-[state=inactive]:hidden">
+              {steamEditions}
+            </TabsContent>
+          )}
+
           {/* Outside the product form: packages save one by one */}
-          {product && packages && (
+          {product && packages && !steam && (
             <TabsContent value="packages">
               <ProductPackages
                 productId={product.id}

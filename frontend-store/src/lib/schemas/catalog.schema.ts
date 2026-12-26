@@ -4,7 +4,7 @@ import { pageQuery } from "./shared.schema";
 /** Mirrors the store reads' queries (backend/src/modules/store/store.routes.ts) */
 
 export const zoneField = z.string().trim().length(2).optional();
-export const kindField = z.enum(["TOPUP", "GIFT_CARD"]).optional();
+export const kindField = z.enum(["TOPUP", "GIFT_CARD", "STEAM_GAME"]).optional();
 const limit = z.coerce.number().int().min(1).max(48).default(24);
 
 export const productsSchema = z

@@ -20,14 +20,15 @@ import { logOrder } from '../orders/orders.activity';
 import { discountForOrder } from '../discounts/discounts.pricing';
 import { assertDoubleFree } from '../orders/orders.double';
 import { createPaidOrder, customerView, discountText, markPaid, orderDraft } from '../orders/orders.service';
-import { cashlyConfigured, cashlySandbox, type ProviderPayment, type WebhookEvent } from '../payments/cashly';
+import { cashlySandbox, type ProviderPayment, type WebhookEvent } from '../payments/cashly';
 import {
-  canPayOnline,
-  createPayment,
-  expectedPiasters,
-  PAYMENT_METHOD,
-  verifyPayment,
-} from '../payments/payments.service';
+  type OrderWithPayments,
+  canPayWith,
+  chosenProvider,
+  openPayment,
+  payState,
+} from '../payments/payment-choice';
+import { expectedPiasters, PAYMENT_METHOD, verifyPayment } from '../payments/payments.service';
 import { publicUserSelect } from '../users/users.service';
 import type { CheckoutBody } from './checkout.schema';
 
@@ -57,18 +58,12 @@ type PaymentView = {
   retryPath: string | null;
 };
 
-function paymentView(order: Order): PaymentView {
+function paymentView(order: OrderWithPayments): PaymentView {
   if (order.paidAt || order.status !== 'PENDING_PAYMENT') {
     return { status: 'PAID', paymentUrl: null, amount: null, retryPath: null };
   }
-  if (order.paymentUrl) {
-    return {
-      status: 'READY',
-      paymentUrl: order.paymentUrl,
-      amount: order.paymentAmount?.toString() ?? null,
-      retryPath: null,
-    };
-  }
+  const { paymentUrl, paymentAmount } = payState(order);
+  if (paymentUrl) return { status: 'READY', paymentUrl, amount: paymentAmount, retryPath: null };
   return {
     status: 'UNAVAILABLE',
     paymentUrl: null,
@@ -77,10 +72,12 @@ function paymentView(order: Order): PaymentView {
   };
 }
 
-/** Pays at once in test mode (unless Cashly runs on its sandbox), else opens the payment page */
-async function startPayment(order: Order, justQuoted: boolean) {
-  if (order.isTest && !canPayOnline(order)) return markPaid(order.id, { paymentMethod: 'TEST' });
-  return createPayment(order, { justQuoted });
+/** Pays at once in test mode (unless its provider runs on a sandbox), else opens the payment page */
+async function startPayment(order: Order, justQuoted: boolean): Promise<OrderWithPayments> {
+  const provider = order.paymentProvider ?? 'CASHLY';
+  if (order.isTest && !(await canPayWith(provider, order)))
+    return markPaid(order.id, { paymentMethod: 'TEST' });
+  return openPayment(order, provider, { justQuoted });
 }
 
 async function answer(
@@ -101,12 +98,13 @@ async function answer(
 }
 
 export async function checkout(body: CheckoutBody, idempotencyKey: string) {
-  const { name, email, phone, password, emailCode, otp, ...orderRequest } = body;
+  const { name, email, phone, password, emailCode, otp, paymentProvider: wanted, ...orderRequest } = body;
 
   // The same request again (double click, lost answer, a parallel copy): the order it already made
   const again = await findByKey(idempotencyKey);
   if (again) return replay(again, email, password);
 
+  const paymentProvider = await chosenProvider(wanted);
   await assertNewCustomer(email, phone);
   const zoneId = await egyptZoneId();
   const zone = await prisma.zone.findUniqueOrThrow({
@@ -116,7 +114,7 @@ export async function checkout(body: CheckoutBody, idempotencyKey: string) {
   const { draft, basis } = await orderDraft(zone, orderRequest);
   if (draft.deliverTimes > 1 && orderRequest.quantity > 1)
     throw ApiError.badRequest('A double top-up is one per order');
-  if (!draft.isTest && !(cashlyConfigured() && draft.currency === 'EGP')) {
+  if (!draft.isTest && !(await canPayWith(paymentProvider, draft))) {
     throw new ApiError(503, 'Online payment is not available right now. Try again later');
   }
   // Last checks. The email and SMS codes are spent inside the transaction, after the inserts: a parallel copy of this
@@ -149,6 +147,7 @@ export async function checkout(body: CheckoutBody, idempotencyKey: string) {
           ...draft,
           ...discount,
           userId: user.id,
+          paymentProvider,
           idempotencyKey,
           ...(orderRequest.tracking && { tracking: orderRequest.tracking }),
         },

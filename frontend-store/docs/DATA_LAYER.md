@@ -93,6 +93,7 @@ Catalogue reads (and settings) are cached by Next for 60 seconds through `catalo
 | `useCheckout()`                                                              | new customer: account + order, then Cashly. Keeps an idempotency key per attempt; `newAttempt()` when the cart changes                                       |
 | `usePlaceOrder()`                                                            | signed-in customer: order, then Cashly. Same idempotency handling                                                                                            |
 | `usePayOrder()`, `useCancelOrder()`                                          | payment link again; cancel an unpaid order                                                                                                                   |
+| `useSendSteamInvite(id)`                                                     | a new Steam invite link for an order with `waitingFor: "NEW_INVITE"`                                                                                         |
 | `useMyOrders(query)`, `useMyOrder(id, { poll })`                             | order history; one order, polling every 5s while it is pending, paid or processing                                                                           |
 | `useQuote(input, userId)`                                                    | today's price of an order with its discount and what became of the code; the last price stays until the new one arrives. Send its `total` as `expectedTotal` |
 | `useSavedAccounts(productId, enabled)`, `useRemoveSavedAccount(productId)`   | the game accounts already topped up in a product (signed in); forget one                                                                                     |
@@ -103,7 +104,7 @@ Catalogue reads (and settings) are cached by Next for 60 seconds through `catalo
 | `useProduct(slug, { zone, initialData })`                                    | a product refreshed in the browser                                                                                                                           |
 | `useErrorMessage(error)`                                                     | `{ message, field(name), retry, kind, code }` in the page's language                                                                                         |
 
-The checkout and order hooks send the browser to Cashly when there is a payment link. Pass `{ redirectToPayment: false }` to handle it yourself.
+The checkout and order hooks send the browser to the payment page (Cashly, or Just2Pay for a card) when there is a payment link. `paymentProvider` picks it, from the public settings' `paymentMethods`. Pass `{ redirectToPayment: false }` to handle it yourself.
 
 ## 6. Usage
 

@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   FlaskConical,
+  Gamepad2,
   Gift,
   Loader2,
   PackageCheck,
@@ -49,6 +50,8 @@ import ProviderAvatar from "../../../compare/_components/provider-avatar";
 import { OrderKindBadge } from "../../_components/order-kind-badge";
 import { AttemptStatusBadge, OrderStatusBadge } from "../../_components/order-status-badge";
 import { useOrderActions } from "../../_hooks/use-order-actions";
+import CheckPaymentButton from "../../../payments/_components/check-payment-button";
+import { PaymentStatusBadge } from "../../../payments/_components/payment-status-badge";
 
 /** While providers are working on it, the page reads the order again every few seconds */
 const LIVE_EVERY_MS = 5_000;
@@ -191,7 +194,7 @@ function Actions({ order }: { order: OrderDetails }) {
           {t("retry")}
         </Button>
       ) : null}
-      {["PENDING_PAYMENT", "PAID", "FAILED"].includes(order.status)
+      {["PENDING_PAYMENT", "PAID", "FAILED"].includes(order.status) || order.waitingFor === "NEW_INVITE"
         ? confirm(
             "cancel",
             <Ban className="size-4" />,
@@ -285,7 +288,7 @@ function Hero({ order }: { order: OrderDetails }) {
   const format = useFormatter();
   const money = moneyOf(format);
   const live = order.status === "PAID" || order.status === "PROCESSING";
-  const KindIcon = order.kind === "TOPUP" ? Zap : Gift;
+  const KindIcon = { TOPUP: Zap, GIFT_CARD: Gift, STEAM_GAME: Gamepad2 }[order.kind];
 
   return (
     <div className="space-y-6 rounded-2xl bg-surface-raised p-5">
@@ -482,7 +485,15 @@ function Delivery({ order }: { order: OrderDetails }) {
   const done = order.status === "COMPLETED" || (order.status === "REFUNDED" && order.completedAt);
 
   return (
-    <SectionCard title={order.kind === "TOPUP" ? t("delivery_topup") : t("delivery_gift_card")}>
+    <SectionCard
+      title={
+        {
+          TOPUP: t("delivery_topup"),
+          GIFT_CARD: t("delivery_gift_card"),
+          STEAM_GAME: t("delivery_steam_game"),
+        }[order.kind]
+      }
+    >
       <div className="space-y-4">
         {/* Where it goes */}
         {fields.length > 0 && (
@@ -508,7 +519,7 @@ function Delivery({ order }: { order: OrderDetails }) {
         )}
 
         {/* What happened */}
-        {order.kind === "TOPUP" ? (
+        {order.kind !== "GIFT_CARD" ? (
           <div
             className={cn(
               "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold",
@@ -516,7 +527,17 @@ function Delivery({ order }: { order: OrderDetails }) {
             )}
           >
             {done ? <PackageCheck className="size-5" /> : <Truck className="size-5" />}
-            {done ? t("topup_done") : t("topup_waiting")}
+            {order.kind === "STEAM_GAME"
+              ? t(
+                  done
+                    ? "steam_done"
+                    : order.waitingFor
+                      ? `steam_waiting.${order.waitingFor}`
+                      : "steam_sending",
+                )
+              : done
+                ? t("topup_done")
+                : t("topup_waiting")}
           </div>
         ) : order.codes.length > 0 ? (
           <Codes codes={order.codes} />
@@ -717,7 +738,63 @@ function Payment({ order }: { order: OrderDetails }) {
           {!order.paidAt && <Row label={t("payment_checked_at")}>{date(order.paymentCheckedAt) ?? "—"}</Row>}
         </>
       )}
+      {order.paymentIssue ? (
+        <p dir="ltr" className="mt-2 rounded-xl bg-warning-weakest p-3 text-sm text-warning">
+          {order.paymentIssue}
+        </p>
+      ) : null}
+      {order.payments.length ? <CardPayments payments={order.payments} /> : null}
     </SectionCard>
+  );
+}
+
+/** Its Just2Pay pages: what each one was told, and a way to ask again */
+function CardPayments({ payments }: { payments: CardPayment[] }) {
+  const t = useTranslations("Payments");
+  const format = useFormatter();
+  const date = dateOf(format);
+  return (
+    <div className="mt-3 space-y-3">
+      <h3 className="text-sm font-semibold text-strong">{t("card_payments")}</h3>
+      {payments.map((p) => (
+        <div key={p.id} className="rounded-xl bg-surface-neutral p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="flex flex-wrap items-center gap-2">
+              <PaymentStatusBadge status={p.status} />
+              {p.sandbox ? <span className="text-xs text-warning">{t("sandbox")}</span> : null}
+            </span>
+            <CheckPaymentButton payment={p} />
+          </div>
+          <div className="mt-1">
+            <Row label={t("amount")}>{moneyOf(format)(p.amount, p.currency)}</Row>
+            <Row label={t("date")}>{date(p.createdAt)}</Row>
+            <Row label={t("checked_at")}>{date(p.checkedAt) ?? "—"}</Row>
+            <Row label={t("reference")}>
+              <span dir="ltr" className="break-all">
+                {p.merchantReference}
+              </span>
+            </Row>
+            {p.paymentId ? (
+              <Row label={t("payment_id")}>
+                <span dir="ltr" className="break-all">
+                  {p.paymentId}
+                </span>
+              </Row>
+            ) : null}
+            {p.reason ? (
+              <Row label={t("reason")}>
+                <span dir="ltr">{p.reason}</span>
+              </Row>
+            ) : null}
+          </div>
+          {p.issue ? (
+            <p dir="ltr" className="pt-1 text-xs text-error">
+              {p.issue}
+            </p>
+          ) : null}
+        </div>
+      ))}
+    </div>
   );
 }
 

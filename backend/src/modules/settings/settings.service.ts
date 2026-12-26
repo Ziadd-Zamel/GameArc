@@ -3,6 +3,8 @@ import { env } from '../../config/env';
 import { publishedKeys } from '../store-pages/store-pages.service';
 import type { StoreSetting } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
+import { just2payConfigured } from '../payments/just2pay';
+import { paymentMethods } from '../payments/payment-choice';
 import type { FirstPurchaseLevel, UpdateSettingsBody } from './settings.schema';
 
 const ID = 'store';
@@ -39,6 +41,14 @@ export async function update(data: UpdateSettingsBody) {
   if (data.requirePhoneOtp && env.SMS_PROVIDER === 'off') {
     throw ApiError.badRequest('Set up an SMS provider before asking for a sign-up code');
   }
+  const { just2payEnabled, cashlyEnabled } = data;
+  if (just2payEnabled !== undefined || cashlyEnabled !== undefined) {
+    // One provider at a time: switching one on switches the other off, and one is always on
+    const just2pay = just2payEnabled ?? !cashlyEnabled;
+    if (just2pay === cashlyEnabled) throw ApiError.badRequest('Exactly one way to pay must be switched on');
+    if (just2pay && !just2payConfigured()) throw ApiError.badRequest('Just2Pay is not set up on this server');
+    data = { ...data, just2payEnabled: just2pay, cashlyEnabled: !just2pay };
+  }
   const value = await prisma.storeSetting.update({ where: { id: ID }, data });
   cached = { value, at: Date.now() };
   return view(value);
@@ -71,6 +81,8 @@ export async function getPublic() {
       : null,
     ordersEnabled: s.ordersEnabled && !s.maintenanceMode,
     maxOrderQuantity: s.maxOrderQuantity,
+    /** The ways to pay that work now: each with what it takes (CARD, WALLET, INSTAPAY) */
+    paymentMethods: await paymentMethods(),
     /** Sign-up and checkout-register need the SMS code: call /auth/register/send-otp first, then send `otp` */
     requirePhoneOtp: s.requirePhoneOtp,
     maintenance: {

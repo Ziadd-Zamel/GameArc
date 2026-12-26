@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, type ProductKind } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/api-error';
 import { availableTopup, searchWhere, toUsd } from '../catalog/catalog.compare';
@@ -7,6 +7,7 @@ import { type ExchangeRates, getRates } from '../exchange-rates/exchange-rates.s
 import { removeUpload, uploadUrl } from '../uploads/uploads.service';
 import { amountOff } from '../discounts/discounts.pricing';
 import { getAdapter, supportedProviderSlugs } from '../providers/adapters';
+import { STEAM_SKU_PREFIX } from '../providers/adapters/galaxylink-steam';
 import type {
   CreatePackageBody,
   OfferSearchQuery,
@@ -36,6 +37,7 @@ export const topupSelect = {
   stockQuantity: true,
   regionCode: true,
   regionName: true,
+  priceEndsAt: true,
   lastSyncedAt: true,
   provider: providerSelect,
   parent: { select: { name: true, imageUrl: true } },
@@ -80,6 +82,8 @@ export type OfferView = {
   /** Where it works, read from its name and region (GLB, US, MY/SG…) */
   region: string;
   regionName: string | null;
+  /** When the supplier's sale price ends (Steam games) */
+  priceEndsAt: Date | null;
   lastSyncedAt: Date | null;
 };
 
@@ -103,6 +107,7 @@ export function fromTopup(r: TopupRow, rates: ExchangeRates | null): OfferView {
         ? g2bulkComparisonRegion(r.name, family, r.providerSku ?? undefined)
         : regionOf({ name: r.name, family, regionCode: r.regionCode, regionName: r.regionName }),
     regionName: r.regionName,
+    priceEndsAt: r.priceEndsAt,
     lastSyncedAt: r.lastSyncedAt,
   };
 }
@@ -131,6 +136,7 @@ export function fromGiftCard(r: GiftCardRow, rates: ExchangeRates | null): Offer
             regionName: r.regionName,
           }),
     regionName: r.regionName,
+    priceEndsAt: null,
     lastSyncedAt: r.lastSyncedAt,
   };
 }
@@ -143,11 +149,68 @@ export const usable = (o: OfferView) =>
   (o.inStock === true || (o.inStock === null && o.kind === 'TOPUP' && o.provider.slug === 'g2bulk'));
 
 /** The item an order would go to: the cheapest usable one */
-function bestOf(offers: OfferView[]) {
+export function bestOf(offers: OfferView[]) {
   return offers.filter(usable).sort((a, b) => a.priceUsd! - b.priceUsd!)[0] ?? null;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** The price that leaves marginPct of itself as profit, as a whole number rounded up */
+export const priceWithMargin = (cost: number, marginPct: number) =>
+  Math.ceil(round2(cost / (1 - marginPct / 100)));
+
+/**
+ * Works out every automatic price again (or one package's) from today's supplier cost and exchange rate. A discount
+ * keeps its rule. With no cost or no rate the price stays: the order's own live price check protects it.
+ */
+export async function applyAutoPrices(packageId?: string) {
+  const [rates, rows] = await Promise.all([
+    getRates().catch(() => null),
+    prisma.packagePrice.findMany({
+      where: { autoMarginPct: { not: null }, ...(packageId && { packageId }) },
+      select: {
+        id: true,
+        price: true,
+        compareAtPrice: true,
+        autoMarginPct: true,
+        discountType: true,
+        discountValue: true,
+        zone: { select: { currencyCode: true } },
+        package: { select: { offers: { select: { topup: { select: topupSelect } } } } },
+      },
+    }),
+  ]);
+  const updates = rows.flatMap((row) => {
+    const best = bestOf(row.package.offers.flatMap((o) => (o.topup ? [fromTopup(o.topup, rates)] : [])));
+    const rate = rates?.rates[row.zone.currencyCode.toUpperCase()];
+    if (!best?.priceUsd || !rate) return [];
+    const full = new Prisma.Decimal(priceWithMargin(best.priceUsd * rate, Number(row.autoMarginPct)));
+    const off =
+      row.discountType && row.discountValue
+        ? amountOff({ type: row.discountType, value: row.discountValue, maxDiscount: null }, full)
+        : null;
+    // A discount set while the game was dear never takes it below what it costs us now
+    const floor = new Prisma.Decimal(best.priceUsd * rate).ceil();
+    const price = off ? Prisma.Decimal.min(full, Prisma.Decimal.max(off.total, floor)) : full;
+    const compareAtPrice = price.lt(full) ? full : null;
+    const same =
+      price.eq(row.price) &&
+      (compareAtPrice && row.compareAtPrice
+        ? compareAtPrice.eq(row.compareAtPrice)
+        : compareAtPrice === row.compareAtPrice);
+    return same
+      ? []
+      : [
+          // updateMany: a price saved again meanwhile has a new row, and no longer stops the others
+          prisma.packagePrice.updateMany({
+            where: { id: row.id, autoMarginPct: row.autoMarginPct },
+            data: { price, compareAtPrice },
+          }),
+        ];
+  });
+  if (updates.length) await prisma.$transaction(updates);
+  return updates.length;
+}
 
 type ValueCandidate = {
   id: string;
@@ -274,6 +337,7 @@ export async function getTree(productId: string) {
                 compareAtPrice: true,
                 discountType: true,
                 discountValue: true,
+                autoMarginPct: true,
               },
             },
             offers: {
@@ -379,6 +443,7 @@ export async function getTree(productId: string) {
                 compareAtPrice: p.compareAtPrice?.toString() ?? null,
                 discountType: p.discountType,
                 discountValue: p.discountValue?.toString() ?? null,
+                autoMarginPct: p.autoMarginPct === null ? null : Number(p.autoMarginPct),
                 cost,
                 profit,
                 marginPct: profit !== null && price > 0 ? Math.round((profit / price) * 1000) / 10 : null,
@@ -401,11 +466,11 @@ export async function searchOffers(productId: string, query: OfferSearchQuery) {
   ];
 
   const offers =
-    product.kind === 'TOPUP'
+    product.kind !== 'GIFT_CARD'
       ? (
           await prisma.topup.findMany({
             where: {
-              providerSku: { not: null },
+              providerSku: skuOf(product.kind),
               providerId: { not: null },
               provider: { slug: { in: supportedProviderSlugs } },
               AND: [
@@ -499,10 +564,14 @@ export async function sortRegions(productId: string, ids: string[]) {
   );
 }
 
+/** Steam games are saved with the top-ups, under SKUs of their own: neither product type may link the other's */
+const skuOf = (kind: ProductKind) =>
+  kind === 'STEAM_GAME' ? { startsWith: STEAM_SKU_PREFIX } : { not: { startsWith: STEAM_SKU_PREFIX } };
+
 // ── Packages ────────────────────────────────────────────────────────────
 
 /** Zones must exist; provider items must exist and be of the product's kind */
-async function assertLinks(kind: 'TOPUP' | 'GIFT_CARD', prices?: { zoneId: string }[], offerIds?: string[]) {
+async function assertLinks(kind: ProductKind, prices?: { zoneId: string }[], offerIds?: string[]) {
   if (prices?.length) {
     const zoneIds = prices.map((p) => p.zoneId);
     const found = await prisma.zone.count({ where: { id: { in: zoneIds } } });
@@ -511,12 +580,12 @@ async function assertLinks(kind: 'TOPUP' | 'GIFT_CARD', prices?: { zoneId: strin
   if (offerIds?.length) {
     const provider = { slug: { in: supportedProviderSlugs.filter((slug) => getAdapter(slug)?.placeOrder) } };
     const found =
-      kind === 'TOPUP'
-        ? await prisma.topup.count({ where: { id: { in: offerIds }, providerSku: { not: null }, provider } })
+      kind !== 'GIFT_CARD'
+        ? await prisma.topup.count({ where: { id: { in: offerIds }, providerSku: skuOf(kind), provider } })
         : await prisma.giftCard.count({ where: { id: { in: offerIds }, provider } });
     if (found !== offerIds.length) {
       throw ApiError.badRequest(
-        kind === 'TOPUP'
+        kind !== 'GIFT_CARD'
           ? 'Only top-up packages from supported ordering providers can be linked'
           : 'Only gift cards from supported ordering providers can be linked',
       );
@@ -525,7 +594,7 @@ async function assertLinks(kind: 'TOPUP' | 'GIFT_CARD', prices?: { zoneId: strin
 }
 
 /** Codes are never sent to an account: only a top-up can be delivered twice to one */
-function assertDouble(kind: 'TOPUP' | 'GIFT_CARD', deliverTimes?: number) {
+function assertDouble(kind: ProductKind, deliverTimes?: number) {
   if (kind !== 'TOPUP' && (deliverTimes ?? 1) > 1)
     throw ApiError.badRequest('Only top-up packages can be delivered twice');
 }
@@ -540,6 +609,12 @@ function assertDiscounts(prices?: CreatePackageBody['prices']) {
   }
 }
 
+/** Only a Steam game's price follows its supplier */
+function assertAuto(kind: ProductKind, prices?: CreatePackageBody['prices']) {
+  if (kind !== 'STEAM_GAME' && prices?.some((p) => p.autoMarginPct !== null))
+    throw ApiError.badRequest('Only Steam games can have an automatic price');
+}
+
 /** A group must be one of the product's own */
 async function assertGroup(productId: string, groupId: string | null | undefined) {
   if (!groupId) return;
@@ -550,13 +625,14 @@ async function assertGroup(productId: string, groupId: string | null | undefined
   if (!group) throw ApiError.badRequest('That group is not on this product');
 }
 
-const offerRows = (kind: 'TOPUP' | 'GIFT_CARD', offerIds: string[]) =>
-  offerIds.map((id) => (kind === 'TOPUP' ? { topupId: id } : { giftCardId: id }));
+const offerRows = (kind: ProductKind, offerIds: string[]) =>
+  offerIds.map((id) => (kind !== 'GIFT_CARD' ? { topupId: id } : { giftCardId: id }));
 
 export async function createPackage(productId: string, linkId: string, data: CreatePackageBody) {
   const product = await productOrThrow(productId);
   assertDouble(product.kind, data.deliverTimes);
   assertDiscounts(data.prices);
+  assertAuto(product.kind, data.prices);
   await regionLinkOrThrow(productId, linkId);
   await Promise.all([
     assertLinks(product.kind, data.prices, data.offerIds),
@@ -567,7 +643,7 @@ export async function createPackage(productId: string, linkId: string, data: Cre
     where: { productRegionId: linkId },
     _max: { sortOrder: true },
   });
-  return prisma.productPackage.create({
+  const created = await prisma.productPackage.create({
     data: {
       productRegionId: linkId,
       nameEn: data.nameEn,
@@ -587,6 +663,8 @@ export async function createPackage(productId: string, linkId: string, data: Cre
     },
     select: { id: true },
   });
+  if (product.kind === 'STEAM_GAME') await applyAutoPrices(created.id);
+  return created;
 }
 
 /** prices and offerIds, when sent, replace the package's whole list */
@@ -594,6 +672,7 @@ export async function updatePackage(productId: string, packageId: string, data: 
   const product = await productOrThrow(productId);
   assertDouble(product.kind, data.deliverTimes);
   assertDiscounts(data.prices);
+  assertAuto(product.kind, data.prices);
   const current = await packageOrThrow(productId, packageId);
   await Promise.all([
     assertLinks(product.kind, data.prices, data.offerIds),
@@ -617,6 +696,7 @@ export async function updatePackage(productId: string, packageId: string, data: 
       }
     }
   });
+  if (product.kind === 'STEAM_GAME') await applyAutoPrices(packageId);
   // A replaced or removed picture is no longer used
   if (data.imagePath !== undefined && data.imagePath !== current.imagePath)
     await removeUpload(current.imagePath, 'products');

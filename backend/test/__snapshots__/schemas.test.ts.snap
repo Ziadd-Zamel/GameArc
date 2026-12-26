@@ -664,6 +664,12 @@ exports[`modules/orders/orders.schema.ts > empty input: same defaults and missin
       "ok": false,
     },
   },
+  "payBody": {
+    "asExported": {
+      "data": {},
+      "ok": true,
+    },
+  },
   "placeOrderBody": {
     "asExported": {
       "missing": [
@@ -711,6 +717,22 @@ exports[`modules/orders/orders.schema.ts > empty input: same defaults and missin
       "ok": false,
     },
   },
+  "steamInviteBody": {
+    "asExported": {
+      "missing": [
+        "inviteUrl",
+      ],
+      "ok": false,
+    },
+  },
+  "steamInviteField": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+  },
   "verifyPlayerBody": {
     "asExported": {
       "missing": [
@@ -718,6 +740,20 @@ exports[`modules/orders/orders.schema.ts > empty input: same defaults and missin
         "packageId",
       ],
       "ok": false,
+    },
+  },
+}
+`;
+
+exports[`modules/payments/payment-providers.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "listPaymentsQuery": {
+    "asExported": {
+      "data": {
+        "limit": 20,
+        "page": 1,
+      },
+      "ok": true,
     },
   },
 }
@@ -1003,6 +1039,54 @@ exports[`modules/settings/settings.schema.ts > empty input: same defaults and mi
     "plainObject": {
       "data": {},
       "ok": true,
+    },
+  },
+}
+`;
+
+exports[`modules/steam-games/steam-games.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "addEditionsBody": {
+    "asExported": {
+      "missing": [
+        "marginPct",
+        "packageIds",
+      ],
+      "ok": false,
+    },
+  },
+  "addGameBody": {
+    "asExported": {
+      "missing": [
+        "appId",
+        "marginPct",
+      ],
+      "ok": false,
+    },
+  },
+  "listAddedQuery": {
+    "asExported": {
+      "data": {
+        "limit": 20,
+        "page": 1,
+      },
+      "ok": true,
+    },
+  },
+  "saveEditionsBody": {
+    "asExported": {
+      "missing": [
+        "editions",
+      ],
+      "ok": false,
+    },
+  },
+  "searchGamesQuery": {
+    "asExported": {
+      "missing": [
+        "search",
+      ],
+      "ok": false,
     },
   },
 }

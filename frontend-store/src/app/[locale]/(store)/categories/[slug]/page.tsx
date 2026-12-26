@@ -37,7 +37,7 @@ type Props = {
 };
 
 const LIMIT = 24;
-const KIND_VALUES: ProductKind[] = ["TOPUP", "GIFT_CARD"];
+const KIND_VALUES: ProductKind[] = ["TOPUP", "GIFT_CARD", "STEAM_GAME"];
 
 /** The page and filter from the address, with anything odd falling back to page 1 / all types */
 function readQuery(query: { page?: string; kind?: string }) {

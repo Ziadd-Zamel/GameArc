@@ -8,6 +8,7 @@ import { startAlerts } from './modules/alerts/alerts.service';
 import { startAuthCleanup } from './modules/auth/auth.cleanup';
 import { refreshRates } from './modules/exchange-rates/exchange-rates.service';
 import { startSyncScheduler } from './modules/providers/providers.scheduler';
+import { startSteamRefresh } from './modules/steam-games/steam-games.service';
 import { recoverInterruptedSyncs } from './modules/providers/providers.sync';
 
 function startWorker() {
@@ -69,6 +70,7 @@ process.on('uncaughtException', (err) => {
 if (cluster.isPrimary) {
   void recoverInterruptedSyncs();
   startSyncScheduler(env.PROVIDER_SYNC_INTERVAL_MINUTES);
+  if (env.PROVIDER_SYNC_INTERVAL_MINUTES > 0) startSteamRefresh();
   // Buys paid orders from the providers: only here, so no order is ever worked on by two processes
   startFulfillment();
   // Deletes expired tokens, codes and dead sessions

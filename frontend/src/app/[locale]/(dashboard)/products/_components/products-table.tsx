@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, Eye, Gift, Package, Store, Zap } from "lucide-react";
+import { CircleCheck, Eye, Gamepad2, Gift, Package, Plus, Store, Zap } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import PageHeader from "@/components/shared/page-header";
 import { TableBuilder } from "@/components/shared/table/table-builder";
@@ -21,7 +21,7 @@ const PRODUCTS_COLUMNS = [
   { headName: "Products.actions", className: "w-[150px]" },
 ];
 
-const KIND_ICON = { TOPUP: Zap, GIFT_CARD: Gift } as const;
+const KIND_ICON = { TOPUP: Zap, GIFT_CARD: Gift, STEAM_GAME: Gamepad2 } as const;
 
 type ProductsTableProps = {
   products: ProductListRow[];
@@ -48,8 +48,14 @@ export default function ProductsTable({
       <PageHeader
         title={t("title")}
         description={t("description", { count: responsePagination.total })}
-        linkLabel={t("add_product")}
-        href={`/products/add-edit-products`}
+        action={
+          <Button size="md" className="rounded-lg" asChild>
+            <Link href="/products/add-edit-products">
+              <Plus className="size-4" />
+              {t("add_product")}
+            </Link>
+          </Button>
+        }
       />
 
       <ProductsFilters categories={categories} />

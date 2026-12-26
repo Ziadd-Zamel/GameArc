@@ -109,6 +109,7 @@ export async function runSync(providerId: string): Promise<void> {
       prisma.$executeRaw`
         UPDATE "topups" SET "inStock" = false, "updatedAt" = (now() AT TIME ZONE 'UTC')
         WHERE "providerId" = ${providerId} AND "providerSku" IS NOT NULL AND "inStock" IS DISTINCT FROM false
+          AND "providerSku" NOT LIKE 'steam:%' -- not in this catalogue: steam-games.service keeps them fresh
           AND NOT ("providerSku" = ANY(${[...seenTopups]}::text[]))`,
       prisma.$executeRaw`
         UPDATE "gift_cards" SET "inStock" = false, "updatedAt" = (now() AT TIME ZONE 'UTC')

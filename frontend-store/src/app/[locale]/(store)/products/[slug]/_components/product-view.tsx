@@ -6,6 +6,7 @@ import {
   ArrowRightIcon,
   BadgePercentIcon,
   ChevronDownIcon,
+  Gamepad2Icon,
   InfoIcon,
   ShieldCheckIcon,
   ZapIcon,
@@ -36,6 +37,7 @@ import { htmlToPlainText } from "@/lib/utils/page-html";
 import { checkoutHref, parseDraft, readDraftText, saveDraft, subscribeDraft } from "@/lib/purchase/draft";
 
 import { useQuote, useSession } from "@/hooks";
+import { findSteamInvite } from "@/lib/utils/steam-invite";
 import { toMoney } from "@/lib/utils/localize";
 
 import { ProductReviews } from "./product-reviews";
@@ -166,7 +168,9 @@ export default function ProductView({
   const [errors, setErrors] = React.useState<ReturnType<typeof checkAccount>>({});
   // A saved account was chosen: the account step starts again with it (the ID field keeps its own text)
   const [picks, setPicks] = React.useState(0);
-  const [notice, setNotice] = React.useState<"pick" | "fixFields" | "outOfStock" | "closed" | null>(null);
+  const [notice, setNotice] = React.useState<
+    "pick" | "fixFields" | "confirmSteam" | "outOfStock" | "closed" | null
+  >(null);
 
   // Back from checkout to change something: this product's saved choice is filled in again, once, after hydration.
   // A game password is not (it is never shown back): it has to be typed again.
@@ -193,12 +197,14 @@ export default function ProductView({
     }
   }
 
+  const steam = view.kind === "STEAM_GAME";
   const total = pkg ? pkg.price : null;
 
   // Told only when this package really gets it: the API knows who bought before and what the package can give
   const session = useSession();
   const mayDiscount =
     firstPurchase &&
+    !steam &&
     ordersEnabled &&
     pkg?.inStock &&
     firstPurchase.levels?.some((l) => pkg.price >= l.from && (l.to === null || pkg.price < l.to)) &&
@@ -278,14 +284,17 @@ export default function ProductView({
     const found = checkAccount(view.fields, account, view.slug);
     setErrors(found);
     if (Object.keys(found).length) {
-      setNotice("fixFields");
+      setNotice(found.STEAM_INVITE === "confirmSteam" ? "confirmSteam" : "fixFields");
       document.getElementById("step-account")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     const fields = Object.fromEntries(
       Object.entries(account.fields)
         // A password is sent exactly as typed
-        .map(([k, v]) => [k, k === "PASSWORD" ? v : v?.trim()])
+        .map(([k, v]) => [
+          k,
+          k === "PASSWORD" ? v : (k === "STEAM_INVITE" && findSteamInvite(v ?? "")) || v?.trim(),
+        ])
         .filter(([, v]) => v),
     ) as CheckoutFieldValues;
     saveDraft({
@@ -324,8 +333,16 @@ export default function ProductView({
   // Under the Buy button: what the delivery and refund policies say
   const promises = [
     {
-      icon: <ZapIcon aria-hidden />,
-      text: t(login ? "promise.login" : view.kind === "GIFT_CARD" ? "promise.code" : "promise.topup"),
+      icon: steam ? <Gamepad2Icon aria-hidden /> : <ZapIcon aria-hidden />,
+      text: t(
+        login
+          ? "promise.login"
+          : view.kind === "GIFT_CARD"
+            ? "promise.code"
+            : steam
+              ? "promise.steam"
+              : "promise.topup",
+      ),
     },
     {
       icon: <ShieldCheckIcon aria-hidden />,
@@ -359,6 +376,7 @@ export default function ProductView({
       ))}
     </ul>
   );
+  const pkgTitle = t(steam ? "editionTitle" : "pkgTitle");
   const asksAccount = view.fields.length > 0 && !soldOut;
 
   // Steps are numbered only when there are several (region, package, account)
@@ -679,12 +697,12 @@ export default function ProductView({
             ) : null}
 
             <section id="step-package" className={cn(card, "scroll-mt-24")}>
-              <StepHead n={numbered ? ++step : null} title={t("pkgTitle")} />
+              <StepHead n={numbered ? ++step : null} title={pkgTitle} />
               {region ? (
                 <PackageOptions
                   key={`${region.id}-${restored}`}
                   variant="amount"
-                  label={t("pkgTitle")}
+                  label={pkgTitle}
                   groups={region.groups}
                   value={pkgId}
                   onValueChange={(id) => {
@@ -701,7 +719,7 @@ export default function ProductView({
 
             {asksAccount ? (
               <section id="step-account" className={cn(card, "scroll-mt-24")}>
-                <StepHead n={numbered ? ++step : null} title={t("accountTitle")} />
+                <StepHead n={numbered ? ++step : null} title={t(steam ? "steam.title" : "accountTitle")} />
                 <div className="flex flex-col gap-3.5">
                   <div className="rounded-[16px] bg-field-panel p-2 sm:rounded-[18px] sm:p-5">
                     <SavedAccounts productId={view.id} current={account.fields} onPick={pickSaved} />

@@ -27,11 +27,11 @@ DO $$ BEGIN
     RAISE EXCEPTION 'A price is for a country that is different here'; END IF;
   IF EXISTS (SELECT FROM providers WHERE "syncStatus" = 'RUNNING') THEN
     RAISE EXCEPTION 'A supplier sync is running: try again when it ends'; END IF;
-  IF EXISTS (SELECT FROM orders WHERE status IN ('PAID', 'PROCESSING')) THEN
+  IF EXISTS (SELECT FROM orders WHERE status IN ('PAID', 'PROCESSING') AND "waitingFor" IS NULL) THEN
     RAISE EXCEPTION 'An order is being delivered: try again when it ends'; END IF;
-  IF EXISTS (SELECT FROM orders o WHERE status = 'PENDING_PAYMENT' AND "packageId" IS NOT NULL
+  IF EXISTS (SELECT FROM orders o WHERE (status = 'PENDING_PAYMENT' OR "waitingFor" IS NOT NULL) AND "packageId" IS NOT NULL
       AND NOT EXISTS (SELECT FROM src WHERE tbl = 'product_packages' AND doc->>'id' = o."packageId")) THEN
-    RAISE EXCEPTION 'A customer is paying for a package this would remove: try again later'; END IF;
+    RAISE EXCEPTION 'A customer is paying for, or waits for, a package this would remove: try again later'; END IF;
 END $$;
 
 CREATE TEMP TABLE result (ord serial, what text, removed int, added int, changed int) ON COMMIT DROP;

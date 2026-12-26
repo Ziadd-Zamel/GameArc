@@ -10,6 +10,8 @@ interface ProductsQuery {
   status?: ProductStatus;
   kind?: ProductKind;
   categoryId?: string;
+  /** Leaves out the Steam games, which have a section of their own */
+  withoutSteam?: boolean;
 }
 
 export async function getProducts({
@@ -19,6 +21,7 @@ export async function getProducts({
   status,
   kind,
   categoryId,
+  withoutSteam,
 }: ProductsQuery = {}) {
   return api.get<Paginated<ProductListRow>>("/products", {
     query: {
@@ -27,6 +30,7 @@ export async function getProducts({
       search,
       kind,
       categoryId,
+      withoutSteam: withoutSteam ? "true" : undefined,
       isActive: status === "active" ? "true" : status === "inactive" ? "false" : undefined,
     },
   });

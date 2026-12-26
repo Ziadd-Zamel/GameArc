@@ -41,6 +41,16 @@ declare type EmailCodeSent = { expiresInSeconds: number; resendInSeconds: number
 /** What the customer typed at checkout, by field kind */
 declare type CheckoutFieldValues = Partial<Record<CheckoutFieldKind, string>>;
 
+/** CASHLY: e-wallets and InstaPay. JUST2PAY: bank cards */
+declare type PaymentProvider = "CASHLY" | "JUST2PAY";
+/** sandbox: its payments are simulated, no money moves */
+declare type PaymentMethod = {
+  provider: PaymentProvider;
+  sandbox: boolean;
+  /** What its page takes. Missing from an older API: cards for Just2Pay */
+  accepts?: ("CARD" | "WALLET" | "INSTAPAY")[];
+};
+
 declare type CustomerOrder = {
   id: string;
   number: number;
@@ -70,11 +80,15 @@ declare type CustomerOrder = {
   createdAt: IsoDate;
   paidAt: IsoDate | null;
   completedAt: IsoDate | null;
+  /** The way to pay it was last sent to */
+  paymentProvider: PaymentProvider;
   /** Where to pay, while the order waits for payment */
   paymentUrl: string | null;
   paymentAmount: DecimalString | null;
   /** Its last payment was refused, cancelled or ran out */
   paymentFailed: boolean;
+  /** A Steam gift waits for the customer: to accept it in Steam, or to send a new invite link */
+  waitingFor: "ACCEPT_GIFT" | "NEW_INVITE" | null;
 };
 
 /** One of my orders (GET /orders/me, /orders/me/:id) */

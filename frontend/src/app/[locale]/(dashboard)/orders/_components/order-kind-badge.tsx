@@ -1,6 +1,6 @@
 "use client";
 
-import { Gift, KeyRound, Zap } from "lucide-react";
+import { Gamepad2, Gift, KeyRound, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 
@@ -10,9 +10,11 @@ export function OrderKindBadge({ order }: { order: Pick<OrderListItem, "kind" | 
   const [Icon, label, variant] =
     order.kind === "GIFT_CARD"
       ? ([Gift, "kind_gift_card", "neutral"] as const)
-      : order.loginTopup
-        ? ([KeyRound, "kind_login_topup", "warning"] as const)
-        : ([Zap, "kind_topup", "primary"] as const);
+      : order.kind === "STEAM_GAME"
+        ? ([Gamepad2, "kind_steam_game", "info"] as const)
+        : order.loginTopup
+          ? ([KeyRound, "kind_login_topup", "warning"] as const)
+          : ([Zap, "kind_topup", "primary"] as const);
   return (
     <Badge variant={variant} tone="subtle" shape="rounded">
       <Icon className="size-3.5" />

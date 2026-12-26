@@ -229,7 +229,7 @@ function ProductInfo({
   /** Characters after which the description folds. */
   fold?: number;
   /** A gift card's tabs speak of the card and redeeming it, not the game and topping up */
-  kind?: "TOPUP" | "GIFT_CARD";
+  kind?: ProductKind;
 }) {
   const t = useTranslations("Store");
   const gift = kind === "GIFT_CARD";
@@ -249,7 +249,7 @@ function ProductInfo({
     steps?.length
       ? {
           value: "how",
-          label: gift ? t("howToRedeem") : t("howTo"),
+          label: gift ? t("howToRedeem") : kind === "STEAM_GAME" ? t("howToSteam") : t("howTo"),
           content: <HowTo steps={steps} heading={false} />,
         }
       : null,

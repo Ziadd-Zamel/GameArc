@@ -11,6 +11,9 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { SteamInviteField } from "@/components/features/product/steam-invite-field";
+import { findSteamInvite } from "@/lib/utils/steam-invite";
 import { latinDigits } from "@/lib/utils/latin-digits";
 import { SearchableSelect } from "@/components/ui/combobox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -24,6 +27,7 @@ import { isServiceError } from "@/lib/errors/service-error";
  *    the button goes and a note asks the customer to read the ID again.
  *  - SERVER_ID: a list when the game gives one (GET /orders/servers, its listId goes with the order), else typed.
  *  - USERNAME, EMAIL, PHONE: plain fields.
+ *  - STEAM_INVITE: a Steam game's invite link (SteamInviteField), with two things to confirm before buying.
  *  - PASSWORD: only on login top-ups (the supplier signs in to the account). A hidden field, never trimmed, with a
  *    notice on how it is used. The API never shows it back and deletes it once the order is done.
  * Rules mirror the API's (lib/schemas/order.schema.ts). The page asks `check()` before buying.
@@ -35,7 +39,12 @@ export type AccountValues = {
   serverName?: string;
   idState: GameIdState;
   playerName?: string;
+  /** Steam games: what the customer confirmed (the gift can't be accepted otherwise) */
+  confirmed?: Partial<Record<SteamCheck, boolean>>;
 };
+
+const STEAM_CHECKS = ["egypt", "notOwned"] as const;
+type SteamCheck = (typeof STEAM_CHECKS)[number];
 
 // Clear junk is refused before any check: too short or long, one character repeated, or no number in it
 const PLAYER_ID = /^(?=.*\d)(?!(.)\1*$)[\w.\-:#@ ]{4,40}$/;
@@ -49,7 +58,8 @@ const PHONE = /^\+[1-9]\d{7,14}$/;
 /** More servers than this get a search box */
 const LONG_LIST = 12;
 
-type ErrorKey = "required" | "invalidEmail" | "invalidPhone" | "invalidText";
+type ErrorKey =
+  "required" | "invalidEmail" | "invalidPhone" | "invalidText" | "invalidSteam" | "confirmSteam";
 
 /** What is wrong with each field, if anything (the Player ID check only advises: whatever it answers, the order can go on) */
 export function checkAccount(
@@ -68,6 +78,10 @@ export function checkAccount(
     if (f.kind === "PLAYER_ID" && !playerIdPattern(slug).test(value)) out[f.kind] = "invalidText";
     if (f.kind === "EMAIL" && !EMAIL.test(value)) out[f.kind] = "invalidEmail";
     if (f.kind === "PHONE" && !PHONE.test(value)) out[f.kind] = "invalidPhone";
+    if (f.kind === "STEAM_INVITE") {
+      if (!findSteamInvite(value)) out[f.kind] = "invalidSteam";
+      else if (!STEAM_CHECKS.every((k) => v.confirmed?.[k])) out[f.kind] = "confirmSteam";
+    }
   }
   return out;
 }
@@ -261,6 +275,38 @@ export function AccountFields({
               onChange={onIdChange}
             />
           );
+        if (f.kind === "STEAM_INVITE") {
+          const unticked = errors.STEAM_INVITE === "confirmSteam";
+          return (
+            <React.Fragment key={f.kind}>
+              <SteamInviteField
+                label={f.label}
+                value={value.fields.STEAM_INVITE ?? ""}
+                onChange={(v) => set("STEAM_INVITE", v)}
+                error={unticked ? null : err}
+              />
+              <fieldset className="flex flex-col gap-3 border-t border-divider pt-4">
+                <legend className="sr-only">{t("steam.confirm")}</legend>
+                {STEAM_CHECKS.map((k) => (
+                  <label
+                    key={k}
+                    className="group/field flex cursor-pointer items-start gap-2.5 text-[14px] leading-6 text-fg-body"
+                  >
+                    <Checkbox
+                      checked={value.confirmed?.[k] ?? false}
+                      aria-invalid={(unticked && !value.confirmed?.[k]) || undefined}
+                      onCheckedChange={(on) =>
+                        onChange({ ...value, confirmed: { ...value.confirmed, [k]: on === true } })
+                      }
+                    />
+                    <span>{t(`steam.${k}`)}</span>
+                  </label>
+                ))}
+                {unticked ? <FieldError>{err}</FieldError> : null}
+              </fieldset>
+            </React.Fragment>
+          );
+        }
         if (f.kind === "SERVER_ID" && list.length > 0) {
           const pick = (v: string) =>
             set("SERVER_ID", v, {

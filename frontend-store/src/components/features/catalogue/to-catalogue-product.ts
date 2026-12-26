@@ -33,6 +33,8 @@ export function toCatalogueProduct(p: StoreProductCard, locale: string): Catalog
   const ar = locale === "ar";
   const name = p.name;
   const gift = p.kind === "GIFT_CARD";
+  // A Steam game has its one tall cover
+  const [width, height] = gift ? [500, 700] : p.kind === "STEAM_GAME" ? [600, 900] : [1024, 1024];
   const from = p.fromPrice != null ? Number(p.fromPrice) : null;
   const was = p.compareAtPrice != null ? Number(p.compareAtPrice) : null;
   return {
@@ -41,9 +43,7 @@ export function toCatalogueProduct(p: StoreProductCard, locale: string): Catalog
     kind: p.kind,
     name,
     href: `/products/${p.slug}`,
-    art: p.imageUrl
-      ? { src: p.imageUrl, alt: p.imageAlt ?? name, width: gift ? 500 : 1024, height: gift ? 700 : 1024 }
-      : null,
+    art: p.imageUrl ? { src: p.imageUrl, alt: p.imageAlt ?? name, width, height } : null,
     category: { slug: p.category.slug, name: p.category.name },
     login: p.loginTopup,
     regions: p.regionCodes.map((code) => ({ code, name: regionName(code, ar) })),

@@ -99,5 +99,7 @@ export const settingsSchema = z
     maintenanceMode: z.boolean(),
     maintenanceMessageEn: z.string().trim().max(500),
     maintenanceMessageAr: z.string().trim().max(500),
+    just2payEnabled: z.boolean(),
+    cashlyEnabled: z.boolean(),
   })
   .partial();

@@ -230,6 +230,7 @@ Request | Access | Purpose | Handler → operation | Validation / middleware | R
 `GET /api/v1/orders/me` | JWT | My orders | orders.controller.ts:31 listMine → ordersService.listMine | myOrdersQuery, localized | 74
 `GET /api/v1/orders/me/:id` | JWT | One of my orders | orders.controller.ts:34 getMine → ordersService.getMine | localized | 84
 `POST /api/v1/orders/me/:id/cancel` | JWT | Cancel one of my unpaid orders | orders.controller.ts:41 cancelMine → ordersService.cancelMine | localized | 94
+`POST /api/v1/orders/me/:id/steam-invite` | JWT | A new Steam invite link for my order that waits for one (waitingFor NEW_INVITE) | orders.controller.ts sendSteamInvite → ordersService.sendSteamInvite | steamInviteBody, localized, orderLimiter | 162
 `POST /api/v1/orders/me/:id/pay` | JWT | The payment link for one of my unpaid orders (made now if placing the order could not get one) | orders.controller.ts:37 payLink → paymentsService.payLink | localized, orderLimiter | 104
 `GET /api/v1/orders` | orders:read | List orders | orders.controller.ts:59 list → ordersService.list | listOrdersQuery | 109
 `POST /api/v1/orders/admin` | orders:write | Staff: place an order for your own account in a chosen country (to test buying) | orders.controller.ts:55 adminPlace → ordersService.place | adminPlaceOrderBody, orderLimiter | 120
@@ -294,6 +295,18 @@ Request | Access | Purpose | Handler → operation | Validation / middleware | R
 `GET /api/v1/providers/:id/balance` | providers:read | Our live account balance at the provider | providers.controller.ts:19 balance → providersService.getBalance | idParams | 38
 `POST /api/v1/providers/:id/sync` | providers:write | sync | providers.controller.ts:23 sync → providersService.startSync | idParams | 49
 
+### payments/payment-providers.routes.ts
+
+Related tests · backend/test/just2pay.test.ts. How card payments work: [JUST2PAY.md](JUST2PAY.md)
+
+Request | Purpose
+---|---
+`POST /api/v1/webhooks/just2pay` | Just2Pay's signed events (just2pay.webhook.ts)
+`GET /api/v1/payment-providers` | Whether Cashly and Just2Pay are set up, switched on and answering (never a key)
+`POST /api/v1/payment-providers/just2pay/test` | Does the key work, and what can be paid with (card, wallet, InstaPay)
+`GET /api/v1/payment-providers/payments` | Card payments, newest first (status, issues)
+`POST /api/v1/payment-providers/payments/:id/check` | Ask Just2Pay about one payment now
+
 ### regions/regions.routes.ts
 
 Related tests · direct path match not verified
@@ -315,6 +328,21 @@ Request | Access | Purpose | Handler → operation | Validation / middleware | R
 `GET /api/v1/settings/public` | Public | Store name, support and social links, maintenance (for the store front) | settings.controller.ts:9 getPublic → settingsService.getPublic | localized | 18
 `GET /api/v1/settings` | settings:read | All store settings | settings.controller.ts:5 get → settingsService.get | — | 21
 `PUT /api/v1/settings` | settings:write | Change store settings (only the fields sent) | settings.controller.ts:13 update → settingsService.update | updateSettingsBody | 31
+
+### steam-games/steam-games.routes.ts
+
+Related tests · backend/test/steam-gifts.test.ts
+
+Request | Purpose
+---|---
+`GET /api/v1/steam-games` | GalaxyLink's Steam games by name or AppID, with each edition's cost now
+`GET /api/v1/steam-games/ready` | The games whose Arabic and English texts are written (ready-games.ts)
+`POST /api/v1/steam-games` | Add a game as a hidden product: pictures, texts, editions, prices
+`POST /api/v1/steam-games/refresh` | Prices and stock of the added games now
+`GET /api/v1/steam-games/added` | The games in the store, with each edition's price, cost and profit
+`GET /api/v1/steam-games/:id/editions` | One added game, and the supplier's editions it does not sell yet
+`PUT /api/v1/steam-games/:id/editions` | Set the profit, discount and visibility of editions; the price follows the cost
+`POST /api/v1/steam-games/:id/editions` | Sell more editions of an added game
 
 ### store-pages/store-pages.routes.ts
 
@@ -418,6 +446,16 @@ Backend paths here start in `backend/src/modules/`. S starts in `frontend-store/
 5. payments/payments.service.ts:44–122 builds a payment page and supports owner retry. payments/cashly.ts:120–166 creates the page and fetches payment state. The browser return is for navigation. payments/payments.routes.ts:15–53 validates raw signature and parses the event via payments/cashly.ts:185–221. confirmPayment and verifyPayment check mode when supplied, paid status, merchant reference or invoice, minimum piasters and stated currencies. A conditional transition handles concurrent notifications. Duplicate and missed payments have separate handling. checkUnpaidInvoices supplies a second path (payments/payments.service.ts:184–225,267–343,375–421).
 6. Auto-fulfilment or sandbox wakes the worker (payments/payments.service.ts:335). Staff can release a paid order (orders/orders.service.ts:723). orders/orders.fulfillment.ts:105–157,224–285 checks work due, outstanding quantities, server affinity, modes, previous failures since retry and balance. It records UNKNOWN **before** calling placeOrder. Definite failures may move to the next offer if tryNextProvider permits. UNKNOWN stops further purchases pending reconciliation. PROCESSING counts as in flight. Partial delivery with no outstanding attempt can end FAILED (lines 302–390). costOf and complete finish accounting at lines 396–409.
 7. R/orders/[id]/_components/order-view.tsx:36–46 clears the draft and polls with useMyOrder (S/hooks/use-orders.ts:111). orders/orders.service.ts:399–426 serves personal history and detail. customerView at lines 46–76 exposes codes for completed, failed or refunded orders and payment URLs only while pending.
+
+### Steam games (gifts)
+
+Products of kind STEAM_GAME are bought from GalaxyLink as Steam gifts, for accounts in Egypt (Steam region TR there).
+
+1. **Adding.** Dashboard → Steam games → Add a game. Steam games have their own section (list, add page, edit page) and are left out of the Products list. The game becomes a hidden product; its pictures go to that environment's own storage and its texts come from the code (steam-games/ready-games.ts, or a plain text for other games), so a game is added the same way on every environment. Its editions are `topups` rows with the SKU `steam:<region>:<AppID>:<packageId>`, left out of the normal catalogue sync.
+2. **Price.** `PackagePrice.autoMarginPct` keeps the price at cost ÷ (1 − margin), rounded up, after every refresh (30 minutes, with the provider sync turned on). Steam sales end, so a fixed price can fall below cost.
+3. **Buying.** The checkout field STEAM_INVITE is a quick invite link. One gift per order, never a double, no first-purchase discount.
+4. **Delivery.** The order stays PROCESSING with `Order.waitingFor`: ACCEPT_GIFT (sent, the customer accepts it in Steam) or NEW_INVITE (the link did not work and nothing is held by the supplier: the customer sends another, or staff cancel). Each step sends an email.
+5. **Outside Production** gifts are only simulated: sent after 15 seconds, accepted after 90. A link ending in `/BADLINK` asks for a new one. GalaxyLink itself has no test mode.
 
 ### B. Pricing
 
@@ -586,6 +624,7 @@ CASHLY_SECRET_KEY | Cashly API access | 139 | 86
 CASHLY_WEBHOOK_SECRET | Cashly event verification | 140 | 87
 CASHLY_BASE_URL | Payment API origin | 141 | —
 CASHLY_SANDBOX | Payment environment | 146 | 88
+JUST2PAY_ENABLED, _API_URL, _API_KEY, _WEBHOOK_SECRET, _SANDBOX | Card payments, simulated only ([JUST2PAY.md](JUST2PAY.md)) | config/env.ts | docker-compose.prod.yml
 SMS_PROVIDER | SMS transport | 152 | 84
 CODES_ENCRYPTION_KEY | Voucher encryption | 158 | 69
 PROVIDER_LOOKUP_DAILY_LIMIT | Player lookup budget | 167 | 103

@@ -8,12 +8,14 @@ import { Amount } from "@/components/features/catalogue/price";
 import { CardHeader, DetailsIcon, OrderIcon } from "@/components/features/order/card-header";
 import { CopyCode } from "@/components/features/order/copy-code";
 import { OrderStatusBadge } from "@/components/features/order/order-status-badge";
+import { PaymentChoice, pickMethod } from "@/components/features/payment/payment-choice";
 import { OrderThumb } from "@/components/features/order/order-thumb";
 import { OrderRow } from "@/components/features/order/order-row";
 import { Alert } from "@/components/ui/alert";
 import { WhatsappIcon } from "@/components/features/layout/brand-icons";
 import { whatsappHref } from "@/lib/store-contact";
 import { buyAgain } from "@/lib/purchase/draft";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,12 +35,13 @@ import { toMoney } from "@/lib/utils/localize";
 import { splitCodes } from "@/lib/utils/split-codes";
 import { HowTo } from "@/components/features/product/content";
 
+import { NewSteamInvite } from "./new-steam-invite";
 import { OrderReview } from "./order-review";
 
 /*
  * What an order's page shows: the status on top, in words for what was bought (a gift card, an ID top-up or a login
  * top-up); under it the product (with the game account or the codes) and the order (number, dates, total). An unpaid
- * order has a button that opens its Cashly page, one that cancels it, and says what to do when it was already
+ * order has a button that opens its payment page, one that cancels it, and says what to do when it was already
  * paid; a finished one can be bought again. Every order has a WhatsApp chat with its number already typed.
  */
 const card = "rounded-[20px] bg-surface p-[clamp(16px,2.4vw,22px)] shadow-sm";
@@ -74,15 +77,17 @@ export function OrderFrame({ children }: { children: React.ReactNode }) {
 const codesMissingOn = (o: MyOrder) =>
   o.kind === "GIFT_CARD" && o.status === "COMPLETED" && o.codes.length === 0;
 
-/** Opens the order's Cashly page: the open one, or a new one when it ran out or was refused */
-function PayOrder({ id }: { id: string }) {
+/** Opens the order's payment page: the open one, or a new one when it ran out or was refused. Another way to pay may be picked */
+function PayOrder({ order: { id, paymentProvider }, methods }: { order: MyOrder; methods: PaymentMethod[] }) {
   const t = useTranslations("Store.order");
   const qc = useQueryClient();
   const pay = usePayOrder();
+  const [wanted, setWanted] = React.useState<PaymentProvider | null>(null);
+  const method = pickMethod(methods, wanted ?? paymentProvider);
   const { message } = useErrorMessage(pay.error);
   useErrorToast(pay.error, message);
 
-  // Back from Cashly with the browser's back button: the page returns as it was left, with the button still busy
+  // Back from the payment page with the browser's back button: the page returns as it was left, with the button still busy
   const { reset } = pay;
   React.useEffect(() => {
     const onShow = (e: PageTransitionEvent) => {
@@ -94,19 +99,28 @@ function PayOrder({ id }: { id: string }) {
     return () => window.removeEventListener("pageshow", onShow);
   }, [id, qc, reset]);
 
+  const busy = pay.isPending || pay.isSuccess;
   return (
-    <Button
-      size="lg"
-      className="mt-4 w-full"
-      loading={pay.isPending || pay.isSuccess}
-      onClick={() =>
-        // Paid or cancelled meanwhile: the order's new status decides what the page shows
-        pay.mutate(id, { onError: () => void qc.invalidateQueries({ queryKey: queryKeys.orders.one(id) }) })
-      }
-    >
-      <CreditCardIcon aria-hidden />
-      {t("payNow")}
-    </Button>
+    <div className="mt-4 flex flex-col gap-4">
+      {method && (methods.length > 1 || method === "JUST2PAY") ? (
+        <PaymentChoice methods={methods} value={method} onChange={setWanted} disabled={busy} />
+      ) : null}
+      <Button
+        size="lg"
+        className="w-full"
+        loading={busy}
+        onClick={() =>
+          // Paid or cancelled meanwhile: the order's new status decides what the page shows
+          pay.mutate(
+            { id, paymentProvider: method },
+            { onError: () => void qc.invalidateQueries({ queryKey: queryKeys.orders.one(id) }) },
+          )
+        }
+      >
+        <CreditCardIcon aria-hidden />
+        {t("payNow")}
+      </Button>
+    </div>
   );
 }
 
@@ -149,14 +163,27 @@ function CancelOrder({ id }: { id: string }) {
 }
 
 /** `whatsapp`: the store's number, for help with the order */
-export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp: string | null }) {
+export function OrderDetails({
+  order: o,
+  whatsapp,
+  paymentMethods,
+}: {
+  order: MyOrder;
+  whatsapp: string | null;
+  paymentMethods: PaymentMethod[];
+}) {
   const t = useTranslations("Store.order");
   const tp = useTranslations("Store.product");
   const tc = useTranslations("Store.checkout");
+  const tpay = useTranslations("Store.payChoice");
   const locale = useLocale();
 
-  const type = o.kind === "GIFT_CARD" ? "gift" : o.loginTopup ? "login" : "topup";
-  const again = buyAgain(o);
+  const type =
+    o.kind === "GIFT_CARD" ? "gift" : o.kind === "STEAM_GAME" ? "steam" : o.loginTopup ? "login" : "topup";
+  // A game is owned once: nothing to buy again after it arrived
+  const again = type === "steam" && o.status === "COMPLETED" ? null : buyAgain(o);
+  // A gift that needs the customer: to accept it in Steam, or a new link
+  const steamStep = o.status === "PROCESSING" ? o.waitingFor : null;
   const waiting = o.status === "PENDING_PAYMENT";
   // A product no longer sold can't be paid for
   const payable = waiting && Boolean(o.productSlug && o.packageId);
@@ -177,23 +204,40 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
       <h1 className="sr-only">{t("title", { n: o.number })}</h1>
 
       <Alert
-        tone={codesMissing ? "warning" : refused ? "error" : TONE[o.status]}
+        tone={codesMissing || steamStep ? "warning" : refused ? "error" : TONE[o.status]}
         title={
           codesMissing
             ? t("codesMissingTitle")
-            : refused
-              ? t("refusedTitle")
-              : t(`stateTitle.${o.status}`, { type })
+            : steamStep
+              ? t(`steam.title.${steamStep}`)
+              : refused
+                ? t("refusedTitle")
+                : t(`stateTitle.${o.status}`, { type })
         }
       >
         {codesMissing
           ? t("codesMissingText")
-          : o.status === "REFUNDED" || o.status === "CANCELED"
-            ? null
-            : refused
-              ? t(payable ? "refusedText" : "refusedGone")
-              : t(`stateText.${o.status}`, { type })}
+          : steamStep
+            ? t(`steam.text.${steamStep}`)
+            : o.status === "REFUNDED" || o.status === "CANCELED"
+              ? null
+              : refused
+                ? t(payable ? "refusedText" : "refusedGone")
+                : t(`stateText.${o.status}`, { type })}
       </Alert>
+
+      {steamStep === "NEW_INVITE" ? <NewSteamInvite id={o.id} className={card} /> : null}
+      {steamStep === "ACCEPT_GIFT" ? (
+        <section aria-labelledby="accept-gift" className={card}>
+          <h2 id="accept-gift" className="mb-4 font-heading text-[18px] font-extrabold text-fg-strong">
+            {t("steam.howTitle")}
+          </h2>
+          <HowTo
+            steps={(["open", "friend", "accept"] as const).map((k) => t(`steam.how.${k}`))}
+            heading={false}
+          />
+        </section>
+      ) : null}
 
       <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
         {/* The product: what was bought and where it goes (the game account, or the card's codes) */}
@@ -204,7 +248,7 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
             title={t("productCard")}
           />
           <div className="flex items-center gap-3.5 py-4">
-            {o.productImageUrl ? <OrderThumb src={o.productImageUrl} gift={type === "gift"} /> : null}
+            {o.productImageUrl ? <OrderThumb src={o.productImageUrl} gift={o.kind !== "TOPUP"} /> : null}
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <strong className="text-[17px] text-fg-strong">
                 <bdi>{o.productName}</bdi>
@@ -284,9 +328,27 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
               </bdi>
             </OrderRow>
             <OrderRow label={t("state")}>
-              <OrderStatusBadge status={o.status} refused={o.paymentFailed} size="sm" />
+              <OrderStatusBadge
+                status={o.status}
+                refused={o.paymentFailed}
+                waitingFor={o.waitingFor}
+                size="sm"
+              />
             </OrderRow>
             <OrderRow label={t("date")}>{dateText(o.createdAt, locale)}</OrderRow>
+            {/* Just2Pay payments are simulated for now: said on the order too */}
+            {o.paidAt && o.paymentProvider === "JUST2PAY" ? (
+              <OrderRow label={t("paidBy")}>
+                <span className="flex flex-wrap items-center gap-2">
+                  <bdi>Just2Pay</bdi>
+                  {o.isTest ? (
+                    <Badge tone="warning" size="sm">
+                      {tpay("test")}
+                    </Badge>
+                  ) : null}
+                </span>
+              </OrderRow>
+            ) : null}
             {discount && o.discountKind ? (
               <>
                 <OrderRow label={t("price")}>
@@ -304,7 +366,7 @@ export function OrderDetails({ order: o, whatsapp }: { order: MyOrder; whatsapp:
             <span>{t("total")}</span>
             <Amount value={toMoney(o.totalPrice) ?? 0} size="xl" />
           </div>
-          {payable ? <PayOrder id={o.id} /> : null}
+          {payable ? <PayOrder order={o} methods={paymentMethods} /> : null}
           {waiting ? (
             <p className="mt-3 text-[13px] leading-[1.7] text-fg-muted">
               <strong className="text-fg-body">{t("alreadyPaid")}</strong> {t("closesAlone")}

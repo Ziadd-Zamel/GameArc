@@ -64,6 +64,7 @@ const CUSTOMER_ROUTES = new Set([
   'get /api/v1/orders/me/accounts',
   'post /api/v1/orders/me/accounts/remove',
   'post /api/v1/orders/me/:id/review',
+  'post /api/v1/orders/me/:id/steam-invite',
 ]);
 
 const key = (r: Route) => `${r.method} ${r.path}`;

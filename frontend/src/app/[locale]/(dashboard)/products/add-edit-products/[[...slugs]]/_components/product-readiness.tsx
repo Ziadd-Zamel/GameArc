@@ -47,6 +47,7 @@ export default function ProductReadiness({
     });
   const both = (en: string, ar: string) => Boolean(en.trim() && ar.trim());
   const topup = kind === "TOPUP";
+  const steam = kind === "STEAM_GAME";
 
   const checks: Check[] = [
     { key: "image", ok: Boolean(image), tab: "images" },
@@ -71,22 +72,27 @@ export default function ProductReadiness({
       .flatMap((r) => r.packages.filter((p) => p.isActive));
     const priced = shown.filter((p) => p.prices.length > 0);
     checks.push(
-      { key: "packages", ok: priced.length > 0, tab: "packages" },
+      { key: steam ? "editions" : "packages", ok: priced.length > 0, tab: "packages" },
       {
-        key: "stock",
+        key: steam ? "editions_stock" : "stock",
         ok: shown.length > 0 && shown.every((p) => p.bestOfferId),
         tab: "packages",
       },
       {
-        key: "profit",
+        key: steam ? "editions_profit" : "profit",
         ok: shown.every((p) => p.prices.every((x) => x.profit === null || x.profit >= 0)),
         tab: "packages",
       },
-      {
-        key: "units",
-        ok: shown.length > 0 && shown.every((p) => p.units !== null),
-        tab: "packages",
-      },
+      // Editions of a game are not amounts
+      ...(steam
+        ? []
+        : [
+            {
+              key: "units",
+              ok: shown.length > 0 && shown.every((p) => p.units !== null),
+              tab: "packages" as const,
+            },
+          ]),
     );
   }
 

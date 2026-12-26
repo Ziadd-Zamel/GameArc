@@ -38,7 +38,11 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
 
   return (
     <SessionBoundary>
-      <CheckoutView view={view} ordersEnabled={settings?.ordersEnabled ?? true} />
+      <CheckoutView
+        view={view}
+        ordersEnabled={settings?.ordersEnabled ?? true}
+        paymentMethods={settings?.paymentMethods ?? []}
+      />
     </SessionBoundary>
   );
 }

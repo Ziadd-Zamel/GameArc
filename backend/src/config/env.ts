@@ -151,6 +151,19 @@ export const envSchema = z
      */
     CASHLY_SANDBOX: optionalString.pipe(z.enum(['true', 'false']).optional()).transform((v) => v === 'true'),
     /**
+     * Just2Pay: customers pay by card on its hosted page. It only simulates payments for now (test keys, no real
+     * money), so it is off unless asked for and refused wherever real purchases are possible.
+     */
+    JUST2PAY_ENABLED: optionalString
+      .pipe(z.enum(['true', 'false']).optional())
+      .transform((v) => v === 'true'),
+    JUST2PAY_API_URL: optionalString.pipe(z.string().url().default('https://ecomm.j2p.me')),
+    JUST2PAY_API_KEY: optionalString,
+    JUST2PAY_WEBHOOK_SECRET: optionalString,
+    JUST2PAY_SANDBOX: optionalString
+      .pipe(z.enum(['true', 'false']).optional())
+      .transform((v) => v !== 'false'),
+    /**
      * SMS for sign-up codes. "off": no SMS (the sign-up code setting stays off; fine for production until a provider
      * is chosen). "log" writes each code to this server's log instead of sending it: development only, refused in
      * production. A real provider is added here when one is chosen.
@@ -196,6 +209,20 @@ export const envSchema = z
       for (const k of r2.filter((k) => !e[k])) {
         ctx.addIssue({ code: 'custom', path: [k], message: 'set all R2_* values, or none' });
       }
+    }
+
+    if (e.JUST2PAY_ENABLED) {
+      const issue = (path: string, message: string) =>
+        ctx.addIssue({ code: 'custom', path: [path], message });
+      if (e.NODE_ENV === 'production' && !e.CASHLY_SANDBOX)
+        issue('JUST2PAY_ENABLED', 'not allowed in production: Just2Pay only simulates payments for now');
+      if (!e.JUST2PAY_SANDBOX) issue('JUST2PAY_SANDBOX', 'must be true: Just2Pay has no live payments yet');
+      if (!e.JUST2PAY_API_KEY?.startsWith('j2p_test_'))
+        issue('JUST2PAY_API_KEY', 'required with JUST2PAY_ENABLED: a test key (j2p_test_)');
+      if (!e.JUST2PAY_WEBHOOK_SECRET)
+        issue('JUST2PAY_WEBHOOK_SECRET', 'required with JUST2PAY_ENABLED: it proves its webhooks');
+      if (!e.JUST2PAY_API_URL.startsWith('https://'))
+        issue('JUST2PAY_API_URL', 'must be https: the key travels to it');
     }
 
     // Suppliers whose test mode is a switch in our requests: real purchases only from a production build, only

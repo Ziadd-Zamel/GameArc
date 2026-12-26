@@ -5,6 +5,7 @@ import { queryKeys } from "@/lib/query/keys";
 import type {
   CheckoutInput,
   MyOrdersInput,
+  PayOrderInput,
   PlaceOrderInput,
   QuoteInput,
   ReviewInput,
@@ -22,6 +23,7 @@ import {
   quoteOrderService,
   removeSavedAccountService,
   reviewOrderService,
+  sendSteamInviteService,
   verifyPlayerService,
 } from "@/lib/services/order.service";
 import { callAction } from "@/lib/utils/call-action";
@@ -84,10 +86,10 @@ export function usePlaceOrder({ redirectToPayment = true }: RedirectOption = {})
   return { ...mutation, newAttempt: attempt.next };
 }
 
-/** The payment link for an unpaid order, then (by default) Cashly */
+/** The payment link for an unpaid order, then (by default) its payment page */
 export function usePayOrder({ redirectToPayment = true }: RedirectOption = {}) {
   return useMutation({
-    mutationFn: (id: string) => callAction(payOrderService, { id }),
+    mutationFn: (input: PayOrderInput) => callAction(payOrderService, input),
     onSuccess: (link) => {
       if (redirectToPayment) goToPayment(link.paymentUrl);
     },
@@ -102,6 +104,16 @@ export function useCancelOrder() {
       qc.setQueryData(queryKeys.orders.one(order.id), order);
       void qc.invalidateQueries({ queryKey: queryKeys.orders.all });
     },
+  });
+}
+
+/** A new Steam invite link for an order that waits for one */
+export function useSendSteamInvite(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (inviteUrl: string) => callAction(sendSteamInviteService, { id, inviteUrl }),
+    // Sent from another tab meanwhile: the order as it is now decides what the page shows
+    onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.orders.all }),
   });
 }
 
@@ -177,7 +189,11 @@ export function useMyOrder(id: string | null | undefined, { poll = false, interv
         .getQueriesData<Paginated<MyOrder>>({ queryKey: ["orders", "list"] })
         .flatMap(([, list]) => list?.data ?? [])
         .find((o) => o.id === id),
-    refetchInterval: (query) =>
-      poll && query.state.data && MOVING.includes(query.state.data.status) ? intervalMs : false,
+    refetchInterval: (query) => {
+      const order = query.state.data;
+      if (!poll || !order || !MOVING.includes(order.status)) return false;
+      // Waiting for the customer can take days
+      return order.waitingFor ? intervalMs * 3 : intervalMs;
+    },
   });
 }

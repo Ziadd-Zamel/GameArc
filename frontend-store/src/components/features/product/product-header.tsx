@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { ClockIcon, GiftIcon, InfoIcon, KeyRoundIcon, ZapIcon } from "lucide-react";
+import { ClockIcon, Gamepad2Icon, GiftIcon, InfoIcon, KeyRoundIcon, ZapIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "cn";
 
@@ -104,6 +104,7 @@ function ProductChips({
 }) {
   const t = useTranslations("Store");
   const gift = kind === "GIFT_CARD";
+  const steam = kind === "STEAM_GAME";
   // As on the product card: countries first, up to four flags
   const flags = [
     ...regions.filter((r) => !AREA.test(r.code)),
@@ -140,8 +141,16 @@ function ProductChips({
   return (
     <ul className={cn("flex flex-wrap justify-start gap-1.5", className)}>
       <li className={cn(chip, "bg-royal text-white")}>
-        {gift ? <GiftIcon aria-hidden /> : login ? <KeyRoundIcon aria-hidden /> : <ZapIcon aria-hidden />}
-        {gift ? t("gift") : login ? t("loginShort") : t("topup")}
+        {gift ? (
+          <GiftIcon aria-hidden />
+        ) : steam ? (
+          <Gamepad2Icon aria-hidden />
+        ) : login ? (
+          <KeyRoundIcon aria-hidden />
+        ) : (
+          <ZapIcon aria-hidden />
+        )}
+        {gift ? t("gift") : steam ? t("steamGift") : login ? t("loginShort") : t("topup")}
       </li>
       {login && !gift ? (
         <li className={cn(chip, onDark)}>

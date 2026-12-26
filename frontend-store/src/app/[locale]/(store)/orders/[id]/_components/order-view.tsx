@@ -14,13 +14,21 @@ import { clearOrderDraft } from "@/lib/purchase/draft";
 import { toMoney } from "@/lib/utils/localize";
 
 /*
- * /orders/:id: one of my orders, where Cashly sends the customer back after paying. It checks again every few seconds
+ * /orders/:id: one of my orders, where the payment page sends the customer back after paying. It checks again every few seconds
  * while the order still moves (waiting for payment, paid, in progress). An unpaid order has a button that
- * opens its Cashly page. The status is on top, in words for what was bought (a gift card, an ID top-up or a
+ * opens its payment page. The status is on top, in words for what was bought (a gift card, an ID top-up or a
  * login top-up); under it the product (with the game account or the codes) and the order (number, dates, total).
  * Signed out: a link to log in and come back. Someone else's order answers 404, shown as "not found".
  */
-export default function OrderView({ id, whatsapp }: { id: string; whatsapp: string | null }) {
+export default function OrderView({
+  id,
+  whatsapp,
+  paymentMethods,
+}: {
+  id: string;
+  whatsapp: string | null;
+  paymentMethods: PaymentMethod[];
+}) {
   // Translation
   const t = useTranslations("Store.order");
 
@@ -101,7 +109,7 @@ export default function OrderView({ id, whatsapp }: { id: string; whatsapp: stri
 
   return (
     <OrderFrame>
-      <OrderDetails order={order.data} whatsapp={whatsapp} />
+      <OrderDetails order={order.data} whatsapp={whatsapp} paymentMethods={paymentMethods} />
     </OrderFrame>
   );
 }

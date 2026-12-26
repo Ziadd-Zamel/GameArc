@@ -13,6 +13,7 @@ import healthRoutes from './modules/health/health.routes';
 import docsRoutes from './docs/docs.routes';
 import { UPLOAD_ROOT, UPLOAD_URL_PREFIX } from './modules/uploads/uploads.service';
 import { paymentWebhookRoutes } from './modules/payments/payments.routes';
+import { just2payWebhook } from './modules/payments/just2pay.webhook';
 import { g2bulkWebhook } from './modules/providers/g2bulk.webhook';
 import apiRoutes from './routes';
 
@@ -52,7 +53,7 @@ export function createApp() {
   app.use(compression());
   // Payment webhooks read their raw body (signature check), so they come before the JSON parser
   app.use('/api/v1/payments', noStore, paymentWebhookRoutes);
-  app.use('/api/v1/webhooks', noStore, g2bulkWebhook);
+  app.use('/api/v1/webhooks', noStore, g2bulkWebhook, just2payWebhook);
   app.use(express.json({ limit: '100kb' })); // small limit: blocks large-payload DoS
 
   // Uploaded images on local disk, only while Cloudflare R2 isn't set up (development): with R2 they are served

@@ -17,6 +17,10 @@ export function priceAfter(normal: number, type: DiscountType, value: number) {
   return Math.ceil(Number((normal - off).toFixed(6)));
 }
 
+/** The price that keeps a margin (% of the price) over the cost, as the API works it out */
+export const priceWithMargin = (cost: number, marginPct: number) =>
+  Math.ceil(Number((cost / (1 - marginPct / 100)).toFixed(6)));
+
 export const PACKAGE_BADGES = ["HOT", "POPULAR", "NEW", "LIMITED"] as const;
 
 /** "None" in the group and badge selects (a select item can't have an empty value) */
@@ -76,8 +80,14 @@ export const usePackageSchema = () => {
           price: amount,
           discountType: z.enum([NONE, "FIXED", "PERCENT"]),
           discountValue: amount,
+          /** Steam games: the margin the price keeps; empty = the price as typed */
+          autoMarginPct: amount.refine((v) => v === "" || !AMOUNT.test(v) || toAmount(v) <= 90, {
+            message: t("margin_too_big"),
+          }),
         })
         .superRefine((v, ctx) => {
+          if (v.autoMarginPct && !v.price)
+            ctx.addIssue({ code: "custom", path: ["price"], message: t("price_required") });
           if (v.discountType === NONE || !AMOUNT.test(v.price || "0")) return;
           const issue = (path: string, message: string) =>
             ctx.addIssue({ code: "custom", path: [path], message });
@@ -155,6 +165,7 @@ const packageBody = z.object({
           compareAtPrice: money.nullable(),
           discountType: z.enum(["FIXED", "PERCENT"]).nullable(),
           discountValue: money.nullable(),
+          autoMarginPct: z.number().min(0).max(90).nullable(),
         })
         .strict(),
     )

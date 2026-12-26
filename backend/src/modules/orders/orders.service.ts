@@ -1,6 +1,16 @@
 import { isCustomer } from '../../config/roles';
 import { logOrder } from './orders.activity';
-import { canPayOnline, createPayment, ownOrdersWhere } from '../payments/payments.service';
+import { ownOrdersWhere } from '../payments/payments.service';
+import { lookSoon } from '../payments/just2pay.service';
+import { orderPaymentsInclude, paymentView } from '../payments/payment-providers.service';
+import {
+  type OrderWithPayments,
+  canPayWith,
+  chosenProvider,
+  latestCardPage,
+  openPayment,
+  payState,
+} from '../payments/payment-choice';
 import { type Order, Prisma, type Role } from '@prisma/client';
 import { logger } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
@@ -11,6 +21,7 @@ import { getSettings } from '../settings/settings.service';
 import { uploadUrl } from '../uploads/uploads.service';
 import {
   accountKeyOf,
+  costsMoreThanPaid,
   eligibleOffers,
   forgetPasswords,
   hasPayableOffer,
@@ -40,7 +51,15 @@ import { env } from '../../config/env';
 const MAX_UNPAID = 5;
 /** A purchase call (retries and waits included) is over by then */
 const STILL_SENDING_MS = 15 * 60 * 1000;
-const FIELD_KINDS = ['PLAYER_ID', 'SERVER_ID', 'USERNAME', 'EMAIL', 'PHONE', 'PASSWORD'] as const;
+const FIELD_KINDS = [
+  'PLAYER_ID',
+  'SERVER_ID',
+  'USERNAME',
+  'EMAIL',
+  'PHONE',
+  'STEAM_INVITE',
+  'PASSWORD',
+] as const;
 /** Shown in place of a password: views say one was given, never what it is */
 const HIDDEN = '********';
 
@@ -71,11 +90,13 @@ function shownFields(data: Prisma.JsonValue): CheckoutFields {
 }
 
 /** What the customer sees: no providers, costs or internal errors */
-export function customerView(o: Order) {
+export function customerView(o: OrderWithPayments) {
   return {
     id: o.id,
     number: o.number,
     status: o.status,
+    /** ACCEPT_GIFT: accept it in Steam. NEW_INVITE: send a new invite link (POST /orders/me/{id}/steam-invite) */
+    waitingFor: o.status === 'PROCESSING' ? o.waitingFor : null,
     kind: o.kind,
     /** The supplier signs in to the game account; still true after the password is wiped */
     loginTopup: (o.checkoutData as Record<string, unknown> | null)?.[LOGIN_TOPUP] === 'required',
@@ -106,10 +127,8 @@ export function customerView(o: Order) {
     paidAt: o.paidAt,
     completedAt: o.completedAt,
     /** Where the customer pays, while the order waits for payment */
-    paymentUrl: o.status === 'PENDING_PAYMENT' ? o.paymentUrl : null,
-    paymentAmount: o.paymentAmount?.toString() ?? null,
-    /** Its payment page was refused, cancelled or ran out (checkUnpaidInvoices drops the link then) */
-    paymentFailed: o.status === 'PENDING_PAYMENT' && o.paymentInvoiceId !== null && o.paymentUrl === null,
+    paymentProvider: o.paymentProvider ?? 'CASHLY',
+    ...payState(o),
   };
 }
 
@@ -121,6 +140,7 @@ const adminInclude = {
     orderBy: { createdAt: 'asc' },
     include: { provider: { select: { id: true, name: true, slug: true } } },
   },
+  payments: orderPaymentsInclude,
 } satisfies Prisma.OrderInclude;
 type AdminOrder = Prisma.OrderGetPayload<{ include: typeof adminInclude }>;
 
@@ -144,6 +164,9 @@ function adminView(o: AdminOrder, rates: ExchangeRates | null) {
     paymentInvoiceId: o.paymentInvoiceId,
     paymentUrl: o.paymentUrl,
     paymentCheckedAt: o.paymentCheckedAt,
+    paymentIssue: o.paymentIssue,
+    /** Its card payment pages (Just2Pay), newest first */
+    payments: o.payments.map(paymentView),
     user: o.user,
     zone: o.zone,
     packageId: o.packageId,
@@ -187,7 +210,7 @@ async function packageForSale(packageId: string, zoneId: string, staff = false) 
       nameAr: true,
       isActive: true,
       deliverTimes: true,
-      prices: { where: { zoneId }, select: { price: true } },
+      prices: { where: { zoneId }, select: { price: true, zone: { select: { currencyCode: true } } } },
       productRegion: {
         select: {
           isActive: true,
@@ -245,7 +268,7 @@ async function storeOpen() {
   return settings;
 }
 
-type OrderRequest = Omit<PlaceOrderBody, 'zoneId' | 'couponCode' | 'expectedTotal'>;
+type OrderRequest = Omit<PlaceOrderBody, 'zoneId' | 'couponCode' | 'expectedTotal' | 'paymentProvider'>;
 
 /**
  * The server an order was picked with, from the supplier's list: its code, its name for the order page, and the list.
@@ -285,6 +308,8 @@ async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
     throw ApiError.badRequest(`At most ${settings.maxOrderQuantity} per order`);
   }
   const { pack, product, region } = await packageForSale(body.packageId, zoneId, staff);
+  // A Steam account can own a game once
+  if (product.kind === 'STEAM_GAME' && body.quantity > 1) throw ApiError.badRequest('One gift per order');
   const unitPrice = pack.prices[0]?.price;
   // 0 is a price someone forgot to fill, never a free package
   if (!unitPrice?.gt(0))
@@ -316,6 +341,19 @@ async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
     }
   }
   const eligible = eligibleOffers(offers, settings.testMode, checkoutData.serverProviderId);
+  const [cheapest] = eligible;
+  if (
+    product.kind === 'STEAM_GAME' &&
+    cheapest &&
+    (await costsMoreThanPaid(
+      cheapest,
+      unitPrice,
+      pack.prices[0]!.zone.currencyCode,
+      Number(settings.maxCostIncreasePct),
+    ))
+  ) {
+    throw ApiError.conflict('Out of stock right now', { code: 'OUT_OF_STOCK' });
+  }
   if (
     !(await hasPayableOffer(
       eligible,
@@ -518,6 +556,7 @@ export async function place(
   }
   if (!user.zone?.isActive) throw ApiError.badRequest('Choose your country first');
 
+  const paymentProvider = await chosenProvider(body.paymentProvider);
   const { draft, basis } = await orderDraft(user.zone, body, staff);
   const buyer = { userId, isCustomer: isCustomer(user) };
   if (buyer.isCustomer && draft.deliverTimes > 1 && body.quantity > 1)
@@ -538,6 +577,7 @@ export async function place(
           ...draft,
           ...discount,
           userId,
+          paymentProvider,
           idempotencyKey,
           ...(body.tracking && { tracking: body.tracking }),
         },
@@ -563,10 +603,10 @@ export async function place(
   );
 
   // Test mode skips paying, unless Cashly runs on its sandbox: then the test order goes through its page
-  if (draft.isTest && !canPayOnline(order))
+  if (draft.isTest && !(await canPayWith(paymentProvider, order)))
     return markPaid(order.id, { paymentMethod: 'TEST' }).then(customerView);
-  // The payment page (Cashly: e-wallet / InstaPay). Without one the order still waits for an admin's mark paid
-  return customerView(await createPayment(order, { justQuoted: true }));
+  // The payment page (Cashly: e-wallet / InstaPay, Just2Pay: card). Without one the order still waits for an admin's mark paid
+  return customerView(await openPayment(order, paymentProvider, { justQuoted: true }));
 }
 
 /** For the activity log: ", 15 off with CODE" */
@@ -581,7 +621,7 @@ async function replayOrder(userId: string, idempotencyKey: string) {
   if (!found) return null;
   if (found.userId !== userId)
     throw ApiError.conflict('This Idempotency-Key was already used. Send a new one');
-  return customerView(await createPayment(found));
+  return customerView(await openPayment(found, found.paymentProvider ?? 'CASHLY'));
 }
 
 /** The product's picture and store link, for the account's order list ("buy again"). null once it is hidden or deleted */
@@ -594,6 +634,7 @@ const myOrderInclude = {
       category: { select: { isActive: true } },
     },
   },
+  ...latestCardPage,
 } satisfies Prisma.OrderInclude;
 
 function myOrderView({ product, ...o }: Prisma.OrderGetPayload<{ include: typeof myOrderInclude }>) {
@@ -637,9 +678,15 @@ export async function getMine(userId: string, id: string) {
       },
       review: { select: { rating: true, comment: true, status: true } },
       attempts: { where: { status: 'COMPLETED' }, select: { quantity: true } },
+      ...latestCardPage,
     },
   });
   if (!order) throw ApiError.notFound('Order not found');
+  // Back from the card page: its webhook may be late or off, so ask now. The page reads the order again by itself
+  if (order.status === 'PENDING_PAYMENT' && order.paymentProvider === 'JUST2PAY')
+    void lookSoon(id).catch((err: unknown) =>
+      logger.warn({ orderId: id, err: (err as Error).message }, 'Card payment check failed'),
+    );
   const { review, attempts, ...o } = order;
   return {
     ...myOrderView(o),
@@ -659,6 +706,8 @@ export async function savedAccounts(userId: string, productId: string) {
       ...(await ownOrdersWhere(userId)),
       productId,
       status: 'COMPLETED',
+      // An invite link works once: never filled in again
+      kind: { not: 'STEAM_GAME' },
       accountKey: { not: null },
       accountHidden: false,
     },
@@ -682,6 +731,25 @@ export async function removeSavedAccount(userId: string, productId: string, key:
     where: { userId, productId, accountKey: key },
     data: { accountHidden: true },
   });
+}
+
+/** The customer's new Steam invite link, after theirs didn't work: the gift is bought again with it */
+export async function sendSteamInvite(userId: string, id: string, inviteUrl: string) {
+  const order = await prisma.order.findFirst({
+    where: { id, ...(await ownOrdersWhere(userId)) },
+    select: { checkoutData: true, number: true },
+  });
+  if (!order) throw ApiError.notFound('Order not found');
+  const checkoutData = { ...(order.checkoutData as Prisma.JsonObject), STEAM_INVITE: inviteUrl };
+  const { count } = await prisma.order.updateMany({
+    where: { id, status: 'PROCESSING', waitingFor: 'NEW_INVITE' },
+    data: { checkoutData, accountKey: accountKeyOf(checkoutData), waitingFor: null, retriedAt: new Date() },
+  });
+  if (count === 0) throw ApiError.conflict('This order is not waiting for a new link');
+  const updated = await getMine(userId, id);
+  logOrder(updated, 'order.new_invite', `Customer sent a new Steam invite link for order #${order.number}`);
+  wakeFulfillment();
+  return updated;
 }
 
 /** The customer gives up on an order they haven't paid */
@@ -834,8 +902,8 @@ async function readServers(packageId: string): Promise<ServerListAnswer> {
 // ── Payment hook ────────────────────────────────────────────────────────
 
 /**
- * The order is paid: hand it to fulfilment. Called by an admin (and in test mode); Cashly payments go
- * through payments.service confirmPayment. Paying twice does nothing the second time.
+ * The order is paid: hand it to fulfilment. Called by an admin (and in test mode); Cashly and
+ * Just2Pay payments go through payments.service settleOrder. Paying twice does nothing the second time.
  */
 export async function markPaid(id: string, { paymentMethod, paymentRef }: MarkPaidBody) {
   const { count } = await prisma.order.updateMany({
@@ -936,7 +1004,14 @@ export async function refresh(id: string) {
 /** Nothing was bought for it yet (unpaid, or paid and not started, or failed) */
 export async function cancel(id: string, reason?: string) {
   const { count } = await prisma.order.updateMany({
-    where: { id, status: { in: ['PENDING_PAYMENT', 'PAID', 'FAILED'] } },
+    where: {
+      id,
+      OR: [
+        { status: { in: ['PENDING_PAYMENT', 'PAID', 'FAILED'] } },
+        // The supplier gave the money back and the customer never sent a new link
+        { status: 'PROCESSING', waitingFor: 'NEW_INVITE' },
+      ],
+    },
     data: { status: 'CANCELED', ...(reason && { failureReason: reason }) },
   });
   if (count === 0) throw ApiError.conflict('This order can no longer be canceled');
@@ -991,6 +1066,12 @@ export async function markAttemptFailed(id: string, attemptId: string) {
   });
   if (sending > 0)
     throw ApiError.conflict('This provider order is still being sent, try again in a few minutes');
+  // The customer can still accept it in Steam: bought again or refunded, they would have both
+  const sent = await prisma.order.count({ where: { id, waitingFor: 'ACCEPT_GIFT' } });
+  if (sent > 0)
+    throw ApiError.conflict(
+      'This gift is in Steam and can still be accepted. If it is not, GalaxyLink refunds it',
+    );
   const { count } = await prisma.orderAttempt.updateMany({
     where: { id: attemptId, orderId: id, status: { in: ['PROCESSING', 'UNKNOWN'] } },
     data: { status: 'FAILED', error: 'Marked as failed by support' },

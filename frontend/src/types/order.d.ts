@@ -3,14 +3,17 @@ declare type OrderStatus =
 
 declare type OrderAttemptStatus = "PROCESSING" | "COMPLETED" | "FAILED" | "REJECTED" | "UNKNOWN";
 
-declare type OrderFieldKind = "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD";
+declare type OrderFieldKind =
+  "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD" | "STEAM_INVITE";
 
 /** A row of the orders list */
 declare type OrderListItem = {
   id: string;
   number: number;
   status: OrderStatus;
-  kind: "TOPUP" | "GIFT_CARD";
+  kind: ProductKind;
+  /** A Steam gift waits for the customer: to accept it, or to send a new invite link */
+  waitingFor: "ACCEPT_GIFT" | "NEW_INVITE" | null;
   /** The provider signs in to the game account (email and password): takes up to an hour */
   loginTopup: boolean;
   productId: string | null;
@@ -79,6 +82,10 @@ declare type OrderDetails = Omit<OrderListItem, "user"> & {
   /** The whole-pound amount the invoice asks for */
   paymentAmount: string | null;
   paymentCheckedAt: string | null;
+  /** Why a payment could not be accepted, or that it was paid twice */
+  paymentIssue: string | null;
+  /** Its card payments (Just2Pay), newest first */
+  payments: CardPayment[];
   adminNote: string | null;
   retriedAt: string | null;
   updatedAt: string;

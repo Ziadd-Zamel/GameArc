@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { PRODUCT_KINDS } from "@/lib/schemas/product.schema";
 import ProductsPage from "./_components/products-page";
 
 interface MainPageProps {
@@ -31,8 +32,7 @@ export default async function Page({ searchParams }: MainPageProps) {
     resolvedParams.status === "active" || resolvedParams.status === "inactive"
       ? resolvedParams.status
       : undefined;
-  const kind =
-    resolvedParams.kind === "TOPUP" || resolvedParams.kind === "GIFT_CARD" ? resolvedParams.kind : undefined;
+  const kind = PRODUCT_KINDS.find((k) => k !== "STEAM_GAME" && k === resolvedParams.kind);
   const categoryId =
     resolvedParams.category && UUID.test(resolvedParams.category) ? resolvedParams.category : undefined;
 

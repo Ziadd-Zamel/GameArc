@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { STEAM_INVITE } from "@/lib/utils/steam-invite";
 import { registerFields } from "./auth.schema";
 import { emailField, localeField, pageQuery, sixDigitCode, uuidField } from "./shared.schema";
 
@@ -19,11 +20,19 @@ export const checkoutFieldsSchema = z
       .regex(/^\+[1-9]\d{7,14}$/, "Phone must be in international format"),
     /** A game account password, for login top-ups only: sent as typed, never trimmed */
     PASSWORD: z.string().min(1).max(128),
+    STEAM_INVITE: z.string().trim().regex(STEAM_INVITE, "Send the full Steam quick invite link"),
   })
   .partial()
   .strict();
 
 export const idempotencyKeyField = z.string().uuid("A new UUID per purchase attempt");
+
+const paymentProviderField = z.enum(["CASHLY", "JUST2PAY"]);
+
+/** Pays an unpaid order; without a provider, the one it was last sent to */
+export const payOrderSchema = z
+  .object({ id: uuidField, paymentProvider: paymentProviderField.optional() })
+  .strict();
 
 const orderRequest = {
   packageId: uuidField,
@@ -31,6 +40,8 @@ const orderRequest = {
   fields: checkoutFieldsSchema.default({}),
   /** The listId from getServers, when the server was picked from that list */
   serverListId: uuidField.optional(),
+  /** One of the public settings' paymentMethods */
+  paymentProvider: paymentProviderField.optional(),
 };
 
 const couponCode = z.string().trim().min(1).max(40);
@@ -80,6 +91,11 @@ export const checkoutSchema = z
   })
   .strict();
 
+/** A new link for an order whose first one did not work */
+export const steamInviteSchema = z
+  .object({ id: uuidField, inviteUrl: checkoutFieldsSchema.shape.STEAM_INVITE.unwrap() })
+  .strict();
+
 export const verifyPlayerSchema = z
   .object({ packageId: uuidField, fields: checkoutFieldsSchema, serverListId: uuidField.optional() })
   .strict();
@@ -105,6 +121,7 @@ export const myOrdersSchema = z
   .strict();
 
 export type PlaceOrderInput = z.input<typeof placeOrderSchema>;
+export type PayOrderInput = z.input<typeof payOrderSchema>;
 export type QuoteInput = z.input<typeof quoteSchema>;
 export type ReviewInput = z.input<typeof reviewSchema>;
 export type CheckoutInput = z.input<typeof checkoutSchema>;

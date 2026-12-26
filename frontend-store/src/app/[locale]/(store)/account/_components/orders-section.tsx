@@ -145,7 +145,7 @@ function OrderCard({ order: o }: { order: MyOrder }) {
   const locale = useLocale();
   // Unpaid: it continues in the checkout (unless its product is gone)
   const unpaid = continueOrder(o);
-  const again = o.status === "COMPLETED" ? buyAgain(o) : null;
+  const again = o.status === "COMPLETED" && o.kind !== "STEAM_GAME" ? buyAgain(o) : null;
   const codesReady = o.status === "COMPLETED" && o.codes.length > 0;
 
   return (
@@ -157,11 +157,11 @@ function OrderCard({ order: o }: { order: MyOrder }) {
       >
         <div className="flex items-center justify-between gap-2">
           <OrderTypeTag order={o} />
-          <OrderStatusBadge status={o.status} refused={o.paymentFailed} size="sm" />
+          <OrderStatusBadge status={o.status} refused={o.paymentFailed} waitingFor={o.waitingFor} size="sm" />
         </div>
 
         <div className="flex items-center gap-3">
-          {o.productImageUrl ? <OrderThumb src={o.productImageUrl} gift={o.kind === "GIFT_CARD"} /> : null}
+          {o.productImageUrl ? <OrderThumb src={o.productImageUrl} gift={o.kind !== "TOPUP"} /> : null}
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <strong className="line-clamp-2 text-[16px] leading-6 text-fg-strong">
               <bdi>{o.productName}</bdi>

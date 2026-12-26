@@ -12,6 +12,9 @@ const providerImageHosts = [
   "https://cdn.marix.cc", // FoxReload
   "https://api.galaxylink.gg", // GalaxyLink (category pictures under /uploads)
   "https://cdn.g2bulk.com", // G2Bulk
+  "https://shared.akamai.steamstatic.com", // Steam games (pictures of the search results)
+  "https://shared.cloudflare.steamstatic.com",
+  "https://shared.steamstatic.com", // where the one above now redirects
 ];
 
 // The dashboard only talks to our own API, so the CSP can stay tight.

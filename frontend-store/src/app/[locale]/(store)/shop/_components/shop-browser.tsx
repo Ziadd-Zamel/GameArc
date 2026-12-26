@@ -31,17 +31,19 @@ const GRID =
 
 const ADDRESS = {
   q: parseAsString.withDefault(""),
-  kind: parseAsStringLiteral(["TOPUP", "GIFT_CARD"] as const),
+  kind: parseAsStringLiteral(["TOPUP", "GIFT_CARD", "STEAM_GAME"] as const),
   page: parseAsInteger.withDefault(1),
 };
 
 type Props = {
+  /** Steam games are on sale */
+  steam: boolean;
   /** What the server read from the address, and the list it found (null when the API could not be reached) */
   initial: { q: string; kind: ProductKind | null; page: number; data: StoreProductsPage | null };
   limit: number;
 };
 
-function Browser({ initial, limit }: Props) {
+function Browser({ initial, limit, steam }: Props) {
   // Translation
   const t = useTranslations("Store.shop");
   const tc = useTranslations("Store.category");
@@ -122,7 +124,11 @@ function Browser({ initial, limit }: Props) {
             ) : null}
           </InputGroup>
         </form>
-        <KindFilter current={kind} onChoose={(next) => void setAddress({ kind: next, page: null })} />
+        <KindFilter
+          current={kind}
+          steam={steam}
+          onChoose={(next) => void setAddress({ kind: next, page: null })}
+        />
       </div>
 
       <p role="status" className={cn("text-[14px] text-fg-muted", !(term && total) && "sr-only")}>

@@ -3,11 +3,12 @@
  * in the page's language (the API client sends Accept-Language): one `name`, not nameEn/nameAr.
  */
 
-declare type ProductKind = "TOPUP" | "GIFT_CARD";
+declare type ProductKind = "TOPUP" | "GIFT_CARD" | "STEAM_GAME";
 
 declare type PackageBadge = "HOT" | "POPULAR" | "NEW" | "LIMITED";
 
-declare type CheckoutFieldKind = "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD";
+declare type CheckoutFieldKind =
+  "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD" | "STEAM_INVITE";
 
 declare type StorePageKey = "about" | "terms" | "privacy" | "refund" | "delivery" | "contact";
 
@@ -211,6 +212,8 @@ declare type PublicSettings = {
   /** False while orders are switched off or the store is in maintenance */
   ordersEnabled: boolean;
   maxOrderQuantity: number;
+  /** The ways to pay that work now */
+  paymentMethods: PaymentMethod[];
   /** Sign-up and new-customer checkout need the SMS code first (sendRegisterOtp) */
   requirePhoneOtp: boolean;
   maintenance: { enabled: boolean; message: string | null };

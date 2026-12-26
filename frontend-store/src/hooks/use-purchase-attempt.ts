@@ -13,7 +13,7 @@ export function usePurchaseAttempt() {
   return { key, next: () => setKey(newIdempotencyKey()) };
 }
 
-/** Sends the browser to Cashly's payment page. Only for URLs the API gave us, and only https ones (never javascript: or http:) */
+/** Sends the browser to the payment page (Cashly or Just2Pay). Only for URLs the API gave us, and only https ones (never javascript: or http:) */
 export function goToPayment(url: string | null | undefined) {
   if (!url) return;
   try {

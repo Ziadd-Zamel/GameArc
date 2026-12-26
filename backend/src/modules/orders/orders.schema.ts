@@ -13,6 +13,17 @@ export const couponCodeField = z
 
 const text = z.string().trim().min(1).max(64);
 
+/** Steam's quick invite link. A profile link can't receive a gift, so it is refused here, before paying */
+export const steamInviteField = z
+  .string()
+  .trim()
+  .max(120)
+  .transform((v) => v.replace(/^(?:https?:\/\/)?s\.team\//i, 'https://s.team/').replace(/\/+$/, ''))
+  .refine((v) => /^https:\/\/s\.team\/p\/[a-z]{1,5}-[a-z]{1,5}\/[A-Z0-9]{6,12}$/i.test(v), {
+    message: 'Send the full Steam quick invite link: https://s.team/p/abcd-efgh/ABCDEFGH',
+  });
+export const steamInviteBody = z.object({ inviteUrl: steamInviteField }).strict();
+
 /** What the customer typed at checkout, by checkout field kind (the product says which it needs) */
 export const checkoutFields = z
   .object({
@@ -21,12 +32,18 @@ export const checkoutFields = z
     USERNAME: text,
     EMAIL: emailField,
     PHONE: phoneField,
+    STEAM_INVITE: steamInviteField,
     /** A game account password (login top-ups): kept as typed, never trimmed */
     PASSWORD: z.string().min(1).max(128),
   })
   .partial()
   .strict();
 export type CheckoutFields = z.infer<typeof checkoutFields>;
+
+/** CASHLY: e-wallets and InstaPay. JUST2PAY: cards. Only those GET /settings/public lists work */
+const paymentProviderField = z.enum(['CASHLY', 'JUST2PAY']);
+/** POST /orders/me/{id}/pay: without one, the provider chosen last */
+export const payBody = z.object({ paymentProvider: paymentProviderField.optional() }).strict();
 
 export const placeOrderBody = z
   .object({
@@ -44,6 +61,7 @@ export const placeOrderBody = z
     /** The visit that placed it (ad click ids, anonymous visitor ids): see docs/ANALYTICS_AND_TRACKING.md */
     // A bad value is dropped, never a reason to refuse an order
     tracking: trackingContext.optional().catch(undefined),
+    paymentProvider: paymentProviderField.optional(),
   })
   .strict();
 export type PlaceOrderBody = z.infer<typeof placeOrderBody>;
