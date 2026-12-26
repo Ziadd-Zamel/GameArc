@@ -53,7 +53,13 @@ declare type CustomerOrder = {
   packageName: string;
   regionCode: string | null;
   quantity: number;
+  /** 2 = a double: the account is topped up twice for this price */
+  deliverTimes: number;
   unitPrice: DecimalString;
+  /** "0" without a discount. totalPrice is what is left to pay */
+  discountAmount: DecimalString;
+  discountKind: "COUPON" | "FIRST_PURCHASE" | null;
+  couponCode: string | null;
   totalPrice: DecimalString;
   currency: string;
   fields: CheckoutFieldValues;
@@ -77,7 +83,38 @@ declare type MyOrder = CustomerOrder & {
   packageId: string | null;
   /** null when the product is no longer on the store */
   productSlug: string | null;
+  /** From here on: only on one order (GET /orders/me/:id), not in the list. How to redeem a gift card */
+  steps?: { text: string }[];
+  review?: { rating: number; comment: string | null; status: "PENDING" | "APPROVED" | "REJECTED" } | null;
+  canReview?: boolean;
+  /** How many of quantity × deliverTimes arrived */
+  deliveredUnits?: number;
 };
+
+/** An order's price before it is placed (POST /orders/quote) */
+declare type OrderQuote = {
+  currency: string;
+  subtotal: DecimalString;
+  discount: { kind: "COUPON" | "FIRST_PURCHASE"; amount: DecimalString; code: string | null } | null;
+  total: DecimalString;
+  /** What became of the code sent. BEATEN: it works, but the first-purchase discount is bigger */
+  coupon: {
+    code: string;
+    status:
+      "APPLIED" | "BEATEN" | "INVALID" | "EXPIRED" | "USED_UP" | "USED_BY_YOU" | "MIN_ORDER" | "NOT_FOR_THIS";
+    minOrder: DecimalString | null;
+  } | null;
+  /** My own unpaid order that holds the first-purchase discount */
+  firstPurchaseHeldBy: { id: string; number: number } | null;
+  /** This double was already had: the order would be refused. order: my own that has it */
+  doubleTaken: {
+    reason: "USED" | "GAME_ACCOUNT" | "UNPAID";
+    order: { id: string; number: number } | null;
+  } | null;
+};
+
+/** A game account I topped up before, to fill in with one tap */
+declare type SavedAccount = { key: string; fields: CheckoutFieldValues; playerName: string | null };
 
 /** The payment page for an order. READY: go to paymentUrl. PAID: test mode. UNAVAILABLE: retry with payOrder */
 declare type PaymentState = {

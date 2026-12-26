@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { emailField, phoneField } from '../../utils/validators';
+import { emailField, moneyField as money, phoneField } from '../../utils/validators';
 
 const url = z
   .string()
@@ -18,6 +18,30 @@ export const storeLink = z
   );
 const optional = <T extends z.ZodTypeAny>(field: T) =>
   z.preprocess((v) => (v === '' ? null : v), field.nullable()).optional();
+
+/** One discount for orders from `from` to just under `to` (null = no end) */
+const firstPurchaseLevel = z
+  .object({
+    from: money,
+    to: money.gt(0).nullable(),
+    type: z.enum(['FIXED', 'PERCENT']),
+    value: money.gt(0),
+    /** PERCENT: the most it takes off */
+    maxDiscount: money.gt(0).nullable(),
+  })
+  .strict()
+  .refine((l) => l.type === 'FIXED' || l.value <= 100, 'A percentage is at most 100')
+  .refine((l) => l.to === null || l.to > l.from, 'A level must end above where it starts');
+export type FirstPurchaseLevel = z.infer<typeof firstPurchaseLevel>;
+
+const firstPurchaseLevels = z
+  .array(firstPurchaseLevel)
+  .max(10)
+  .transform((levels) => levels.sort((a, b) => a.from - b.from))
+  .refine(
+    (levels) => levels.every((l, i) => !levels[i + 1] || (l.to !== null && l.to <= levels[i + 1]!.from)),
+    'Two levels cover the same orders',
+  );
 
 export const updateSettingsBody = z
   .object({
@@ -43,6 +67,10 @@ export const updateSettingsBody = z
     maxOrderQuantity: z.number().int().min(1).max(100),
     defaultMarginPct: z.number().min(0).max(500),
     testMode: z.boolean(),
+    // First-purchase discount (Discounts page)
+    firstPurchaseEnabled: z.boolean(),
+    firstPurchaseLevels,
+    firstPurchaseTopupsOnly: z.boolean(),
     // Sign-up
     requirePhoneOtp: z.boolean(),
     // Maintenance

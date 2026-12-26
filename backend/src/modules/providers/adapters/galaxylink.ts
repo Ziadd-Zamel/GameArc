@@ -218,6 +218,7 @@ export function splitCategoryName(name: string): { base: string; code: string; r
 
 export const galaxylink: ProviderAdapter = {
   noTestMode: true,
+  topupQuantity: true,
   testOnly: () => !realPurchases, // with noTestMode: no order of any kind outside Production
   isConfigured: () => Boolean(env.GALAXYLINK_CLIENT_ID && env.GALAXYLINK_API_KEY),
 
@@ -345,15 +346,24 @@ async function liveProduct(base: string, sku: string): Promise<LiveProduct | nul
 const orderType = (kind: 'topup' | 'giftCard') => (kind === 'topup' ? 'topup' : 'voucher');
 
 /** order.status: pending / processing → still going; completed / partial → delivered; refunded → failed */
-function fromInfo(body: Record<string, unknown>): OrderResult {
+function fromInfo(body: Record<string, unknown>, quantity: number): OrderResult {
   const order = isObject(body.order) ? body.order : body;
   const status = str(order.status)?.toLowerCase() ?? '';
   const amount = isObject(order.amount) ? order.amount : {};
   const extra = {
     providerOrderId: str(order.order_id, order.id),
-    price: decimal(amount.unit, order.price),
+    // order.price may be for all units
+    price: quantity > 1 ? decimal(amount.unit) : decimal(amount.unit, order.price),
     currency: str(amount.currency)?.toUpperCase().slice(0, 10) ?? CURRENCY,
   };
+  // A double only partly delivered: one of the two arrived. The other is never bought again by itself
+  if (status === 'partial' && quantity > 1) {
+    return result('COMPLETED', {
+      ...extra,
+      delivered: 1,
+      error: `GalaxyLink delivered 1 of ${quantity}: check it there, then retry the rest or refund it`,
+    });
+  }
   if (status === 'completed' || status === 'partial') {
     const items = [...pickArray(order.voucher_items, []), ...pickArray(body.voucher_items, [])];
     return result('COMPLETED', { ...extra, codes: codesFrom(...items.map((i) => i.code ?? i.pin)) });
@@ -371,6 +381,7 @@ async function infoByPartnerId(
   base: string,
   kind: 'topup' | 'giftCard',
   transactionId: string,
+  quantity: number,
   login?: boolean,
 ) {
   const types =
@@ -383,6 +394,7 @@ async function infoByPartnerId(
     try {
       return fromInfo(
         await call(base, '/orders/info', { params: { type, partner_order_id: transactionId } }),
+        quantity,
       );
     } catch (err) {
       if (!notFound(err)) throw err;
@@ -444,9 +456,10 @@ Object.assign(galaxylink, {
       });
     }
 
+    const quantity = input.quantity ?? 1;
     const body: Record<string, unknown> = {
       product_code: input.sku,
-      quantity: 1,
+      quantity,
       partner_order_id: input.transactionId,
     };
     if (input.kind === 'topup' && live.login) {
@@ -462,7 +475,7 @@ Object.assign(galaxylink, {
     try {
       const path = live.login ? '/orders/topup/login' : `/orders/${orderType(input.kind)}`;
       const answer = await call(base, path, { body });
-      const created = fromInfo({ order: { ...answer, status: str(answer.status) ?? 'pending' } });
+      const created = fromInfo({ order: { ...answer, status: str(answer.status) ?? 'pending' } }, quantity);
       // Vouchers may come back with their codes right away
       return created.state === 'PROCESSING' ? { ...created, price: created.price ?? live.price } : created;
     } catch (err) {
@@ -470,7 +483,7 @@ Object.assign(galaxylink, {
         if (err.code === ORDER_EXISTS) {
           // Sent before (a retry): read what happened to the first one
           try {
-            const first = await infoByPartnerId(base, input.kind, input.transactionId, live.login);
+            const first = await infoByPartnerId(base, input.kind, input.transactionId, quantity, live.login);
             // It just said this order exists: "not found" now only means it isn't listed yet
             return first.state === 'REJECTED' ? { ...first, state: 'UNKNOWN' } : first;
           } catch (inner) {
@@ -485,7 +498,12 @@ Object.assign(galaxylink, {
   },
 
   async checkOrder({ apiBaseUrl }: ProviderConfig, input: CheckOrderInput): Promise<OrderResult> {
-    return infoByPartnerId(apiBaseUrl.replace(/\/+$/, ''), input.kind, input.transactionId);
+    return infoByPartnerId(
+      apiBaseUrl.replace(/\/+$/, ''),
+      input.kind,
+      input.transactionId,
+      input.quantity ?? 1,
+    );
   },
 
   async verifyPlayer({ apiBaseUrl }: ProviderConfig, input: { sku: string; fields: OrderFields }) {

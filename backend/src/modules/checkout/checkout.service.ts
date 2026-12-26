@@ -17,7 +17,9 @@ import { checkSignupCode, spendSignupCode } from '../auth/signup-codes.service';
 import { spendOtp } from '../auth/otp.service';
 import { issueTokens, startSession } from '../auth/sessions.service';
 import { logOrder } from '../orders/orders.activity';
-import { createPaidOrder, customerView, markPaid, orderDraft } from '../orders/orders.service';
+import { discountForOrder } from '../discounts/discounts.pricing';
+import { assertDoubleFree } from '../orders/orders.double';
+import { createPaidOrder, customerView, discountText, markPaid, orderDraft } from '../orders/orders.service';
 import { cashlyConfigured, cashlySandbox, type ProviderPayment, type WebhookEvent } from '../payments/cashly';
 import {
   canPayOnline,
@@ -111,7 +113,9 @@ export async function checkout(body: CheckoutBody, idempotencyKey: string) {
     where: { id: zoneId },
     select: { id: true, currencyCode: true },
   });
-  const draft = await orderDraft(zone, orderRequest);
+  const { draft, basis } = await orderDraft(zone, orderRequest);
+  if (draft.deliverTimes > 1 && orderRequest.quantity > 1)
+    throw ApiError.badRequest('A double top-up is one per order');
   if (!draft.isTest && !(cashlyConfigured() && draft.currency === 'EGP')) {
     throw new ApiError(503, 'Online payment is not available right now. Try again later');
   }
@@ -123,7 +127,7 @@ export async function checkout(body: CheckoutBody, idempotencyKey: string) {
 
   let created: { user: { id: string; email: string; role: Role }; order: Order };
   try {
-    // No outside calls in here: the transaction holds only the two inserts and spending the codes
+    // No outside calls in here: the transaction holds only the two inserts, the discount and spending the codes
     created = await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         data: {
@@ -137,9 +141,13 @@ export async function checkout(body: CheckoutBody, idempotencyKey: string) {
         },
         select: { id: true, email: true, role: true },
       });
+      const buyer = { userId: user.id, isCustomer: true };
+      await assertDoubleFree(tx, basis, buyer);
+      const discount = await discountForOrder(tx, basis, buyer, orderRequest);
       const order = await tx.order.create({
         data: {
           ...draft,
+          ...discount,
           userId: user.id,
           idempotencyKey,
           ...(orderRequest.tracking && { tracking: orderRequest.tracking }),
@@ -169,7 +177,7 @@ export async function checkout(body: CheckoutBody, idempotencyKey: string) {
   logOrder(
     order,
     'order.placed',
-    `Order #${order.number} placed at checkout: ${order.productNameEn} – ${order.packageNameEn} × ${order.quantity} (${order.totalPrice} ${order.currency})${order.isTest ? ' [test]' : ''}`,
+    `Order #${order.number} placed at checkout: ${order.productNameEn} – ${order.packageNameEn} × ${order.quantity} (${order.totalPrice} ${order.currency}${discountText(order)})${order.isTest ? ' [test]' : ''}`,
   );
 
   const { accessToken, refreshToken } = await startSession(user);

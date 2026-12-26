@@ -12,7 +12,6 @@ import { CardHeader, DetailsIcon, OrderIcon, PaymentIcon } from "@/components/fe
 import { OrderRow } from "@/components/features/order/order-row";
 import { OrderThumb } from "@/components/features/order/order-thumb";
 import PaymentLogos from "@/components/features/payment/payment-logos";
-import { Amount } from "@/components/features/catalogue/price";
 import { ArtPending } from "@/components/features/catalogue/product-art";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -25,6 +24,7 @@ import {
   useMyOrder,
   usePayOrder,
   usePlaceOrder,
+  useQuote,
   useSession,
 } from "@/hooks";
 import { isServiceError } from "@/lib/errors/service-error";
@@ -36,6 +36,7 @@ import {
   readDraftText,
   subscribeDraft,
   checkoutHref,
+  setDraftCoupon,
   setDraftOrder,
   withPassword,
   type PurchaseDraft,
@@ -43,6 +44,8 @@ import {
 
 import LoginForm from "../../(auth)/_components/login-form";
 import RegisterForm from "../../(auth)/_components/register-form";
+import { DoubleEach, DoubleTotal } from "@/components/features/product/package-options";
+import { PriceSummary } from "./price-summary";
 import type { ProductView } from "../../products/[slug]/_components/to-product-view";
 
 /*
@@ -55,7 +58,8 @@ import type { ProductView } from "../../products/[slug]/_components/to-product-v
  *    it comes with the total right after the form, part of the page; from lg it is in the order card beside.
  *    Paying places the order (POST /orders, one idempotency key per attempt) and goes to Cashly. A customer who comes
  *    back without paying continues here: the button pays that same order. Once it is paid, its own page takes over.
- * Prices are today's from the API; the server prices the order again itself.
+ * The price and its discount come from POST /orders/quote, asked again when the code or the customer changes; the
+ * order is sent with the total shown, and the server refuses it when it would cost more.
  */
 
 const card = "rounded-[20px] bg-surface p-[clamp(16px,2.4vw,22px)] shadow-sm";
@@ -78,6 +82,7 @@ export default function CheckoutView({
 }) {
   // Translation
   const t = useTranslations("Store.checkout");
+  const ts = useTranslations("Store");
   const tp = useTranslations("Store.product");
   const ta = useTranslations("Store.auth");
   const tn = useTranslations("Store.payNames");
@@ -98,7 +103,13 @@ export default function CheckoutView({
   const [formPending, setFormPending] = React.useState(false);
   // Signed in from this page's form: paying starts by itself, once (PayOnce)
   const [signedInHere, setSignedInHere] = React.useState(false);
-  const onSignedIn = React.useCallback(() => setSignedInHere(true), []);
+  // The total they saw before signing in: a higher one (the first-purchase discount is not for them) is shown first
+  const shownTotal = React.useRef<number | null>(null);
+  const seenTotal = React.useRef<number | null>(null);
+  const onSignedIn = React.useCallback(() => {
+    seenTotal.current = shownTotal.current;
+    setSignedInHere(true);
+  }, []);
   const placeOrder = usePlaceOrder();
   const payOrder = usePayOrder();
   const cancelOrder = useCancelOrder();
@@ -140,6 +151,26 @@ export default function CheckoutView({
 
   const line = findLine(view, draft);
 
+  // The price with its discount. An order already made has its own
+  const account = { ...draft?.fields };
+  delete account.PASSWORD;
+  // Discount codes don't work on a double: one kept from another package is not sent
+  const double = (line?.pkg.deliverTimes ?? 1) > 1;
+  const code = double ? undefined : draft?.couponCode;
+  const quote = useQuote(
+    draft && line && !orderId && line.pkg.inStock && !session.isPending
+      ? {
+          packageId: line.pkg.id,
+          quantity: draft.quantity,
+          fields: account,
+          ...(code ? { couponCode: code } : {}),
+          ...(user && draft.replaces ? { replacesOrderId: draft.replaces } : {}),
+        }
+      : null,
+    user?.id ?? null,
+  );
+  const { refetch: refetchQuote } = quote;
+
   // Still reading the saved choice
   if (draft === undefined) return <CheckoutOpening title={t("title")} />;
 
@@ -168,8 +199,17 @@ export default function CheckoutView({
   const thumb = gift ? (view.art ?? view.thumb) : view.thumb;
   const unpaid = existing.data?.status === "PENDING_PAYMENT" ? existing.data : null;
   // An order already made keeps its price
-  const total = (unpaid && toMoney(unpaid.totalPrice)) ?? pkg.price * draft.quantity;
+  const quoted = orderId ? undefined : quote.data;
+  const total = toMoney(unpaid?.totalPrice ?? quoted?.total) ?? pkg.price * draft.quantity;
+  const off = unpaid
+    ? { kind: unpaid.discountKind, amount: toMoney(unpaid.discountAmount), code: unpaid.couponCode }
+    : quoted?.discount && { ...quoted.discount, amount: toMoney(quoted.discount.amount) };
+  const discount = off?.kind && off.amount ? { kind: off.kind, amount: off.amount, code: off.code } : null;
+  const updating = !orderId && (quote.isPlaceholderData || quote.isFetching);
+  const couponWorks = quoted?.coupon?.status === "APPLIED";
   const here = checkoutHref(view.slug);
+  // Once per account: said beside the button, which stays off
+  const taken = quoted?.doubleTaken ?? null;
   const accountRows = view.fields
     .map((f) => ({
       label: f.label || tp(`fields.${f.kind}`),
@@ -194,7 +234,7 @@ export default function CheckoutView({
         : null;
 
   const pay = async () => {
-    if (!user || blocked || sending.current) return;
+    if (!user || blocked || taken || sending.current) return;
     sending.current = true;
     placeOrder.reset();
     if (orderId) {
@@ -209,6 +249,8 @@ export default function CheckoutView({
         packageId: pkg.id,
         quantity: draft.quantity,
         fields: draft.fields,
+        expectedTotal: total,
+        ...(code && couponWorks ? { couponCode: code } : {}),
         ...(draft.serverListId ? { serverListId: draft.serverListId } : {}),
       },
       {
@@ -221,6 +263,14 @@ export default function CheckoutView({
           // Cashly gave no payment page: stay here, the next press asks for it again
           placeOrder.reset();
           toast.error(t("payFailed"));
+        },
+        onError: (err) => {
+          // Another price than the one shown, or the code ran out meanwhile: show today's
+          if (
+            isServiceError(err) &&
+            (err.code === "PRICE_CHANGED" || /^(COUPON|DOUBLE)_/.test(err.code ?? ""))
+          )
+            void refetchQuote();
         },
         onSettled: free,
       },
@@ -239,7 +289,12 @@ export default function CheckoutView({
       size="lg"
       className={className}
       {...(user ? { type: "button", onClick: pay } : { type: "submit", form: `checkout-${tab}` })}
-      disabled={session.isPending || Boolean(blocked) || (Boolean(user && orderId) && existing.isPending)}
+      disabled={
+        session.isPending ||
+        updating ||
+        Boolean(blocked || taken) ||
+        (Boolean(user && orderId) && existing.isPending)
+      }
       loading={paying || formPending}
     >
       {paying ? t("paying") : user ? t("pay") : t("continue")}
@@ -248,9 +303,47 @@ export default function CheckoutView({
 
   // A choice that already has an order waits for its status: unpaid, it is paid; gone, the effect above unties it and a
   // new order is made; paid, that effect opens it
-  const payNow = signedInHere && Boolean(user) && (!orderId || orderStatus === "PENDING_PAYMENT");
+  const payNow = signedInHere && Boolean(user) && (orderId ? orderStatus === "PENDING_PAYMENT" : !updating);
 
   const guest = !session.isPending && !user;
+  const price = (
+    <div className="flex flex-col gap-3">
+      <PriceSummary
+        subtotal={toMoney(quoted?.subtotal) ?? total + (discount?.amount ?? 0)}
+        // An order already made keeps the price it was placed at
+        was={!orderId && pkg.compareAtPrice ? pkg.compareAtPrice * draft.quantity : null}
+        discount={discount}
+        total={total}
+        updating={updating}
+        code={code}
+        coupon={quoted?.coupon ?? null}
+        held={quoted?.firstPurchaseHeldBy ?? null}
+        editable={!orderId}
+        takesCode={!double}
+        failed={quote.isError}
+        onCode={(next) => setDraftCoupon(view.slug, next)}
+      />
+      {taken ? (
+        <Alert
+          size="sm"
+          tone="warning"
+          title={t(`doubleTaken.${taken.reason}`)}
+          actions={
+            <>
+              {taken.order ? (
+                <Link href={`/orders/${taken.order.id}`} className={noticeLink}>
+                  {t("heldOpen")}
+                </Link>
+              ) : null}
+              <Link href={`/products/${view.slug}`} className={noticeLink}>
+                {t("otherPackage")}
+              </Link>
+            </>
+          }
+        />
+      ) : null}
+    </div>
+  );
   const methods = (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -275,7 +368,11 @@ export default function CheckoutView({
         <PayOnce
           onPay={() => {
             setSignedInHere(false);
-            void pay();
+            // The form they just sent is above the notice on a phone
+            if (taken) toast.error(t(`doubleTaken.${taken.reason}`));
+            else if (seenTotal.current !== null && total > seenTotal.current)
+              toast.info(t("totalChanged", { total: total.toLocaleString("en-US") }));
+            else void pay();
           }}
         />
       ) : null}
@@ -377,10 +474,7 @@ export default function CheckoutView({
 
           <section aria-labelledby="co-pay" className={cn(card, "flex flex-col gap-4 lg:hidden")}>
             <CardHeader id="co-pay" icon={PaymentIcon} title={t("payment")} />
-            <div className="flex items-baseline justify-between gap-3 font-bold text-fg-strong">
-              <span>{t("total")}</span>
-              <Amount value={total} size="xl" />
-            </div>
+            {price}
             {action("w-full")}
             {methods}
           </section>
@@ -419,7 +513,18 @@ export default function CheckoutView({
                     <bdi dir="ltr">× {draft.quantity}</bdi>
                   </>
                 ) : null}
+                {double && !pkg.units ? (
+                  <span className="block text-[13px] font-medium text-fg-muted">{ts("doubleTwice")}</span>
+                ) : null}
               </OrderRow>
+              {double && pkg.units ? (
+                <OrderRow label={ts("doubleGet")}>
+                  <DoubleTotal units={pkg.units} name={pkg.name} />
+                  <span className="mt-0.5 block text-[13px] font-medium text-fg-muted">
+                    <DoubleEach units={pkg.units} />
+                  </span>
+                </OrderRow>
+              ) : null}
               {region ? <OrderRow label={tp("regionTitle")}>{region}</OrderRow> : null}
 
               {/* The account it is delivered to: its name in the game first, when it was checked */}
@@ -442,10 +547,7 @@ export default function CheckoutView({
           </div>
 
           <div className="hidden flex-col gap-3.5 lg:flex">
-            <div className="flex items-baseline justify-between gap-3 border-t border-divider pt-3.5 font-bold text-fg-strong">
-              <span>{t("total")}</span>
-              <Amount value={total} size="xl" />
-            </div>
+            <div className="border-t border-divider pt-3.5">{price}</div>
             {action("w-full")}
             {methods}
           </div>
@@ -454,6 +556,8 @@ export default function CheckoutView({
     </div>
   );
 }
+
+const noticeLink = "text-[13px] font-bold text-accent-text underline underline-offset-3";
 
 /** Pays as soon as it is on the page, once: the step after signing in with this page's form */
 function PayOnce({ onPay }: { onPay: () => void }) {

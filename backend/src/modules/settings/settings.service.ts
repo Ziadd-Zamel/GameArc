@@ -3,7 +3,7 @@ import { env } from '../../config/env';
 import { publishedKeys } from '../store-pages/store-pages.service';
 import type { StoreSetting } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
-import type { UpdateSettingsBody } from './settings.schema';
+import type { FirstPurchaseLevel, UpdateSettingsBody } from './settings.schema';
 
 const ID = 'store';
 
@@ -39,7 +39,6 @@ export async function update(data: UpdateSettingsBody) {
   if (data.requirePhoneOtp && env.SMS_PROVIDER === 'off') {
     throw ApiError.badRequest('Set up an SMS provider before asking for a sign-up code');
   }
-  await getSettings();
   const value = await prisma.storeSetting.update({ where: { id: ID }, data });
   cached = { value, at: Date.now() };
   return view(value);
@@ -63,6 +62,13 @@ export async function getPublic() {
       telegram: s.telegramUrl,
       discord: s.discordUrl,
     },
+    /** The first-purchase discount, to tell shoppers about it; null while it is off */
+    firstPurchase: s.firstPurchaseEnabled
+      ? {
+          levels: s.firstPurchaseLevels as FirstPurchaseLevel[],
+          topupsOnly: s.firstPurchaseTopupsOnly,
+        }
+      : null,
     ordersEnabled: s.ordersEnabled && !s.maintenanceMode,
     maxOrderQuantity: s.maxOrderQuantity,
     /** Sign-up and checkout-register need the SMS code: call /auth/register/send-otp first, then send `otp` */

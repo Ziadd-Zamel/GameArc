@@ -30,6 +30,7 @@ export type ProductView = {
   faqs: { q: string; a: string }[];
   fields: StoreCheckoutField[];
   playerCheck: boolean;
+  reviews: ProductReviews;
   regions: ProductRegion[];
 };
 
@@ -58,14 +59,23 @@ const toPackage = (p: StorePackage, art: Artwork | null): PackageOption => ({
   units: p.units === null ? null : Number(p.units),
   bonusUnits: p.bonusUnits === null ? null : Number(p.bonusUnits),
   bonusText: p.bonus,
+  deliverTimes: p.deliverTimes,
   badge: p.badge,
   bestValue: p.bestValue,
   price: toMoney(p.price) ?? 0,
   compareAtPrice: toMoney(p.compareAtPrice),
+  discountAs: p.discountType === "FIXED" ? "amount" : "percent",
   inStock: p.inStock,
   groupId: p.groupId,
   art: p.imageUrl ? { src: p.imageUrl, alt: p.name, width: 256, height: 256 } : art,
 });
+
+/** A double with no picture of its own shows the one of the same amount sold once, not the game's cover */
+function withPicture(pack: StorePackage, all: StorePackage[], cover: string | null) {
+  if (pack.deliverTimes < 2 || pack.imageUrl !== cover) return pack;
+  const single = all.find((o) => o.deliverTimes === 1 && o.units === pack.units && o.imageUrl !== cover);
+  return single && pack.units !== null ? { ...pack, imageUrl: single.imageUrl } : pack;
+}
 
 /** A gift card's value, "50 درهم" or "€50", as its number and its unit; null when the name says more than that */
 function valueOf(name: string) {
@@ -117,7 +127,10 @@ export function toProductView(p: StoreProduct, locale: string): ProductView {
     const byGroup = new Map<string, PackageOption[]>();
     for (const pack of r.packages) {
       const key = pack.groupId ?? "";
-      byGroup.set(key, [...(byGroup.get(key) ?? []), toPackage(pack, master)]);
+      byGroup.set(key, [
+        ...(byGroup.get(key) ?? []),
+        toPackage(withPicture(pack, r.packages, p.imageUrl), master),
+      ]);
     }
     const groups: PackageGroup[] = [...byGroup.entries()].map(([id, options]) => ({
       id: id || "all",
@@ -151,6 +164,7 @@ export function toProductView(p: StoreProduct, locale: string): ProductView {
     faqs: p.faqs.map((f) => ({ q: f.question, a: f.answer })),
     fields: p.checkoutFields,
     playerCheck: p.playerCheck,
+    reviews: p.reviews,
     regions,
   };
 }

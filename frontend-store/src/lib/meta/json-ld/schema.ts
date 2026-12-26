@@ -6,7 +6,8 @@ import type { StoreContact } from "@/lib/store-contact";
  * schema.org builders for the store's structured data. Every node has a stable @id, so pages point at the one
  * Organization and WebSite (written once by the store layout) instead of repeating them. An @id means the same thing on
  * every page, so the store's name is the same in both languages (GameArc, also known as جيم آرك).
- * Only facts the store really has go in: no ratings, reviews, opening hours or prices that aren't shown.
+ * Only facts the store really has go in: no opening hours or prices that aren't shown, and ratings only from
+ * the approved reviews of real buyers, on the page that shows them.
  */
 
 type JsonLdNode = Record<string, unknown>;
@@ -150,8 +151,9 @@ export function buildProductJsonLd(input: {
   category: string;
   sku: string;
   offer: { id: string; name: string; price: number; currency: string } | null;
+  reviews: ProductReviews;
 }): JsonLdNode {
-  const { offer } = input;
+  const { offer, reviews } = input;
   return {
     "@type": "Product",
     "@id": `${input.url}#product`,
@@ -161,6 +163,25 @@ export function buildProductJsonLd(input: {
     category: input.category,
     ...(input.description ? { description: input.description } : {}),
     ...(input.image ? { image: input.image } : {}),
+    ...(reviews.count > 0 && reviews.average
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: reviews.average,
+            reviewCount: reviews.count,
+          },
+          // Google needs a name: a review without one is only counted
+          review: reviews.data
+            .filter((r) => r.authorName)
+            .map((r) => ({
+              "@type": "Review",
+              reviewRating: { "@type": "Rating", ratingValue: r.rating },
+              author: { "@type": "Person", name: r.authorName },
+              datePublished: r.createdAt.slice(0, 10),
+              ...(r.comment ? { reviewBody: r.comment } : {}),
+            })),
+        }
+      : {}),
     ...(offer && Number.isFinite(offer.price) && offer.price > 0
       ? {
           offers: {

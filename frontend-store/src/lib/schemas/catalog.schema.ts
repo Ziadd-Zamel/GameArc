@@ -15,5 +15,9 @@ export const categoryProductsSchema = z
   .object({ slug: z.string().trim().min(1).max(120), ...pageQuery, limit, zone: zoneField, kind: kindField })
   .strict();
 
+export const productReviewsSchema = z
+  .object({ slug: z.string().trim().min(1).max(120), ...pageQuery, limit: z.number().int().min(1).max(20) })
+  .strict();
+
 export type ProductsInput = z.input<typeof productsSchema>;
 export type CategoryProductsInput = z.input<typeof categoryProductsSchema>;

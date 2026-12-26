@@ -67,7 +67,9 @@
     "analytics_overview": "Overview",
     "analytics_products": "Products",
     "analytics_visitors": "Visits",
-    "analytics_pixels": "Pixels"
+    "analytics_pixels": "Pixels",
+    "discounts": "Discounts",
+    "reviews": "Reviews"
   },
   "Header": {
     "toggle_theme": "Toggle dark mode",
@@ -893,7 +895,12 @@
     "prices": "Prices per zone",
     "prices_hint": "Type the selling price in each zone's currency. Leave it empty to not sell the package in that zone.",
     "price": "Price",
-    "compare_at_price": "Was (struck through)",
+    "discount": "Discount",
+    "discount_none": "No discount",
+    "discount_percent": "Percent %",
+    "discount_fixed": "Amount ({currency})",
+    "discount_value": "Discount value",
+    "customer_pays": "Customer pays",
     "optional": "Optional",
     "zone_off": "zone off",
     "not_sold_here": "Not sold in this zone",
@@ -923,7 +930,9 @@
       "name_ar_required": "Enter the Arabic name",
       "amount_invalid": "Enter an amount, e.g. 120 or 120.50",
       "price_required": "Enter the price first",
-      "compare_higher": "Must be higher than the price",
+      "discount_required": "Enter the discount",
+      "discount_too_big": "The discount must be less than the price",
+      "discount_too_small": "Too small: the price is rounded up to a whole number",
       "units_invalid": "Enter a number above 0, e.g. 325",
       "group_name_required": "Enter the name"
     },
@@ -972,7 +981,10 @@
     "region_image": "Region picture",
     "region_image_hint": "Used for this region’s packages that have no picture of their own and no group picture.",
     "region_image_saved": "Region picture saved",
-    "package_image_fallback": "Empty: the group’s picture, then the region’s, then the product’s."
+    "package_image_fallback": "Empty: the group’s picture, then the region’s, then the product’s.",
+    "double": "Double top-up",
+    "double_hint": "The same account is topped up twice for one price. The amount above is what each time gives; the cost is counted twice. Discount codes don't work on it, and each customer and player ID gets it once.",
+    "cost_double": "Cost of both"
   },
   "Compare": {
     "stock_unreported": "Available to order",
@@ -1259,7 +1271,12 @@
     "open_payment_link": "Open the payment page",
     "payment_checked_at": "Last checked with Cashly",
     "kind_login_topup": "Login top-up",
-    "login_topup_hint": "The provider signs in to the player's account, so delivery can take up to an hour."
+    "login_topup_hint": "The provider signs in to the player's account, so delivery can take up to an hour.",
+    "double": "Double: topped up twice",
+    "discount": {
+      "COUPON": "Code {code}",
+      "FIRST_PURCHASE": "First purchase"
+    }
   },
   "StoreContent": {
     "save": "Save",
@@ -1744,6 +1761,129 @@
       "max": "At most 128 characters",
       "mismatch": "The passwords don't match",
       "same": "Choose a password different from the current one"
+    }
+  },
+  "Discounts": {
+    "title": "Discounts",
+    "description": "Discount codes and the first-purchase discount",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "type": "Discount type",
+    "types": {
+      "FIXED": "Fixed amount",
+      "PERCENT": "Percentage"
+    },
+    "value": "Discount",
+    "max_discount": "At most",
+    "min_order": "Smallest order",
+    "empty_no_limit": "Empty = no limit",
+    "empty_any_order": "Empty = any order",
+    "safety_note": "A code and the first-purchase discount never add up: the customer gets the bigger one. A big discount can sell below the provider's cost.",
+    "first_title": "First-purchase discount",
+    "first_enabled": "Give new customers a discount",
+    "first_enabled_hint": "Once per person, on the first order they pay.",
+    "level": "Discount {number}",
+    "level_from": "Orders from",
+    "level_from_hint": "Empty = from 0",
+    "level_to": "To less than",
+    "level_to_hint": "Empty = no end",
+    "level_add": "Add a discount for another order size",
+    "level_remove": "Remove discount {number}",
+    "first_topups_only": "Top-ups only",
+    "first_topups_only_hint": "Gift cards keep their full price.",
+    "add_coupon": "Add a code",
+    "edit_coupon": "Edit code",
+    "search_placeholder": "Search codes",
+    "code": "Code",
+    "discount": "Discount",
+    "works_on": "Works on",
+    "dates": "Dates",
+    "uses": "Uses",
+    "active": "Active",
+    "actions": "Actions",
+    "max_uses": "Uses in all",
+    "max_uses_per_user": "Uses per customer",
+    "starts": "Starts on",
+    "ends": "Last day",
+    "starts_now": "Right away",
+    "ends_never": "No end",
+    "clear_date": "Remove the date",
+    "targets": "Works on",
+    "targets_all": "Everything in the store. Search below to limit it.",
+    "targets_search": "Search categories, products and packages",
+    "targets_none": "Nothing matches this search.",
+    "target_remove": "Remove {name}",
+    "target_types": {
+      "CATEGORY": "Category",
+      "PRODUCT": "Product",
+      "PACKAGE": "Package"
+    },
+    "targets_count": "{count, plural, one {# item} other {# items}}",
+    "everything": "Everything",
+    "up_to": "up to {amount}",
+    "from_order": "orders from {amount}",
+    "from": "From {date}",
+    "until": "Until {date}",
+    "always": "Always",
+    "given": "{amount} given",
+    "test_uses": "{count, plural, one {# test order} other {# test orders}}",
+    "state": {
+      "ended": "Ended",
+      "not_started": "Not started",
+      "used_up": "Used up"
+    },
+    "empty_title": "No discount codes yet",
+    "empty_description": "Add a code customers type at checkout for an amount or a percentage off.",
+    "delete_title": "Delete code",
+    "delete_description": "Delete {code}? Orders that used it keep their discount. This can't be undone.",
+    "toasts": {
+      "added": "Code added",
+      "saved": "Code saved",
+      "deleted": "Code deleted",
+      "turned_on": "Code turned on",
+      "turned_off": "Code turned off",
+      "first_saved": "First-purchase discount saved"
+    },
+    "validation": {
+      "amount": "Enter an amount above 0, e.g. 20",
+      "percent": "A percentage is at most 100",
+      "uses": "Enter a whole number above 0",
+      "code": "3 to 30 English letters, numbers, - or _",
+      "end_before_start": "The last day is before the start",
+      "level_order": "Must be more than where it starts",
+      "level_overlap": "Another discount already covers this order size"
+    }
+  },
+  "Reviews": {
+    "title": "Reviews",
+    "description": "{count, plural, =0 {No reviews waiting} one {# review waiting for approval} other {# reviews waiting for approval}}",
+    "review": "Review",
+    "product": "Product",
+    "status_label": "Status",
+    "date": "Date",
+    "actions": "Actions",
+    "all": "All reviews",
+    "status": {
+      "PENDING": "Waiting",
+      "APPROVED": "Shown in the store",
+      "REJECTED": "Rejected"
+    },
+    "no_name": "No name",
+    "no_comment": "No comment",
+    "stars": "{n} out of 5",
+    "test": "Test order",
+    "approve": "Approve",
+    "reject": "Reject",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "delete_title": "Delete review",
+    "delete_description": "Delete this review for good? The buyer can then write another.",
+    "toasts": {
+      "PENDING": "Moved back to waiting",
+      "APPROVED": "Review approved: it shows in the store",
+      "REJECTED": "Review rejected",
+      "deleted": "Review deleted"
     }
   }
 }

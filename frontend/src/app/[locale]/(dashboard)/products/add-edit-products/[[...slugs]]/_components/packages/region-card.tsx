@@ -21,6 +21,7 @@ type RegionCardProps = {
   link: ProductRegionItem;
   zones: PackageZone[];
   groups: PackageGroup[];
+  kind: ProductKind;
   disabled?: boolean;
 };
 
@@ -31,6 +32,7 @@ export default function RegionCard({
   link,
   zones,
   groups,
+  kind,
   disabled,
 }: RegionCardProps) {
   const t = useTranslations("Packages");
@@ -151,6 +153,7 @@ export default function RegionCard({
             link={link}
             zones={zones}
             groups={groups}
+            kind={kind}
             pack={pack}
             onSaved={setPicked}
             onDeleted={() => setPicked(null)}

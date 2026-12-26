@@ -92,6 +92,7 @@ export default function ProductPackages({
             link={link}
             zones={tree.zones}
             groups={tree.groups}
+            kind={tree.kind}
             disabled={disabled}
           />
         ))

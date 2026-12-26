@@ -446,6 +446,50 @@ exports[`modules/content-templates/content-templates.schema.ts > empty input: sa
 }
 `;
 
+exports[`modules/discounts/discounts.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "createCouponBody": {
+    "asExported": {
+      "missing": [
+        "code",
+        "type",
+        "value",
+      ],
+      "ok": false,
+    },
+  },
+  "listCouponsQuery": {
+    "asExported": {
+      "data": {
+        "limit": 20,
+        "page": 1,
+      },
+      "ok": true,
+    },
+  },
+  "targetsQuery": {
+    "asExported": {
+      "missing": [
+        "search",
+      ],
+      "ok": false,
+    },
+  },
+  "updateCouponBody": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+    "plainObject": {
+      "data": {},
+      "ok": true,
+    },
+  },
+}
+`;
+
 exports[`modules/home-page/home-page.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
 {
   "createFaqBody": {
@@ -570,6 +614,14 @@ exports[`modules/orders/orders.schema.ts > empty input: same defaults and missin
       "ok": true,
     },
   },
+  "couponCodeField": {
+    "asExported": {
+      "missing": [
+        "(root)",
+      ],
+      "ok": false,
+    },
+  },
   "listOrdersQuery": {
     "asExported": {
       "data": {
@@ -620,10 +672,35 @@ exports[`modules/orders/orders.schema.ts > empty input: same defaults and missin
       "ok": false,
     },
   },
+  "quoteBody": {
+    "asExported": {
+      "missing": [
+        "packageId",
+      ],
+      "ok": false,
+    },
+  },
   "reasonBody": {
     "asExported": {
       "data": {},
       "ok": true,
+    },
+  },
+  "removeSavedAccountBody": {
+    "asExported": {
+      "missing": [
+        "key",
+        "productId",
+      ],
+      "ok": false,
+    },
+  },
+  "savedAccountsQuery": {
+    "asExported": {
+      "missing": [
+        "productId",
+      ],
+      "ok": false,
     },
   },
   "serversQuery": {
@@ -871,6 +948,36 @@ exports[`modules/regions/regions.schema.ts > empty input: same defaults and miss
     "plainObject": {
       "data": {},
       "ok": true,
+    },
+  },
+}
+`;
+
+exports[`modules/reviews/reviews.schema.ts > empty input: same defaults and missing fields as recorded 1`] = `
+{
+  "createReviewBody": {
+    "asExported": {
+      "missing": [
+        "rating",
+      ],
+      "ok": false,
+    },
+  },
+  "listReviewsQuery": {
+    "asExported": {
+      "data": {
+        "limit": 20,
+        "page": 1,
+      },
+      "ok": true,
+    },
+  },
+  "moderateReviewBody": {
+    "asExported": {
+      "missing": [
+        "status",
+      ],
+      "ok": false,
     },
   },
 }

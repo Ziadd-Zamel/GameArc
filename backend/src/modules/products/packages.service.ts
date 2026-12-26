@@ -5,6 +5,7 @@ import { availableTopup, searchWhere, toUsd } from '../catalog/catalog.compare';
 import { g2bulkComparisonRegion, regionOf, searchMatcher } from '../catalog/catalog.match';
 import { type ExchangeRates, getRates } from '../exchange-rates/exchange-rates.service';
 import { removeUpload, uploadUrl } from '../uploads/uploads.service';
+import { amountOff } from '../discounts/discounts.pricing';
 import { getAdapter, supportedProviderSlugs } from '../providers/adapters';
 import type {
   CreatePackageBody,
@@ -265,7 +266,16 @@ export async function getTree(productId: string) {
             bonusEn: true,
             bonusAr: true,
             badge: true,
-            prices: { select: { zoneId: true, price: true, compareAtPrice: true } },
+            deliverTimes: true,
+            prices: {
+              select: {
+                zoneId: true,
+                price: true,
+                compareAtPrice: true,
+                discountType: true,
+                discountValue: true,
+              },
+            },
             offers: {
               orderBy: { createdAt: 'asc' },
               select: { topup: { select: topupSelect }, giftCard: { select: giftCardSelect } },
@@ -322,7 +332,7 @@ export async function getTree(productId: string) {
           id: pack.id,
           groupId: pack.groupId,
           isActive: pack.isActive,
-          units: pack.units === null ? null : Number(pack.units),
+          units: pack.units === null ? null : Number(pack.units) * pack.deliverTimes,
           canSell: best !== null,
           prices: pack.prices.map((p) => ({ zoneId: p.zoneId, price: Number(p.price) })),
         })),
@@ -348,23 +358,27 @@ export async function getTree(productId: string) {
             bonusEn: pack.bonusEn,
             bonusAr: pack.bonusAr,
             badge: pack.badge,
+            deliverTimes: pack.deliverTimes,
             /** Zones where it is the cheapest per unit in its region: the store shows "Best value" there */
             bestValueZoneIds: bestValue.get(pack.id) ?? [],
             offers,
             /** The item an order goes to now; null = nothing in stock, the package can't be sold */
             bestOfferId: best?.id ?? null,
-            costUsd: best ? round2(best.priceUsd!) : null,
+            // A double costs the supplier's price twice
+            costUsd: best ? round2(best.priceUsd! * pack.deliverTimes) : null,
             prices: pack.prices.map((p) => {
               const zone = zoneById.get(p.zoneId);
               const rate = zone ? rates?.rates[zone.currencyCode.toUpperCase()] : undefined;
               const price = Number(p.price);
               // Cost and profit in the zone's currency, when we have its exchange rate
-              const cost = best && rate ? round2(best.priceUsd! * rate) : null;
+              const cost = best && rate ? round2(best.priceUsd! * pack.deliverTimes * rate) : null;
               const profit = cost !== null ? round2(price - cost) : null;
               return {
                 zoneId: p.zoneId,
                 price: p.price.toString(),
                 compareAtPrice: p.compareAtPrice?.toString() ?? null,
+                discountType: p.discountType,
+                discountValue: p.discountValue?.toString() ?? null,
                 cost,
                 profit,
                 marginPct: profit !== null && price > 0 ? Math.round((profit / price) * 1000) / 10 : null,
@@ -510,6 +524,22 @@ async function assertLinks(kind: 'TOPUP' | 'GIFT_CARD', prices?: { zoneId: strin
   }
 }
 
+/** Codes are never sent to an account: only a top-up can be delivered twice to one */
+function assertDouble(kind: 'TOPUP' | 'GIFT_CARD', deliverTimes?: number) {
+  if (kind !== 'TOPUP' && (deliverTimes ?? 1) > 1)
+    throw ApiError.badRequest('Only top-up packages can be delivered twice');
+}
+
+/** The price saved must be what the discount gives: the store shows both */
+function assertDiscounts(prices?: CreatePackageBody['prices']) {
+  for (const p of prices ?? []) {
+    if (p.discountType === null || p.discountValue === null || p.compareAtPrice === null) continue;
+    const rule = { type: p.discountType, value: new Prisma.Decimal(p.discountValue), maxDiscount: null };
+    const off = amountOff(rule, new Prisma.Decimal(p.compareAtPrice));
+    if (!off?.total.eq(p.price)) throw ApiError.badRequest('The price does not match the discount');
+  }
+}
+
 /** A group must be one of the product's own */
 async function assertGroup(productId: string, groupId: string | null | undefined) {
   if (!groupId) return;
@@ -525,6 +555,8 @@ const offerRows = (kind: 'TOPUP' | 'GIFT_CARD', offerIds: string[]) =>
 
 export async function createPackage(productId: string, linkId: string, data: CreatePackageBody) {
   const product = await productOrThrow(productId);
+  assertDouble(product.kind, data.deliverTimes);
+  assertDiscounts(data.prices);
   await regionLinkOrThrow(productId, linkId);
   await Promise.all([
     assertLinks(product.kind, data.prices, data.offerIds),
@@ -541,6 +573,7 @@ export async function createPackage(productId: string, linkId: string, data: Cre
       nameEn: data.nameEn,
       nameAr: data.nameAr,
       isActive: data.isActive,
+      deliverTimes: data.deliverTimes,
       groupId: data.groupId,
       imagePath: data.imagePath,
       units: data.units,
@@ -559,6 +592,8 @@ export async function createPackage(productId: string, linkId: string, data: Cre
 /** prices and offerIds, when sent, replace the package's whole list */
 export async function updatePackage(productId: string, packageId: string, data: UpdatePackageBody) {
   const product = await productOrThrow(productId);
+  assertDouble(product.kind, data.deliverTimes);
+  assertDiscounts(data.prices);
   const current = await packageOrThrow(productId, packageId);
   await Promise.all([
     assertLinks(product.kind, data.prices, data.offerIds),
@@ -653,6 +688,7 @@ export async function healthOf(productIds: string[]) {
     prisma.productPackage.findMany({
       where: { isActive: true, productRegion: { isActive: true, productId: { in: productIds } } },
       select: {
+        deliverTimes: true,
         productRegion: { select: { productId: true } },
         prices: { select: { price: true, zone: { select: { currencyCode: true } } } },
         offers: { select: { topup: { select: topupSelect }, giftCard: { select: giftCardSelect } } },
@@ -672,7 +708,7 @@ export async function healthOf(productIds: string[]) {
     }
     const losing = pack.prices.some((p) => {
       const rate = rates?.rates[p.zone.currencyCode.toUpperCase()];
-      return rate !== undefined && Number(p.price) < round2(best.priceUsd! * rate);
+      return rate !== undefined && Number(p.price) < round2(best.priceUsd! * pack.deliverTimes * rate);
     });
     if (losing) row.atLoss += 1;
   }

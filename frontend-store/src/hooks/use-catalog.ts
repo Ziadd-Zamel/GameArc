@@ -5,6 +5,7 @@ import { queryKeys } from "@/lib/query/keys";
 import type { CategoryProductsInput, ProductsInput } from "@/lib/schemas/catalog.schema";
 import {
   getCategoryProductsService,
+  getProductReviewsService,
   getProductService,
   searchProductsService,
 } from "@/lib/services/catalog.service";
@@ -96,6 +97,19 @@ export function useCategoryProducts(
     initialPageParam: 1,
     getNextPageParam: nextPage,
     ...(initialPage ? { initialData: { pages: [initialPage], pageParams: [1] } } : {}),
+  });
+}
+
+/** A product's reviews with "show more", starting from the page's own first ones */
+export function useProductReviews(slug: string, first: ProductReviews) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.catalog.reviews(slug),
+    queryFn: ({ pageParam }) =>
+      callAction(getProductReviewsService, { slug, page: pageParam, limit: first.meta.limit }),
+    initialPageParam: 1,
+    getNextPageParam: nextPage,
+    initialData: { pages: [first], pageParams: [1] },
+    staleTime: 5 * 60_000,
   });
 }
 

@@ -99,6 +99,18 @@ export async function sellOffers(packageId: string): Promise<SellOffer[]> {
   return out.sort((a, b) => a.priceUsd! - b.priceUsd!);
 }
 
+/**
+ * The game account an order is for, in lower case: the player ID, else the username, email or phone. The server is
+ * left out: a player ID belongs to one player.
+ */
+export function accountKeyOf(data: Record<string, unknown>) {
+  for (const kind of ['PLAYER_ID', 'USERNAME', 'EMAIL', 'PHONE']) {
+    const v = data[kind];
+    if (typeof v === 'string' && v.trim()) return v.trim().toLowerCase().slice(0, 254);
+  }
+  return null;
+}
+
 /** Our checkout field kinds → the words the adapters use */
 export function adapterFields(data: Record<string, unknown>) {
   const get = (k: string) => (typeof data[k] === 'string' ? (data[k] as string) : undefined);

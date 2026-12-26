@@ -164,8 +164,34 @@ No price, no user id, no zone: the server prices the order (Egypt). `emailCode`:
 
 ### Signed-in customer (`POST /orders`, optional header `Idempotency-Key`)
 
-Body `{ packageId, quantity, fields, serverListId }`. The order belongs to the account in the token. Answers
+Body `{ packageId, quantity, fields, serverListId, couponCode, expectedTotal }`. The order belongs to the account in the token. Answers
 the order with `paymentUrl` (or none: retry `POST /orders/me/{id}/pay`).
+
+### Discounts (`POST /orders/quote`, signed in or not)
+
+Body `{ packageId, quantity, fields, couponCode, replacesOrderId }`. Saves nothing. Answers
+`{ currency, subtotal, discount: { kind, amount, code } | null, total, coupon: { code, status, minOrder } | null, firstPurchaseHeldBy, doubleTaken: { reason, order } | null }`.
+
+- `discount.kind`: `COUPON` or `FIRST_PURCHASE` (dashboard → Discounts). They never add up: the bigger one counts, and
+  the code is then `BEATEN`. The first-purchase discount can differ by the order's size (`firstPurchase.levels` in
+  `/settings/public`). A discount may sell below the supplier's cost: that is the owner's choice.
+- Send `couponCode` and the `total` shown as `expectedTotal` with `POST /orders` or `POST /checkout`. The server works
+  the price out again: `409 PRICE_CHANGED` when it is now higher, `409 COUPON_<status>` when the code no longer works.
+- Codes don't work on a double (`deliverTimes` 2): `NOT_FOR_THIS`. The first-purchase discount does.
+- A double is sold once per customer account and once per game account (each double package by itself), one per order.
+  `doubleTaken.reason`: `USED` (this customer had it), `GAME_ACCOUNT` (that player ID had it), `UNPAID` (their own unpaid
+  order holds it; `order` names it). Placing it answers `409 DOUBLE_<reason>`; no account is created. A cancelled or
+  refunded order gives it back unless a top-up arrived. Staff orders are not limited.
+- An unpaid order holds its use of a code; a cancelled or refunded one gives it back.
+
+### Double top-up, saved accounts, reviews
+
+- A package with `deliverTimes: 2` tops up the same account twice for one price. An order that got only one is `FAILED`
+  ("Only 1 of 2 delivered"); trying again buys only what is missing.
+- `GET /orders/me/accounts?productId=` lists the game accounts topped up before (never passwords);
+  `POST /orders/me/accounts/remove` forgets one.
+- `POST /orders/me/{id}/review` (delivered orders, once): `{ rating, comment }`. It shows on the product after a team member
+  approves it. `GET /store/products/{slug}/reviews` lists the approved ones.
 
 ### Payment return and tracking
 

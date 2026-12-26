@@ -51,6 +51,19 @@ export const otpLimiter = rateLimit({ ...base, windowMs: 60 * 60 * 1000, limit: 
 /** Placing orders: per IP, stops bots filling the orders table. */
 export const orderLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 10 });
 
+/**
+ * Discount codes: per IP, only wrong ones count, so nobody can find codes by trying many. The checkout asks for the price
+ * often: a code that works, or none, costs nothing here.
+ */
+export const couponLimiter = rateLimit({
+  ...base,
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  skip: (req) => typeof req.body?.couponCode !== 'string',
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (_req, res) => res.statusCode < 400 && !res.locals.wrongCoupon,
+});
+
 /** Player ID checks call the providers, whose quotas we share. Per IP: a burst, then an hourly cap */
 export const providerLookupLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 20 });
 export const providerLookupHourlyLimiter = rateLimit({ ...base, windowMs: 60 * 60 * 1000, limit: 100 });

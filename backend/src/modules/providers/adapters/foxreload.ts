@@ -1,5 +1,5 @@
 import { env } from '../../../config/env';
-import { codesFrom, priceJumped, result, serverOptions, writeFailure } from './orders';
+import { codesFrom, priceJumped, result, serverOptions, times, writeFailure } from './orders';
 import type {
   CatalogBatch,
   CheckOrderInput,
@@ -131,6 +131,7 @@ export const foxreload: ProviderAdapter = {
   /** Its catalog is about 200,000 gift cards: twice a day is plenty and spares its API */
   minSyncIntervalMinutes: 12 * 60,
   hasTags: true,
+  topupQuantity: true,
   isConfigured: () => Boolean(env.FOXRELOAD_API_KEY),
   testOnly: () => foxreloadTestMode(),
 
@@ -317,6 +318,17 @@ function fromFoxOrder(body: unknown): OrderResult {
     currency: str(body.currency)?.toUpperCase().slice(0, 10) ?? null,
   };
   const itemError = items.map((i) => str(i.error)).find(Boolean) ?? null;
+  // More than one unit and the answers disagree: maybe only some arrived. A person checks, nothing is bought again
+  const units = items.reduce((n, i) => n + (int(i.quantity) ?? 1), 0);
+  const someArrived = items.some((i) => /^(completed|delivered)$/i.test(str(i.status) ?? ''));
+  const final =
+    status === 'completed' || status === 'failed' || status === 'cancelled' || status === 'refunded';
+  if (units > 1 && final && (status === 'completed' ? itemError : someArrived)) {
+    return result('UNKNOWN', {
+      ...extra,
+      error: `FoxReload: maybe partly delivered (${status}), check it there`,
+    });
+  }
   if (status === 'completed') {
     return result('COMPLETED', { ...extra, codes: codesFrom(...items.map((i) => i.externalData)) });
   }
@@ -330,6 +342,7 @@ function fromFoxOrder(body: unknown): OrderResult {
 Object.assign(foxreload, {
   async placeOrder({ apiBaseUrl, settings }: ProviderConfig, input: PlaceOrderInput): Promise<OrderResult> {
     const base = apiBaseUrl.replace(/\/+$/, '');
+    const quantity = input.quantity ?? 1;
     const init = { headers: { ...headers(settings), 'Content-Type': 'application/json' } };
 
     // FOXRELOAD_TEST_MODE: a real customer order never reaches FoxReload (fulfilment skips it; this is the backstop)
@@ -380,7 +393,7 @@ Object.assign(foxreload, {
     const price = decimal(p.price);
     const currency = str(p.currency)?.toUpperCase() ?? priceCurrency(settings).toUpperCase();
     if (price === null) return result('REJECTED', { error: 'FoxReload: the product has no price' });
-    if (!input.testMode && (int(p.quantity) ?? 0) < 1)
+    if (!input.testMode && (int(p.quantity) ?? 0) < quantity)
       return result('REJECTED', { error: 'FoxReload: out of stock' });
     if (!input.testMode && priceJumped(price, input.expectedPrice, input.maxIncreasePct)) {
       return result('REJECTED', {
@@ -407,8 +420,8 @@ Object.assign(foxreload, {
           items: [
             {
               itemId: input.sku,
-              quantity: 1,
-              totalPrice: price,
+              quantity,
+              totalPrice: quantity > 1 ? times(price, quantity) : price,
               ...(Object.keys(note).length > 0 && { note }),
             },
           ],
@@ -466,7 +479,8 @@ Object.assign(foxreload, {
         headers: headers(settings),
       }),
     );
-    return latest;
+    // The order's price is for all its units; the unit price was kept when it was placed
+    return (input.quantity ?? 1) > 1 ? { ...latest, price: null } : latest;
   },
 
   async fetchServers(

@@ -73,30 +73,35 @@ One file per resource, named like the admin app's (`<resource>.api.ts`). Import 
 | `settings.api.ts`   | `getPublicSettings()`                                 | `GET /settings/public`                                                                                         |
 | `user.api.ts`       | `getMe()`                                             | `GET /users/me` (signed in)                                                                                    |
 | `order.api.ts`      | `getMyOrders(query)`, `getMyOrder(id)`                | `GET /orders/me`, `/orders/me/:id` (signed in)                                                                 |
+|                     | `getProductReviewsService` (service only)             | `GET /store/products/:slug/reviews`                                                                            |
 
 Catalogue reads (and settings) are cached by Next for 60 seconds through `catalogueCache` (`lib/connection/config.ts`), tagged `store` plus their own tag (`home`, `product:<slug>`, …). Signed-in reads are never cached.
 
 ## 5. Hooks (`src/hooks`)
 
-| Hook                                                                         | Does                                                                                                                   |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `useSession()`                                                               | the customer, `null` when signed out, `undefined` while loading                                                        |
-| `useLogin()`, `useRegister()`, `useSendRegisterOtp()`                        | sign in; sign up (step 1 texts the code when `otpRequired`)                                                            |
-| `useLogout()`, `useLogoutAll()`                                              | sign out this device / every device                                                                                    |
-| `useForgotPassword()`, `useResetPassword()`                                  | reset by emailed link                                                                                                  |
-| `useSendEmailCode()`, `useVerifyEmail()`                                     | verify the account email                                                                                               |
-| `useSendRecoveryCode()`, `useRecoverAccount()`                               | take an account back by email code                                                                                     |
-| `useUpdateMe()`, `useChangePassword()`, `useAvatars()`                       | profile                                                                                                                |
-| `useVerifyPlayer()`                                                          | check a Player ID: `valid` is `true`, `false` (show `message`) or `null` (the game can't be checked)                   |
-| `useServers(packageId)`                                                      | servers to pick from; send `listId` as `serverListId`                                                                  |
-| `useCheckout()`                                                              | new customer: account + order, then Cashly. Keeps an idempotency key per attempt; `newAttempt()` when the cart changes |
-| `usePlaceOrder()`                                                            | signed-in customer: order, then Cashly. Same idempotency handling                                                      |
-| `usePayOrder()`, `useCancelOrder()`                                          | payment link again; cancel an unpaid order                                                                             |
-| `useMyOrders(query)`, `useMyOrder(id, { poll })`                             | order history; one order, polling every 5s while it is pending, paid or processing                                     |
-| `useProductSearch(q, opts)`                                                  | live search: debounced 300ms, from 2 characters, keeps the previous results while loading                              |
-| `useProducts(query, initialPage)`, `useCategoryProducts(query, initialPage)` | "load more" lists, starting from the server's first page                                                               |
-| `useProduct(slug, { zone, initialData })`                                    | a product refreshed in the browser                                                                                     |
-| `useErrorMessage(error)`                                                     | `{ message, field(name), retry, kind, code }` in the page's language                                                   |
+| Hook                                                                         | Does                                                                                                                                                         |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `useSession()`                                                               | the customer, `null` when signed out, `undefined` while loading                                                                                              |
+| `useLogin()`, `useRegister()`, `useSendRegisterOtp()`                        | sign in; sign up (step 1 texts the code when `otpRequired`)                                                                                                  |
+| `useLogout()`, `useLogoutAll()`                                              | sign out this device / every device                                                                                                                          |
+| `useForgotPassword()`, `useResetPassword()`                                  | reset by emailed link                                                                                                                                        |
+| `useSendEmailCode()`, `useVerifyEmail()`                                     | verify the account email                                                                                                                                     |
+| `useSendRecoveryCode()`, `useRecoverAccount()`                               | take an account back by email code                                                                                                                           |
+| `useUpdateMe()`, `useChangePassword()`, `useAvatars()`                       | profile                                                                                                                                                      |
+| `useVerifyPlayer()`                                                          | check a Player ID: `valid` is `true`, `false` (show `message`) or `null` (the game can't be checked)                                                         |
+| `useServers(packageId)`                                                      | servers to pick from; send `listId` as `serverListId`                                                                                                        |
+| `useCheckout()`                                                              | new customer: account + order, then Cashly. Keeps an idempotency key per attempt; `newAttempt()` when the cart changes                                       |
+| `usePlaceOrder()`                                                            | signed-in customer: order, then Cashly. Same idempotency handling                                                                                            |
+| `usePayOrder()`, `useCancelOrder()`                                          | payment link again; cancel an unpaid order                                                                                                                   |
+| `useMyOrders(query)`, `useMyOrder(id, { poll })`                             | order history; one order, polling every 5s while it is pending, paid or processing                                                                           |
+| `useQuote(input, userId)`                                                    | today's price of an order with its discount and what became of the code; the last price stays until the new one arrives. Send its `total` as `expectedTotal` |
+| `useSavedAccounts(productId, enabled)`, `useRemoveSavedAccount(productId)`   | the game accounts already topped up in a product (signed in); forget one                                                                                     |
+| `useReviewOrder(id)`                                                         | stars and a comment for a delivered order, once                                                                                                              |
+| `useProductReviews(slug, first)`                                             | approved reviews, "load more" from the server's first page                                                                                                   |
+| `useProductSearch(q, opts)`                                                  | live search: debounced 300ms, from 2 characters, keeps the previous results while loading                                                                    |
+| `useProducts(query, initialPage)`, `useCategoryProducts(query, initialPage)` | "load more" lists, starting from the server's first page                                                                                                     |
+| `useProduct(slug, { zone, initialData })`                                    | a product refreshed in the browser                                                                                                                           |
+| `useErrorMessage(error)`                                                     | `{ message, field(name), retry, kind, code }` in the page's language                                                                                         |
 
 The checkout and order hooks send the browser to Cashly when there is a payment link. Pass `{ redirectToPayment: false }` to handle it yourself.
 

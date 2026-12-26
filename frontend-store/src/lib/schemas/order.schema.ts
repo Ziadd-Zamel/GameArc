@@ -33,8 +33,40 @@ const orderRequest = {
   serverListId: uuidField.optional(),
 };
 
-/** A signed-in customer places an order */
-export const placeOrderSchema = z.object({ ...orderRequest, idempotencyKey: idempotencyKeyField }).strict();
+const couponCode = z.string().trim().min(1).max(40);
+
+/** A signed-in customer places an order. expectedTotal: what they saw; a higher price refuses the order */
+export const placeOrderSchema = z
+  .object({
+    ...orderRequest,
+    couponCode: couponCode.optional(),
+    expectedTotal: z.number().positive().max(10_000_000).optional(),
+    idempotencyKey: idempotencyKeyField,
+  })
+  .strict();
+
+export const quoteSchema = z
+  .object({
+    packageId: uuidField,
+    quantity: orderRequest.quantity,
+    fields: checkoutFieldsSchema.omit({ PASSWORD: true }).default({}),
+    couponCode: couponCode.optional(),
+    replacesOrderId: uuidField.optional(),
+  })
+  .strict();
+
+export const savedAccountsSchema = z.object({ productId: uuidField }).strict();
+export const removeSavedAccountSchema = z
+  .object({ productId: uuidField, key: z.string().min(1).max(254) })
+  .strict();
+
+export const reviewSchema = z
+  .object({
+    id: uuidField,
+    rating: z.number().int().min(1).max(5),
+    comment: z.string().trim().max(500).optional(),
+  })
+  .strict();
 
 /** A new customer: the account and the order in one request */
 export const checkoutSchema = z
@@ -73,6 +105,8 @@ export const myOrdersSchema = z
   .strict();
 
 export type PlaceOrderInput = z.input<typeof placeOrderSchema>;
+export type QuoteInput = z.input<typeof quoteSchema>;
+export type ReviewInput = z.input<typeof reviewSchema>;
 export type CheckoutInput = z.input<typeof checkoutSchema>;
 export type VerifyPlayerInput = z.input<typeof verifyPlayerSchema>;
 export type MyOrdersInput = z.input<typeof myOrdersSchema>;

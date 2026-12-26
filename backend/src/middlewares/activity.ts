@@ -224,6 +224,26 @@ const RULES: Rule[] = [
 
   rule('PUT', /^\/settings$/, 'SETTINGS', 'settings.updated', 'settings', () => 'Updated the store settings'),
 
+  rule('POST', /^\/coupons$/, 'STORE', 'coupon.created', 'coupon', (l) => `Created ${named('coupon', l)}`),
+  rule(
+    'PATCH',
+    /^\/coupons\/[^/]+$/,
+    'STORE',
+    'coupon.updated',
+    'coupon',
+    (l) => `Updated ${named('coupon', l)}`,
+  ),
+  rule('DELETE', /^\/coupons\/[^/]+$/, 'STORE', 'coupon.deleted', 'coupon', () => 'Deleted a coupon'),
+  rule(
+    'PATCH',
+    /^\/reviews\/[^/]+$/,
+    'STORE',
+    'review.moderated',
+    'review',
+    (l) => `Marked a review ${l.toLowerCase()}`,
+  ),
+  rule('DELETE', /^\/reviews\/[^/]+$/, 'STORE', 'review.deleted', 'review', () => 'Deleted a review'),
+
   // A pixel runs its script in the store: who added or changed one is kept (its token never is, see clean)
   rule(
     'POST',
@@ -351,7 +371,7 @@ function labelOf(...sources: unknown[]) {
     if (!s || typeof s !== 'object') continue;
     const o = s as Record<string, unknown>;
     // key: a store page (about, terms…)
-    for (const k of ['nameEn', 'name', 'titleEn', 'email', 'code', 'slug', 'key']) {
+    for (const k of ['nameEn', 'name', 'titleEn', 'email', 'code', 'slug', 'key', 'status']) {
       if (typeof o[k] === 'string' && o[k]) return o[k] as string;
     }
   }

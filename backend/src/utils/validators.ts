@@ -30,6 +30,9 @@ export const egyptMobileField = z
   })
   .refine((v) => /^\+201[0125]\d{8}$/.test(v), 'Enter an Egyptian mobile number, e.g. 01012345678');
 
+/** Money: up to 2 decimals */
+export const moneyField = z.number().min(0).max(1_000_000).multipleOf(0.01);
+
 export const idParams = z.object({ id: z.string().uuid() });
 
 export const searchField = z.string().trim().min(1).max(100);

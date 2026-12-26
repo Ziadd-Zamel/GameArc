@@ -40,10 +40,21 @@ const zonePrice = z
     price: money,
     /** The struck-through "was" price; must be higher than price */
     compareAtPrice: money.nullable().default(null),
+    /** How the discount from compareAtPrice was set. price must be its result, rounded up to a whole number */
+    discountType: z.enum(['FIXED', 'PERCENT']).nullable().default(null),
+    discountValue: money.nullable().default(null),
   })
   .strict()
   .refine((v) => v.compareAtPrice === null || v.compareAtPrice > v.price, {
     message: 'The "was" price must be higher than the price',
+    path: ['compareAtPrice'],
+  })
+  .refine((v) => (v.discountType === null) === (v.discountValue === null), {
+    message: 'Send discountType and discountValue together',
+    path: ['discountValue'],
+  })
+  .refine((v) => v.discountType === null || v.compareAtPrice !== null, {
+    message: 'A discount needs the price before it',
     path: ['compareAtPrice'],
   });
 
@@ -69,11 +80,15 @@ const displayFields = {
   badge: packageBadge.nullable(),
 };
 
+/** 2 = a double: one purchase tops the same account up twice (top-ups only) */
+const deliverTimes = z.number().int().min(1).max(2);
+
 const packageFields = z.object({
   ...displayFields,
   nameEn: z.string().trim().min(1).max(150),
   nameAr: z.string().trim().min(1).max(150),
   isActive: z.boolean(),
+  deliverTimes,
   /** One price per zone it is sold in. A zone left out doesn't sell the package */
   prices: z
     .array(zonePrice)
@@ -89,6 +104,7 @@ const packageFields = z.object({
 export const createPackageBody = packageFields
   .extend({
     isActive: z.boolean().default(true),
+    deliverTimes: deliverTimes.default(1),
     groupId: displayFields.groupId.default(null),
     imagePath: displayFields.imagePath.default(null),
     units: displayFields.units.default(null),

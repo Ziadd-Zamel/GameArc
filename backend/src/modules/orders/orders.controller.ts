@@ -11,11 +11,16 @@ import {
   noteBody,
   optionalIdempotencyKey,
   placeOrderBody,
+  quoteBody,
   reasonBody,
+  removeSavedAccountBody,
+  savedAccountsQuery,
   serversQuery,
   verifyPlayerBody,
 } from './orders.schema';
 import * as ordersService from './orders.service';
+import { createReviewBody } from '../reviews/reviews.schema';
+import * as reviewsService from '../reviews/reviews.service';
 
 const id = (req: Request) => idParams.parse(req.params).id;
 
@@ -46,6 +51,23 @@ const isStaff = (req: Request) => !!req.user && can(req.user.role, 'orders:write
 
 export async function verifyPlayer(req: Request, res: Response) {
   res.json(await ordersService.verifyPlayer(verifyPlayerBody.parse(req.body), isStaff(req)));
+}
+export async function quote(req: Request, res: Response) {
+  const answer = await ordersService.quote(req.user, quoteBody.parse(req.body), isStaff(req));
+  // A code that doesn't exist counts as a wrong guess (couponLimiter)
+  res.locals.wrongCoupon = answer.coupon?.status === 'INVALID';
+  res.json(answer);
+}
+export async function savedAccounts(req: Request, res: Response) {
+  res.json(await ordersService.savedAccounts(req.user!.id, savedAccountsQuery.parse(req.query).productId));
+}
+export async function removeSavedAccount(req: Request, res: Response) {
+  const { productId, key } = removeSavedAccountBody.parse(req.body);
+  await ordersService.removeSavedAccount(req.user!.id, productId, key);
+  res.status(204).end();
+}
+export async function review(req: Request, res: Response) {
+  res.status(201).json(await reviewsService.create(req.user!.id, id(req), createReviewBody.parse(req.body)));
 }
 export async function servers(req: Request, res: Response) {
   res.json(await ordersService.servers(serversQuery.parse(req.query).packageId, isStaff(req)));

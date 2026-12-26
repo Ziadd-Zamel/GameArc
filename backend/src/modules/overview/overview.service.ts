@@ -145,6 +145,7 @@ async function priceWatch(rates: ExchangeRates | null) {
       id: true,
       nameEn: true,
       nameAr: true,
+      deliverTimes: true,
       productRegion: {
         select: {
           region: { select: { code: true } },
@@ -186,7 +187,7 @@ async function priceWatch(rates: ExchangeRates | null) {
       const rate = currency === 'USD' ? 1 : rates?.rates[currency];
       if (!rate) continue;
       const price = Number(p.price);
-      const cost = round2(best.priceUsd! * rate);
+      const cost = round2(best.priceUsd! * pack.deliverTimes * rate);
       const profit = round2(price - cost);
       const marginPct = price > 0 ? Math.round((profit / price) * 1000) / 10 : -100;
       const row = {

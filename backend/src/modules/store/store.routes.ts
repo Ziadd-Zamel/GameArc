@@ -25,6 +25,9 @@ const productsQuery = paginationQuery.extend({
 export type StoreProductsQuery = z.infer<typeof productsQuery>;
 const categoryQuery = productsQuery.omit({ q: true });
 export type StoreCategoryQuery = z.infer<typeof categoryQuery>;
+const reviewsQuery = paginationQuery.extend({
+  limit: z.coerce.number().int().min(1).max(20).default(5),
+});
 const slugParams = z.object({ slug: z.string().trim().min(1).max(120) });
 
 doc({ method: 'get', path: '/store/zones', tag, summary: 'Countries the store sells in' });
@@ -94,6 +97,18 @@ doc({
 });
 router.get('/products/:slug', async (req: Request, res: Response) => {
   res.json(await store.product(slugParams.parse(req.params).slug, zoneQuery.parse(req.query).zone));
+});
+
+doc({
+  method: 'get',
+  path: '/store/products/{slug}/reviews',
+  tag,
+  summary: "A product's approved reviews, newest first: {count, average, data, meta}",
+  params: slugParams,
+  query: reviewsQuery,
+});
+router.get('/products/:slug/reviews', async (req: Request, res: Response) => {
+  res.json(await store.productReviews(slugParams.parse(req.params).slug, reviewsQuery.parse(req.query)));
 });
 
 doc({

@@ -66,10 +66,14 @@ export type PackageOption = {
   bonusUnits?: number | null;
   /** The catalogue's own bonus line ("+60 UC bonus"). */
   bonusText?: string | null;
+  /** 2 = a double: the account is topped up twice, `units` each time */
+  deliverTimes?: number;
   badge?: PackageBadge | null;
   bestValue?: boolean;
   price: number;
   compareAtPrice?: number | null;
+  /** The discount reads as a percentage or as an amount off, as the owner set it */
+  discountAs?: "percent" | "amount";
   inStock: boolean;
   /** Not sold right now (inactive), as opposed to temporarily out of stock. */
   unavailable?: boolean;

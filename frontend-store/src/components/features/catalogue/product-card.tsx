@@ -7,7 +7,7 @@ import { cn } from "cn";
 
 import { KindBadge } from "@/components/features/catalogue/kind-badge";
 import { ArtPending, ProductArt, type ArtRatio } from "@/components/features/catalogue/product-art";
-import { Amount, discountPct } from "@/components/features/catalogue/price";
+import { Amount, OldPrice, discountPct } from "@/components/features/catalogue/price";
 import { AREA, RegionMark } from "@/components/features/catalogue/region";
 import type { CatalogueProduct } from "@/components/features/types";
 import { Link } from "@/i18n/navigation";
@@ -153,10 +153,7 @@ function ProductCard({ product, sizes, force, availability, priority }: ProductC
               />
               {/* The old price where there is room; the badge on the picture always says the discount */}
               {pct && !flags.length ? (
-                <s className="decoration-fg-muted @max-[210px]/card:hidden">
-                  <span className="sr-only">{t("was")} </span>
-                  <Amount value={product.compareAtPrice!} size="xs" muted />
-                </s>
+                <OldPrice value={product.compareAtPrice!} className="@max-[210px]/card:hidden" />
               ) : null}
             </span>
           )}

@@ -3,6 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import {
+  BadgePercentIcon,
   CalendarClockIcon,
   CheckIcon,
   CircleSlashIcon,
@@ -20,7 +21,14 @@ import { RadioGroup as RadioPrimitive } from "radix-ui";
 import { cn } from "cn";
 
 import type { Artwork, PackageOption } from "@/components/features/types";
-import { Amount, DiscountTag, Price, PriceLoading } from "@/components/features/catalogue/price";
+import {
+  Amount,
+  DiscountTag,
+  OldPrice,
+  Price,
+  PriceLoading,
+  discountPct,
+} from "@/components/features/catalogue/price";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Chip, ChipGroup } from "@/components/ui/chip";
@@ -270,6 +278,121 @@ function packageArt(option: PackageOption, rank: number, of: number, art?: Curre
   return art[tier] ?? art.icon ?? null;
 }
 
+const isDouble = (o: { deliverTimes?: number }) => (o.deliverTimes ?? 1) > 1;
+
+const isSale = (o: PackageOption) => !!o.compareAtPrice && o.compareAtPrice > o.price;
+
+/** A package's discount in words, as the owner set it: "15% off" or "EGP 40 off" */
+function Discount({ option: o, short }: { option: PackageOption; short?: boolean }) {
+  const t = useTranslations("Store");
+  const pct = discountPct(o.price, o.compareAtPrice);
+  // An amount that rounds to 0% is said as an amount
+  if (o.discountAs === "amount" || !pct) {
+    const value = (o.compareAtPrice ?? 0) - o.price;
+    const amount = (
+      <Amount
+        value={short ? -value : value}
+        size="xs"
+        className="text-[length:inherit] text-inherit [&_*]:text-inherit"
+      />
+    );
+    return short ? amount : <span>{t.rich("offAmount", { amount: () => amount })}</span>;
+  }
+  return short ? <bdi dir="ltr">-{pct}%</bdi> : <span>{t("off", { pct })}</span>;
+}
+
+/** The discount in a corner of a tile whose badge already says something else */
+function DiscountCorner({ option, className }: { option: PackageOption; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "absolute z-[1] inline-flex h-[21px] items-center rounded-full bg-sale px-2 text-[12px] font-extrabold whitespace-nowrap text-white",
+        className,
+      )}
+    >
+      <Discount option={option} short />
+    </span>
+  );
+}
+
+/** A double's two amounts on its tile, "325 + 325"; in words when it is not an amount */
+function DoubleSum({ units }: { units?: number | null }) {
+  const t = useTranslations("Store");
+  const n = useNumber();
+  if (!units) return t("doubleTwice");
+  return (
+    <bdi dir="ltr" className="tabular-nums">
+      {n(units)} + {n(units)}
+    </bdi>
+  );
+}
+
+/** All a double brings, "650 UC": the unit is the word left in the package's name */
+export function DoubleTotal({ units, name }: { units: number; name: string }) {
+  const n = useNumber();
+  const unit = name.replace(/[\d.,+\s]+/g, " ").trim();
+  return (
+    <>
+      <bdi className="tabular-nums">{n(units * 2)}</bdi>
+      {/^\S{1,12}$/.test(unit) ? <> {unit}</> : null}
+    </>
+  );
+}
+
+/** How it comes: "325, twice" */
+export function DoubleEach({ units }: { units: number }) {
+  const t = useTranslations("Store");
+  const n = useNumber();
+  return t("doubleEach", { n: n(units) });
+}
+
+/** What a double brings, beside the price: all of it large, and that it comes in two top-ups */
+export function DoubleNote({
+  units,
+  name,
+  className,
+}: {
+  units?: number | null;
+  name: string;
+  className?: string;
+}) {
+  const t = useTranslations("Store");
+  return (
+    <div className={cn("flex items-center gap-3 rounded-[14px] bg-lime-subtle px-3.5 py-3", className)}>
+      <DoubleMark className="size-10 text-[17px]" />
+      <p className="min-w-0 text-[13px] leading-[1.5] text-fg-body">
+        <strong className="block font-heading text-[18px] leading-[1.35] font-extrabold text-fg-strong">
+          {units ? (
+            <>
+              {t("doubleGet")} <DoubleTotal units={units} name={name} />
+            </>
+          ) : (
+            t("doubleTwice")
+          )}
+        </strong>
+        {units ? <DoubleEach units={units} /> : t("doubleHow")}
+        <span className="block">{t("doubleOnce")}</span>
+      </p>
+    </div>
+  );
+}
+
+/** The lime "×2" disc of a double */
+function DoubleMark({ className }: { className?: string }) {
+  return (
+    <span
+      dir="ltr"
+      aria-hidden
+      className={cn(
+        "inline-grid flex-none place-items-center rounded-full bg-lime font-heading leading-none font-extrabold text-navy",
+        className,
+      )}
+    >
+      ×2
+    </span>
+  );
+}
+
 /**
  * What a tile says about the free part, under the name. The name is the total on most games (330 with 30 free): then
  * "300 + 30 bonus", so nobody reads it as 360. A name that is the paid part alone keeps the catalogue's own line
@@ -279,6 +402,7 @@ function BonusLine({ option: p }: { option: PackageOption }) {
   const t = useTranslations("Store");
   const n = useNumber();
   const first = (s: string) => Number(/\d[\d,]*/.exec(s)?.[0].replace(/,/g, "") ?? 0);
+  if (isDouble(p)) return <DoubleSum units={p.units} />;
   const bonus = p.bonusUnits ?? (/^\+\d/.test(p.bonusText ?? "") ? first(p.bonusText!) : 0);
   if (/\d\s*\+\s*\d/.test(p.name)) return null;
   if (p.units && bonus > 0 && bonus < p.units && first(p.name) === p.units)
@@ -754,6 +878,31 @@ function ListPackagesSkeleton({
   );
 }
 
+/** What a discounted package saves, under the total in the price box */
+export function SavedLine({ option, className }: { option: PackageOption; className?: string }) {
+  const t = useTranslations("Store");
+  if (!isSale(option)) return null;
+  return (
+    <p
+      className={cn(
+        "flex items-center justify-between gap-3 text-[14px] font-bold text-sale-text [&_[data-slot=amount]_*]:text-inherit",
+        className,
+      )}
+    >
+      <span className="inline-flex items-center gap-1.5 [&>svg]:size-[18px] [&>svg]:flex-none">
+        <BadgePercentIcon aria-hidden />
+        <Discount option={option} />
+      </span>
+      {option.discountAs === "amount" ? null : (
+        <span>
+          {t("save")}{" "}
+          <Amount value={option.compareAtPrice! - option.price} size="sm" className="text-inherit" />
+        </span>
+      )}
+    </p>
+  );
+}
+
 /* ------------------------------------------------ amount, amount-row (product page tiles) ------------------------------------------------ */
 
 /**
@@ -845,10 +994,28 @@ function AmountPackages({
           ? group.options.map((p) => <VoucherTile key={p.id} option={p} />)
           : group.options.map((p) => {
               const off = isOff(p);
-              // A special pack stands out: "popular" glows warm orange, "best value" lime; the chosen state still wins
-              const special = off ? null : p.badge === "POPULAR" ? "hot" : p.bestValue ? "value" : null;
+              // A special pack stands out: a double has a lime selection, "popular" glows warm orange, "best value" lime
+              const special = off
+                ? null
+                : isDouble(p)
+                  ? "double"
+                  : p.badge === "POPULAR"
+                    ? "hot"
+                    : p.bestValue
+                      ? "value"
+                      : isSale(p)
+                        ? "sale"
+                        : null;
               const badge =
-                special === "hot" ? t("badge.POPULAR") : special === "value" ? t("bestValue") : null;
+                special === "double" ? (
+                  t("doubleBadge")
+                ) : special === "hot" ? (
+                  t("badge.POPULAR")
+                ) : special === "value" ? (
+                  t("bestValue")
+                ) : special === "sale" ? (
+                  <Discount option={p} />
+                ) : null;
               return (
                 <RadioPrimitive.Item
                   key={p.id}
@@ -863,6 +1030,11 @@ function AmountPackages({
                       "not-data-[state=checked]:border-[#ff8a3d] not-data-[state=checked]:bg-[linear-gradient(180deg,rgb(255_138_61/0.13),transparent_60%)] not-data-[state=checked]:shadow-[0_10px_26px_-14px_rgb(255_106_26/0.7)]",
                     special === "value" &&
                       "not-data-[state=checked]:border-[#9fd12a] not-data-[state=checked]:bg-[linear-gradient(180deg,rgb(182_230_62/0.18),transparent_60%)] not-data-[state=checked]:shadow-[0_10px_26px_-14px_rgb(132_176_20/0.75)]",
+                    special === "sale" &&
+                      "not-data-[state=checked]:border-sale-line not-data-[state=checked]:bg-[linear-gradient(180deg,rgb(225_29_72/0.1),transparent_60%)] not-data-[state=checked]:shadow-[0_10px_26px_-14px_rgb(225_29_72/0.6)]",
+                    // Its badge says it is a double; chosen, it turns lime instead of the usual blue
+                    special === "double" &&
+                      "not-data-disabled:hover:border-[#9fd12a] data-[state=checked]:border-[#9fd12a] data-[state=checked]:bg-surface data-[state=checked]:bg-[linear-gradient(180deg,rgb(182_230_62/0.2),transparent_65%)] data-[state=checked]:shadow-[inset_0_0_0_1px_#9fd12a,0_10px_26px_-14px_rgb(132_176_20/0.75)]",
                     stack
                       ? "grid-cols-[minmax(0,1fr)] content-between justify-items-center gap-y-0.5 px-2 pt-3 pb-2.5 text-center [grid-template-areas:'art''title''sub''bonus''price'] @min-[440px]/picker:gap-y-1 @min-[440px]/picker:px-2.5 @min-[440px]/picker:pt-5 @min-[440px]/picker:pb-3.5"
                       : "min-h-[104px] grid-cols-[auto_minmax(0,1fr)] px-3 pt-3.5 pb-3 [grid-template-areas:'art_title''art_sub''art_bonus''price_price'] @max-[439px]/picker:min-h-0 @max-[439px]/picker:grid-cols-[minmax(0,1fr)] @max-[439px]/picker:gap-y-[3px] @max-[439px]/picker:px-2.5 @max-[439px]/picker:pb-2.5 @max-[439px]/picker:[grid-template-areas:'art''title''sub''bonus''price']",
@@ -875,33 +1047,62 @@ function AmountPackages({
                         "before:absolute before:inset-y-0 before:start-0 before:w-1/3 before:animate-shine before:bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.75),transparent)] before:content-[''] rtl:[--flip:-1] motion-reduce:before:hidden",
                         special === "hot"
                           ? "bg-[linear-gradient(90deg,#ffa53d,#ff5f2e)] text-white"
-                          : "bg-[linear-gradient(90deg,#c8f25a,#9fd12a)] text-navy",
+                          : special === "sale"
+                            ? "bg-sale text-white"
+                            : "bg-[linear-gradient(90deg,#c8f25a,#9fd12a)] text-navy",
                       )}
                     >
-                      {special === "hot" ? <FlameIcon aria-hidden /> : <StarIcon aria-hidden />}
+                      {special === "double" ? (
+                        <span dir="ltr" aria-hidden>
+                          ×2
+                        </span>
+                      ) : special === "hot" ? (
+                        <FlameIcon aria-hidden />
+                      ) : special === "sale" ? (
+                        <BadgePercentIcon aria-hidden />
+                      ) : (
+                        <StarIcon aria-hidden />
+                      )}
                       {badge}
                     </span>
                   ) : null}
-                  <RadioPrimitive.Indicator className="absolute end-2.5 top-2.5 inline-grid size-5 place-items-center rounded-full bg-accent-solid text-white [&>svg]:size-[13px] [&>svg]:stroke-3">
+                  {special && special !== "sale" && isSale(p) ? (
+                    <DiscountCorner option={p} className="start-2 top-3.5" />
+                  ) : null}
+                  <RadioPrimitive.Indicator
+                    className={cn(
+                      "absolute end-2.5 top-2.5 inline-grid size-5 place-items-center rounded-full bg-accent-solid text-white [&>svg]:size-[13px] [&>svg]:stroke-3",
+                      special === "double" && "bg-lime text-navy",
+                    )}
+                  >
                     <CheckIcon aria-hidden />
                   </RadioPrimitive.Indicator>
                   {p.art && stack ? (
                     <span
                       className={cn(
                         "relative mb-1 block size-14 transition-transform @min-[440px]/picker:mb-2 @min-[440px]/picker:size-[76px] duration-200 [grid-area:art] group-hover/pack:-translate-y-0.5 group-hover/pack:scale-105 group-data-[state=checked]/pack:scale-105 group-data-disabled/pack:opacity-55 @min-[700px]/picker:size-[84px]",
-                        special &&
+                        (special === "hot" || special === "value" || special === "sale") &&
                           "before:absolute before:inset-[8%] before:-z-0 before:rounded-full before:blur-xl before:content-['']",
                         special === "hot" && "before:bg-[rgb(255_138_61/0.45)]",
+                        special === "sale" && "before:bg-[rgb(225_29_72/0.28)]",
                         special === "value" && "before:bg-[rgb(182_230_62/0.5)]",
                       )}
                     >
-                      <Image
-                        src={p.art.src}
-                        alt=""
-                        width={168}
-                        height={168}
-                        className="absolute inset-0 size-full rounded-[14px] object-contain drop-shadow-[0_6px_10px_rgb(4_12_32/0.22)]"
-                      />
+                      {/* A double shows its picture twice, one behind the other */}
+                      {(special === "double" ? ["back", "front"] : ["one"]).map((layer) => (
+                        <Image
+                          key={layer}
+                          src={p.art!.src}
+                          alt=""
+                          width={168}
+                          height={168}
+                          className={cn(
+                            "absolute inset-0 size-full rounded-[14px] object-contain drop-shadow-[0_6px_10px_rgb(4_12_32/0.22)]",
+                            layer === "back" && "translate-x-[24%] -translate-y-[6%] scale-[0.82] rotate-6",
+                            layer === "front" && "-translate-x-[14%] translate-y-[4%] scale-90",
+                          )}
+                        />
+                      ))}
                     </span>
                   ) : null}
                   {p.art && !stack ? (
@@ -929,8 +1130,14 @@ function AmountPackages({
                       {p.duration}
                     </span>
                   ) : null}
-                  {p.bonusText ? (
-                    <span className="text-[12px] font-bold text-accent-text [grid-area:bonus] group-data-disabled/pack:opacity-55">
+                  {p.bonusText || isDouble(p) ? (
+                    <span
+                      className={cn(
+                        "text-[12px] font-bold text-accent-text [grid-area:bonus] group-data-disabled/pack:opacity-55",
+                        special === "double" &&
+                          "rounded-full bg-lime-subtle px-2.5 py-0.5 text-[13px] text-lime-text",
+                      )}
+                    >
                       <BonusLine option={p} />
                     </span>
                   ) : null}
@@ -938,7 +1145,7 @@ function AmountPackages({
                     className={cn(
                       "mt-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-t border-dashed border-line-subtle pt-2.5 [grid-area:price] group-data-[state=checked]/pack:border-[rgb(46_111_214/0.25)] @max-[439px]/picker:mt-2 @max-[439px]/picker:pt-2",
                       stack &&
-                        "mt-1 flex-col items-center gap-0 justify-self-stretch border-t-0 pt-0 @min-[440px]/picker:mt-2.5 max-[439px]:[&_[data-slot=amount]]:text-[15px]",
+                        "mt-1 justify-center gap-x-1.5 gap-y-0 justify-self-stretch border-t-0 pt-0 @min-[440px]/picker:mt-2.5 max-[439px]:[&_[data-slot=amount]]:text-[15px]",
                     )}
                   >
                     {off ? (
@@ -949,10 +1156,7 @@ function AmountPackages({
                       <>
                         <Amount value={p.price} size="md" className="font-heading font-extrabold" />
                         {p.compareAtPrice && p.compareAtPrice > p.price ? (
-                          <s>
-                            <span className="sr-only">{t("was")} </span>
-                            <Amount value={p.compareAtPrice} size="xs" muted />
-                          </s>
+                          <OldPrice value={p.compareAtPrice} />
                         ) : null}
                       </>
                     )}
@@ -980,8 +1184,23 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
   const item = look === "item";
   const t = useTranslations("Store");
   const off = isOff(p);
-  const special = off ? null : p.badge === "POPULAR" ? "hot" : p.bestValue ? "value" : null;
-  const badge = special === "hot" ? t("badge.POPULAR") : special === "value" ? t("bestValue") : null;
+  const special = off
+    ? null
+    : p.badge === "POPULAR"
+      ? "hot"
+      : p.bestValue
+        ? "value"
+        : isSale(p)
+          ? "sale"
+          : null;
+  const badge =
+    special === "hot" ? (
+      t("badge.POPULAR")
+    ) : special === "value" ? (
+      t("bestValue")
+    ) : special === "sale" ? (
+      <Discount option={p} />
+    ) : null;
   return (
     <RadioPrimitive.Item
       value={p.id}
@@ -996,6 +1215,8 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
           "not-data-[state=checked]:shadow-[0_0_0_1.5px_#ff8a3d,0_12px_26px_-16px_rgb(255_106_26/0.8)]",
         special === "value" &&
           "not-data-[state=checked]:shadow-[0_0_0_1.5px_#9fd12a,0_12px_26px_-16px_rgb(132_176_20/0.8)]",
+        special === "sale" &&
+          "not-data-[state=checked]:shadow-[0_0_0_1.5px_var(--sale-line),0_12px_26px_-16px_rgb(225_29_72/0.7)]",
       )}
     >
       <span
@@ -1042,12 +1263,23 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
               "absolute start-2 top-2 inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-[12px] font-extrabold whitespace-nowrap [&>svg]:size-3 [&>svg]:flex-none",
               special === "hot"
                 ? "bg-[linear-gradient(90deg,#ffa53d,#ff5f2e)] text-white"
-                : "bg-lime text-navy",
+                : special === "sale"
+                  ? "bg-sale text-white"
+                  : "bg-lime text-navy",
             )}
           >
-            {special === "hot" ? <FlameIcon aria-hidden /> : <StarIcon aria-hidden />}
+            {special === "hot" ? (
+              <FlameIcon aria-hidden />
+            ) : special === "sale" ? (
+              <BadgePercentIcon aria-hidden />
+            ) : (
+              <StarIcon aria-hidden />
+            )}
             {badge}
           </span>
+        ) : null}
+        {special && special !== "sale" && isSale(p) ? (
+          <DiscountCorner option={p} className="start-2 bottom-2" />
         ) : null}
         {off ? (
           <span className="absolute inset-x-2 top-1/2 inline-flex -translate-y-1/2 -rotate-6 items-center justify-center gap-1 rounded-[8px] border border-dashed border-white/55 bg-[rgb(11_31_61/0.82)] py-1 text-[12px] font-extrabold whitespace-nowrap text-white shadow-[0_6px_14px_-6px_rgb(0_0_0/0.6)] backdrop-blur-[2px] [&>svg]:size-3.5 [&>svg]:flex-none">
@@ -1089,12 +1321,7 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
         ) : (
           <>
             <Amount value={p.price} size="md" className="font-heading font-extrabold" />
-            {p.compareAtPrice && p.compareAtPrice > p.price ? (
-              <s>
-                <span className="sr-only">{t("was")} </span>
-                <Amount value={p.compareAtPrice} size="xs" muted />
-              </s>
-            ) : null}
+            {p.compareAtPrice && p.compareAtPrice > p.price ? <OldPrice value={p.compareAtPrice} /> : null}
           </>
         )}
       </span>

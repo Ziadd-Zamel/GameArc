@@ -29,6 +29,8 @@ export type PurchaseDraft = {
   orderId?: string;
   /** An unpaid order the customer went back and changed: cancelled when the new one is placed */
   replaces?: string;
+  /** The discount code the customer entered at checkout */
+  couponCode?: string;
   savedAt: number;
 };
 
@@ -93,7 +95,33 @@ function keep(draft: Omit<PurchaseDraft, "savedAt">) {
 function unpaidOrder(slug: string) {
   const before = parseDraft(readDraftText(), slug);
   const replaces = before?.orderId ?? before?.replaces;
-  return replaces ? { replaces } : {};
+  return {
+    ...(replaces ? { replaces } : {}),
+    // Editing the order keeps the code
+    ...(before?.couponCode ? { couponCode: before.couponCode } : {}),
+  };
+}
+
+/** Changes one product's saved choice in place */
+function change(slug: string, edit: (draft: PurchaseDraft) => void) {
+  const drafts = readDrafts(readDraftText());
+  const draft = drafts.find((d) => d.slug === slug);
+  if (!draft) return;
+  edit(draft);
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts));
+    changed();
+  } catch {
+    // Storage blocked: the account's order list still leads back to the order
+  }
+}
+
+/** Keeps the discount code entered at checkout with the choice; null takes it off */
+export function setDraftCoupon(slug: string, code: string | null) {
+  change(slug, (draft) => {
+    delete draft.couponCode;
+    if (code) draft.couponCode = code;
+  });
 }
 
 export function saveDraft(draft: Omit<PurchaseDraft, "savedAt">, price?: number) {
@@ -109,18 +137,11 @@ export function saveDraft(draft: Omit<PurchaseDraft, "savedAt">, price?: number)
 
 /** Ties a product's saved choice to the unpaid order made from it, or unties it (null: that order is gone) */
 export function setDraftOrder(slug: string, orderId: string | null) {
-  const drafts = readDrafts(readDraftText());
-  const draft = drafts.find((d) => d.slug === slug);
-  if (!draft) return;
-  delete draft.orderId;
-  delete draft.replaces;
-  if (orderId) draft.orderId = orderId;
-  try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts));
-    changed();
-  } catch {
-    // Storage blocked: the account's order list still leads back to the order
-  }
+  change(slug, (draft) => {
+    delete draft.orderId;
+    delete draft.replaces;
+    if (orderId) draft.orderId = orderId;
+  });
 }
 
 /** An order's product, package and account as a choice, never its password. Null when it is no longer sold */
@@ -189,7 +210,7 @@ function toDraft(d: Partial<PurchaseDraft> | null): PurchaseDraft | null {
     typeof fields === "object" &&
     fields !== null &&
     Object.values(fields).every((v) => typeof v === "string") &&
-    [d.name, d.image, d.packageName, d.serverListId, d.serverName, d.orderId, d.replaces].every(
+    [d.name, d.image, d.packageName, d.serverListId, d.serverName, d.orderId, d.replaces, d.couponCode].every(
       (v) => v === undefined || typeof v === "string",
     );
   if (!fresh || !valid) return null;
