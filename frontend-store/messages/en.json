@@ -983,9 +983,9 @@
       "metaTitle": "Digital gift cards in Egypt, paid in EGP · GameArc",
       "metaDescription": "PlayStation, Steam, Xbox, Google Play and more digital cards in Egypt, paid in Egyptian pounds. The code shows on your order page.",
       "title": "Gift cards",
-      "subtitle": "Digital cards for stores and games. Pay in EGP and get the code on your order page.",
+      "subtitle": "Balance for your account, or a gift for a friend.",
       "stores": {
-        "title": "Store cards",
+        "title": "More store cards",
         "text": "Balance or a subscription on the platform you use"
       },
       "games": {
@@ -1008,13 +1008,7 @@
         }
       },
       "all": "All gift cards",
-      "browse": "See all cards",
-      "facts": {
-        "egp": "Prices in EGP",
-        "wallets": "E-wallets and InstaPay",
-        "code": "Code on your order page",
-        "support": "Support on WhatsApp"
-      }
+      "browse": "See all cards"
     },
     "giftGamesPage": {
       "metaTitle": "Steam games as gifts in Egypt, paid in EGP · GameArc",

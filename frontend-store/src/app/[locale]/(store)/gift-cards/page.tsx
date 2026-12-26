@@ -14,11 +14,11 @@ import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
 import { absoluteUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
 import { productPath } from "@/lib/utils/product-path";
-import CardsBanner from "./_components/cards-banner";
+import CardsWallet, { WALLET_CARDS } from "./_components/cards-wallet";
 
 /*
- * /gift-cards: the digital cards. A lime banner with the five biggest cards (the dashboard's picks first), two special
- * rows: cards for a store or platform (the "gift-cards" category) and cards for one game (any other category), then every
+ * /gift-cards: the digital cards. A lime wallet with the five biggest cards (the dashboard's picks first), two special
+ * rows of the others: cards for a store or platform (the "gift-cards" category) and cards for one game (any other category), then every
  * card, 15 a page, and how a card is bought.
  */
 export const dynamic = "force-dynamic";
@@ -66,6 +66,14 @@ export default async function GiftCardsPage({ params, searchParams }: Props) {
   if (page > Math.max(1, list.meta.totalPages)) notFound();
 
   const sold = products.filter((p) => p.fromPrice !== null);
+  // The wallet holds the dashboard's picks first, then other cards for a store or platform; the rows leave them out
+  const biggest = [
+    ...new Set([
+      ...(home?.giftCards ?? []).flatMap((pick) => sold.filter((p) => p.id === pick.id && p.imageUrl)),
+      ...sold.filter((p) => p.category.slug === STORES && p.imageUrl),
+    ]),
+  ].slice(0, WALLET_CARDS);
+  const others = sold.filter((p) => !biggest.includes(p));
   const url = absoluteUrl(locale, "gift-cards");
 
   return (
@@ -90,23 +98,19 @@ export default async function GiftCardsPage({ params, searchParams }: Props) {
         />
       ) : null}
 
-      <CardsBanner
-        products={products}
-        picks={[...(home?.giftCards ?? []), ...(home?.popular ?? [])]}
-        stores={STORES}
-      />
+      <CardsWallet products={biggest} />
       <ProductRail
         id="cards-stores"
         title={t("stores.title")}
         subtitle={t("stores.text")}
-        products={sold.filter((p) => p.category.slug === STORES)}
+        products={others.filter((p) => p.category.slug === STORES)}
         locale={locale}
       />
       <ProductRail
         id="cards-games"
         title={t("games.title")}
         subtitle={t("games.text")}
-        products={sold.filter((p) => p.category.slug !== STORES)}
+        products={others.filter((p) => p.category.slug !== STORES)}
         locale={locale}
       />
       <AllProducts path="/gift-cards" list={list} title={t("all")} />
