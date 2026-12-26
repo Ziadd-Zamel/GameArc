@@ -1,5 +1,12 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import type { Order, PaymentAttempt, PaymentAttemptStatus, PaymentEvent, Prisma } from '@prisma/client';
+import type {
+  Order,
+  PaymentAttempt,
+  PaymentAttemptStatus,
+  PaymentEvent,
+  PaymentProvider,
+  Prisma,
+} from '@prisma/client';
 import { env } from '../../config/env';
 import { recordActivity } from '../../lib/activity';
 import { logger } from '../../lib/logger';
@@ -81,9 +88,18 @@ export const forgetWhatWorks = () => {
   payable = null;
 };
 
-/** What customers may pay with through Just2Pay now. Empty: not set up, switched off, or it takes nothing */
+/**
+ * The one provider new payments go through, never two (the owner's rule). Cashly unless the dashboard picked Just2Pay
+ * and this server can use it.
+ */
+export async function activeProvider(): Promise<PaymentProvider> {
+  const s = await getSettings();
+  return s.just2payEnabled && !s.cashlyEnabled && just2payConfigured() ? 'JUST2PAY' : 'CASHLY';
+}
+
+/** What customers may pay with through Just2Pay now. Empty: not the active provider, or it takes nothing */
 export async function just2payTakes(): Promise<PayWith[]> {
-  return just2payConfigured() && (await getSettings()).just2payEnabled ? takesNow() : [];
+  return (await activeProvider()) === 'JUST2PAY' ? takesNow() : [];
 }
 export const just2payOn = async () => (await just2payTakes()).length > 0;
 

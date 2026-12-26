@@ -50,7 +50,7 @@ export function useTestJust2Pay() {
   return { isPending, testJust2Pay: mutate };
 }
 
-// Show or hide a provider in the store
+// Pick the one provider the store uses: switching one on switches the other off
 export function useSwitchProvider() {
   const t = useTranslations("Payments");
 
@@ -58,9 +58,8 @@ export function useSwitchProvider() {
     mutationFn: async (change: { just2payEnabled: boolean } | { cashlyEnabled: boolean }) =>
       await callAction(updateSettingsService, change),
 
-    onSuccess: (_settings, change) => {
-      if ("cashlyEnabled" in change) toast.success(t(change.cashlyEnabled ? "cashly_on" : "cashly_off"));
-      else toast.success(t(change.just2payEnabled ? "switched_on" : "switched_off"));
+    onSuccess: ({ just2payEnabled }) => {
+      toast.success(t(just2payEnabled ? "now_just2pay" : "now_cashly"));
     },
 
     onError: (error: Error) => {

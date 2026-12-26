@@ -79,8 +79,7 @@ export default function ProviderCards({ providers: { cashly, just2pay } }: { pro
           label={t("show_cards")}
           hint={t(just2pay.configured ? "show_cards_hint" : "not_configured_hint")}
           checked={just2pay.enabled}
-          // It can always be switched off
-          disabled={isSwitching || (!just2pay.configured && !just2pay.enabled)}
+          disabled={isSwitching || !just2pay.configured}
           onChange={(just2payEnabled) => switchProvider({ just2payEnabled })}
         />
         <div className="mt-2">
@@ -123,7 +122,8 @@ export default function ProviderCards({ providers: { cashly, just2pay } }: { pro
           label={t("show_cashly")}
           hint={t("show_cashly_hint")}
           checked={cashly.enabled}
-          disabled={isSwitching}
+          // Switching it off means Just2Pay takes over
+          disabled={isSwitching || (cashly.enabled && !just2pay.configured)}
           onChange={(cashlyEnabled) => switchProvider({ cashlyEnabled })}
         />
       </SectionCard>

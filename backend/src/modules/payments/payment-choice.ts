@@ -3,18 +3,24 @@ import { recordActivity } from '../../lib/activity';
 import { logger } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/api-error';
-import { getSettings } from '../settings/settings.service';
 import { cashlyConfigured, cashlySandbox } from './cashly';
 import { Just2PayError } from './just2pay';
-import { canPayByCard, closeOpenCardPage, just2payOn, just2payTakes, openCardPage } from './just2pay.service';
+import {
+  activeProvider,
+  canPayByCard,
+  closeOpenCardPage,
+  just2payOn,
+  just2payTakes,
+  openCardPage,
+} from './just2pay.service';
 import { canPayOnline, createPayment, ownOrdersWhere, pageStillOpen } from './payments.service';
 
 /** Which provider an order is paid through: Cashly (e-wallets, InstaPay) or Just2Pay (cards, and what else it takes) */
 
-/** The dashboard's switch. Pages already open can still be paid, and are followed as ever */
-const cashlyOffered = async () => (await getSettings()).cashlyEnabled;
+/** Pages already open can still be paid, and are followed as ever, whichever provider is active */
+const cashlyOffered = async () => (await activeProvider()) === 'CASHLY';
 
-/** The ways to pay the store shows now. `sandbox`: payments are simulated. `accepts`: what the page takes */
+/** The way to pay the store shows now: one, or none while it takes nothing. `sandbox`: payments are simulated. `accepts`: what the page takes */
 export async function paymentMethods() {
   const accepts = await just2payTakes();
   return [

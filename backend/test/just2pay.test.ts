@@ -113,7 +113,6 @@ beforeEach(async () => {
     ordersEnabled: true,
     maintenanceMode: false,
     just2payEnabled: true,
-    cashlyEnabled: true,
   });
   zoneId = (await createZone('EG', 'EGP')).id;
   buyer = await signedIn({ zoneId });
@@ -602,7 +601,8 @@ describe('late and double payments', () => {
 });
 
 describe('two providers, one order', () => {
-  it('Cashly stays the default and works as before', async () => {
+  it('Cashly works as before when it is the one', async () => {
+    await setSettings({ cashlyEnabled: true });
     const res = await place({ paymentProvider: undefined });
     expect(res.body.paymentUrl).toBe(`https://pay.test.invalid/${res.body.id}`);
     expect(res.body.paymentProvider).toBe('CASHLY');
@@ -611,6 +611,7 @@ describe('two providers, one order', () => {
 
   it('from card to Cashly: the card page is closed first', async () => {
     const { order, attempt } = await cardOrder();
+    await setSettings({ cashlyEnabled: true });
     const res = await pay(order.id, { paymentProvider: 'CASHLY' });
     expect(res.body.paymentUrl).toBe(`https://pay.test.invalid/${order.id}`);
     expect(j2p.state.sessions.get(attempt.sessionId)!.status).toBe('expired');
@@ -620,6 +621,7 @@ describe('two providers, one order', () => {
   it('from card to Cashly when the card was just paid: no second page', async () => {
     const { order, attempt } = await cardOrder();
     j2p.outcome(attempt.sessionId, 'success');
+    await setSettings({ cashlyEnabled: true });
     expect((await pay(order.id, { paymentProvider: 'CASHLY' })).status).toBe(409);
     expect(cashly.made).toBe(0);
     expect((await orderOf(order.id)).status).toBe('PAID');
@@ -628,15 +630,19 @@ describe('two providers, one order', () => {
   it('back to a card page that could not be closed: the order follows it again', async () => {
     const { order, attempt } = await cardOrder();
     j2p.state.next.push('network');
+    await setSettings({ cashlyEnabled: true });
     await pay(order.id, { paymentProvider: 'CASHLY' });
     expect((await orderOf(order.id)).paymentProvider).toBe('CASHLY');
+    await setSettings({ just2payEnabled: true });
     const res = await pay(order.id, { paymentProvider: 'JUST2PAY' });
     expect(res.body.paymentUrl).toBe(attempt.checkoutUrl);
     expect((await orderOf(order.id)).paymentProvider).toBe('JUST2PAY');
   });
 
   it('from Cashly to card', async () => {
+    await setSettings({ cashlyEnabled: true });
     const placed = await place({ paymentProvider: 'CASHLY' });
+    await setSettings({ just2payEnabled: true });
     const res = await pay(placed.body.id, { paymentProvider: 'JUST2PAY' });
     expect(res.body).toMatchObject({ paymentUrl: expect.stringContaining('ecomm.j2p.me'), amount: '149.5' });
   });
@@ -677,17 +683,38 @@ describe('offered only where it works', () => {
       (m: { provider: string }) => m.provider,
     );
 
-  it('listed when set up and switched on', async () => {
-    expect(await methods()).toEqual(['CASHLY', 'JUST2PAY']);
+  it('never two at once: switching one on switches the other off', async () => {
+    expect(await methods()).toEqual(['JUST2PAY']);
+    await setSettings({ cashlyEnabled: true });
+    expect(await methods()).toEqual(['CASHLY']);
+    expect((await place({ paymentProvider: 'JUST2PAY' })).status).toBe(400);
+    await setSettings({ just2payEnabled: true });
+    expect(await methods()).toEqual(['JUST2PAY']);
+    await setSettings({ just2payEnabled: false });
+    expect(await methods()).toEqual(['CASHLY']);
+    await expect(setSettings({ just2payEnabled: true, cashlyEnabled: true })).rejects.toThrow('Exactly one');
+    await expect(setSettings({ just2payEnabled: false, cashlyEnabled: false })).rejects.toThrow(
+      'Exactly one',
+    );
+  });
+
+  it('both on in the database, from before this rule: Cashly only', async () => {
+    await setSettings({ just2payEnabled: false });
+    const { cashlyEnabled } = await prisma.storeSetting.update({
+      where: { id: 'store' },
+      data: { just2payEnabled: true },
+    });
+    expect(cashlyEnabled).toBe(true);
+    await setSettings({ testMode: false }); // refreshes the kept copy
+    expect(await methods()).toEqual(['CASHLY']);
   });
   it.each([
     ['the dashboard switch is off', () => setSettings({ just2payEnabled: false })],
     ['the server setting is off', () => void (env.JUST2PAY_ENABLED = false)],
     ['the key is missing', () => void (env.JUST2PAY_API_KEY = undefined)],
     ['the key is a live one', () => void (env.JUST2PAY_API_KEY = 'j2p_live_x')],
-    ['Just2Pay says cards are not payable', () => void (j2p.state.cardPayable = false)],
     ['this is Production', () => void Object.assign(env, { NODE_ENV: 'production', CASHLY_SANDBOX: false })],
-  ])('hidden and refused when %s', async (_name, change) => {
+  ])('Cashly alone, and Just2Pay refused, when %s', async (_name, change) => {
     await change();
     forgetWhatWorks();
     // Just2Pay's own answer arrives in the background: the shopper never waits for it
@@ -718,33 +745,23 @@ describe('offered only where it works', () => {
     forgetWhatWorks();
     await settled(async () => {
       const { paymentMethods } = (await http('get', '/api/v1/settings/public')).body;
-      expect(paymentMethods[1]).toEqual({ provider: 'JUST2PAY', sandbox: true, accepts: expected });
+      expect(paymentMethods).toEqual([{ provider: 'JUST2PAY', sandbox: true, accepts: expected }]);
     });
   });
 
-  it('Cashly switched off: hidden, refused, and orders go to Just2Pay', async () => {
-    await setSettings({ cashlyEnabled: false });
-    expect(await methods()).toEqual(['JUST2PAY']);
+  it('with Just2Pay on, Cashly is refused and orders go to Just2Pay', async () => {
     expect((await place({ paymentProvider: 'CASHLY' })).status).toBe(400);
     const res = await place({ paymentProvider: undefined });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     expect((await prisma.order.findFirstOrThrow()).paymentProvider).toBe('JUST2PAY');
   });
 
-  it('with Cashly off and Just2Pay taking nothing, no order is made', async () => {
-    await setSettings({ cashlyEnabled: false });
+  it('with Just2Pay on but taking nothing, no order is made', async () => {
     j2p.state.cardPayable = false;
     forgetWhatWorks();
     await settled(async () => expect(await methods()).toEqual([]));
     expect((await place({ paymentProvider: undefined })).status).toBe(400);
     expect(await prisma.order.count()).toBe(0);
-  });
-
-  it('one way to pay always stays switched on', async () => {
-    await setSettings({ cashlyEnabled: false });
-    await expect(setSettings({ just2payEnabled: false })).rejects.toThrow('at least one');
-    await setSettings({ cashlyEnabled: true, just2payEnabled: false });
-    await expect(setSettings({ cashlyEnabled: false })).rejects.toThrow('at least one');
   });
 
   it('Production refuses simulated payments even when everything else is set', async () => {
@@ -760,6 +777,7 @@ describe('offered only where it works', () => {
   it('the dashboard switch cannot be turned on where it is not set up', async () => {
     env.JUST2PAY_ENABLED = false;
     await expect(setSettings({ just2payEnabled: true })).rejects.toThrow('not set up');
+    await expect(setSettings({ cashlyEnabled: false })).rejects.toThrow('not set up');
   });
 });
 

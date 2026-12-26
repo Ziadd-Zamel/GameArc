@@ -1943,8 +1943,8 @@
     "configured": "Set up",
     "not_configured": "Not set up",
     "sandbox": "Test payments only",
-    "show_cards": "Offer Just2Pay in the store",
-    "show_cards_hint": "Customers see at checkout what Just2Pay takes now, listed below. For now it takes test payments only: no money moves and nothing is bought.",
+    "show_cards": "Pay with Just2Pay",
+    "show_cards_hint": "Switching it on switches Cashly off. Customers pay with what Just2Pay takes now, listed below. For now it takes test payments only: no money moves and nothing is bought.",
     "not_configured_hint": "The server has no Just2Pay key yet, or this is Production, where test payments are not allowed.",
     "webhook_url": "Webhook address",
     "last_ping": "Last test event",
@@ -1956,8 +1956,6 @@
     "test_connection": "Test the connection",
     "test_ok": "The key works. Just2Pay takes: {methods}",
     "test_failed": "Just2Pay didn't accept the request ({error})",
-    "switched_on": "Just2Pay is offered in the store",
-    "switched_off": "Just2Pay is hidden from the store",
     "list_title": "{count, plural, =0 {No Just2Pay payments yet} one {# Just2Pay payment} other {# Just2Pay payments}}",
     "all_statuses": "All statuses",
     "all_payments": "All payments",
@@ -1983,10 +1981,10 @@
       "FAILED": "Failed",
       "EXPIRED": "Expired"
     },
-    "show_cashly": "Offer Cashly in the store",
-    "show_cashly_hint": "E-wallets and InstaPay. Switched off, new orders are paid through Just2Pay only. Payments already started still count.",
+    "show_cashly": "Pay with Cashly",
+    "show_cashly_hint": "E-wallets and InstaPay. Switching it on switches Just2Pay off: only one works at a time. Payments already started still count.",
     "takes_now": "What it takes now",
-    "takes_nothing": "Nothing: not offered",
+    "takes_nothing": "Not in use",
     "method": {
       "CARD": "Bank card",
       "WALLET": "E-wallet",
@@ -1994,7 +1992,7 @@
     },
     "test_unclear": "The key works, but Just2Pay didn't say what it takes. The store offers bank cards",
     "test_none": "The key works, but Just2Pay says nothing can be paid yet",
-    "cashly_on": "Cashly is offered in the store",
-    "cashly_off": "Cashly is hidden from the store"
+    "now_just2pay": "The store now uses Just2Pay only",
+    "now_cashly": "The store now uses Cashly only"
   }
 }

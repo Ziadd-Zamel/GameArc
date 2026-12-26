@@ -41,14 +41,13 @@ export async function update(data: UpdateSettingsBody) {
   if (data.requirePhoneOtp && env.SMS_PROVIDER === 'off') {
     throw ApiError.badRequest('Set up an SMS provider before asking for a sign-up code');
   }
-  if (data.just2payEnabled && !just2payConfigured()) {
-    throw ApiError.badRequest('Just2Pay is not set up on this server');
-  }
-  if (data.cashlyEnabled === false || data.just2payEnabled === false) {
-    const next = { ...(await getSettings()), ...data };
-    if (!next.cashlyEnabled && !(next.just2payEnabled && just2payConfigured())) {
-      throw ApiError.badRequest('Keep at least one way to pay switched on');
-    }
+  const { just2payEnabled, cashlyEnabled } = data;
+  if (just2payEnabled !== undefined || cashlyEnabled !== undefined) {
+    // One provider at a time: switching one on switches the other off, and one is always on
+    const just2pay = just2payEnabled ?? !cashlyEnabled;
+    if (just2pay === cashlyEnabled) throw ApiError.badRequest('Exactly one way to pay must be switched on');
+    if (just2pay && !just2payConfigured()) throw ApiError.badRequest('Just2Pay is not set up on this server');
+    data = { ...data, just2payEnabled: just2pay, cashlyEnabled: !just2pay };
   }
   const value = await prisma.storeSetting.update({ where: { id: ID }, data });
   cached = { value, at: Date.now() };

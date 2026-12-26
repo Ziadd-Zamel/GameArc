@@ -1,12 +1,12 @@
 # Payments through Just2Pay (cards, wallets, InstaPay)
 
-Just2Pay is a second way to pay beside Cashly. **It only simulates payments for now**: no card is charged, and no supplier is paid. It is off by default and can never run in Production.
+Just2Pay is another way to pay, used instead of Cashly when it is switched on. **It only simulates payments for now**: no card is charged, and no supplier is paid. It is off by default and can never run in Production.
 
 ## What customers can pay with
 
 The store asks Just2Pay every 5 minutes what its page takes (`GET /payment-methods`) and names the choice by the answer: bank card, e-wallet, InstaPay, or any mix. A wallet or InstaPay shows by itself once Just2Pay says it works, and goes when it stops. Nothing needs a new deploy. Until the first answer, or when the answer is unclear, only "Bank card" shows. Dashboard → Payments shows it under **What it takes now**.
 
-**Cashly has its own switch** on the same page. Switched off, new orders are paid through Just2Pay only; Cashly pages already open can still be paid. One of the two always stays on, so Cashly can't be switched off in Production while Just2Pay only simulates payments.
+**One way to pay at a time.** Dashboard → Payments has a switch for each, and switching one on switches the other off. Customers never see both. Pages already open can still be paid. In Production it is always Cashly while Just2Pay only simulates payments.
 
 ## How it works
 
@@ -42,7 +42,7 @@ If a request gets no answer, it is sent again with the same key and body, so the
 3. At Just2Pay, check that the return domain is `dev.gamearck.com` and the webhook is `https://dev.api.gamearck.com/api/v1/webhooks/just2pay`.
 4. Dashboard → Payments → **Test the connection**. It should say the key works and list what Just2Pay takes.
 5. At Just2Pay, press "Send test event". "Last test event" in the dashboard shows the time.
-6. Dashboard → Payments → switch on **Offer Just2Pay in the store**.
+6. Dashboard → Payments → switch on **Pay with Just2Pay** (this switches Cashly off).
 7. Dashboard → Settings → **Test mode** must be on, as for Cashly's sandbox. With it off, Development has nothing it may sell and every product says "out of stock".
 
 In Production leave `JUST2PAY_ENABLED=false`, and set no key.
@@ -60,12 +60,12 @@ Place an order on dev.gamearck.com, pick "Bank card", and choose the outcome on 
 | pending                     | Keeps waiting, then can pay again when the page runs out | In progress, then Expired       |
 | expire (or wait 30 minutes) | Can pay again                                            | Expired                         |
 
-Then try: back to the store without paying (stays unpaid), pay twice quickly (same page), and switch the order to Cashly.
+Then try: back to the store without paying (stays unpaid), pay twice quickly (same page), and switch to Cashly in the dashboard, then pay an unpaid order there.
 
 If a payment shows an issue such as an unclear answer, the API log names the fields Just2Pay sent (names only, never values). Just2Pay's documentation shows no sample answers, so the first real test is what proves the field names.
 
 ## Turning it off
 
-- **At once:** the dashboard switch. Pages already open are still followed.
-- **Fully:** `JUST2PAY_ENABLED=false` and redeploy. Switch Cashly on first: unpaid orders are then paid there.
+- **At once:** switch Cashly on in the dashboard. Pages already open are still followed.
+- **Fully:** `JUST2PAY_ENABLED=false` and redeploy. The store goes back to Cashly by itself, and unpaid orders are paid there.
 - **Going back to older code:** safe. The older code ignores the new columns and tables, so leave them in place.
