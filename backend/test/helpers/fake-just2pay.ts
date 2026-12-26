@@ -55,7 +55,7 @@ export function fakeJust2Pay() {
       const id = `cs_test_${randomUUID().slice(0, 12)}`;
       const session: Session = {
         id,
-        status: 'open',
+        status: 'requires_payment',
         amount: asked.amount,
         currency: asked.currency,
         merchant_reference: asked.merchant_reference,
@@ -73,7 +73,8 @@ export function fakeJust2Pay() {
       const session = state.sessions.get(one[1]!);
       if (!session) return refuse(404, 'not_found');
       if (one[2]) {
-        if (!['open', 'processing'].includes(session.status)) return refuse(409, 'session_not_open');
+        if (!['requires_payment', 'processing'].includes(session.status))
+          return refuse(409, 'session_not_open');
         session.status = 'expired';
       }
       return show(session);

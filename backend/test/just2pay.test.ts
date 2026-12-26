@@ -286,6 +286,16 @@ describe('every test outcome', () => {
     },
   );
 
+  it('an open page, or one under review, is no problem to report', async () => {
+    const { order, attempt } = await cardOrder();
+    await check();
+    expect((await attemptsOf(order.id))[0]).toMatchObject({ status: 'OPEN', issue: null });
+    j2p.state.sessions.get(attempt.sessionId)!.status = 'under_review';
+    await check();
+    expect((await attemptsOf(order.id))[0]).toMatchObject({ status: 'PROCESSING', issue: null });
+    expect(await orderOf(order.id)).toMatchObject({ paidAt: null, paymentIssue: null });
+  });
+
   it('pending: still payable, then paid; or it ends when its time is up', async () => {
     const { order, attempt } = await cardOrder();
     j2p.outcome(attempt.sessionId, 'pending');

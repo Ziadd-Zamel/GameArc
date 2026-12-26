@@ -143,10 +143,13 @@ export type Just2PaySession = {
 };
 
 const STATUS: Record<string, SessionStatus> = {
+  // The names its dashboard shows; the others are likely spellings of the same
+  requires_payment: 'open',
   open: 'open',
   created: 'open',
   pending: 'open',
   processing: 'processing',
+  under_review: 'processing',
   succeeded: 'paid',
   success: 'paid',
   paid: 'paid',
