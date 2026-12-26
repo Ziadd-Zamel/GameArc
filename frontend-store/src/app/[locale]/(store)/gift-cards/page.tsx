@@ -105,7 +105,6 @@ export default async function GiftCardsPage({ params }: Props) {
         subtitle={t("games.text")}
         products={sold.filter((p) => p.category.slug !== STORES)}
         locale={locale}
-        band
       />
       <AllProducts kind="GIFT_CARD" products={products} title={t("all")} searchLabel={t("search")} />
 

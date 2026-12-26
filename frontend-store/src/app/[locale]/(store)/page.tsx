@@ -5,6 +5,7 @@ import { getStoreHome } from "@/lib/api/home.api";
 import { getStoreProducts } from "@/lib/api/product.api";
 import { OG_IMAGE } from "@/lib/meta/get-info-page-metadata";
 import { absoluteUrl, hreflangLanguages, ogLocale } from "@/lib/meta/seo-host";
+import OpenPanels from "@/components/features/catalogue/open-panels";
 import ProductRail from "@/components/features/catalogue/product-rail";
 import ReloadPage from "@/components/features/catalogue/reload-page";
 import catchError from "@/lib/utils/catch-error";
@@ -91,15 +92,12 @@ export default async function Home({ params }: Props) {
             locale={locale}
             viewAll="/gift-cards"
           />
-          <ProductRail
+          <OpenPanels
             id="home-gift-games"
             title={t("giftGames.title")}
             subtitle={t("giftGames.subtitle")}
             products={games?.data.filter((p) => p.fromPrice !== null) ?? []}
-            locale={locale}
             viewAll="/gift-games"
-            look="wide"
-            band
           />
           <HomeHow />
           <HomeFaq faqs={home.faqs} locale={locale} />

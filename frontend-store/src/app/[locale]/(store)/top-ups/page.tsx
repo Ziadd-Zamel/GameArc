@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import AllProducts from "@/components/features/catalogue/all-products";
+import OpenPanels from "@/components/features/catalogue/open-panels";
 import ProductRail from "@/components/features/catalogue/product-rail";
 import ReloadPage from "@/components/features/catalogue/reload-page";
 import { getStoreHome } from "@/lib/api/home.api";
@@ -92,14 +93,11 @@ export default async function TopupsPage({ params }: Props) {
         products={row(ANIME)}
         locale={locale}
       />
-      <ProductRail
+      <OpenPanels
         id="topups-battle"
         title={t("battle.title")}
         subtitle={t("battle.text")}
         products={row(BATTLE)}
-        locale={locale}
-        look="wide"
-        band
       />
       <AllProducts kind="TOPUP" products={products} title={t("all")} searchLabel={t("search")} />
     </div>
