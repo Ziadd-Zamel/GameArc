@@ -1008,7 +1008,13 @@
         }
       },
       "all": "All gift cards",
-      "browse": "See all cards"
+      "browse": "See all cards",
+      "facts": {
+        "egp": "Prices in EGP",
+        "wallets": "E-wallets and InstaPay",
+        "code": "Code on your order page",
+        "support": "Support on WhatsApp"
+      }
     },
     "giftGamesPage": {
       "metaTitle": "Steam games as gifts in Egypt, paid in EGP · GameArc",
