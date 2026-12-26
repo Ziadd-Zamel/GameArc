@@ -14,10 +14,10 @@ import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
 import { absoluteUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
 import { productPath } from "@/lib/utils/product-path";
-import CardsStage from "./_components/cards-stage";
+import CardsHero from "./_components/cards-hero";
 
 /*
- * /gift-cards: the digital cards. The cards standing in 3D under the title (the dashboard's picks first), two special
+ * /gift-cards: the digital cards. The five biggest cards floating around the title (the dashboard's picks first), two special
  * rows: cards for a store or platform (the "gift-cards" category) and cards for one game (any other category), then every
  * card, 15 a page, and how a card is bought.
  */
@@ -90,7 +90,7 @@ export default async function GiftCardsPage({ params, searchParams }: Props) {
         />
       ) : null}
 
-      <CardsStage
+      <CardsHero
         products={products}
         picks={[...(home?.giftCards ?? []), ...(home?.popular ?? [])]}
         stores={STORES}
