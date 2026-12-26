@@ -91,6 +91,22 @@ function Amount({
   );
 }
 
+/** The price before a discount, crossed out. The line is drawn: text-decoration doesn't reach into Amount's flex box */
+function OldPrice({ value, size = "xs", className }: { value: number; size?: Size; className?: string }) {
+  const t = useTranslations("Store");
+  return (
+    <s
+      className={cn(
+        "relative inline-block leading-none text-fg-muted no-underline after:absolute after:inset-x-0 after:top-1/2 after:h-[1.5px] after:rounded-full after:bg-current",
+        className,
+      )}
+    >
+      <span className="sr-only">{t("was")} </span>
+      <Amount value={value} size={size} muted />
+    </s>
+  );
+}
+
 function DiscountTag({
   price,
   was,
@@ -174,10 +190,7 @@ function Price({
       </span>
       {onSale ? (
         <span className="inline-flex items-center gap-1.5">
-          <s className="decoration-fg-muted">
-            <span className="sr-only">{t("was")} </span>
-            <Amount value={was} size="xs" muted />
-          </s>
+          <OldPrice value={was} />
           {discount ? <DiscountTag price={amount} was={was} as={discount} /> : null}
         </span>
       ) : null}
@@ -258,6 +271,7 @@ export {
   Amount,
   DiscountTag,
   FaceValue,
+  OldPrice,
   Price,
   PriceLoading,
   PriceRange,

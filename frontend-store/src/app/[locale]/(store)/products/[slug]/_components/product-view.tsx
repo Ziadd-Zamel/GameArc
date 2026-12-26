@@ -13,7 +13,7 @@ import {
 import { useTranslations } from "next-intl";
 import { cn } from "cn";
 
-import { Amount } from "@/components/features/catalogue/price";
+import { Amount, OldPrice } from "@/components/features/catalogue/price";
 import { ProductCard } from "@/components/features/catalogue/product-card";
 import type { CatalogueProduct, Region } from "@/components/features/types";
 import { ProductInfo } from "@/components/features/product/content";
@@ -459,10 +459,7 @@ export default function ProductView({
                 {total !== null ? (
                   <span className="flex flex-wrap items-baseline justify-end gap-x-2.5">
                     {pkg?.compareAtPrice && pkg.compareAtPrice > total ? (
-                      <s className="decoration-fg-muted">
-                        <span className="sr-only">{ts("was")} </span>
-                        <Amount value={pkg.compareAtPrice} size="sm" muted />
-                      </s>
+                      <OldPrice value={pkg.compareAtPrice} size="sm" />
                     ) : null}
                     <Amount
                       value={total}
@@ -792,10 +789,7 @@ export default function ProductView({
           {total !== null ? (
             <span className="flex flex-none flex-col items-end lg:flex-row-reverse lg:items-baseline lg:gap-2.5">
               {pkg?.compareAtPrice && pkg.compareAtPrice > total ? (
-                <s className="leading-none decoration-fg-muted">
-                  <span className="sr-only">{ts("was")} </span>
-                  <Amount value={pkg.compareAtPrice} size="xs" muted />
-                </s>
+                <OldPrice value={pkg.compareAtPrice} className="leading-none" />
               ) : null}
               <Amount value={total} size="lg" className="font-heading font-extrabold" />
             </span>

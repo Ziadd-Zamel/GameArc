@@ -21,7 +21,14 @@ import { RadioGroup as RadioPrimitive } from "radix-ui";
 import { cn } from "cn";
 
 import type { Artwork, PackageOption } from "@/components/features/types";
-import { Amount, DiscountTag, Price, PriceLoading, discountPct } from "@/components/features/catalogue/price";
+import {
+  Amount,
+  DiscountTag,
+  OldPrice,
+  Price,
+  PriceLoading,
+  discountPct,
+} from "@/components/features/catalogue/price";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Chip, ChipGroup } from "@/components/ui/chip";
@@ -1149,10 +1156,7 @@ function AmountPackages({
                       <>
                         <Amount value={p.price} size="md" className="font-heading font-extrabold" />
                         {p.compareAtPrice && p.compareAtPrice > p.price ? (
-                          <s>
-                            <span className="sr-only">{t("was")} </span>
-                            <Amount value={p.compareAtPrice} size="xs" muted />
-                          </s>
+                          <OldPrice value={p.compareAtPrice} />
                         ) : null}
                       </>
                     )}
@@ -1317,12 +1321,7 @@ function VoucherTile({ option: p, look = "card" }: { option: PackageOption; look
         ) : (
           <>
             <Amount value={p.price} size="md" className="font-heading font-extrabold" />
-            {p.compareAtPrice && p.compareAtPrice > p.price ? (
-              <s>
-                <span className="sr-only">{t("was")} </span>
-                <Amount value={p.compareAtPrice} size="xs" muted />
-              </s>
-            ) : null}
+            {p.compareAtPrice && p.compareAtPrice > p.price ? <OldPrice value={p.compareAtPrice} /> : null}
           </>
         )}
       </span>
