@@ -314,6 +314,8 @@ model Topup {
   regionCode       String?        @db.VarChar(30)
   /// When the supplier's sale price ends (Steam games)
   priceEndsAt      DateTime?
+  /// How much the supplier's price is reduced now, in percent (Steam games); null = no sale
+  discountPercent  Int?
   lastSyncedAt     DateTime?
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt

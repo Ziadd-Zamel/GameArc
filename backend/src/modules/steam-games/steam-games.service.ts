@@ -17,7 +17,7 @@ import {
   steamSku,
 } from '../providers/adapters/galaxylink-steam';
 import { getAdapter } from '../providers/adapters';
-import { autoPrice } from '../products/auto-price';
+import { autoPrice, priceBeforeDiscount } from '../products/auto-price';
 import { assertSlugFree } from '../products/products.service';
 import { uploadUrl } from '../uploads/uploads.service';
 import type {
@@ -190,6 +190,7 @@ const editionData = (e: SteamEdition) => ({
   providerCurrency: e.currency,
   inStock: e.inStock,
   priceEndsAt: e.discountEndsAt,
+  discountPercent: e.discountPercent,
   lastSyncedAt: new Date(),
 });
 
@@ -236,6 +237,7 @@ async function pageOf(game: SteamGame) {
     game,
     READY_GAMES.find((g) => g.appId === game.appId),
     info,
+    item?.tags?.map((t) => t.tagid),
   );
   return {
     info,
@@ -287,8 +289,9 @@ export async function add({ appId, packageIds, page: edited }: AddGameBody) {
     ? { info: await readGameInfo(appId, await readStoreItem(appId)), page: edited }
     : await pageOf(game);
   const { tags, faqs, steps, ...page } = filled;
+  let added: { id: string; nameEn: string; slug: string };
   try {
-    return await prisma.$transaction(async (tx) => {
+    added = await prisma.$transaction(async (tx) => {
       const topupIds = await saveEditions(
         tx,
         providerId,
@@ -348,6 +351,9 @@ export async function add({ appId, packageIds, page: edited }: AddGameBody) {
       throw ApiError.conflict('This game is already in the products');
     throw err;
   }
+  // The price before Steam's sale
+  await applyAutoPrices();
+  return added;
 }
 
 const addedSelect = {
@@ -372,6 +378,7 @@ const addedSelect = {
             select: {
               price: true,
               compareAtPrice: true,
+              autoPrice: true,
               discountType: true,
               discountValue: true,
               zone: { select: { currencyCode: true } },
@@ -407,8 +414,10 @@ function toAdded({ regions, imagePath, ...game }: AddedRow, rates: ExchangeRates
           saleEndsAt: (best ?? items[0])?.priceEndsAt ?? null,
           cost,
           price,
-          /** The price before the discount */
-          fullPrice: p?.compareAtPrice ? Number(p.compareAtPrice) : price,
+          /** The price before our own discount */
+          fullPrice: p ? priceBeforeDiscount(p, cost) : null,
+          /** The crossed-out price customers see: before our discount or Steam's sale */
+          compareAtPrice: p?.compareAtPrice ? Number(p.compareAtPrice) : null,
           profit: cost !== null && price !== null ? round2(price - cost) : null,
           discount:
             p?.discountType && p.discountValue
@@ -564,6 +573,7 @@ export async function addEditions(id: string, { packageIds }: AddEditionsBody) {
       },
     });
   });
+  await applyAutoPrices();
   return toAdded(await addedOrThrow(id), rates);
 }
 

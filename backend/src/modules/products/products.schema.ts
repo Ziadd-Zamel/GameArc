@@ -51,7 +51,7 @@ const checkoutFieldItem = z
   .strict();
 
 const lists = {
-  tags: z.array(tagItem).max(3),
+  tags: z.array(tagItem).max(12),
   faqs: z.array(faqItem).max(20),
   steps: z.array(stepItem).max(15),
   checkoutFields: z

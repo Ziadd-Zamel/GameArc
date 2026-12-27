@@ -71,8 +71,10 @@ declare type AddedSteamEdition = {
   saleEndsAt: string | null;
   cost: number | null;
   price: number | null;
-  /** The price before the discount */
+  /** The price before our own discount */
   fullPrice: number | null;
+  /** The crossed-out price customers see: before our discount or Steam's sale */
+  compareAtPrice: number | null;
   profit: number | null;
   discount: { type: DiscountType; value: number } | null;
 };

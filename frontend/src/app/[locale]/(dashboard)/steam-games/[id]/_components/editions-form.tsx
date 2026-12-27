@@ -157,7 +157,12 @@ function EditionRow({
 
       <dl className="grid grid-cols-3 gap-3 rounded-xl bg-surface-neutral p-3 text-xs sm:text-sm">
         <Money label={t("cost")} value={e.cost} />
-        <Money label={t("customer_pays")} value={price} was={fullPrice} strong />
+        <Money
+          label={t("customer_pays")}
+          value={price}
+          was={Math.max(e.compareAtPrice ?? 0, fullPrice ?? 0)}
+          strong
+        />
         <Money label={t("profit")} value={price !== null && e.cost !== null ? price - e.cost : null} profit />
       </dl>
     </li>

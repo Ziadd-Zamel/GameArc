@@ -1,5 +1,6 @@
 import type { SteamGame } from '../providers/adapters/galaxylink-steam';
 import type { GameInfo, Mode, Requirement } from './steam-games.facts';
+import { gameTags } from './steam-games.tags';
 
 /** What is written by hand for one game; everything else on its page is the same for every Steam game */
 export type ReadyGame = {
@@ -12,7 +13,7 @@ export type ReadyGame = {
   /** About the game: paragraphs, "•" lines */
   contentEn: string;
   contentAr: string;
-  /** Up to two short tags; "Steam gift" is always first */
+  /** What the game is known for, before Steam's own tags; "Steam gift" is always first */
   tags: { labelEn: string; labelAr: string }[];
   /** Another account the game asks for the first time it opens, as Steam's page says */
   account?: { en: string; ar: string };
@@ -159,7 +160,12 @@ function gameFaqs(nameEn: string, nameAr: string, info: GameInfo) {
 const firstSentence = (text: string) => text.split(/(?<=[.؟?!])\s/)[0]!;
 
 /** The product as it is saved, and its lists */
-export function gameTexts(game: Pick<SteamGame, 'name'>, ready?: ReadyGame, info?: GameInfo | null) {
+export function gameTexts(
+  game: Pick<SteamGame, 'name'>,
+  ready?: ReadyGame,
+  info?: GameInfo | null,
+  steamTagIds?: number[],
+) {
   const nameEn = (ready?.nameEn ?? game.name).replace(/[™®©]/g, '').trim().slice(0, 150);
   const nameAr = ready?.nameAr ?? nameEn;
   const account = ready?.account;
@@ -192,7 +198,7 @@ export function gameTexts(game: Pick<SteamGame, 'name'>, ready?: ReadyGame, info
       termsEn: TERMS_EN,
       termsAr: TERMS_AR,
     },
-    tags: [{ labelEn: 'Steam gift', labelAr: 'هدية Steam' }, ...(ready?.tags ?? [])].slice(0, 3),
+    tags: gameTags(ready?.tags, steamTagIds),
     faqs: [...(info ? gameFaqs(nameEn, nameAr, info) : []), ...FAQS],
     steps: STEPS,
   };

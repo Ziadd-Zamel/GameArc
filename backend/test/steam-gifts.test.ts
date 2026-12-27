@@ -13,7 +13,9 @@ import {
 import { galaxylink } from '../src/modules/providers/adapters/galaxylink';
 import type { PlaceOrderInput } from '../src/modules/providers/adapters/types';
 import { runSync } from '../src/modules/providers/providers.sync';
-import { autoPrice } from '../src/modules/products/auto-price';
+import { autoPrice, priceBeforeSale } from '../src/modules/products/auto-price';
+import { gameTags } from '../src/modules/steam-games/steam-games.tags';
+import { getTree } from '../src/modules/products/packages.service';
 import { listProductsQuery } from '../src/modules/products/products.schema';
 import * as products from '../src/modules/products/products.service';
 import { addGameBody, listAddedQuery } from '../src/modules/steam-games/steam-games.schema';
@@ -43,7 +45,11 @@ vi.mock('../src/modules/uploads/uploads.service', async (importOriginal) => ({
 
 const LINK = 'https://s.team/p/abcd-efgh/ABCDEFGH';
 type Info = { status: string; error?: { code: string; message: string } | null };
+/** Always ahead of today */
+const SALE_ENDS = new Date(Date.now() + 7 * 86_400_000).toISOString();
 let market: {
+  /** Steam's sale, in percent */
+  sale?: number;
   price: string;
   inStock: boolean;
   balance: string;
@@ -63,8 +69,8 @@ let onPlace: (body: Record<string, unknown>) => unknown;
 const pack = (id: number, name: string, price: string) => ({
   package_id: id,
   name,
-  discount_percent: 60,
-  discount_end_date: '2027-01-04T18:00:00Z',
+  discount_percent: market.sale ?? null,
+  discount_end_date: market.sale ? SALE_ENDS : null,
   prices: [{ region: 'TR', zone: 'MENA', price, currency: 'USD', in_stock: market.inStock }],
 });
 const game = () => ({
@@ -349,6 +355,42 @@ describe('adding a game', () => {
     expect(vi.mocked(removeUpload)).toHaveBeenCalledWith(p.screenshots[0]!.path, 'products');
   });
 
+  it("gives a game many tags, the written ones first and Steam's after them, each once", async () => {
+    // Shooter (FPS), Post-apocalyptic, Horror, Shooter, Gore, Story, Nudity, Survival
+    market.item = {
+      tags: [1663, 3835, 1667, 1774, 4345, 1742, 6650, 1662].map((tagid) => ({ tagid, weight: 1 })),
+    };
+    // Metro Exodus has two written: Story and Shooter
+    const s = await shop();
+    const { tags } = await products.getById(s.productId);
+    expect(tags.map((t) => t.labelEn)).toEqual([
+      'Steam gift',
+      'Story',
+      'Shooter',
+      'Post-apocalyptic',
+      'Horror',
+      'Survival',
+    ]);
+    const written = [{ labelEn: 'Story', labelAr: 'قصة' }];
+    expect(gameTags(written, [19, 1742]).map((t) => t.labelEn)).toEqual(['Steam gift', 'Story', 'Action']);
+    const all = [1695, 1742, 19, 21, 122, 1774, 1667, 1662, 1743, 1646, 29482, 4026, 699];
+    expect(gameTags([], all)).toHaveLength(10);
+  });
+
+  it("works out the price before Steam's sale with the same profits", () => {
+    const later = new Date(Date.now() + 60_000);
+    // 100 at half price costs 200 without the sale: 200 + 50
+    expect(priceBeforeSale(100, { percent: 50, endsAt: later })).toBe(250);
+    expect(priceBeforeSale(100, { percent: 50, endsAt: null })).toBe(250);
+    for (const sale of [
+      { percent: null, endsAt: null },
+      { percent: 0, endsAt: null },
+      { percent: 100, endsAt: later },
+      { percent: 50, endsAt: new Date(Date.now() - 1000) },
+    ])
+      expect(priceBeforeSale(100, sale)).toBeNull();
+  });
+
   it("adds each of the owner's profits by cost", () => {
     expect([1, 49.99, 50, 99.99, 100, 199, 200, 399, 400, 799, 1500].map(autoPrice)).toEqual([
       11, 60, 70, 120, 130, 229, 250, 449, 500, 899, 1600,
@@ -479,6 +521,35 @@ describe('the added games in the dashboard', () => {
 });
 
 describe('prices follow the supplier', () => {
+  it("shows the price before Steam's sale while it lasts, and never sells for another price because of it", async () => {
+    market.sale = 60;
+    const s = await shop();
+    const id = s.packs[0]!.prices[0]!.id;
+    const price = async () => {
+      const p = await prisma.packagePrice.findUniqueOrThrow({ where: { id } });
+      return [Number(p.price), p.compareAtPrice && Number(p.compareAtPrice)];
+    };
+    // Costs 100 now and 250 without the sale
+    expect(await price()).toEqual([130, 300]);
+
+    // Our own discount is still taken from our price, not from the one before the sale
+    const { editions } = await games.updateEditions(s.productId, {
+      editions: [{ id: s.packageId, isActive: true, discount: { type: 'PERCENT', value: 10 } }],
+    });
+    expect(editions[0]).toMatchObject({ price: 117, fullPrice: 130, compareAtPrice: 300 });
+    await games.updateEditions(s.productId, {
+      editions: [{ id: s.packageId, isActive: true, discount: null }],
+    });
+    const zonePrice = async () =>
+      (await getTree(s.productId)).productRegions[0]!.packages.find((p) => p.id === s.packageId)!.prices[0]!;
+    expect(await zonePrice()).toMatchObject({ price: '130', compareAtPrice: '300', fullPrice: 130 });
+
+    market.sale = undefined;
+    market.price = '5.00';
+    await games.refresh();
+    expect(await price()).toEqual([300, null]);
+  });
+
   it('moves the price and the discount with the cost, and marks a removed game out of stock', async () => {
     const s = await shop();
     await prisma.packagePrice.update({

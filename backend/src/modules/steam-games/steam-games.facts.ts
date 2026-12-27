@@ -14,6 +14,8 @@ const itemsSchema = z.object({
     store_items: z.array(
       z.object({
         appid: z.number(),
+        /** The tags players gave the game, the most chosen first */
+        tags: z.array(z.object({ tagid: z.number() })).optional(),
         assets: z.record(z.string(), z.unknown()).optional(),
         screenshots: z.object({ all_ages_screenshots: z.array(shot).default([]) }).optional(),
         reviews: z
@@ -68,6 +70,7 @@ export async function readStoreItem(appId: number): Promise<StoreItem | null> {
         include_screenshots: true,
         include_reviews: true,
         include_release: true,
+        include_tag_count: 20,
       },
     };
     const body = await readJson(`${ITEMS}?input_json=${encodeURIComponent(JSON.stringify(query))}`);

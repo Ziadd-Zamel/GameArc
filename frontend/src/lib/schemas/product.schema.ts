@@ -23,7 +23,7 @@ export const CHECKOUT_FIELD_KINDS = [
 
 /** How many of each list a product can have */
 export const LIST_LIMITS = {
-  tags: 3,
+  tags: 12,
   faqs: 20,
   steps: 15,
   checkoutFields: CHECKOUT_FIELD_KINDS.length,

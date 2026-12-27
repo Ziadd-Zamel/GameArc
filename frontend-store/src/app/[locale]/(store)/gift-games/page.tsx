@@ -81,8 +81,8 @@ function toStageGame(p: StoreProduct, rank: number | null): StageGame | null {
     cover: p.imageUrl,
     wide: p.bannerUrl,
     text: p.description,
-    // "Steam gift" is on every one of them
-    tags: p.tags.flatMap(({ label }) => (/steam/i.test(label) ? [] : [label])),
+    // The first two of many. "Steam gift" is on every one of them
+    tags: p.tags.flatMap(({ label }) => (/steam/i.test(label) ? [] : [label])).slice(0, 2),
     rank,
     positive: p.gameInfo?.reviews?.percent ?? null,
     price,

@@ -676,7 +676,7 @@
       "drag": "Drag to reorder",
       "remove": "Remove",
       "tags": "Tags",
-      "tags_hint": "Up to 3 short labels under the product name, e.g. Instant · Direct top-up · Egypt.",
+      "tags_hint": "Up to 12 short labels under the product name, e.g. Instant · Direct top-up · Egypt.",
       "tag_en": "Tag (English)",
       "tag_ar": "Tag (Arabic)",
       "add_tag": "Add tag",

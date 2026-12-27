@@ -52,8 +52,8 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 function priceFields(p?: PackageZonePrice): Omit<PackageFields["prices"][number], "zoneId"> {
   if (!p) return { price: "", discountType: NONE, discountValue: "" };
   const price = Number(p.price);
-  const was = p.compareAtPrice === null ? null : Number(p.compareAtPrice);
-  if (was === null || was <= price) return { price: String(price), discountType: NONE, discountValue: "" };
+  const was = p.fullPrice;
+  if (was <= price) return { price: String(price), discountType: NONE, discountValue: "" };
   return {
     price: String(was),
     discountType: p.discountType ?? "FIXED",
