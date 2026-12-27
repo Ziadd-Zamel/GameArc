@@ -13,7 +13,7 @@ import { isRtl } from "@/i18n/routing";
 
 const TURN = 5000;
 const CHIP =
-  "inline-flex h-8 items-center gap-1.5 rounded-full bg-white/12 px-3 text-[13px] font-bold text-white [&>svg]:size-4 [&>svg]:flex-none";
+  "inline-flex h-8 items-center gap-1.5 rounded-full bg-white/12 px-3 text-[13px] max-[379px]:px-2.5 max-[379px]:text-[12px] font-bold text-white [&>svg]:size-4 [&>svg]:flex-none";
 
 export type StageGame = {
   id: string;
@@ -206,27 +206,35 @@ export default function GamesStage({ games }: { games: StageGame[] }) {
                   </p>
                 ) : null}
                 <div className="mt-1 flex w-full flex-col items-start gap-3 lg:mt-2 lg:gap-6">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 lg:gap-x-5">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-[380px]:gap-x-4 lg:gap-x-5">
                     {g.was ? (
                       <>
                         <span
                           aria-hidden
                           dir="ltr"
-                          className="font-heading text-[38px] leading-none font-extrabold text-lime tabular-nums lg:text-[60px]"
+                          className="font-heading text-[30px] leading-none min-[380px]:text-[38px] font-extrabold text-lime tabular-nums lg:text-[42px] xl:text-[60px]"
                         >
                           -{discountPct(g.price, g.was)}%
                         </span>
-                        <span className="flex flex-col gap-1">
+                        <span className="flex flex-col gap-[3px]">
                           <OldPrice
                             value={g.was}
                             size="sm"
                             className="self-start lg:[&_[data-slot=amount]]:text-[18px]"
                           />
-                          <span className="sr-only">{ts("now")} </span>
-                          <Amount value={g.price} size="xl" className="lg:text-[36px]" />
-                        </span>
-                        <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-lime/15 px-3 text-[13px] font-bold text-lime lg:h-9 lg:px-4 lg:text-[15px] [&_[data-slot=amount-cur]]:text-inherit [&_[data-slot=amount]]:text-[length:inherit] [&_[data-slot=amount]]:text-inherit">
-                          {ts("save")} <Amount value={g.was - g.price} />
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1.5 min-[380px]:gap-x-3 lg:gap-x-4">
+                            <span>
+                              <span className="sr-only">{ts("now")} </span>
+                              <Amount
+                                value={g.price}
+                                size="xl"
+                                className="leading-[1.1] lg:text-[28px] xl:text-[36px]"
+                              />
+                            </span>
+                            <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-lime/15 px-3 text-[13px] font-bold text-lime lg:h-8 lg:px-3.5 lg:text-[15px] [&_[data-slot=amount-cur]]:text-inherit [&_[data-slot=amount]]:text-[length:inherit] [&_[data-slot=amount]]:text-inherit">
+                              {ts("save")} <Amount value={g.was - g.price} />
+                            </span>
+                          </span>
                         </span>
                       </>
                     ) : (
