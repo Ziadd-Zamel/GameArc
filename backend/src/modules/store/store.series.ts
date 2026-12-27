@@ -21,7 +21,7 @@ const SERIES: Series[] = (
     ['mafia', 'Mafia', 'مافيا', /^mafia/],
     ['the-witcher', 'The Witcher', 'ذا ويتشر', /^the witcher/],
     ['dark-souls', 'Dark Souls', 'دارك سولز', /^dark souls/],
-    ['elden-ring', 'Elden Ring', 'إلدن رينج', /^elden ring/],
+    ['elden-ring', 'Elden Ring', 'إلدن رينغ', /^elden ring/],
     ['the-elder-scrolls', 'The Elder Scrolls', 'ذا إلدر سكرولز', /^the elder scrolls/],
     ['fallout', 'Fallout', 'فولاوت', /^fallout/],
     ['the-last-of-us', 'The Last of Us', 'ذا لاست أوف أس', /^the last of us/],

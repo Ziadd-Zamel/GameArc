@@ -387,11 +387,11 @@ export const ROLE_PLAYING_GAMES: WrittenGame[] = [
   },
   {
     id: 2622380,
-    name: ['ELDEN RING NIGHTREIGN', 'إلدن رينج نايت رين'],
+    name: ['ELDEN RING NIGHTREIGN', 'إلدن رينغ نايت رين'],
     line: ['Three days, three players and one Nightlord.', 'ثلاثة أيام وثلاثة لاعبين وسيد ليل واحد.'],
     about: [
       'NIGHTREIGN is a separate game in the world of ELDEN RING. A team of three runs across a map that gets smaller, grows strong fast and meets a great boss at the end.',
-      'نايت رين لعبة منفصلة في عالم إلدن رينج. يركض فريق من ثلاثة عبر خريطة تصغر، ويقوى بسرعة ثم يواجه زعيمًا كبيرًا في النهاية.',
+      'نايت رين لعبة منفصلة في عالم إلدن رينغ. يركض فريق من ثلاثة عبر خريطة تصغر، ويقوى بسرعة ثم يواجه زعيمًا كبيرًا في النهاية.',
     ],
     points: [
       [
@@ -696,7 +696,7 @@ export const ROLE_PLAYING_GAMES: WrittenGame[] = [
     line: ['Build your machine, then fly it into war.', 'ابنِ آلتك ثم انطلق بها إلى الحرب.'],
     about: [
       'ARMORED CORE VI is a fast robot game by the makers of ELDEN RING. On the planet Rubicon companies fight over a new kind of energy, and you are a pilot who works for the one who pays.',
-      'آرمورد كور 6 لعبة روبوتات سريعة من صانعي إلدن رينج. على كوكب روبيكون تتقاتل الشركات على طاقة جديدة، وأنت طيار يعمل لمن يدفع.',
+      'آرمورد كور 6 لعبة روبوتات سريعة من صانعي إلدن رينغ. على كوكب روبيكون تتقاتل الشركات على طاقة جديدة، وأنت طيار يعمل لمن يدفع.',
     ],
     points: [
       [
