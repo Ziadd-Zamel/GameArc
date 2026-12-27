@@ -17,6 +17,9 @@ export function getStoreProducts(
     /** The price the card says: from minPrice up to, but not including, maxPrice */
     minPrice?: number;
     maxPrice?: number;
+    /** Steam games: tag keys separated by commas (every one of them), and one series by its slug */
+    tags?: string;
+    series?: string;
   } = {},
 ) {
   return api.get<StoreProductsPage>("/store/products", { query, ...catalogueCache("products") });
@@ -35,6 +38,14 @@ export async function getAllOfKind(kind: ProductKind): Promise<ApiResult<StorePr
     products.push(...page.data.data);
   }
   return { ...first, data: products };
+}
+
+/** The Steam games page above its list. `top` = Steam AppIDs, the best selling first */
+export function getStoreGames(top: number[] = []) {
+  return api.get<StoreGames>("/store/games", {
+    query: { top: top.length ? top.join() : undefined },
+    ...catalogueCache("products"),
+  });
 }
 
 /** Steam games are on sale: their page is in the menus only then */

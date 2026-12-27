@@ -45,8 +45,31 @@ declare type StoreProductCard = {
   fromPrice: DecimalString | null;
   /** Only when really higher than fromPrice */
   compareAtPrice: DecimalString | null;
+  /** When the Steam sale behind compareAtPrice ends. Missing from an older API */
+  saleEndsAt?: string | null;
   currency: string;
   onSale: boolean;
+};
+
+/** A few games of one series (Resident Evil) */
+declare type StoreGameSeries = {
+  slug: string;
+  name: string;
+  count: number;
+  wideImageUrl: string | null;
+  /** Up to three */
+  coverUrls: string[];
+};
+
+/** What the Steam games page shows above its list */
+declare type StoreGames = {
+  /** The biggest discount first */
+  deals: StoreProductCard[];
+  /** The best selling on Steam first */
+  best: StoreProductCard[];
+  series: StoreGameSeries[];
+  /** What the list can be filtered by, the most used first */
+  tags: { key: string; label: string }[];
 };
 
 declare type StoreCategory = {

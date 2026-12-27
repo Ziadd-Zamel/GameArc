@@ -8,7 +8,17 @@ export const kindField = z.enum(["TOPUP", "GIFT_CARD", "STEAM_GAME"]).optional()
 const limit = z.coerce.number().int().min(1).max(48).default(24);
 
 export const productsSchema = z
-  .object({ ...pageQuery, limit, zone: zoneField, q: z.string().trim().max(100).optional(), kind: kindField })
+  .object({
+    ...pageQuery,
+    limit,
+    zone: zoneField,
+    q: z.string().trim().max(100).optional(),
+    kind: kindField,
+    minPrice: z.number().int().min(0).optional(),
+    maxPrice: z.number().int().min(1).optional(),
+    /** Tag keys, separated by commas */
+    tags: z.string().max(200).optional(),
+  })
   .strict();
 
 export const productReviewsSchema = z

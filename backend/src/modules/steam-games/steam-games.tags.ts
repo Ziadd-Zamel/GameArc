@@ -3,7 +3,7 @@ type Tag = { labelEn: string; labelAr: string };
 /** "Steam gift", then what the game is about; the products form takes a few more */
 const MAX_TAGS = 10;
 
-const GIFT: Tag = { labelEn: 'Steam gift', labelAr: 'هدية Steam' };
+export const GIFT: Tag = { labelEn: 'Steam gift', labelAr: 'هدية Steam' };
 
 /**
  * Steam's tag numbers → our words, the same ones on every game so games can be filtered and matched by them. Steam

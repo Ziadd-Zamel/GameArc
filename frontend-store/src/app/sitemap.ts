@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { storeUrl } from "@/config/site";
-import { getStoreProducts, hasSteamGames } from "@/lib/api/product.api";
+import { getStoreGames, getStoreProducts } from "@/lib/api/product.api";
 import { getStoreSitemap } from "@/lib/api/sitemap.api";
 import { absoluteUrl, hreflangLanguages } from "@/lib/meta/seo-host";
 import { productPath } from "@/lib/utils/product-path";
@@ -9,7 +9,7 @@ import { productPath } from "@/lib/utils/product-path";
 /*
  * /sitemap.xml: every public page in both languages, each entry pointing at its Arabic and English twins.
  *  - Home.
- *  - Top-ups, gift cards, and gift games once some are on sale.
+ *  - Top-ups, gift cards, and gift games once some are on sale, with a page for each game series.
  *  - The store page (/shop) and the common questions (/faq).
  *  - Every live product (GET /store/sitemap says when each last changed), with its card artwork as an image entry (read from the product list).
  *  - The store text pages that have text (the same endpoint lists them).
@@ -56,14 +56,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const result = await getStoreSitemap();
   if (!result.ok) throw new Error(`sitemap: the store API answered ${result.status}`);
   const { products, pages } = result.data;
-  const [images, games] = await Promise.all([productImages(), hasSteamGames()]);
+  const [images, games] = await Promise.all([productImages(), getStoreGames()]);
+  const series = games.ok ? games.data.series : [];
 
   return [
     ...entries("", { changeFrequency: "daily", priority: 1 }),
     ...entries("shop", { changeFrequency: "daily", priority: 0.9 }),
     ...entries("top-ups", { changeFrequency: "daily", priority: 0.9 }),
     ...entries("gift-cards", { changeFrequency: "daily", priority: 0.9 }),
-    ...(games ? entries("gift-games", { changeFrequency: "daily", priority: 0.9 }) : []),
+    ...(products.some((p) => p.kind === "STEAM_GAME")
+      ? entries("gift-games", { changeFrequency: "daily", priority: 0.9 })
+      : []),
+    ...series.flatMap((s) =>
+      entries(`gift-games/series/${s.slug}`, { changeFrequency: "daily", priority: 0.8 }),
+    ),
     ...entries("faq", { changeFrequency: "monthly", priority: 0.5 }),
     ...products.flatMap((p) => {
       const image = images.get(p.slug);

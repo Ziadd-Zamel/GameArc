@@ -480,6 +480,46 @@ describe('the added games in the dashboard', () => {
     expect((await found({}))[0]!.wideImageUrl).toContain('/uploads/products/');
   });
 
+  it('the games page: discounts with their end, best sellers in order, series of two, and tags to filter by', async () => {
+    market.sale = 60;
+    const s = await shop();
+    const { categoryId } = await prisma.product.findUniqueOrThrow({ where: { id: s.productId } });
+    // Another of the series, with a tag of its own and nothing to buy
+    const second = await prisma.product.create({
+      data: {
+        slug: 'metro-2033',
+        kind: 'STEAM_GAME',
+        steamAppId: 43110,
+        nameEn: 'Metro 2033',
+        nameAr: 'مترو 2033',
+        descriptionEn: 'x',
+        descriptionAr: 'x',
+        imagePath: '/uploads/products/x.png',
+        categoryId,
+        isActive: true,
+        tags: { create: [{ labelEn: 'Hack and slash', labelAr: 'قتال بالأسلحة' }] },
+      },
+    });
+    // The store remembers the country of the test before for a few seconds: a copy of it that remembers nothing
+    vi.resetModules();
+    const fresh = await import('../src/modules/store/store.service.js');
+    const page = await fresh.games('EG', [43110, 412020]);
+    expect(page.deals.map((d) => [d.id, d.saleEndsAt?.toISOString()])).toEqual([[s.productId, SALE_ENDS]]);
+    expect(page.deals[0]!.tags.map((t) => t.labelEn)).not.toContain('Steam gift');
+    // What can't be bought is not a best seller
+    expect(page.best.map((p) => p.id)).toEqual([s.productId]);
+    expect(page.series.map((x) => [x.slug, x.count])).toEqual([['metro', 2]]);
+    expect(page.tags.map((t) => t.key)).toContain('hack-and-slash');
+
+    const found = async (query: object) =>
+      (await fresh.products({ page: 1, limit: 24, kind: 'STEAM_GAME', ...query })).data.map((p) => p.id);
+    expect(await found({ series: 'metro' })).toHaveLength(2);
+    expect(await found({ series: 'zelda' })).toEqual([]);
+    expect(await found({ tags: ['hack-and-slash'] })).toEqual([second.id]);
+    expect(await found({ tags: ['hack-and-slash', 'steam-gift'] })).toEqual([]);
+    expect(await found({ tags: ['nothing'] })).toEqual([]);
+  });
+
   it('refuses another product and another game’s editions', async () => {
     const s = await shop();
     const change = { isActive: true, discount: null };

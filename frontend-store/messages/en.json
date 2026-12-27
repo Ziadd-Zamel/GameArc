@@ -1008,15 +1008,12 @@
       "metaTitle": "Steam games as gifts in Egypt, paid in EGP · GameArc",
       "metaDescription": "Buy PC games on Steam in Egypt and pay in Egyptian pounds. The game arrives as a gift to your Steam account and stays in your library.",
       "title": "Steam games as gifts",
-      "budgetTitle": "What’s your budget?",
       "budget": {
         "all": "All prices",
         "low": "Under EGP 200",
         "mid": "EGP 200 – 500",
         "high": "Over EGP 500"
       },
-      "emptyBudgetTitle": "No games in this budget right now",
-      "emptyBudgetText": "Try another budget.",
       "howTitle": "How does the game reach you?",
       "how": {
         "link": {
@@ -1036,7 +1033,49 @@
       "best": "Steam best seller",
       "positive": "{n}% positive on Steam",
       "buy": "Buy as a gift",
-      "rank": "#{n} in Steam sales in Egypt"
+      "rank": "#{n} in Steam sales in Egypt",
+      "deals": {
+        "title": "Hot deals",
+        "text": "Steam’s discounts, already in our prices",
+        "filter": "Filter the deals",
+        "all": "All deals",
+        "p75": "75% off and more",
+        "u200": "Under EGP 200",
+        "u500": "Under EGP 500",
+        "biggest": "Biggest discount now",
+        "ends": "Sale ends in",
+        "endsLabel": "The sale ends on {date}",
+        "units": {
+          "d": "days",
+          "h": "hours",
+          "m": "min",
+          "s": "sec"
+        }
+      },
+      "top": {
+        "title": "Top sellers",
+        "text": "Our games, in the order Egypt buys them on Steam now"
+      },
+      "series": {
+        "title": "Game series",
+        "text": "Open a series and see all its games",
+        "others": "Other series",
+        "metaTitle": "{name} games on Steam in Egypt, paid in EGP · GameArc",
+        "metaDescription": "{name} games as a gift to your Steam account in Egypt. Compare the prices and pay in Egyptian pounds."
+      },
+      "games": "{n, plural, one {# game} other {# games}}",
+      "list": {
+        "title": "All games",
+        "search": "Search games",
+        "searchLabel": "Search the games",
+        "tags": "Game type",
+        "more": "More types",
+        "less": "Fewer types",
+        "price": "Price",
+        "clear": "Clear filters",
+        "noneTitle": "No games found",
+        "noneText": "Try another word or fewer filters."
+      }
     },
     "showAll": "Show all"
   }

@@ -2,14 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GiftIcon, LinkIcon, WalletIcon } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { cn } from "cn";
 
-import CataloguePagination from "@/components/features/catalogue/catalogue-pagination";
-import CatalogueState from "@/components/features/catalogue/catalogue-state";
-import WideCard from "@/components/features/catalogue/wide-card";
+import ProductRail from "@/components/features/catalogue/product-rail";
 import { StepsLine } from "@/components/features/layout/steps-line";
-import { Link } from "@/i18n/navigation";
-import { getStoreProduct, getStoreProducts } from "@/lib/api/product.api";
+import { getStoreGames, getStoreProduct, getStoreProducts } from "@/lib/api/product.api";
 import { getSteamRanks } from "@/lib/api/steam-rank.api";
 import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
 import { JsonLd } from "@/lib/meta/json-ld/json-ld";
@@ -18,21 +14,26 @@ import { absoluteUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
 import { isRedirect } from "@/lib/utils/is-redirect";
 import { productPath } from "@/lib/utils/product-path";
+import { BUDGETS, GAMES_LIMIT, MAX_TAGS, type Budget } from "./_components/budgets";
+import GameSeries from "./_components/game-series";
+import GamesList from "./_components/games-list";
 import GamesStage, { type StageGame } from "./_components/games-stage";
+import HotDeals from "./_components/hot-deals";
 
-// Made on every visit: it reads the budget and page from the address
+// Made on every visit: it reads the filters and page from the address
 export const dynamic = "force-dynamic";
 
 /*
- * /gift-games: PC games sent as a Steam gift. Always dark, with wide covers: a banner with six best sellers, then the budget (?budget=), the games, and how the gift arrives.
- * In the menus only while there are games; without any, the page says so and is not indexed. A budget is not indexed.
+ * /gift-games: PC games sent as a Steam gift. A dark banner with six best sellers, then in the page's own colours: the
+ * biggest discounts, the top sellers in Egypt, the game series (each with a page of its games), every game with a
+ * search (?q=), tags (?tags=) and a price (?budget=), and how the gift arrives. A filtered list is not indexed.
+ * In the menus only while there are games; without any, the page says so and is not indexed.
  */
 type Props = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ page?: string; budget?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 };
 
-const LIMIT = 24;
 /** Games in the banner */
 const STAGE = 6;
 /**
@@ -51,18 +52,12 @@ const BEST: Record<string, number> = {
   "the-witcher-3-wild-hunt": 292030,
   "ea-sports-fc-26": 3405690,
 };
-/** Prices are whole pounds, and maxPrice is not included */
-const BUDGETS = {
-  low: { maxPrice: 200 },
-  mid: { minPrice: 200, maxPrice: 501 },
-  high: { minPrice: 501 },
-} as const;
-type Budget = keyof typeof BUDGETS;
-
-function readQuery(query: { page?: string; budget?: string }) {
+function readQuery(query: Record<string, string | undefined>) {
   const page = Math.max(1, Math.floor(Number(query.page)) || 1);
   const budget = Object.hasOwn(BUDGETS, query.budget ?? "") ? (query.budget as Budget) : null;
-  return { page, budget };
+  const q = (query.q ?? "").trim().slice(0, 80);
+  const tags = (query.tags ?? "").slice(0, 200).split(",").filter(Boolean).slice(0, MAX_TAGS);
+  return { page, budget, q, tags, filtered: Boolean(budget || q || tags.length) };
 }
 
 /** A game as the banner shows it, at the price of its cheapest edition; null when it can't be bought now */
@@ -92,7 +87,7 @@ function toStageGame(p: StoreProduct, rank: number | null): StageGame | null {
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const { page, budget } = readQuery(await searchParams);
+  const { page, filtered } = readQuery(await searchParams);
   const t = await getTranslations({ locale, namespace: "Store.giftGamesPage" });
   const result = await getStoreProducts({ kind: "STEAM_GAME", limit: 1 });
   return getCatalogueMetadata({
@@ -101,30 +96,38 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     title: t("metaTitle"),
     description: t("metaDescription"),
     page,
-    index: !budget && result.ok && result.data.meta.total > 0,
+    index: !filtered && result.ok && result.data.meta.total > 0,
   });
 }
 
 export default async function GiftGamesPage({ params, searchParams }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { page, budget } = readQuery(await searchParams);
+  const { page, budget, q, tags, filtered } = readQuery(await searchParams);
 
   // Translation
   const t = await getTranslations("Store.giftGamesPage");
   const ts = await getTranslations("Store");
 
-  // Page data: the games asked for, whether there are any at all, and the banner's
-  const [ranks, [list, error], [first], ...best] = await Promise.all([
+  // Page data: the games asked for, the rows above them (the page works without those), and the banner's
+  const [ranks, [list, error], ...best] = await Promise.all([
     getSteamRanks(),
     catchError(() =>
-      getStoreProducts({ kind: "STEAM_GAME", page, limit: LIMIT, ...(budget ? BUDGETS[budget] : {}) }),
+      getStoreProducts({
+        kind: "STEAM_GAME",
+        page,
+        limit: GAMES_LIMIT,
+        ...(q ? { q } : {}),
+        ...(tags.length ? { tags: tags.join() } : {}),
+        ...(budget ? BUDGETS[budget] : {}),
+      }),
     ),
-    catchError(() => getStoreProducts({ kind: "STEAM_GAME", limit: 1 })),
     ...Object.keys(BEST).map((slug) => catchError(() => getStoreProduct(slug))),
   ]);
   if (error) throw error;
   if (page > Math.max(1, list.meta.totalPages)) notFound();
+  const top = [...ranks].sort((a, b) => a[1] - b[1]).map(([appId]) => appId);
+  const [rows] = await catchError(() => getStoreGames(top));
   const games = list.data;
   const stage = best
     .flatMap(([found]) => {
@@ -137,8 +140,8 @@ export default async function GiftGamesPage({ params, searchParams }: Props) {
   const url = absoluteUrl(locale, "gift-games");
 
   return (
-    <div className="dark flex w-full flex-1 flex-col bg-page text-fg-strong">
-      {games.length && !budget ? (
+    <div className="flex w-full flex-1 flex-col bg-page text-fg-strong">
+      {games.length && !filtered ? (
         <JsonLd
           data={buildCollectionPageJsonLd({
             locale,
@@ -159,71 +162,33 @@ export default async function GiftGamesPage({ params, searchParams }: Props) {
       ) : null}
 
       {stage.length ? (
-        <GamesStage games={stage} />
+        <div className="dark w-full bg-page text-fg-strong">
+          <GamesStage games={stage} />
+        </div>
       ) : (
         <h1 className="container-page pt-8 font-heading text-[30px] font-extrabold lg:pt-12 lg:text-[44px]">
           {t("title")}
         </h1>
       )}
 
-      <div className="container-page flex flex-col gap-5 py-7 lg:gap-7 lg:py-10">
-        {first?.meta.total ? (
-          <nav
-            aria-labelledby="budget"
-            className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
-          >
-            <h2 id="budget" className="font-heading text-[20px] font-bold lg:text-[24px]">
-              {t("budgetTitle")}
-            </h2>
-            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:w-[640px]">
-              {([null, "low", "mid", "high"] as const).map((b) => (
-                <li key={b ?? "all"}>
-                  <Link
-                    href={b ? `/gift-games?budget=${b}` : "/gift-games"}
-                    scroll={false}
-                    aria-current={b === budget ? "true" : undefined}
-                    className={cn(
-                      "flex h-12 items-center justify-center rounded-[14px] px-2 text-center text-[14px] font-bold no-underline outline-none transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
-                      b === budget
-                        ? "bg-lime text-navy"
-                        : "bg-surface text-fg-strong shadow-[inset_0_0_0_1px_var(--border-subtle)] hover:bg-hover",
-                    )}
-                  >
-                    {t(`budget.${b ?? "all"}`)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ) : null}
-
-        {games.length ? (
-          <>
-            <ul aria-label={t("title")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-              {games.map((p) => (
-                <li key={p.id}>
-                  <WideCard product={p} />
-                </li>
-              ))}
-            </ul>
-            <CataloguePagination
-              path="/gift-games"
-              page={page}
-              totalPages={list.meta.totalPages}
-              kind={null}
-              extra={budget ? { budget } : undefined}
+      {rows ? (
+        <>
+          <HotDeals deals={rows.deals} />
+          <div className="w-full border-y border-line-subtle bg-surface">
+            <ProductRail
+              id="games-best"
+              title={t("top.title")}
+              subtitle={t("top.text")}
+              products={rows.best}
+              locale={locale}
             />
-          </>
-        ) : (
-          <CatalogueState
-            illustration="products"
-            title={budget ? t("emptyBudgetTitle") : ts("shop.emptyTitle")}
-            description={budget ? t("emptyBudgetText") : ts("shop.emptyText")}
-          />
-        )}
-      </div>
+          </div>
+          <GameSeries series={rows.series} />
+        </>
+      ) : null}
+      <GamesList tags={rows?.tags ?? []} initial={{ q, tags, budget, page, data: list }} />
 
-      <section aria-labelledby="games-how" className="w-full bg-raised py-10 lg:py-14">
+      <section aria-labelledby="games-how" className="w-full border-t border-line-subtle py-10 lg:py-14">
         <div className="container-page flex flex-col gap-7 lg:gap-9">
           <h2 id="games-how" className="text-center font-heading text-[20px] font-bold lg:text-[24px]">
             {t("howTitle")}
