@@ -104,6 +104,9 @@ export const STEAM_CATEGORY = {
     'اشترِ ألعاب الكمبيوتر كهدايا Steam في مصر وادفع بالجنيه المصري. تصل اللعبة إلى مكتبة Steam الخاصة بك.',
 };
 
+/** The first title search results show whole (about 65 letters): a long game name leaves out the store's, then the country */
+const fitTitle = (...titles: string[]) => titles.find((t) => t.length <= 65) ?? titles.at(-1)!;
+
 const MODE_WORDS: Record<Mode, [en: string, ar: string]> = {
   SINGLE: ['alone', 'وحدك'],
   ONLINE_COOP: ['with friends online', 'مع أصدقائك أونلاين'],
@@ -183,8 +186,18 @@ export function gameTexts(
         `احصل على ${nameAr} هدية على حساب Steam الخاص بك. الصق رابط الدعوة وادفع بالجنيه المصري.`,
       contentEn: ready?.contentEn ?? null,
       contentAr: ready?.contentAr ?? null,
-      metaTitleEn: `Buy ${nameEn} on Steam in Egypt | GameArc`,
-      metaTitleAr: `شراء ${nameAr} على ستيم في مصر | GameArc`,
+      metaTitleEn: fitTitle(
+        `Buy ${nameEn} on Steam in Egypt | GameArc`,
+        `Buy ${nameEn} on Steam in Egypt`,
+        `${nameEn} on Steam in Egypt`,
+        `${nameEn} on Steam`,
+      ),
+      metaTitleAr: fitTitle(
+        `شراء ${nameAr} على ستيم في مصر | GameArc`,
+        `شراء ${nameAr} على ستيم في مصر`,
+        `${nameAr} على ستيم في مصر`,
+        `${nameAr} على ستيم`,
+      ),
       metaDescriptionEn: ready
         ? `Buy ${nameEn} for PC as a Steam gift and pay in Egyptian pounds. ${firstSentence(ready.descriptionEn)}`
         : `Buy ${nameEn} for PC as a Steam gift and pay in Egyptian pounds. Paste your Steam invite link and get the game in your own library.`,

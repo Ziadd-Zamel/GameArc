@@ -392,8 +392,8 @@ describe('adding a game', () => {
   });
 
   it("adds each of the owner's profits by cost", () => {
-    expect([1, 49.99, 50, 99.99, 100, 199, 200, 399, 400, 799, 1500].map(autoPrice)).toEqual([
-      11, 60, 70, 120, 130, 229, 250, 449, 500, 899, 1600,
+    expect([1, 49.99, 50, 99.99, 100, 199, 200, 399, 400, 799.99, 800, 1500].map(autoPrice)).toEqual([
+      11, 60, 70, 120, 130, 229, 250, 449, 500, 900, 920, 1620,
     ]);
   });
 
@@ -419,6 +419,9 @@ describe('adding a game', () => {
       expect(body.error, g.nameEn).toBeUndefined();
       expect(/[\u0600-\u06ff]/.test(`${g.descriptionEn}${g.contentEn}`), g.nameEn).toBe(false);
       expect(product.descriptionEn.length, g.nameEn).toBeLessThan(200);
+      // Search results cut longer ones
+      for (const title of [product.metaTitleEn, product.metaTitleAr])
+        expect(title.length, title).toBeLessThanOrEqual(75);
     }
   });
 

@@ -7,7 +7,8 @@ const PROFITS: { below: number; profit: number }[] = [
   { below: 100, profit: 20 },
   { below: 200, profit: 30 },
   { below: 400, profit: 50 },
-  { below: Infinity, profit: 100 },
+  { below: 800, profit: 100 },
+  { below: Infinity, profit: 120 },
 ];
 
 /** What a Steam edition sells for: its cost and the profit, as a whole number rounded up */
