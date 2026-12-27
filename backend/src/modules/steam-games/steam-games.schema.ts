@@ -21,7 +21,7 @@ export const addGameBody = z
     appId,
     /** The editions to sell, by Steam package id. Left out: all of them */
     packageIds: z.array(z.number().int().positive()).min(1).max(20).optional(),
-    /** Left out: the texts and pictures of the draft, hidden from customers */
+    /** Left out: the texts and pictures of the draft, shown to customers */
     page: gamePage.optional(),
   })
   .strict();

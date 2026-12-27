@@ -147,14 +147,13 @@ beforeEach(async () => {
   );
 });
 
-/** Metro Exodus added with a 20% margin and turned on */
+/** Metro Exodus added, which shows it right away */
 async function shop() {
   const zone = await createZone('EG', 'EGP');
   await prisma.region.create({ data: { code: 'EG', nameEn: 'Egypt', nameAr: 'مصر' } });
   const provider = await createProvider('galaxylink');
   await setSettings({ testMode: false });
   const { id } = await games.add({ appId: 412020 });
-  await prisma.product.update({ where: { id }, data: { isActive: true } });
   const user = await createUser({ zoneId: zone.id });
   const packs = await prisma.productPackage.findMany({
     where: { productRegion: { productId: id } },
@@ -225,7 +224,7 @@ describe('adding a game', () => {
       gameInfo: _info,
       ...page
     } = await games.draft({ appId: 412020 });
-    expect([page.nameEn, page.slug, page.isActive]).toEqual(['Metro Exodus', 'metro-exodus', false]);
+    expect([page.nameEn, page.slug, page.isActive]).toEqual(['Metro Exodus', 'metro-exodus', true]);
     expect(page.metaTitleAr && page.contentAr && page.faqs.length && imageUrl && bannerUrl).toBeTruthy();
     expect(await prisma.product.count()).toBe(0);
 

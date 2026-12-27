@@ -35,7 +35,7 @@ import { STEAM_CATEGORY, editionName, gameTexts } from './steam-games.texts';
 
 /**
  * Steam games sold as gifts through GalaxyLink. Thousands exist there, so staff search them live and add the ones to
- * sell: the game becomes a hidden product with its pictures, texts and editions, ready to check and turn on. Only
+ * sell: the game becomes a product with its pictures, texts and editions, shown right away. Only
  * added games are saved and refreshed.
  */
 
@@ -259,7 +259,7 @@ async function pageOf(game: SteamGame) {
       imagePath: cover,
       bannerPath: banner,
       screenshotPaths: screenshots,
-      isActive: false,
+      isActive: true,
     },
   };
 }
@@ -281,7 +281,7 @@ export async function draft({ appId }: DraftGameBody) {
   };
 }
 
-/** Adds a game with its editions and prices: the page staff edited, or a filled-in hidden one */
+/** Adds a game with its editions and prices: the page staff edited, or a filled-in one, shown right away */
 export async function add({ appId, packageIds, page: edited }: AddGameBody) {
   await Promise.all([assertNew(appId), edited && assertSlugFree(edited.slug)]);
   const { id: providerId, base, region } = await supplierOrThrow();

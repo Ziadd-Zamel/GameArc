@@ -110,7 +110,7 @@ doc({
   path: '/steam-games',
   tag,
   summary:
-    'Add a Steam game with its page, editions and automatic prices. Without a page it is filled in and hidden',
+    'Add a Steam game with its page, editions and automatic prices. Without a page it is filled in and shown',
   auth: true,
   body: addGameBody,
   status: 201,
