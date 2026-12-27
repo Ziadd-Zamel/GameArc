@@ -109,7 +109,7 @@ export default function GamesStage({ games }: { games: StageGame[] }) {
       >
         <ul
           aria-label={t("best")}
-          className="relative h-[calc(var(--w)*1.5)] cursor-grab touch-pan-y select-none [--w:168px] active:cursor-grabbing sm:[--w:230px] lg:order-2 lg:[--w:clamp(200px,(100svh-370px)/1.5,232px)] xl:[--w:clamp(220px,(100svh-370px)/1.5,290px)]"
+          className="relative h-[calc(var(--w)*1.5)] cursor-grab touch-pan-y select-none [--w:168px] active:cursor-grabbing sm:[--w:230px] lg:col-start-2 lg:row-start-1 lg:[--w:clamp(200px,(100svh-370px)/1.5,232px)] xl:[--w:clamp(220px,(100svh-370px)/1.5,290px)]"
           onPointerDown={(e) => {
             from.current = e.clientX;
             dragged.current = false;
@@ -176,7 +176,7 @@ export default function GamesStage({ games }: { games: StageGame[] }) {
           })}
         </ul>
 
-        <div className="flex min-w-0 flex-col gap-2 lg:gap-4">
+        <div className="flex min-w-0 flex-col gap-2 lg:col-start-1 lg:row-start-1 lg:gap-4">
           <h1 className="sr-only">{t("title")}</h1>
           {/* Every game in the same place, only the middle one showing: the page never jumps. A shorter one is centred */}
           <ul className="grid">
