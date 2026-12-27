@@ -17,7 +17,7 @@ import {
 import { findSteamGames, useAddReadyGames } from "../_hooks/use-steam-games";
 import GamePicture from "./game-picture";
 
-/** Adds every famous game whose page is written and that isn't in the store yet, hidden, priced by the profit rules */
+/** Adds the next games whose page is written and that aren't in the store yet, hidden, priced by the profit rules */
 export default function AddReadyButton() {
   const t = useTranslations("SteamGames");
   const [open, setOpen] = useState(false);

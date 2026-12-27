@@ -1,7 +1,7 @@
 import type { ReadyGame } from './steam-games.texts';
 
 type Pair = [en: string, ar: string];
-type Facts = {
+export type WrittenGame = {
   id: number;
   name: Pair;
   /** One line under the name */
@@ -14,22 +14,24 @@ type Facts = {
   arabic?: boolean;
   adults?: boolean;
   tags: Pair[];
+  /** The Steam packages to sell, when the supplier also lists add-ons or bundles with other games */
+  editions?: number[];
   /** The free account the game asks for, as Steam's page says */
   account?: string;
 };
 
-const STORY: Pair = ['Story', 'قصة'];
-const OPEN: Pair = ['Open world', 'عالم مفتوح'];
-const COOP: Pair = ['Co-op', 'لعب تعاوني'];
-const ONLINE: Pair = ['Online', 'أونلاين'];
-const ARABIC: Pair = ['Arabic text', 'يدعم العربية'];
-const HORROR: Pair = ['Horror', 'رعب'];
-const FIGHT: Pair = ['Fighting', 'قتال'];
-const SURVIVAL: Pair = ['Survival', 'بقاء'];
-const RPG: Pair = ['RPG', 'تقمص أدوار'];
+export const STORY: Pair = ['Story', 'قصة'];
+export const OPEN: Pair = ['Open world', 'عالم مفتوح'];
+export const COOP: Pair = ['Co-op', 'لعب تعاوني'];
+export const ONLINE: Pair = ['Online', 'أونلاين'];
+export const ARABIC: Pair = ['Arabic text', 'يدعم العربية'];
+export const HORROR: Pair = ['Horror', 'رعب'];
+export const FIGHT: Pair = ['Fighting', 'قتال'];
+export const SURVIVAL: Pair = ['Survival', 'بقاء'];
+export const RPG: Pair = ['RPG', 'تقمص أدوار'];
 
 /** Checked against each game's Steam page on 26 December 2026: players, languages, accounts, space, rating */
-const FAMOUS: Facts[] = [
+const FAMOUS: WrittenGame[] = [
   {
     id: 1938090,
     name: ['Call of Duty', 'كول أوف ديوتي'],
@@ -1186,7 +1188,7 @@ const FAMOUS: Facts[] = [
 const accountName = (name: string) => (/\bID$/.test(name) ? name : `${name} account`);
 
 /** The last paragraph, from the facts */
-function goodToKnow({ gb, mac, arabic, adults }: Facts): Pair {
+function goodToKnow({ gb, mac, arabic, adults }: WrittenGame): Pair {
   const space = gb && gb > 1 ? gb : null;
   return [
     `Good to know: the game is for Windows${mac ? ' and Mac' : ''}${space ? ` and needs about ${space} GB of free space` : ''}. It ${arabic ? 'supports' : 'has no'} Arabic text.${adults ? ' It is rated for adults.' : ''}`,
@@ -1194,7 +1196,14 @@ function goodToKnow({ gb, mac, arabic, adults }: Facts): Pair {
   ];
 }
 
-export const FAMOUS_GAMES: ReadyGame[] = FAMOUS.map((g) => {
+export const FAMOUS_GAMES = written(FAMOUS);
+
+/** Each game's page out of its facts */
+export function written(games: WrittenGame[]): ReadyGame[] {
+  return games.map(toReady);
+}
+
+function toReady(g: WrittenGame): ReadyGame {
   const know = goodToKnow(g);
   const content = (i: 0 | 1, title: string) =>
     [g.about[i], [title, ...g.points[i].map((p) => `• ${p}`)].join('\n'), know[i]].join('\n\n');
@@ -1207,6 +1216,7 @@ export const FAMOUS_GAMES: ReadyGame[] = FAMOUS.map((g) => {
     contentEn: content(0, 'What you get in the game:'),
     contentAr: content(1, 'ماذا ستجد في اللعبة:'),
     tags: g.tags.map(([labelEn, labelAr]) => ({ labelEn, labelAr })),
+    editions: g.editions,
     account: g.account
       ? {
           en: `The game asks for a free ${accountName(g.account)}, which you link to Steam.`,
@@ -1214,4 +1224,4 @@ export const FAMOUS_GAMES: ReadyGame[] = FAMOUS.map((g) => {
         }
       : undefined,
   };
-});
+}

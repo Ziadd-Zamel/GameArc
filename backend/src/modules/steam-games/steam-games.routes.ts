@@ -33,7 +33,7 @@ doc({
   method: 'get',
   path: '/steam-games/ready',
   tag,
-  summary: 'The games whose Arabic and English texts are already written',
+  summary: 'The next 20 games with written Arabic and English texts that are not added yet',
   auth: true,
 });
 router.get('/ready', authorize('catalog:write'), async (_req: Request, res: Response) => {

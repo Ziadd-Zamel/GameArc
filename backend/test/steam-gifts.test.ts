@@ -429,6 +429,11 @@ describe('adding a game', () => {
     expect(editionName('Call of Duty®', 'Call of Duty®: Black Ops 6').nameEn).toBe('Black Ops 6');
     expect(editionName('Hunt - Complete Edition', 'Hunt — Remastered').nameEn).toBe('Remastered');
     expect(editionName('Ready or Not', 'Ready Or Not').nameEn).toBe('Standard Edition');
+    expect(editionName('FighterZ', 'FighterZ - FighterZ Edition').nameEn).toBe('FighterZ Edition');
+    expect(editionName("Assassin's Creed 2", "Assassin's Creed II").nameEn).toBe('Standard Edition');
+    expect(editionName('Batman: Arkham City', 'Batman Arkham City GOTY').nameEn).toBe(
+      'Game of the Year Edition',
+    );
   });
 });
 

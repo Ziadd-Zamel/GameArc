@@ -336,7 +336,7 @@ Related tests · backend/test/steam-gifts.test.ts
 Request | Purpose
 ---|---
 `GET /api/v1/steam-games` | GalaxyLink's Steam games by name or AppID, with each edition's cost now
-`GET /api/v1/steam-games/ready` | The games whose Arabic and English texts are written (ready-games.ts)
+`GET /api/v1/steam-games/ready` | The next 20 games with written texts that are not added yet (ready-games.ts, games/)
 `POST /api/v1/steam-games` | Add a game as a hidden product: pictures, texts, editions, prices
 `POST /api/v1/steam-games/refresh` | Prices and stock of the added games now
 `GET /api/v1/steam-games/added` | The games in the store, with each edition's price, cost and profit
@@ -452,7 +452,7 @@ Backend paths here start in `backend/src/modules/`. S starts in `frontend-store/
 
 Products of kind STEAM_GAME are bought from GalaxyLink as Steam gifts, for accounts in Egypt (Steam region TR there).
 
-1. **Adding.** Dashboard → Steam games → Add a game. Steam games have their own section (list, add page, edit page) and are left out of the Products list. The game becomes a hidden product; its pictures go to that environment's own storage and its texts come from the code (steam-games/ready-games.ts, or a plain text for other games), so a game is added the same way on every environment. Its editions are `topups` rows with the SKU `steam:<region>:<AppID>:<packageId>`, left out of the normal catalogue sync.
+1. **Adding.** Dashboard → Steam games → Add a game. Steam games have their own section (list, add page, edit page) and are left out of the Products list. The game becomes a hidden product; its pictures go to that environment's own storage and its texts come from the code (steam-games/ready-games.ts and games/, or a plain text for other games), so a game is added the same way on every environment. Its editions are `topups` rows with the SKU `steam:<region>:<AppID>:<packageId>`, left out of the normal catalogue sync.
 2. **Price.** `PackagePrice.autoPrice` keeps the price at the cost plus the owner's fixed profits (products/auto-price.ts), after every refresh (30 minutes, with the provider sync turned on). While Steam has a sale, `Topup.discountPercent` keeps how much it takes off and `compareAtPrice` is what the edition would sell for without it, with the same profits; it goes with the sale. Our own discount is taken from the price, not from that one.
    **Tags.** A new game gets the written tags and then Steam's own, in our words (steam-games.tags.ts): the same words on every game, for filters and similar games.
    **Store page.** `/gift-games` reads `GET /store/games?top=` (biggest discounts, best sellers in the order of the Steam AppIDs in `top`, series, tags) and `GET /store/products` with `tags` (a game must have every one) and `series`. A series is found by the start of the game's English name (store/store.series.ts) and shows once two of its games are visible, each with its page `/gift-games/series/:slug`.

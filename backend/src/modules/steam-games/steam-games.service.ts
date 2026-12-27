@@ -112,17 +112,28 @@ export async function search({ search, page }: SearchGamesQuery) {
   return { data: await gameViews(games), meta: { page, limit: PAGE_SIZE, total } };
 }
 
-/** The games whose texts are written, to add with one click */
+/** The next games whose texts are written and that are not added yet, to add with one click */
 export async function readyGames() {
-  const { base, region } = await supplierOrThrow();
+  const [{ base, region }, added] = await Promise.all([
+    supplierOrThrow(),
+    prisma.product.findMany({ where: { steamAppId: { not: null } }, select: { steamAppId: true } }),
+  ]);
+  const have = new Set(added.map((p) => p.steamAppId));
+  const next = READY_GAMES.filter((g) => !have.has(g.appId)).slice(0, PAGE_SIZE);
   const games = await live(
     gamesOf(
       base,
       region,
-      READY_GAMES.map((g) => g.appId),
+      next.map((g) => g.appId),
     ),
   );
-  return { data: await gameViews(games) };
+  return { data: await gameViews(games.map((game) => ({ ...game, editions: writtenEditions(game) }))) };
+}
+
+/** Without the add-ons and bundles the supplier lists among some games' editions */
+function writtenEditions({ appId, editions }: SteamGame) {
+  const chosen = READY_GAMES.find((g) => g.appId === appId)?.editions;
+  return chosen ? editions.filter((e) => chosen.includes(e.packageId)) : editions;
 }
 
 async function gamesOf(base: string, region: string, appIds: number[]) {
@@ -201,7 +212,7 @@ function priceEditions(
   rates: ExchangeRates | null,
   currency: string,
 ) {
-  const editions = game.editions.filter(
+  const editions = (packageIds ? game.editions : writtenEditions(game)).filter(
     (e) => e.price !== null && (!packageIds || packageIds.includes(e.packageId)),
   );
   if (!editions.length || (packageIds && editions.length !== packageIds.length))

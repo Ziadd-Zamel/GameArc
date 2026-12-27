@@ -15,6 +15,8 @@ export type ReadyGame = {
   contentAr: string;
   /** What the game is known for, before Steam's own tags; "Steam gift" is always first */
   tags: { labelEn: string; labelAr: string }[];
+  /** The Steam packages to sell when staff don't choose: the full game's, not its add-ons. Left out: all */
+  editions?: number[];
   /** Another account the game asks for the first time it opens, as Steam's page says */
   account?: { en: string; ar: string };
 };
@@ -206,22 +208,50 @@ export function gameTexts(
 
 const EDITIONS: [RegExp, string, string][] = [
   [/^(standard edition|standard)?$/i, 'Standard Edition', 'النسخة العادية'],
-  [/^digital deluxe edition$/i, 'Digital Deluxe Edition', 'نسخة ديجيتال ديلوكس'],
-  [/^deluxe edition$/i, 'Deluxe Edition', 'نسخة ديلوكس'],
-  [/^premium edition$/i, 'Premium Edition', 'نسخة بريميوم'],
-  [/^ultimate edition$/i, 'Ultimate Edition', 'نسخة ألتيميت'],
+  [/^digital deluxe( edition)?$/i, 'Digital Deluxe Edition', 'نسخة ديجيتال ديلوكس'],
+  [/^deluxe( edition)?$/i, 'Deluxe Edition', 'نسخة ديلوكس'],
+  [/^premium( edition)?$/i, 'Premium Edition', 'نسخة بريميوم'],
+  [/^ultimate( edition)?$/i, 'Ultimate Edition', 'نسخة ألتيميت'],
   [/^gold edition$/i, 'Gold Edition', 'النسخة الذهبية'],
   [/^definitive edition$/i, 'Definitive Edition', 'نسخة ديفينيتيف'],
+  [/^complete( edition)?$/i, 'Complete Edition', 'النسخة الكاملة'],
+  [/^(goty|game of the year)( edition)?$/i, 'Game of the Year Edition', 'نسخة لعبة العام'],
 ];
+
+/** The supplier writes one name in several ways: "Assassin's Creed II" and "2", "Resident Evil / biohazard HD REMASTER" */
+const SAME_WORDS: Record<string, string> = { ii: '2', iii: '3', iv: '4', v: '5', vi: '6' };
+const PASSED_OVER = ['', '/', 'the', 'of', 'and', '&', 'hd', 'biohazard', 'remaster', 'enhanced'];
+const sameWord = (word: string) => {
+  const plain = word.toLowerCase().replace(/[:,.–—-]+$/, '');
+  return SAME_WORDS[plain] ?? plain;
+};
 
 /** "Metro Exodus - Gold Edition" → "Gold Edition": the page already says which game it is */
 export function editionName(game: string, edition: string) {
-  const clean = (s: string) => s.replace(/[™®©]/g, '').replace(/\s+/g, ' ').trim();
-  // Some names already say the edition: "The Witcher 3: Wild Hunt - Complete Edition"
-  const [name, full] = [clean(game).replace(/\s[-–—]\s.*\bedition$/i, ''), clean(edition)];
-  const rest = full.toLowerCase().startsWith(name.toLowerCase())
-    ? full.slice(name.length).replace(/^[\s:–—-]+/, '')
-    : full;
+  const clean = (s: string) =>
+    s
+      .replace(/[™®©]/g, '')
+      .replace(/[’‘]/g, "'")
+      .replace(/:(?=\S)/g, ': ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const words = clean(edition).split(/\s(?:[-–—]\s)?/);
+  const named = new Set([
+    ...clean(game)
+      .split(/[\s:–—]+/)
+      .map(sameWord),
+    ...PASSED_OVER,
+  ]);
+  const start = words.findIndex((word) => !named.has(sameWord(word)));
+  // Every word is the game's own, or only "Edition" is left ("FighterZ - FighterZ Edition" keeps its name)
+  const own = / [-–—] (\S+ edition)$/i.exec(clean(edition))?.[1];
+  const rest =
+    start === -1
+      ? ''
+      : words
+          .slice(start)
+          .join(' ')
+          .replace(/^edition$/i, own ?? '');
   const known = EDITIONS.find(([pattern]) => pattern.test(rest));
   return known
     ? { nameEn: known[1], nameAr: known[2] }
