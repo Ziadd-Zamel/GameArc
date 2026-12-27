@@ -343,12 +343,23 @@ html {
     14%,
     100% {
       scale: 1;
-      outline: 0 solid transparent;
     }
     4%,
     10% {
       scale: 1.07;
-      outline: 4px solid var(--color-lime);
+    }
+  }
+  /* The lime frame of the tile above. Its own layer fading in, not an outline: that would repaint the wall on every frame */
+  --animate-wall-frame: wall-frame 16s ease-in-out infinite;
+  @keyframes wall-frame {
+    0%,
+    14%,
+    100% {
+      opacity: 0;
+    }
+    4%,
+    10% {
+      opacity: 1;
     }
   }
   @keyframes wall-rise {

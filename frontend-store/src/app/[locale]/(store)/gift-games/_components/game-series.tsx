@@ -48,7 +48,6 @@ export default function GameSeries({ series, title }: { series: StoreGameSeries[
                       alt=""
                       width={80}
                       height={120}
-                      sizes="80px"
                       className="aspect-[2/3] h-auto w-[30%] max-w-20 rounded-[10px] object-cover shadow-[0_0_0_1px_rgb(255_255_255/0.2),0_12px_22px_-8px_rgb(0_0_0/0.8)] transition-[translate] duration-300 group-hover/series:-translate-y-1 motion-reduce:transition-none"
                     />
                   ))}

@@ -2,14 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product";
 import TitleBand from "@/components/features/layout/title-band";
 import { permanentRedirect } from "@/i18n/navigation";
 import { getStoreProducts } from "@/lib/api/product.api";
 import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
-import { JsonLd } from "@/lib/meta/json-ld/json-ld";
-import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
-import { absoluteUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
 import ShopBrowser from "./_components/shop-browser";
 
@@ -21,9 +17,8 @@ export const dynamic = "force-dynamic";
  *  - The search box, the type chips, the products and the page links are ShopBrowser: it starts from the list read
  *    here, then changes only the products as the customer types or chooses (?q= ?kind= ?page=), with no page load.
  *  - The title band never changes with a search or a filter.
- *  - Only the plain list is indexed (a search or filter is not); page 2 and on are their own pages; past the last
- *    page is a 404.
- *  - Structured data: a CollectionPage listing this page's products, and its breadcrumbs.
+ *  - Not indexed: it is where a search ends, and every product is on the page of its own kind. Past the last page is
+ *    a 404.
  */
 type Props = {
   params: Promise<{ locale: string }>;
@@ -32,7 +27,11 @@ type Props = {
 
 const LIMIT = 24;
 /** Each type has its own page: the old addresses of the filtered store go there */
-const KIND_PAGE: Partial<Record<ProductKind, string>> = { TOPUP: "/top-ups", GIFT_CARD: "/gift-cards" };
+const KIND_PAGE: Partial<Record<ProductKind, string>> = {
+  TOPUP: "/top-ups",
+  GIFT_CARD: "/gift-cards",
+  STEAM_GAME: "/gift-games",
+};
 const KIND_VALUES: ProductKind[] = ["TOPUP", "GIFT_CARD", "STEAM_GAME"];
 
 /** The page, filter and search from the address; anything odd falls back to page 1 / all / no search */
@@ -45,7 +44,7 @@ function readQuery(query: { page?: string; kind?: string; q?: string }) {
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const { page, kind, q } = readQuery(await searchParams);
+  const { page } = readQuery(await searchParams);
   const t = await getTranslations({ locale, namespace: "Store.shop" });
   return getCatalogueMetadata({
     locale,
@@ -53,7 +52,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     title: t("metaTitle"),
     description: t("metaDescription"),
     page,
-    index: !kind && !q,
+    index: false,
   });
 }
 
@@ -66,7 +65,6 @@ export default async function ShopPage({ params, searchParams }: Props) {
 
   // Translation
   const t = await getTranslations("Store.shop");
-  const tf = await getTranslations("Store.footer");
   const ts = await getTranslations("Store");
 
   // Page data
@@ -77,7 +75,6 @@ export default async function ShopPage({ params, searchParams }: Props) {
   if (result && page > Math.max(1, result.meta.totalPages)) notFound();
   const filtered = Boolean(kind || q);
   const data = result;
-  const products = (data?.data ?? []).map((p) => toCatalogueProduct(p, locale));
   // The top of the page never changes with a search or a filter: it always counts the whole store
   const [[whole], [games]] = await Promise.all([
     filtered ? catchError(() => getStoreProducts({ limit: 1 })) : [data],
@@ -85,31 +82,8 @@ export default async function ShopPage({ params, searchParams }: Props) {
   ]);
   const storeTotal = whole?.meta.total ?? 0;
 
-  // Structured data (the plain list only)
-  const url = absoluteUrl(locale, "shop");
-  const schema =
-    products.length && !filtered
-      ? buildCollectionPageJsonLd({
-          locale,
-          url,
-          name: t("title"),
-          description: t("metaDescription"),
-          items: products.map((p) => ({
-            name: p.name,
-            url: absoluteUrl(locale, p.href.slice(1)),
-            image: p.art?.src,
-          })),
-          breadcrumbs: [
-            { name: tf("home"), url: absoluteUrl(locale) },
-            { name: t("title"), url },
-          ],
-        })
-      : null;
-
   return (
     <div className="flex w-full flex-1 flex-col bg-page">
-      {schema ? <JsonLd data={schema} /> : null}
-
       <TitleBand
         crumbs={[]}
         title={t("title")}

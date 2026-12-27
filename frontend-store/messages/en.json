@@ -465,7 +465,6 @@
       "closed": "Orders are paused right now, try again shortly",
       "noPackages": "No packages are available in your country right now",
       "related": "Similar products",
-      "errorTitle": "Couldn't load this product",
       "required": "This field is required",
       "invalidEmail": "The email isn't valid, write it like name@example.com",
       "invalidPhone": "Write the number in international format, like +201012345678",
@@ -1059,8 +1058,9 @@
       "series": {
         "title": "Game series",
         "text": "Open a series and see all its games",
+        "name": "{name} games",
         "others": "Other series",
-        "metaTitle": "{name} games on Steam in Egypt, paid in EGP · GameArc",
+        "metaTitle": "{name} games on Steam in Egypt · GameArc",
         "metaDescription": "{name} games as a gift to your Steam account in Egypt. Compare the prices and pay in Egyptian pounds."
       },
       "games": "{n, plural, one {# game} other {# games}}",

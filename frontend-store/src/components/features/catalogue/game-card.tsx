@@ -21,12 +21,13 @@ import { productPath } from "@/lib/utils/product-path";
 export function Reflection({ src }: { src: string }) {
   return (
     <span aria-hidden className="absolute inset-0 -z-10 overflow-hidden bg-navy">
+      {/* No sizes: two addresses (1x, 2x) instead of seventeen, on every card */}
       <Image
         src={src}
         alt=""
-        fill
-        sizes="128px"
-        className="scale-[1.15] -scale-y-[1.15] object-cover object-bottom blur-[8px] saturate-150"
+        width={128}
+        height={128}
+        className="absolute inset-0 size-full scale-[1.15] -scale-y-[1.15] object-cover object-bottom blur-[8px] saturate-150"
       />
       <span className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(7_16_34/0.62),rgb(7_16_34/0.86))]" />
     </span>
@@ -122,7 +123,6 @@ export function GameCard({
               alt=""
               width={96}
               height={144}
-              sizes="96px"
               className="-mt-[72px] h-[84px] w-14 rounded-[8px] object-cover shadow-[0_0_0_1px_rgb(255_255_255/0.2),0_16px_30px_-8px_rgb(0_0_0/0.8)] @[210px]/game:-mt-[84px] @[210px]/game:h-24 @[210px]/game:w-16 @[250px]/game:-mt-[94px] @[250px]/game:h-[108px] @[250px]/game:w-[72px] @[250px]/game:rounded-[10px]"
             />
           ) : null}

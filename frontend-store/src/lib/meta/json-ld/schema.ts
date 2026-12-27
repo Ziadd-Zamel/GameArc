@@ -93,8 +93,9 @@ export function buildBreadcrumbJsonLd(id: string, items: { name: string; url: st
 }
 
 /**
- * A catalogue listing (all categories, or one category's products): a CollectionPage holding an ItemList of what
- * it shows, in order, and its breadcrumbs (home first, this page last).
+ * A catalogue listing (one kind's products, or a game series): a CollectionPage holding an ItemList of what it shows,
+ * in order, and its breadcrumbs (home first, this page last). `url` is the page's canonical address, with ?page= from
+ * page 2 on, where `before` says how many items the earlier pages hold.
  */
 export function buildCollectionPageJsonLd(input: {
   locale: string;
@@ -103,6 +104,7 @@ export function buildCollectionPageJsonLd(input: {
   description: string | null;
   image?: string | null;
   items: { name: string; url: string; image?: string | null }[];
+  before?: number;
   breadcrumbs: { name: string; url: string }[];
 }): JsonLdNode {
   const breadcrumbId = `${input.url}#breadcrumb`;
@@ -125,7 +127,7 @@ export function buildCollectionPageJsonLd(input: {
           numberOfItems: input.items.length,
           itemListElement: input.items.map((item, i) => ({
             "@type": "ListItem",
-            position: i + 1,
+            position: (input.before ?? 0) + i + 1,
             name: item.name,
             url: item.url,
             ...(item.image ? { image: item.image } : {}),
@@ -140,14 +142,15 @@ export function buildCollectionPageJsonLd(input: {
 /**
  * A product page: the Product with one Offer, a package a visitor can buy now at the price the page shows for it.
  * Not an AggregateOffer over every package: that is for one item sold by several sellers, while our packages are
- * different amounts. Without such a package the product goes in with no offer. No brand (the catalogue has no
- * publisher field), ratings or reviews are claimed.
+ * different amounts. Without such a package the product goes in with no offer. A brand only where the catalogue has
+ * one (a Steam game's publisher).
  */
 export function buildProductJsonLd(input: {
   url: string;
   name: string;
   description: string | null;
-  image: string | null;
+  images: string[];
+  brand: string | null;
   category: string;
   sku: string;
   offer: { id: string; name: string; price: number; currency: string } | null;
@@ -162,7 +165,8 @@ export function buildProductJsonLd(input: {
     sku: input.sku,
     category: input.category,
     ...(input.description ? { description: input.description } : {}),
-    ...(input.image ? { image: input.image } : {}),
+    ...(input.images.length ? { image: input.images } : {}),
+    ...(input.brand ? { brand: { "@type": "Brand", name: input.brand } } : {}),
     ...(reviews.count > 0 && reviews.average
       ? {
           aggregateRating: {

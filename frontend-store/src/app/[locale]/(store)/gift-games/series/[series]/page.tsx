@@ -61,7 +61,7 @@ export default async function SeriesPage({ params }: Props) {
         data={buildCollectionPageJsonLd({
           locale,
           url,
-          name: found.name,
+          name: t("series.name", { name: found.name }),
           description: t("series.metaDescription", { name: found.name }),
           items: list.data.map((p) => ({
             name: p.name,
@@ -77,9 +77,10 @@ export default async function SeriesPage({ params }: Props) {
       />
       <TitleBand
         crumbs={[{ label: ts("nav.giftGames"), href: "/gift-games" }]}
-        title={found.name}
+        title={t("series.name", { name: found.name })}
         meta={<p className="text-[15px] font-semibold text-fg-muted">{t("games", { n: found.count })}</p>}
       />
+      <h2 className="sr-only">{t("list.title")}</h2>
       <ul
         aria-label={found.name}
         className="container-page grid w-full grid-cols-2 gap-3 py-6 sm:grid-cols-3 sm:gap-4 lg:gap-5 lg:py-10 xl:grid-cols-4"

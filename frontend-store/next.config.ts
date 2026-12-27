@@ -50,6 +50,9 @@ const nextConfig: NextConfig = {
   // A small self-contained server for the Docker image (frontend-store/Dockerfile)
   output: "standalone",
   poweredByHeader: false,
+  // The title, canonical and language links always arrive inside <head>: Google ignores a canonical it finds in the
+  // body. The pages wait for the same data anyway, so nothing gets slower
+  htmlLimitedBots: /.*/,
   images: {
     // Next's own widths plus 320 and 480: without them a phone's product pictures jump to 384 and 640
     imageSizes: [32, 48, 64, 96, 128, 256, 320, 384, 480],
@@ -72,6 +75,8 @@ const nextConfig: NextConfig = {
         destination: "/:locale/gift-games",
         permanent: true,
       },
+      // Its only product is a gift card
+      { source: "/:locale(ar|en)/categories/casual", destination: "/:locale/gift-cards", permanent: true },
       { source: "/:locale(ar|en)/categories/:slug*", destination: "/:locale/top-ups", permanent: true },
     ];
   },

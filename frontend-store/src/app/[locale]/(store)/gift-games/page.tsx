@@ -10,7 +10,7 @@ import { getSteamRanks } from "@/lib/api/steam-rank.api";
 import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
 import { JsonLd } from "@/lib/meta/json-ld/json-ld";
 import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
-import { absoluteUrl } from "@/lib/meta/seo-host";
+import { absoluteUrl, pagedUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
 import { isRedirect } from "@/lib/utils/is-redirect";
 import { productPath } from "@/lib/utils/product-path";
@@ -137,7 +137,7 @@ export default async function GiftGamesPage({ params, searchParams }: Props) {
     })
     .sort((a, b) => (a.rank ?? 1e6) - (b.rank ?? 1e6))
     .slice(0, STAGE);
-  const url = absoluteUrl(locale, "gift-games");
+  const url = pagedUrl(absoluteUrl(locale, "gift-games"), page);
 
   return (
     <div className="flex w-full flex-1 flex-col bg-page text-fg-strong">
@@ -148,6 +148,7 @@ export default async function GiftGamesPage({ params, searchParams }: Props) {
             url,
             name: t("title"),
             description: t("metaDescription"),
+            before: (page - 1) * GAMES_LIMIT,
             items: games.map((p) => ({
               name: p.name,
               url: absoluteUrl(locale, productPath(p.kind, p.slug).slice(1)),

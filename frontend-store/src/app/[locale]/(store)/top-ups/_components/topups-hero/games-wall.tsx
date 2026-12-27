@@ -1,3 +1,4 @@
+import * as React from "react";
 import Image from "next/image";
 import { cn } from "cn";
 
@@ -6,7 +7,8 @@ import { cn } from "cn";
  * slowly the other way to the one above, and now and then a game lighting up in lime (all still under reduced motion).
  * The pictures keep their full colour; only the page's own colour lies behind the words and under the last row, so in
  * both themes the banner belongs to the page.
- *  - A row is the same pictures twice, moved by half its width, so the loop has no seam. Sizes follow the screen's
+ *  - A row is the same pictures twice, moved by half its width, so the loop has no seam. Phones draw half of them (six
+ *    already fill the screen) at half the time, so the speed is the same. Sizes follow the screen's
  *    width and the wall starts above and before the banner, so the tilt never leaves a corner empty.
  * Decoration only: hidden from screen readers, empty alt.
  */
@@ -25,19 +27,21 @@ export default function GamesWall({ images }: { images: string[] }) {
         {ROWS.map((speed, r) => (
           <div
             key={speed}
-            style={{ animationDuration: speed }}
-            className="flex w-max animate-wall-slide even:[animation-direction:reverse]"
+            style={{ "--slide": speed } as React.CSSProperties}
+            className="flex w-max animate-wall-slide [animation-duration:calc(var(--slide)/2)] sm:[animation-duration:var(--slide)] even:[animation-direction:reverse]"
           >
             {Array.from({ length: PER_ROW * 2 }, (_, i) => {
               const at = i % PER_ROW;
               const lights = (r * 2 + at) % 5 === 0;
+              const delay = lights ? { animationDelay: `${-((r * 5 + at * 3) % 16)}s` } : undefined;
               return (
                 <span
                   key={i}
-                  style={lights ? { animationDelay: `${-((r * 5 + at * 3) % 16)}s` } : undefined}
+                  style={delay}
                   className={cn(
-                    "relative me-[2.6vw] block size-[27vw] flex-none overflow-hidden rounded-[16px] bg-sunken shadow-[0_10px_22px_-12px_rgb(11_31_61/0.55)] sm:me-[1.6vw] sm:size-[17vw] lg:me-[1.05vw] lg:size-[10.4vw]",
+                    "relative me-[2.6vw] block size-[27vw] flex-none rounded-[16px] bg-sunken shadow-[0_10px_22px_-12px_rgb(11_31_61/0.55)] sm:me-[1.6vw] sm:size-[17vw] lg:me-[1.05vw] lg:size-[10.4vw]",
                     lights && "animate-wall-light",
+                    at >= PER_ROW / 2 && "max-sm:hidden",
                   )}
                 >
                   <Image
@@ -46,8 +50,14 @@ export default function GamesWall({ images }: { images: string[] }) {
                     fill
                     sizes="(min-width: 1024px) 11vw, (min-width: 640px) 17vw, 27vw"
                     quality={60}
-                    className="object-cover"
+                    className="rounded-[inherit] object-cover"
                   />
+                  {lights ? (
+                    <span
+                      style={delay}
+                      className="absolute -inset-1 animate-wall-frame rounded-[20px] border-4 border-lime opacity-0"
+                    />
+                  ) : null}
                 </span>
               );
             })}

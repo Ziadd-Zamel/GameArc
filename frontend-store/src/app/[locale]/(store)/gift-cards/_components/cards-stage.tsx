@@ -65,6 +65,7 @@ export default function CardsStage({ cards }: { cards: CatalogueProduct[] }) {
               src={c.art.src}
               alt=""
               fill
+              priority={i === 0}
               sizes="64px"
               className={cn(
                 "scale-125 object-cover blur-[90px] brightness-150 saturate-150 transition-opacity duration-700 motion-reduce:transition-none",

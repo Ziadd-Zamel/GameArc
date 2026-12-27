@@ -87,7 +87,9 @@ export default function GamesStage({ games }: { games: StageGame[] }) {
               src={g.wide ?? g.cover}
               alt=""
               fill
-              sizes="(min-width: 1024px) 1200px, 800px"
+              priority={i === 0}
+              // Half the size it fills on phones: the blur hides it
+              sizes="(min-width: 1024px) 1200px, (min-width: 640px) 800px, 420px"
               className={cn(
                 "scale-105 object-cover object-[50%_30%] blur-[4px] transition-opacity lg:blur-[6px] duration-700 motion-reduce:transition-none",
                 i === active ? "opacity-90" : "opacity-0",

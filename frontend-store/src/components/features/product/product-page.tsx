@@ -2,14 +2,10 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import CatalogueState from "@/components/features/catalogue/catalogue-state";
 import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product";
-import TitleBand from "@/components/features/layout/title-band";
-import type { Locale } from "@/i18n/routing";
 import { getServerList } from "@/lib/api/order.api";
 import { getStoreProduct } from "@/lib/api/product.api";
 import { getPublicSettings } from "@/lib/api/settings.api";
-import { errorMessage } from "@/lib/errors/messages";
 import { getCatalogueMetadata, shortText } from "@/lib/meta/get-catalogue-metadata";
 import { JsonLd } from "@/lib/meta/json-ld/json-ld";
 import { buildBreadcrumbJsonLd, buildFaqNode, buildProductJsonLd } from "@/lib/meta/json-ld/schema";
@@ -61,7 +57,14 @@ export async function productMetadata({ params }: ProductParams): Promise<Metada
   const p = result.data.product;
   const gift = p.kind === "GIFT_CARD";
   const steam = p.kind === "STEAM_GAME";
+  // A link preview is wide: a game's wide artwork, when it has one, is not cut like its tall cover
   const cover = p.cardImageUrl ?? (steam ? p.imageUrl : null);
+  const share =
+    steam && p.bannerUrl
+      ? { url: p.bannerUrl, width: 1920, height: 620 }
+      : cover
+        ? { url: cover, width: gift ? 500 : 600, height: gift ? 700 : 900 }
+        : null;
   // Texts: the dashboard's SEO fields, else words buyers search for ("شحن … في مصر بالجنيه", "بطاقة … كود")
   // and the real lowest price when there is one
   const from = lowestPrice(p);
@@ -80,9 +83,7 @@ export async function productMetadata({ params }: ProductParams): Promise<Metada
     path: productPath(p.kind, p.slug).slice(1),
     title: p.metaTitle || fallbackTitle,
     description: p.metaDescription || fallbackDescription,
-    image: cover
-      ? { url: cover, width: gift ? 500 : 600, height: gift ? 700 : 900, alt: p.imageAlt || p.name }
-      : null,
+    image: share && { ...share, alt: p.imageAlt || p.name },
   });
 }
 
@@ -92,7 +93,6 @@ export default async function ProductPage({ params, kind }: ProductParams & { ki
   setRequestLocale(locale);
 
   // Translation
-  const t = await getTranslations("Store.product");
   const tn = await getTranslations("Store.nav");
 
   // Page data
@@ -102,26 +102,16 @@ export default async function ProductPage({ params, kind }: ProductParams & { ki
   ]);
   if (error?.status === 404) notFound();
   if (data && isRedirect(data)) {
-    const next = kind ? `${kindPath(kind)}/${data.redirect}` : `/products/${data.redirect}`;
-    permanentRedirect(`/${locale}${next}`);
+    // Straight to its page: the kind is read too when the old address did not say it, so there is one redirect, not two
+    const [found] = await catchError(() => getStoreProduct(data.redirect));
+    const next = found && !isRedirect(found) ? productPath(found.product.kind, data.redirect) : null;
+    permanentRedirect(`/${locale}${next ?? `${kind ? kindPath(kind) : "/products"}/${data.redirect}`}`);
   }
   if (data && data.product.kind !== kind)
     permanentRedirect(`/${locale}${productPath(data.product.kind, data.product.slug)}`);
 
-  if (!data) {
-    return (
-      <div className="flex w-full flex-1 flex-col bg-page">
-        <TitleBand crumbs={[]} title={t("errorTitle")} />
-        <div className="container-page py-8 lg:py-12">
-          <CatalogueState
-            illustration="connection"
-            title={t("errorTitle")}
-            description={error ? errorMessage(error, locale as Locale) : ""}
-          />
-        </div>
-      </div>
-    );
-  }
+  // The API failed: an error answer (error.tsx), so search engines keep the page they know and come back
+  if (!data) throw error;
 
   // The product, in the page's shapes
   const view = toProductView(data.product, locale);
@@ -161,7 +151,11 @@ export default async function ProductPage({ params, kind }: ProductParams & { ki
       url,
       name: view.name,
       description: shortText(view.description || view.content, 500) || null,
-      image: data.product.cardImageUrl ?? data.product.imageUrl,
+      images: [
+        data.product.cardImageUrl ?? data.product.imageUrl,
+        ...(view.kind === "STEAM_GAME" ? [data.product.bannerUrl, ...data.product.screenshots] : []),
+      ].filter((src) => src !== null),
+      brand: view.kind === "STEAM_GAME" ? (data.product.gameInfo?.publishers?.[0] ?? null) : null,
       category: view.category,
       sku: view.id,
       reviews: view.reviews,

@@ -9,7 +9,7 @@ import { getAllOfKind, getStoreProducts } from "@/lib/api/product.api";
 import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
 import { JsonLd } from "@/lib/meta/json-ld/json-ld";
 import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
-import { absoluteUrl } from "@/lib/meta/seo-host";
+import { absoluteUrl, pagedUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
 import { productPath } from "@/lib/utils/product-path";
 import TopupAgain from "./_components/topup-again";
@@ -72,7 +72,7 @@ export default async function TopupsPage({ params, searchParams }: Props) {
     return games.length < ROW_MIN ? [] : games.slice(0, ROW_MAX);
   };
 
-  const url = absoluteUrl(locale, "top-ups");
+  const url = pagedUrl(absoluteUrl(locale, "top-ups"), page);
   return (
     <div className="flex w-full flex-1 flex-col bg-page">
       {list.data.length ? (
@@ -82,6 +82,7 @@ export default async function TopupsPage({ params, searchParams }: Props) {
             url,
             name: t("title"),
             description: t("metaDescription"),
+            before: (page - 1) * ALL_PRODUCTS_LIMIT,
             items: list.data.map((p) => ({
               name: p.name,
               url: absoluteUrl(locale, productPath(p.kind, p.slug).slice(1)),
@@ -102,6 +103,7 @@ export default async function TopupsPage({ params, searchParams }: Props) {
         subtitle={t("best.text")}
         products={home?.topups ?? []}
         locale={locale}
+        priority
       />
       <ProductRail
         id="topups-anime"

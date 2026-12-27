@@ -12,6 +12,9 @@ export function absoluteUrl(locale: string, path = "") {
   return `${storeUrl}/${locale}${clean ? `/${clean}` : ""}`;
 }
 
+/** The address of one page of a list: page 2 and on are pages of their own */
+export const pagedUrl = (url: string, page: number) => (page > 1 ? `${url}?page=${page}` : url);
+
 /** hreflang links pairing the Arabic and English versions of a page (Egypt), plus the default */
 export function hreflangLanguages(path = "") {
   return {
