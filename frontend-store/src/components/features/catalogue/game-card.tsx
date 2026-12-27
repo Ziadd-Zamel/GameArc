@@ -51,32 +51,39 @@ export function GamePrice({
   const price = Number(product.fromPrice);
   const was = Number(product.compareAtPrice);
   const pct = discountPct(price, was);
+  // Full price: the one price fills the height of the two, so nothing is missing and nothing else moves
+  if (!pct)
+    return (
+      <span className="flex h-12 items-center">
+        <Amount
+          value={price}
+          size="xl"
+          className="text-[25px] leading-none font-extrabold @[250px]/game:text-[32px]"
+        />
+      </span>
+    );
   return (
     <span className="@container/price block">
       <span className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1.5">
-        {pct ? (
-          <OldPrice
-            value={was}
-            className="justify-self-start text-white/70 [&_[data-slot=amount]]:text-inherit"
-          />
-        ) : null}
+        <OldPrice
+          value={was}
+          className="justify-self-start text-white/70 [&_[data-slot=amount]]:text-inherit"
+        />
         <span className="col-start-1 leading-none">
-          {pct ? <span className="sr-only">{t("now")} </span> : null}
+          <span className="sr-only">{t("now")} </span>
           <Amount value={price} size="xl" className={cn("leading-none font-extrabold", priceClassName)} />
         </span>
-        {pct ? (
-          // Read out with the prices instead
-          <span
-            aria-hidden
-            dir="ltr"
-            className={cn(
-              "col-start-2 row-start-2 font-heading leading-none font-extrabold text-lime tabular-nums",
-              pctClassName,
-            )}
-          >
-            -{pct}%
-          </span>
-        ) : null}
+        {/* Read out with the prices instead */}
+        <span
+          aria-hidden
+          dir="ltr"
+          className={cn(
+            "col-start-2 row-start-2 font-heading leading-none font-extrabold text-lime tabular-nums",
+            pctClassName,
+          )}
+        >
+          -{pct}%
+        </span>
       </span>
     </span>
   );
