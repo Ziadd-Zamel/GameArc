@@ -118,7 +118,7 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
             role="group"
             aria-roledescription="slide"
             aria-label={t("slide", { n: i + 1, total: slides.length })}
-            className={cn("w-full shrink-0 snap-center snap-always", i > 0 && "after-load [--later-h:0px]")}
+            className="w-full shrink-0 snap-center snap-always"
           >
             <Slide slide={slide} priority={i === 0} />
           </div>
@@ -177,7 +177,12 @@ function Slide({ slide, priority }: { slide: HeroSlide; priority: boolean }) {
       {/* eslint-disable-next-line jsx-a11y/alt-text -- alt comes from getImageProps */}
       <img
         {...desktop.props}
-        className={cn("size-full", slide.back ? "object-contain" : "object-cover")}
+        // The other slides keep their box, which gives the slider its height: only their pictures wait for the page
+        className={cn(
+          "size-full",
+          slide.back ? "object-contain" : "object-cover",
+          !priority && "loading:hidden",
+        )}
         draggable={false}
       />
     </picture>

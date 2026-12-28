@@ -25,7 +25,13 @@ export default function HomeTopups({ products }: { products: StoreProductCard[] 
       className="container-page flex w-full flex-col gap-4 py-7 lg:gap-6 lg:py-10"
     >
       <HomeSectionTop id="home-topups" title={t("title")} text={t("subtitle")} href="/top-ups" />
-      <div className="relative isolate rounded-[22px] lg:rounded-[28px]">
+      {/* On phones a full panel has its height from the start, so its art does not move while the cards arrive */}
+      <div
+        className={cn(
+          "relative isolate rounded-[22px] lg:rounded-[28px]",
+          games.length === SHOWN && "max-sm:min-h-[calc(187.5vw+155px)]",
+        )}
+      >
         <HomeTopupsArt images={games.map((p) => p.imageUrl!)} />
         {/* The cards' small grey text is darker here, on pictures, and the price a little bigger */}
         <ul className="[&_.text-fg-muted]:text-fg-strong [&_[data-slot=amount]:not([data-muted])]:text-[20px] xl:[&_[data-slot=amount]:not([data-muted])]:text-[23px] grid grid-cols-2 gap-x-3.5 gap-y-5 px-3.5 pt-4 pb-10 sm:grid-cols-3 sm:px-6 lg:grid-cols-6 lg:gap-x-5 lg:px-8 lg:pt-8 lg:pb-16">
@@ -33,7 +39,7 @@ export default function HomeTopups({ products }: { products: StoreProductCard[] 
             <li
               key={p.id}
               className={cn(
-                "min-w-0 max-sm:nth-[n+5]:after-load",
+                "min-w-0 [--later-h:calc(62.4vw+20px)] max-sm:nth-[n+5]:after-load",
                 i % 2 === 1 && "max-sm:translate-y-6 lg:translate-y-8",
               )}
             >
