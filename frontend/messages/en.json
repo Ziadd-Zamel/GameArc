@@ -1983,7 +1983,7 @@
     "adding": "Added {done} of {total}…",
     "added_count": "{count, plural, one {# game was added and is in the store} other {# games were added and are in the store}}",
     "not_added": "Not added: {names}. Try again.",
-    "profit_rules": "Price = cost + your profit, updated by itself every 30 minutes. Profit: EGP 10 when the cost is under 50, 20 under 100, 30 under 200, 50 under 400, and 100 above that.",
+    "profit_rules": "Price = cost + your profit, updated by itself every 30 minutes. Profit: EGP 10 when the cost is under 50, 20 under 100, 30 under 200, 50 under 400, 100 under 800, and 120 above that.",
     "screenshots": "Screenshots",
     "screenshots_hint": "Shown on the game's page in this order, {max} at most. The first matters most.",
     "screenshot_earlier": "Move screenshot {n} earlier",
