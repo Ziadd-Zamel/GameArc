@@ -4,7 +4,7 @@ import * as React from "react";
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { SearchSheet } from "@/components/features/search/search-sheet";
+import { LazySearchSheet } from "@/components/features/search/lazy-search-sheet";
 
 /* Phones: a search icon in the navy bar that opens the full-screen SearchSheet. Hidden from lg. */
 export default function MobileSearch() {
@@ -21,7 +21,7 @@ export default function MobileSearch() {
       >
         <Search aria-hidden className="size-5" />
       </button>
-      <SearchSheet open={open} onOpenChange={setOpen} />
+      <LazySearchSheet open={open} onOpenChange={setOpen} />
     </>
   );
 }

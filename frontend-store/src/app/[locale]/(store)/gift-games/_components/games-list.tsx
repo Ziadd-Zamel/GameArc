@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { SearchIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { debounce, parseAsArrayOf, parseAsInteger, parseAsString, useQueryStates } from "nuqs";
@@ -13,22 +14,16 @@ import { ProductCard } from "@/components/features/catalogue/product-card";
 import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
-import {
-  Sheet,
-  SheetBody,
-  SheetClose,
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import { useShopProducts } from "@/hooks/use-catalog";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import type { Locale } from "@/i18n/routing";
 import { errorMessage } from "@/lib/errors";
+import { afterLoad } from "@/lib/utils/after-load";
 import GamesFilterFields from "./games-filter-fields";
 import { MAX_TAGS, gamesQuery, type GamesFilters } from "./games-query";
+
+const loadDrawer = () => import("./games-filter-drawer");
+const GamesFilterDrawer = dynamic(loadDrawer, { ssr: false });
 
 const PAUSE = 300;
 const ADDRESS = {
@@ -60,6 +55,10 @@ function List({ tags, initial }: Props) {
   // State
   const [{ q, tags: chosen, from, to, page: asked }, setAddress] = useQueryStates(ADDRESS);
   const input = React.useRef<HTMLInputElement>(null);
+  const filtersButton = React.useRef<HTMLButtonElement>(null);
+  // Null until the drawer is first opened; its code comes once the page has loaded
+  const [drawer, setDrawer] = React.useState<boolean | null>(null);
+  React.useEffect(() => afterLoad(() => void loadDrawer().catch(() => {})), []);
 
   // Clearing is at once; typing waits for a pause
   const words = q.trim().slice(0, 80);
@@ -166,39 +165,34 @@ function List({ tags, initial }: Props) {
               </InputGroup>
             </form>
 
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="flex-none max-[379px]:px-3.5 lg:hidden"
-                  aria-label={picked ? t("list.filtersOn", { n: picked }) : undefined}
-                >
-                  <SlidersHorizontalIcon aria-hidden />
-                  {t("list.filters")}
-                  {picked ? (
-                    <span className="grid size-5 place-items-center rounded-full bg-lime text-[12px] leading-none font-extrabold text-navy">
-                      {picked}
-                    </span>
-                  ) : null}
-                </Button>
-              </SheetTrigger>
-              <SheetContent aria-describedby={undefined}>
-                <SheetHeader closeLabel={t("list.close")}>
-                  <SheetTitle>{t("list.filters")}</SheetTitle>
-                </SheetHeader>
-                <SheetBody className="flex flex-col gap-6 bg-field-panel">{fields}</SheetBody>
-                <SheetFooter>
-                  {filtered ? (
-                    <Button variant="outline" onClick={clear}>
-                      {t("list.clear")}
-                    </Button>
-                  ) : null}
-                  <SheetClose asChild>
-                    <Button>{t("list.show", { n: total })}</Button>
-                  </SheetClose>
-                </SheetFooter>
-              </SheetContent>
-            </Sheet>
+            <Button
+              ref={filtersButton}
+              variant="outline"
+              className="flex-none max-[379px]:px-3.5 lg:hidden"
+              aria-label={picked ? t("list.filtersOn", { n: picked }) : undefined}
+              aria-haspopup="dialog"
+              aria-expanded={Boolean(drawer)}
+              onClick={() => setDrawer(true)}
+            >
+              <SlidersHorizontalIcon aria-hidden />
+              {t("list.filters")}
+              {picked ? (
+                <span className="grid size-5 place-items-center rounded-full bg-lime text-[12px] leading-none font-extrabold text-navy">
+                  {picked}
+                </span>
+              ) : null}
+            </Button>
+            {drawer === null ? null : (
+              <GamesFilterDrawer
+                open={drawer}
+                onOpenChange={setDrawer}
+                button={filtersButton}
+                total={total}
+                onClear={filtered ? clear : undefined}
+              >
+                {fields}
+              </GamesFilterDrawer>
+            )}
 
             {/* Only this part moves on a short screen: the search stays above it and "clear" below, its end fades out */}
             <div className="-mx-2 hidden min-h-0 flex-col gap-5 overflow-y-auto overscroll-contain px-2 pt-2 pb-4 [mask-image:linear-gradient(to_bottom,#000_calc(100%-16px),transparent)] [scrollbar-width:none] lg:flex [&::-webkit-scrollbar]:hidden">
@@ -240,7 +234,7 @@ function List({ tags, initial }: Props) {
                   )}
                 >
                   {games.map((p) => (
-                    <li key={p.id}>
+                    <li key={p.id} className="max-sm:nth-[n+5]:after-load">
                       <ProductCard
                         product={toCatalogueProduct(p, locale)}
                         sizes="(min-width: 1024px) 215px, (min-width: 640px) 31vw, 46vw"

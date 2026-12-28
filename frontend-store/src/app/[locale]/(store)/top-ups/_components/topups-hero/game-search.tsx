@@ -41,7 +41,7 @@ export default function GameSearch({ names }: { names: string[] }) {
   const input = React.useRef<HTMLInputElement>(null);
   const list = React.useId();
   const term = q.trim();
-  const typed = useTypedNames(names, open || Boolean(q));
+  useTypedNames(input, names, t("which"), open || Boolean(q));
 
   // Queries
   const search = useProductSearch(term, { kind: "TOPUP", limit: 6, minLength: 1, delay: 200 });
@@ -95,7 +95,7 @@ export default function GameSearch({ names }: { names: string[] }) {
           maxLength={80}
           autoComplete="off"
           enterKeyHint="search"
-          placeholder={typed ?? t("which")}
+          placeholder={t("which")}
           aria-label={t("which")}
           aria-controls={shown ? list : undefined}
           className="text-[16px] font-medium lg:text-[20px]"

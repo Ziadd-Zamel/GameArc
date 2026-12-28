@@ -7,6 +7,8 @@ import { cn } from "cn";
  * slowly the other way to the one above, and now and then a game lighting up in lime (all still under reduced motion).
  * The pictures keep their full colour; only the page's own colour lies behind the words and under the last row, so in
  * both themes the banner belongs to the page.
+ *  - Phones leave out the last two rows: the page's colour hides them there.
+ *  - It starts to move and to light up once the page has loaded (6s, --animate-wall-slide).
  *  - A row is the same pictures twice, moved by half its width, so the loop has no seam. Phones draw half of them (six
  *    already fill the screen) at half the time, so the speed is the same. Sizes follow the screen's
  *    width and the wall starts above and before the banner, so the tilt never leaves a corner empty.
@@ -28,12 +30,15 @@ export default function GamesWall({ images }: { images: string[] }) {
           <div
             key={speed}
             style={{ "--slide": speed } as React.CSSProperties}
-            className="flex w-max animate-wall-slide [animation-duration:calc(var(--slide)/2)] sm:[animation-duration:var(--slide)] even:[animation-direction:reverse]"
+            className={cn(
+              "flex w-max animate-wall-slide [animation-duration:calc(var(--slide)/2)] sm:[animation-duration:var(--slide)] even:[animation-direction:reverse]",
+              r > 2 && "max-sm:hidden",
+            )}
           >
             {Array.from({ length: PER_ROW * 2 }, (_, i) => {
               const at = i % PER_ROW;
               const lights = (r * 2 + at) % 5 === 0;
-              const delay = lights ? { animationDelay: `${-((r * 5 + at * 3) % 16)}s` } : undefined;
+              const delay = lights ? { animationDelay: `${6 + ((r * 5 + at * 3) % 16)}s` } : undefined;
               return (
                 <span
                   key={i}
@@ -50,7 +55,7 @@ export default function GamesWall({ images }: { images: string[] }) {
                     fill
                     sizes="(min-width: 1024px) 11vw, (min-width: 640px) 17vw, 27vw"
                     quality={60}
-                    className="rounded-[inherit] object-cover"
+                    className="rounded-[inherit] object-cover max-sm:loading:hidden"
                   />
                   {lights ? (
                     <span

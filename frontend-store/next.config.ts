@@ -54,6 +54,8 @@ const nextConfig: NextConfig = {
   // body. The pages wait for the same data anyway, so nothing gets slower
   htmlLimitedBots: /.*/,
   images: {
+    // 60 is for the walls of pictures behind a banner
+    qualities: [60, 75],
     // Next's own widths plus 320 and 480: without them a phone's product pictures jump to 384 and 640
     imageSizes: [32, 48, 64, 96, 128, 256, 320, 384, 480],
     remotePatterns: imagesUrl
@@ -89,4 +91,8 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default createNextIntlPlugin("./src/i18n/request.ts")(nextConfig);
+export default createNextIntlPlugin({
+  requestConfig: "./src/i18n/request.ts",
+  // The texts are prepared during the build, so the browser does not carry the message reader (then `t.raw` is not available)
+  experimental: { messages: { path: "./messages", format: "json", locales: "infer", precompile: true } },
+})(nextConfig);

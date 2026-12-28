@@ -144,7 +144,7 @@ function List({ kind, initial }: Props) {
         <>
           <ul aria-labelledby="all-title" className={GRID}>
             {products.map((p) => (
-              <li key={p.id}>
+              <li key={p.id} className="max-sm:nth-[n+5]:after-load">
                 <ProductCard
                   product={toCatalogueProduct(p, locale)}
                   sizes="(min-width: 1024px) 220px, (min-width: 640px) 31vw, 46vw"

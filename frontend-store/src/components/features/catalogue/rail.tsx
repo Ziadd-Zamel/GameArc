@@ -106,7 +106,13 @@ function Rail({
       )}
     >
       {React.Children.map(children, (child) =>
-        child ? <li className={cn("flex-none snap-start", itemClassName)}>{child}</li> : null,
+        child ? (
+          <li
+            className={cn("flex-none snap-start max-sm:nth-[n+4]:after-load [--later-h:0px]", itemClassName)}
+          >
+            {child}
+          </li>
+        ) : null,
       )}
     </ul>
   );

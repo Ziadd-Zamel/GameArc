@@ -118,7 +118,7 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
             role="group"
             aria-roledescription="slide"
             aria-label={t("slide", { n: i + 1, total: slides.length })}
-            className="w-full shrink-0 snap-center snap-always"
+            className={cn("w-full shrink-0 snap-center snap-always", i > 0 && "after-load [--later-h:0px]")}
           >
             <Slide slide={slide} priority={i === 0} />
           </div>
@@ -135,6 +135,8 @@ function Slide({ slide, priority }: { slide: HeroSlide; priority: boolean }) {
     ...DESKTOP,
     sizes: "(min-width: 1240px) 1192px, 100vw",
     priority,
+    // The other slides wait for the one showing
+    fetchPriority: priority ? "high" : "low",
   });
   const mobile = slide.mobile
     ? getImageProps({

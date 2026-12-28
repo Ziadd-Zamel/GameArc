@@ -43,7 +43,7 @@ export default async function HomeHow({
   if (!panels.length) return null;
 
   return (
-    <section aria-labelledby="home-how" className="w-full">
+    <section aria-labelledby="home-how" className="w-full render-later max-sm:after-load">
       <div className="container-page flex flex-col gap-4 py-7 lg:gap-6 lg:py-10">
         <SectionHeading id="home-how" title={t("title")} subtitle={t("subtitle")} />
         <ul className="grid gap-3 lg:grid-cols-3 lg:gap-5">

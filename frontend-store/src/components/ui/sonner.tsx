@@ -4,8 +4,8 @@ import * as React from "react";
 import { AlertCircleIcon, AlertTriangleIcon, BellIcon, CheckIcon, InfoIcon, XIcon } from "lucide-react";
 import { toast as sonner, Toaster as Sonner, type ExternalToast } from "sonner";
 
-import { useIsPhone } from "@/components/ui/responsive-popover";
 import { Spinner } from "@/components/ui/spinner";
+import { useIsPhone } from "@/hooks/use-is-phone";
 
 /*
  * GameArc toasts: the shadcn/ui Sonner styled to the old kit. A compact white surface with a tinted icon tile, one

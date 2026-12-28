@@ -8,6 +8,7 @@ import { cn } from "cn";
 import type { CatalogueProduct } from "@/components/features/types";
 import { Link } from "@/i18n/navigation";
 import { isRtl } from "@/i18n/routing";
+import { afterLoad } from "@/lib/utils/after-load";
 
 const TURN = 3000;
 
@@ -27,12 +28,15 @@ export default function CardsStage({ cards }: { cards: CatalogueProduct[] }) {
   const root = React.useRef<HTMLElement>(null);
   const [active, setActive] = React.useState(0);
   const [paused, setPaused] = React.useState(false);
+  // The backgrounds of the cards beside the middle one, not seen yet, come once the page has loaded
+  const [ready, setReady] = React.useState(false);
   const from = React.useRef<number | null>(null);
   const dragged = React.useRef(false);
   const count = cards.length;
   const current = cards[active];
 
   // Effects
+  React.useEffect(() => afterLoad(() => setReady(true)), []);
   React.useEffect(() => {
     if (count < 2 || paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => {
@@ -59,7 +63,7 @@ export default function CardsStage({ cards }: { cards: CatalogueProduct[] }) {
         className="absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.55),#000_45%,transparent_96%)]"
       >
         {cards.map((c, i) =>
-          Math.abs(place(i)) < 2 && c.art ? (
+          Math.abs(place(i)) < (ready ? 2 : 1) && c.art ? (
             <Image
               key={c.id}
               src={c.art.src}
@@ -136,7 +140,7 @@ export default function CardsStage({ cards }: { cards: CatalogueProduct[] }) {
                   fill
                   draggable={false}
                   priority={far < 2}
-                  sizes="(min-width: 1280px) 312px, 264px"
+                  sizes="(min-width: 1280px) 312px, (min-width: 640px) 264px, 216px"
                   className="object-cover"
                 />
               </Link>
@@ -149,7 +153,7 @@ export default function CardsStage({ cards }: { cards: CatalogueProduct[] }) {
                   src={c.art!.src}
                   alt=""
                   fill
-                  sizes="(min-width: 1280px) 312px, 264px"
+                  sizes="(min-width: 1280px) 312px, (min-width: 640px) 264px, 216px"
                   className="-scale-y-100 object-cover object-bottom"
                 />
               </span>

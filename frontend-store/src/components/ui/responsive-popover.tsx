@@ -12,27 +12,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { useIsPhone } from "@/hooks/use-is-phone";
 
 /*
  * ResponsivePopover (from the old kit): a popover on wider screens, a bottom sheet on phones (under
  * 640px), with the same content. Use it for small pickers and details that would be cramped in a
  * floating panel on a phone. `title` heads the sheet (and labels the popover).
  */
-const PHONE = "(max-width: 639px)";
-const subscribe = (cb: () => void) => {
-  const m = window.matchMedia(PHONE);
-  m.addEventListener("change", cb);
-  return () => m.removeEventListener("change", cb);
-};
-
-function useIsPhone() {
-  return React.useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(PHONE).matches,
-    () => false,
-  );
-}
-
 function ResponsivePopover({
   trigger,
   title,
@@ -73,4 +59,4 @@ function ResponsivePopover({
   );
 }
 
-export { ResponsivePopover, useIsPhone };
+export { ResponsivePopover };

@@ -27,7 +27,7 @@ export default function HomeGiftGames({ products }: { products: StoreProductCard
   if (!products.length) return null;
 
   return (
-    <section aria-labelledby="home-gift-games" className="w-full">
+    <section aria-labelledby="home-gift-games" className="w-full render-later max-sm:after-load">
       <div className="container-page flex flex-col gap-5 py-7 lg:gap-7 lg:py-10">
         <HomeSectionTop id="home-gift-games" title={t("title")} text={t("subtitle")} href="/gift-games" />
         <div
@@ -42,7 +42,8 @@ export default function HomeGiftGames({ products }: { products: StoreProductCard
                   src={src}
                   alt=""
                   fill
-                  sizes="(min-width: 1024px) 1300px, 250vw"
+                  // Half the size it fills on phones: it is dark there, under the covers
+                  sizes="(min-width: 1024px) 1300px, 125vw"
                   className={cn(
                     "object-cover transition-opacity duration-1000 motion-reduce:transition-none",
                     i === shown ? "opacity-100" : "opacity-0",

@@ -55,7 +55,7 @@ export default async function HomeFaq({
     <section
       aria-labelledby={heading ? "home-faq" : undefined}
       aria-label={heading ? undefined : t("title")}
-      className="container-page grid gap-6 py-9 sm:py-11 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-12 lg:py-14"
+      className="container-page render-later grid gap-6 py-9 sm:py-11 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-12 lg:py-14"
     >
       <JsonLd data={buildFaqJsonLd(absoluteUrl(locale, heading ? "" : "faq"), items)} />
 

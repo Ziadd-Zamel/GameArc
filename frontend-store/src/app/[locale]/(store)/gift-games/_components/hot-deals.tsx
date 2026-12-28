@@ -32,10 +32,10 @@ function BiggestDeal({ deal }: { deal: StoreProductCard }) {
   const wide = deal.wideImageUrl ?? deal.imageUrl;
 
   return (
-    <article className="dark relative isolate flex flex-col overflow-hidden rounded-[18px] bg-navy text-fg-strong shadow-[0_14px_26px_-18px_rgb(11_31_61/0.7)] lg:col-span-2 lg:row-span-2">
+    <article className="dark relative isolate flex flex-col max-sm:loading:[&_img[data-nimg=fill]]:hidden overflow-hidden rounded-[18px] bg-navy text-fg-strong shadow-[0_14px_26px_-18px_rgb(11_31_61/0.7)] lg:col-span-2 lg:row-span-2">
       <span className="relative block aspect-[16/9] sm:aspect-[21/9] lg:aspect-auto lg:min-h-[160px] lg:flex-1">
         {wide ? (
-          <Image src={wide} alt="" fill sizes="(min-width: 1024px) 900px, 170vw" className="object-cover" />
+          <Image src={wide} alt="" fill sizes="(min-width: 1024px) 900px, 165vw" className="object-cover" />
         ) : null}
         <span className="absolute start-3 top-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-navy px-3 text-[13px] font-bold text-white">
           <FlameIcon aria-hidden className="size-4 text-lime" />
@@ -159,7 +159,7 @@ export default function HotDeals({
             className="-mx-gutter flex snap-x snap-mandatory scroll-px-gutter gap-3 overflow-x-auto overscroll-x-contain px-gutter py-1 [scrollbar-width:none] sm:-mx-gutter-sm sm:scroll-px-gutter-sm sm:gap-4 sm:px-gutter-sm lg:contents [&::-webkit-scrollbar]:hidden"
           >
             {rest.map((p) => (
-              <li key={p.id} className="w-[46%] flex-none snap-start sm:w-[30%] lg:w-auto">
+              <li key={p.id} className="w-[46%] flex-none snap-start max-sm:after-load sm:w-[30%] lg:w-auto">
                 <GameCard product={p} sizes="(min-width: 1024px) 230px, (min-width: 640px) 30vw, 46vw" />
               </li>
             ))}

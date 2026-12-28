@@ -278,7 +278,23 @@ export function AccountFields({
               key={`${f.kind}|${value.fields.SERVER_ID ?? ""}|${value.fields.USERNAME ?? ""}`}
               error={err ? t(errors.PLAYER_ID === "invalidText" ? "id.invalid" : "id.required") : null}
               texts={{
-                ...t.raw("id"),
+                helper: t("id.helper"),
+                invalid: t("id.invalid"),
+                required: t("id.required"),
+                checking: t("id.checking"),
+                found: t("id.found"),
+                accountName: t("id.accountName"),
+                accountId: t("id.accountId"),
+                edit: t("id.edit"),
+                notFound: t("id.notFound"),
+                unavailable: t("id.unavailable"),
+                error: t("id.error"),
+                retry: t("id.retry"),
+                help: {
+                  label: t("id.help.label"),
+                  title: t("id.help.title"),
+                  steps: [t("id.help.steps.0"), t("id.help.steps.1"), t("id.help.steps.2")],
+                },
                 label: labelOf(f),
                 // The dashboard gives a sample ID: it is always introduced as an example
                 placeholder: /^\d/.test(f.placeholder ?? "")

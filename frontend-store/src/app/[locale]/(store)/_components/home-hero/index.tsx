@@ -88,7 +88,7 @@ export default async function HomeHero({ home, games }: { home: StoreHome; games
         </div>
       </div>
       {/* Behind the slides but after them in the HTML: they give the section its height, which the wall centres in */}
-      <HeroWall images={images} />
+      <HeroWall images={images} tall={slides.some((s) => s.mobile || s.title || s.text || s.button)} />
     </section>
   );
 }

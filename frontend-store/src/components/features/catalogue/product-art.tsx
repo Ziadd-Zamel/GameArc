@@ -90,7 +90,7 @@ function ArtBackdrop({ art, className }: { art: Artwork; className?: string }) {
       style={{ "--art": backdrop(128), "--art-sharp": backdrop(64) } as React.CSSProperties}
       className={cn(
         "[background-image:var(--art)] [@media(min-resolution:1.01dppx)]:[background-image:var(--art-sharp)]",
-        "absolute -top-1/2 -left-1/2 z-0 size-[200%] origin-center scale-100 bg-cover bg-center transition-[scale,rotate] duration-500 ease-out will-change-[scale,rotate]",
+        "absolute -top-1/2 -left-1/2 z-0 size-[200%] origin-center scale-100 bg-cover bg-center transition-[scale,rotate] duration-500 ease-out",
         "group-hover/pa:scale-125 group-hover/pa:rotate-45 group-hover/art:scale-125 group-hover/art:rotate-45 group-data-[force=hover]/pa:scale-125 group-data-[force=hover]/pa:rotate-45",
         "motion-reduce:transition-none motion-reduce:group-hover/pa:scale-100 motion-reduce:group-hover/pa:rotate-20 motion-reduce:group-hover/art:scale-100 motion-reduce:group-hover/art:rotate-20",
         className,

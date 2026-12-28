@@ -1,5 +1,6 @@
 import { ChevronLeftIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { cn } from "cn";
 
 import { ProductCard } from "@/components/features/catalogue/product-card";
 import { Rail } from "@/components/features/catalogue/rail";
@@ -33,7 +34,7 @@ export default async function ProductRail({
   const t = await getTranslations("Store");
   if (!products.length) return null;
   return (
-    <section aria-labelledby={id} className="w-full">
+    <section aria-labelledby={id} className={cn("w-full", !priority && "render-later max-sm:after-load")}>
       <div className="container-page flex flex-col gap-4 py-7 sm:gap-5 sm:py-9 lg:py-11">
         <Rail
           label={title}

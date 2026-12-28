@@ -782,7 +782,8 @@ export default function ProductView({
         </div>
         <ProductReviews slug={view.slug} first={view.reviews} />
         {similar.length && !soldOut ? (
-          <section aria-labelledby="related-h">
+          // Room around the cards for their shadows, which render-later would cut
+          <section aria-labelledby="related-h" className="-mx-4 -mb-6 render-later px-4 pb-6">
             <h2
               id="related-h"
               className="mb-3.5 font-heading text-[20px] font-bold text-fg-strong lg:text-[24px]"

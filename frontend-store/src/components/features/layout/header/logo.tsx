@@ -18,6 +18,7 @@ export default async function Logo() {
         alt=""
         width={277}
         height={203}
+        sizes="48px"
         priority
         className="h-auto w-8 min-[360px]:w-9 sm:w-10 lg:w-12"
       />
@@ -26,6 +27,7 @@ export default async function Logo() {
         alt=""
         width={496}
         height={57}
+        sizes="128px"
         priority
         className="h-auto w-[70px] min-[360px]:w-[84px] sm:w-24 lg:w-32"
       />

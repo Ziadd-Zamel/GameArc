@@ -30,7 +30,13 @@ export default function HomeTopups({ products }: { products: StoreProductCard[] 
         {/* The cards' small grey text is darker here, on pictures, and the price a little bigger */}
         <ul className="[&_.text-fg-muted]:text-fg-strong [&_[data-slot=amount]:not([data-muted])]:text-[20px] xl:[&_[data-slot=amount]:not([data-muted])]:text-[23px] grid grid-cols-2 gap-x-3.5 gap-y-5 px-3.5 pt-4 pb-10 sm:grid-cols-3 sm:px-6 lg:grid-cols-6 lg:gap-x-5 lg:px-8 lg:pt-8 lg:pb-16">
           {games.map((p, i) => (
-            <li key={p.id} className={cn("min-w-0", i % 2 === 1 && "max-sm:translate-y-6 lg:translate-y-8")}>
+            <li
+              key={p.id}
+              className={cn(
+                "min-w-0 max-sm:nth-[n+5]:after-load",
+                i % 2 === 1 && "max-sm:translate-y-6 lg:translate-y-8",
+              )}
+            >
               <ProductCard
                 product={toCatalogueProduct(p, locale)}
                 sizes="(min-width: 1024px) 180px, (min-width: 640px) 31vw, 46vw"

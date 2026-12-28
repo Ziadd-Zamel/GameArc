@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "cn";
 
 import { isActivePath, storeLinks } from "@/components/features/layout/store-links";
-import { SearchSheet } from "@/components/features/search/search-sheet";
+import { LazySearchSheet } from "@/components/features/search/lazy-search-sheet";
 import { useShopper } from "@/hooks/use-session";
 import { Link, usePathname } from "@/i18n/navigation";
 
@@ -102,7 +102,7 @@ export default function BottomNav({ games }: { games: boolean }) {
           })}
         </ul>
       </nav>
-      {games ? null : <SearchSheet open={searchOpen} onOpenChange={setSearchOpen} />}
+      {games ? null : <LazySearchSheet open={searchOpen} onOpenChange={setSearchOpen} />}
     </>
   );
 }

@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
+import LazyToaster from "@/components/providers/lazy-toaster";
 import QueryProvider from "@/components/providers/query-provider";
-import { Toaster } from "@/components/ui/sonner";
 import { storeUrl } from "@/config/site";
 import { isRtl, routing } from "@/i18n/routing";
 import { Direction } from "radix-ui";
@@ -21,8 +21,9 @@ import { ogLocale } from "@/lib/meta/seo-host";
  * The same for the header: its account button (SHOPPER_COOKIE in lib/auth/tokens, set by the server at sign-in, holds
  * the initial), and its scrolled copy (header/sticky-bar), so a reload half way down a page keeps it in place
  * (the browser scrolls back only after the first paint, so the position is remembered here).
+ * And `loading`, while a visit's first page loads: what a phone does not show yet waits for it (after-load in globals.css).
  */
-const PAINT_SCRIPT = `try{var d=document.documentElement;var m=/(?:^|; )ga_me=([^;]+)/.exec(document.cookie);if(m){d.classList.add("signed-in");d.style.setProperty("--shopper",JSON.stringify(decodeURIComponent(m[1])))}if(/(?:^|; )theme=dark(?:;|$)/.test(document.cookie))d.classList.add("dark")}catch(e){}try{var n=performance.getEntriesByType("navigation")[0],k=function(){return"y:"+location.pathname},c=function(){d.classList.toggle("scrolled",scrollY>200)};addEventListener("scroll",c,{passive:true});addEventListener("load",c);addEventListener("pagehide",function(){sessionStorage[k()]=scrollY});if(n&&n.type!=="navigate"&&sessionStorage[k()]>200)d.classList.add("scrolled")}catch(e){}`;
+const PAINT_SCRIPT = `try{var d=document.documentElement;var m=/(?:^|; )ga_me=([^;]+)/.exec(document.cookie);if(m){d.classList.add("signed-in");d.style.setProperty("--shopper",JSON.stringify(decodeURIComponent(m[1])))}if(/(?:^|; )theme=dark(?:;|$)/.test(document.cookie))d.classList.add("dark")}catch(e){}try{var n=performance.getEntriesByType("navigation")[0],k=function(){return"y:"+location.pathname},c=function(){d.classList.toggle("scrolled",scrollY>200)};addEventListener("scroll",c,{passive:true});addEventListener("load",c);addEventListener("pagehide",function(){sessionStorage[k()]=scrollY});if(n&&n.type!=="navigate"&&sessionStorage[k()]>200)d.classList.add("scrolled");if(n&&n.type==="navigate"&&!location.hash){var r=function(){d.classList.remove("loading")};d.classList.add("loading");setTimeout(r,6000);addEventListener("load",function(){setTimeout(r,1000)});["scroll","touchstart","pointerdown","keydown"].forEach(function(e){addEventListener(e,r,{once:true,passive:true})})}}catch(e){d.classList.remove("loading")}`;
 
 /*
  * No page is made during the build: it runs without the API, so each would be saved empty and marked noindex, and the
@@ -87,7 +88,7 @@ export default async function LocaleLayout({
           <NextIntlClientProvider>
             <QueryProvider>{children}</QueryProvider>
             {/* One toast area for the whole store, kept across page changes (a toast can follow a redirect) */}
-            <Toaster dir={isRtl(locale) ? "rtl" : "ltr"} closeLabel={t("close")} label={t("label")} />
+            <LazyToaster dir={isRtl(locale) ? "rtl" : "ltr"} closeLabel={t("close")} label={t("label")} />
           </NextIntlClientProvider>
         </Direction.DirectionProvider>
       </body>

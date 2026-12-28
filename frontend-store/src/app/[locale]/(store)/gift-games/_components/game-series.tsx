@@ -17,7 +17,11 @@ export function SeriesGrid({ series, label }: { series: StoreGameSeries[]; label
   return (
     <ul aria-label={label} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
       {series.map((s) => (
-        <li key={s.slug}>
+        // Room around the card for its shadow, which render-later would cut
+        <li
+          key={s.slug}
+          className="-mx-2 -mb-6 render-later px-2 max-sm:nth-[n+5]:after-load pb-6 [contain-intrinsic-block-size:auto_260px]"
+        >
           <Link
             href={`/gift-games/series/${s.slug}`}
             className="dark group/series relative isolate flex h-full flex-col overflow-hidden rounded-[18px] bg-navy text-fg-strong no-underline shadow-[0_14px_26px_-18px_rgb(11_31_61/0.7)] outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus-ring focus-visible:outline-solid"
@@ -68,7 +72,7 @@ export default function GameSeries({ series, title }: { series: StoreGameSeries[
     SHOWN,
   );
   return (
-    <section aria-labelledby="series" className="w-full">
+    <section aria-labelledby="series" className="w-full render-later max-sm:after-load">
       <div className="container-page flex flex-col gap-4 py-8 lg:gap-6 lg:py-12">
         <SectionHeading
           id="series"

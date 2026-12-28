@@ -10,6 +10,7 @@ import { Amount, OldPrice, Price, discountPct } from "@/components/features/cata
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { isRtl } from "@/i18n/routing";
+import { afterLoad } from "@/lib/utils/after-load";
 
 const TURN = 5000;
 const CHIP =
@@ -51,11 +52,14 @@ export default function GamesStage({ games }: { games: StageGame[] }) {
   const root = React.useRef<HTMLElement>(null);
   const [active, setActive] = React.useState(0);
   const [paused, setPaused] = React.useState(false);
+  // The backgrounds of the games beside the middle one, not seen yet, come once the page has loaded
+  const [ready, setReady] = React.useState(false);
   const from = React.useRef<number | null>(null);
   const dragged = React.useRef(false);
   const count = games.length;
 
   // Effects
+  React.useEffect(() => afterLoad(() => setReady(true)), []);
   React.useEffect(() => {
     if (count < 2 || paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => {
@@ -85,7 +89,7 @@ export default function GamesStage({ games }: { games: StageGame[] }) {
         className="absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,#000_50%,transparent_98%)]"
       >
         {games.map((g, i) =>
-          Math.abs(place(i)) < 2 ? (
+          Math.abs(place(i)) < (ready ? 2 : 1) ? (
             <Image
               key={g.id}
               src={g.wide ?? g.cover}
@@ -164,7 +168,7 @@ export default function GamesStage({ games }: { games: StageGame[] }) {
                     fill
                     draggable={false}
                     priority={far < 2}
-                    sizes="(min-width: 1024px) 310px, 230px"
+                    sizes="(min-width: 1024px) 310px, (min-width: 640px) 230px, 168px"
                     className="object-cover"
                   />
                   <span

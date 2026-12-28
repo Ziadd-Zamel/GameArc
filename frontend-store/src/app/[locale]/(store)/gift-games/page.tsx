@@ -163,7 +163,10 @@ export default async function GiftGamesPage({ params, searchParams }: Props) {
       ) : null}
       <GamesList tags={rows?.tags ?? []} initial={{ ...filters, page, data: list }} />
 
-      <section aria-labelledby="games-how" className="w-full border-t border-line-subtle py-10 lg:py-14">
+      <section
+        aria-labelledby="games-how"
+        className="w-full render-later max-sm:after-load border-t border-line-subtle py-10 lg:py-14"
+      >
         <div className="container-page flex flex-col gap-7 lg:gap-9">
           <h2 id="games-how" className="text-center font-heading text-[20px] font-bold lg:text-[24px]">
             {t("howTitle")}

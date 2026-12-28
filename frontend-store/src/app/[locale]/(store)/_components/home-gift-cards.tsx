@@ -20,7 +20,7 @@ export default function HomeGiftCards({ products }: { products: StoreProductCard
   if (!cards.length) return null;
 
   return (
-    <section aria-labelledby="home-gift-cards" className="w-full">
+    <section aria-labelledby="home-gift-cards" className="w-full render-later max-sm:after-load">
       <div className="container-page flex flex-col gap-2 py-7 lg:gap-4 lg:py-10">
         <HomeSectionTop
           id="home-gift-cards"
