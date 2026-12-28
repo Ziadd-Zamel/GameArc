@@ -3,7 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product";
-import { getServerList } from "@/lib/api/order.api";
+import { getServerList, getSteamCountries } from "@/lib/api/order.api";
 import { getStoreProduct } from "@/lib/api/product.api";
 import { getPublicSettings } from "@/lib/api/settings.api";
 import { getCatalogueMetadata, shortText } from "@/lib/meta/get-catalogue-metadata";
@@ -136,6 +136,11 @@ export default async function ProductPage({ params, kind }: ProductParams & { ki
     firstPack && view.fields.some((f) => f.kind === "SERVER_ID")
       ? await catchError(() => getServerList(firstPack.id))
       : [null];
+  // A Steam game: the account countries, for the same reason
+  const [steamCountries] =
+    firstPack && view.kind === "STEAM_GAME"
+      ? await catchError(() => getSteamCountries(firstPack.id))
+      : [null];
   const url = absoluteUrl(locale, productPath(view.kind, view.slug).slice(1));
 
   // Structured data: breadcrumbs, the product and its offer, and its questions (all shown on the page)
@@ -185,6 +190,7 @@ export default async function ProductPage({ params, kind }: ProductParams & { ki
         regions={card.regions}
         related={related}
         servers={servers ?? null}
+        steamCountries={steamCountries?.countries ?? null}
         firstPurchase={settings?.firstPurchase ?? null}
         ordersEnabled={settings?.ordersEnabled ?? true}
         homeLabel={tn("home")}

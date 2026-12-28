@@ -11,7 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { productPath } from "@/lib/utils/product-path";
 
 /*
- * The Steam game card, the same one wherever games are listed: the game's wide artwork, its tall cover standing over
+ * The hot deals' card (everywhere else a game has the store's one ProductCard): the game's wide artwork, its tall cover standing over
  * the edge, and under them the artwork's own reflection, blurred and dark, with the name and the price. So each card
  * has its game's colours, the same in light and dark. All text keeps the cover's edge. A narrow card (two across on
  * phones) leaves the button out: the whole card opens the game either way.
@@ -89,10 +89,6 @@ export function GamePrice({
     </span>
   );
 }
-
-/** For cards in a row or grid of four, one and a bit on phones */
-export const GAME_CARD_SIZES =
-  "(min-width: 1280px) 290px, (min-width: 1024px) 320px, (min-width: 640px) 44vw, 80vw";
 
 export function GameCard({
   product,

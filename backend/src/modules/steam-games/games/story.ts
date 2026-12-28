@@ -630,4 +630,19 @@ export const STORY_GAMES: WrittenGame[] = [
     arabic: true,
     tags: [STORY, ARABIC],
   },
+  {
+    id: 3669870,
+    name: ['CONTROL Resonant', 'كونترول ريزونانت'],
+    line: ['New York is bending, and you bend it back.', 'نيويورك تنثني، وأنت تعيدها.'],
+    about: [
+      'CONTROL Resonant is the second part of CONTROL. You are Dylan Faden, free after years in a cell, and you fight strange powers in a Manhattan that no longer follows the rules.',
+      'كونترول ريزونانت هي الجزء الثاني من CONTROL. أنت ديلان فيدن الذي خرج بعد سنوات من الحبس، وتقاتل قوى غريبة في مانهاتن لم تعد تتبع قواعد الواقع.',
+    ],
+    points: [
+      ['Powers that grow with you', 'Large areas of a broken city', 'A story to play alone'],
+      ['قدرات تنمو معك', 'مناطق واسعة من مدينة محطمة', 'قصة تلعبها وحدك'],
+    ],
+    gb: 120,
+    tags: [STORY, RPG],
+  },
 ];

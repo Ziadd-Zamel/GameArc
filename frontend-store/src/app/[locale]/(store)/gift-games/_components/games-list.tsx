@@ -1,51 +1,55 @@
 "use client";
 
 import * as React from "react";
-import { SearchIcon, XIcon } from "lucide-react";
+import { SearchIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  debounce,
-  parseAsArrayOf,
-  parseAsInteger,
-  parseAsString,
-  parseAsStringLiteral,
-  useQueryStates,
-} from "nuqs";
+import { debounce, parseAsArrayOf, parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { cn } from "cn";
 
 import CataloguePagination from "@/components/features/catalogue/catalogue-pagination";
 import CatalogueState from "@/components/features/catalogue/catalogue-state";
-import { GameCard } from "@/components/features/catalogue/game-card";
+import { ProductCard } from "@/components/features/catalogue/product-card";
+import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product";
 import { Button } from "@/components/ui/button";
-import { Chip, ChipGroup } from "@/components/ui/chip";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetBody,
+  SheetClose,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { useShopProducts } from "@/hooks/use-catalog";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import type { Locale } from "@/i18n/routing";
 import { errorMessage } from "@/lib/errors";
-import { BUDGETS, BUDGET_KEYS, GAMES_LIMIT, MAX_TAGS, type Budget } from "./budgets";
+import GamesFilterFields from "./games-filter-fields";
+import { MAX_TAGS, gamesQuery, type GamesFilters } from "./games-query";
 
 const PAUSE = 300;
-/** Tags shown on computers before "More types"; phones swipe through all of them */
-const FIRST_TAGS = 14;
 const ADDRESS = {
   q: parseAsString.withDefault(""),
   tags: parseAsArrayOf(parseAsString).withDefault([]),
-  budget: parseAsStringLiteral(BUDGET_KEYS),
+  from: parseAsInteger,
+  to: parseAsInteger,
   page: parseAsInteger.withDefault(1),
 };
 
 type Props = {
   tags: StoreGames["tags"];
   /** What the server read from the address, and the list it found */
-  initial: { q: string; tags: string[]; budget: Budget | null; page: number; data: StoreProductsPage };
+  initial: GamesFilters & { page: number; data: StoreProductsPage };
 };
 
 /*
- * Every game, 15 a page, by name, by what it is (a game must have every tag chosen) and by price. All of it lives in
- * the address, and only the cards change; the last ones stay until the next arrive.
+ * Every game, a page at a time, by name, by what it is (a game must have every tag chosen) and by price. All of it
+ * lives in the address, and only the cards change; the last ones stay until the next arrive.
+ * Computers: the filters are a side bar that stays on screen while the games scroll past. Phones: the search, and a
+ * button that opens the same filters in a drawer.
  */
 function List({ tags, initial }: Props) {
   // Translation
@@ -54,71 +58,77 @@ function List({ tags, initial }: Props) {
   const locale = useLocale();
 
   // State
-  const [{ q, tags: chosen, budget, page: asked }, setAddress] = useQueryStates(ADDRESS);
-  const [open, setOpen] = React.useState(false);
+  const [{ q, tags: chosen, from, to, page: asked }, setAddress] = useQueryStates(ADDRESS);
   const input = React.useRef<HTMLInputElement>(null);
 
   // Clearing is at once; typing waits for a pause
   const words = q.trim().slice(0, 80);
   const paused = useDebouncedValue(words, PAUSE);
-  const term = words ? paused : "";
+  const pausedFrom = useDebouncedValue(from, PAUSE);
+  const pausedTo = useDebouncedValue(to, PAUSE);
+  const filters: GamesFilters = {
+    q: words ? paused : "",
+    tags: chosen.slice(0, MAX_TAGS),
+    from: from === null ? null : pausedFrom,
+    to: to === null ? null : pausedTo,
+  };
   const page = Math.max(1, asked);
-  const keys = chosen.slice(0, MAX_TAGS).join();
 
   // Queries
-  const same =
-    term === initial.q && keys === initial.tags.join() && budget === initial.budget && page === initial.page;
-  const list = useShopProducts(
-    {
-      kind: "STEAM_GAME",
-      page,
-      limit: GAMES_LIMIT,
-      ...(term ? { q: term } : {}),
-      ...(keys ? { tags: keys } : {}),
-      ...(budget ? BUDGETS[budget] : {}),
-    },
-    same ? initial.data : undefined,
-  );
+  const query = gamesQuery(filters, page);
+  const same = JSON.stringify(query) === JSON.stringify(gamesQuery(initial, initial.page));
+  const list = useShopProducts(query, same ? initial.data : undefined);
 
   // Variables
   const games = list.data?.data ?? [];
   const total = list.data?.meta.total ?? 0;
-  const filtered = !!(q || keys || budget);
+  const picked = chosen.length + (from !== null || to !== null ? 1 : 0);
+  const filtered = !!q || picked > 0;
 
   // Functions
+  const typed = { limitUrlUpdates: debounce(PAUSE) };
   const type = (value: string) =>
-    void setAddress(
-      { q: value || null, page: null },
-      value ? { limitUrlUpdates: debounce(PAUSE) } : undefined,
-    );
-  const pick = (key: string, on: boolean) =>
-    void setAddress({
-      tags: on ? [...chosen, key].slice(-MAX_TAGS) : chosen.filter((k) => k !== key),
-      page: null,
-    });
-  const clear = () => void setAddress({ q: null, tags: null, budget: null, page: null });
+    void setAddress({ q: value || null, page: null }, value ? typed : undefined);
+  const clear = () => void setAddress({ q: null, tags: null, from: null, to: null, page: null });
+
+  const fields = (
+    <GamesFilterFields
+      tags={tags}
+      chosen={chosen}
+      from={from}
+      to={to}
+      onTag={(key, on) =>
+        void setAddress({
+          tags: on ? [...chosen, key].slice(-MAX_TAGS) : chosen.filter((k) => k !== key),
+          page: null,
+        })
+      }
+      onPrice={(price) => void setAddress({ ...price, page: null }, typed)}
+    />
+  );
 
   return (
     <section
       id="all"
       aria-labelledby="all-title"
-      className="w-full scroll-mt-20 border-t border-line-subtle bg-surface lg:scroll-mt-32"
+      className="w-full scroll-mt-20 border-t border-line-subtle bg-surface [--card-ring:var(--bg-surface)]"
     >
-      <div className="container-page flex flex-col gap-4 py-8 lg:gap-5 lg:py-12">
-        <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-baseline justify-between gap-3 lg:justify-start">
-            <h2 id="all-title" className="font-heading text-[20px] font-bold text-fg-strong lg:text-[24px]">
-              {t("list.title")}
-            </h2>
-            <p role="status" className="text-[14px] font-semibold text-fg-muted">
-              {total ? t("games", { n: total }) : null}
-            </p>
-          </div>
-          <div className="flex gap-2.5 lg:w-[600px]">
+      <div className="container-page flex flex-col gap-4 py-8 lg:gap-6 lg:py-12">
+        <div className="flex items-baseline justify-between gap-3 lg:justify-start">
+          <h2 id="all-title" className="font-heading text-[20px] font-bold text-fg-strong lg:text-[24px]">
+            {t("list.title")}
+          </h2>
+          <p role="status" className="text-[14px] font-semibold text-fg-muted">
+            {total ? t("games", { n: total }) : null}
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[264px_minmax(0,1fr)] lg:items-start lg:gap-7">
+          <div className="flex gap-2.5 lg:sticky lg:top-[82px] lg:max-h-[calc(100dvh-98px)] lg:flex-col lg:gap-3 lg:rounded-[20px] lg:bg-field-panel lg:p-4 lg:pb-0">
             <form
               role="search"
               method="get"
-              className="min-w-0 flex-1 rounded-full ring-1 ring-line-control"
+              className="min-w-0 flex-1 rounded-full max-lg:shadow-[0_0_0_1px_var(--border-subtle),0_8px_20px_-10px_rgb(11_31_61/0.28)] lg:flex-none dark:max-lg:shadow-none dark:max-lg:ring-1 dark:max-lg:ring-line-control"
               onSubmit={(e) => {
                 e.preventDefault();
                 input.current?.blur();
@@ -155,104 +165,112 @@ function List({ tags, initial }: Props) {
                 ) : null}
               </InputGroup>
             </form>
-            <div className="w-[136px] flex-none rounded-full ring-1 ring-line-control lg:w-[190px]">
-              <Select
-                value={budget ?? "all"}
-                onValueChange={(value) =>
-                  void setAddress({ budget: value === "all" ? null : (value as Budget), page: null })
-                }
-              >
-                <SelectTrigger aria-label={t("list.price")} className="max-lg:px-4 max-lg:text-[14px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent align="end">
-                  {(["all", ...BUDGET_KEYS] as const).map((b) => (
-                    <SelectItem key={b} value={b}>
-                      {t(`budget.${b}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </div>
 
-        {tags.length ? (
-          <ChipGroup
-            label={t("list.tags")}
-            scroll
-            className="max-lg:-mx-gutter max-lg:px-gutter lg:flex-wrap lg:overflow-visible"
-          >
-            {tags.map(({ key, label }, i) => (
-              <Chip
-                key={key}
-                check
-                pressed={chosen.includes(key)}
-                onPressedChange={(on) => pick(key, on)}
-                className={cn(i >= FIRST_TAGS && !open && !chosen.includes(key) && "lg:hidden")}
-              >
-                {label}
-              </Chip>
-            ))}
-            {tags.length > FIRST_TAGS ? (
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="flex-none max-[379px]:px-3.5 lg:hidden"
+                  aria-label={picked ? t("list.filtersOn", { n: picked }) : undefined}
+                >
+                  <SlidersHorizontalIcon aria-hidden />
+                  {t("list.filters")}
+                  {picked ? (
+                    <span className="grid size-5 place-items-center rounded-full bg-lime text-[12px] leading-none font-extrabold text-navy">
+                      {picked}
+                    </span>
+                  ) : null}
+                </Button>
+              </SheetTrigger>
+              <SheetContent aria-describedby={undefined}>
+                <SheetHeader closeLabel={t("list.close")}>
+                  <SheetTitle>{t("list.filters")}</SheetTitle>
+                </SheetHeader>
+                <SheetBody className="flex flex-col gap-6 bg-field-panel">{fields}</SheetBody>
+                <SheetFooter>
+                  {filtered ? (
+                    <Button variant="outline" onClick={clear}>
+                      {t("list.clear")}
+                    </Button>
+                  ) : null}
+                  <SheetClose asChild>
+                    <Button>{t("list.show", { n: total })}</Button>
+                  </SheetClose>
+                </SheetFooter>
+              </SheetContent>
+            </Sheet>
+
+            {/* Only this part moves on a short screen: the search stays above it and "clear" below, its end fades out */}
+            <div className="-mx-2 hidden min-h-0 flex-col gap-5 overflow-y-auto overscroll-contain px-2 pt-2 pb-4 [mask-image:linear-gradient(to_bottom,#000_calc(100%-16px),transparent)] [scrollbar-width:none] lg:flex [&::-webkit-scrollbar]:hidden">
+              {fields}
+            </div>
+            {filtered ? (
               <Button
-                variant="link"
+                variant="outline"
                 size="sm"
-                aria-expanded={open}
-                className="max-lg:hidden"
-                onClick={() => setOpen(!open)}
+                className="-mt-2 mb-4 w-full flex-none max-lg:hidden"
+                onClick={clear}
               >
-                {t(open ? "list.less" : "list.more")}
+                <XIcon aria-hidden />
+                {t("list.clear")}
               </Button>
             ) : null}
-          </ChipGroup>
-        ) : null}
+          </div>
 
-        {filtered ? (
-          <Button variant="outline" size="sm" className="self-start" onClick={clear}>
-            <XIcon aria-hidden />
-            {t("list.clear")}
-          </Button>
-        ) : null}
-
-        {list.isError ? (
-          <CatalogueState
-            illustration="connection"
-            title={ts("shop.errorTitle")}
-            description={errorMessage(list.error, locale as Locale)}
-          />
-        ) : games.length && list.data ? (
-          <>
-            <ul
-              aria-labelledby="all-title"
-              className={cn(
-                "grid grid-cols-2 gap-3 pt-1 transition-opacity sm:grid-cols-3 sm:gap-4 lg:gap-5 xl:grid-cols-4",
-                list.isPlaceholderData && "opacity-60",
-              )}
-            >
-              {games.map((p) => (
-                <li key={p.id}>
-                  <GameCard product={p} sizes="(min-width: 1280px) 290px, (min-width: 640px) 31vw, 46vw" />
-                </li>
-              ))}
-            </ul>
-            <CataloguePagination
-              path="/gift-games"
-              hash="all"
-              page={list.data.meta.page}
-              totalPages={list.data.meta.totalPages}
-              kind={null}
-              q={term || null}
-              extra={{ ...(keys ? { tags: keys } : {}), ...(budget ? { budget } : {}) }}
-            />
-          </>
-        ) : list.data ? (
-          <CatalogueState
-            illustration={filtered ? "search" : "products"}
-            title={filtered ? t("list.noneTitle") : ts("shop.emptyTitle")}
-            description={filtered ? t("list.noneText") : ts("shop.emptyText")}
-          />
-        ) : null}
+          <div className="flex min-w-0 flex-col gap-4">
+            {filtered ? (
+              <Button variant="outline" size="sm" className="self-start lg:hidden" onClick={clear}>
+                <XIcon aria-hidden />
+                {t("list.clear")}
+              </Button>
+            ) : null}
+            {list.isError ? (
+              <CatalogueState
+                illustration="connection"
+                title={ts("shop.errorTitle")}
+                description={errorMessage(list.error, locale as Locale)}
+              />
+            ) : games.length && list.data ? (
+              <>
+                <ul
+                  aria-labelledby="all-title"
+                  className={cn(
+                    "grid grid-cols-2 gap-x-3 gap-y-6 transition-opacity sm:grid-cols-3 sm:gap-x-4 lg:gap-x-5 lg:gap-y-7 xl:grid-cols-4",
+                    list.isPlaceholderData && "opacity-60",
+                  )}
+                >
+                  {games.map((p) => (
+                    <li key={p.id}>
+                      <ProductCard
+                        product={toCatalogueProduct(p, locale)}
+                        sizes="(min-width: 1024px) 215px, (min-width: 640px) 31vw, 46vw"
+                      />
+                    </li>
+                  ))}
+                </ul>
+                <CataloguePagination
+                  path="/gift-games"
+                  hash="all"
+                  page={list.data.meta.page}
+                  totalPages={list.data.meta.totalPages}
+                  kind={null}
+                  q={filters.q || null}
+                  extra={{
+                    ...(filters.tags.length ? { tags: filters.tags.join() } : {}),
+                    ...(filters.from !== null ? { from: String(filters.from) } : {}),
+                    ...(filters.to !== null ? { to: String(filters.to) } : {}),
+                  }}
+                />
+              </>
+            ) : list.data ? (
+              <CatalogueState
+                illustration={filtered ? "search" : "products"}
+                title={filtered ? t("list.noneTitle") : ts("shop.emptyTitle")}
+                description={filtered ? t("list.noneText") : ts("shop.emptyText")}
+              />
+            ) : null}
+          </div>
+        </div>
       </div>
     </section>
   );

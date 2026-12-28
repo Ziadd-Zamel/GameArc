@@ -45,6 +45,7 @@ const PUBLIC_PREFIXES = ['/api/v1/auth', '/api/v1/store', '/api/v1/checkout'];
 const PUBLIC_ROUTES = new Set([
   'post /api/v1/orders/verify-player',
   'get /api/v1/orders/servers',
+  'get /api/v1/orders/steam-countries',
   // The price with its discount, for shoppers not signed in yet
   'post /api/v1/orders/quote',
   // The store front's settings: names, links, whether orders are open (no order rules, no test mode)

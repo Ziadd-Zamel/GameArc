@@ -35,6 +35,7 @@ export type StageGame = {
 /*
  * The top of /gift-games: six best sellers as a row of tall covers, the middle one's name, words, price and button
  * beside it, on that game's own artwork, blurred and dark.
+ *  - PC: as tall as the screen under the header, and a few pixels more: no line of the next section shows.
  *  - Phones: the covers first, then the words.
  *  - It moves on by itself every 5 seconds, also after a swipe. It waits while the mouse is on it (the button must not
  *    change under it), on keyboard focus, off screen and hidden; never moves under reduced motion.
@@ -74,7 +75,10 @@ export default function GamesStage({ games }: { games: StageGame[] }) {
   };
 
   return (
-    <section ref={root} className="relative isolate w-full overflow-hidden">
+    <section
+      ref={root}
+      className="relative isolate flex w-full flex-col justify-center overflow-hidden lg:min-h-[min(calc(100svh-172px),1000px)]"
+    >
       {/* The middle game's banner, softly blurred and darker under the words, gone before the next section */}
       <div
         aria-hidden
@@ -108,7 +112,7 @@ export default function GamesStage({ games }: { games: StageGame[] }) {
         onBlur={() => setPaused(false)}
       >
         <ul
-          aria-label={t("best")}
+          aria-label={t("title")}
           className="relative h-[calc(var(--w)*1.5)] cursor-grab touch-pan-y select-none [--w:168px] active:cursor-grabbing sm:[--w:230px] lg:col-start-2 lg:row-start-1 lg:[--w:clamp(200px,(100svh-370px)/1.5,232px)] xl:[--w:clamp(220px,(100svh-370px)/1.5,290px)]"
           onPointerDown={(e) => {
             from.current = e.clientX;
@@ -189,10 +193,12 @@ export default function GamesStage({ games }: { games: StageGame[] }) {
                 )}
               >
                 <p className="flex flex-wrap gap-2 lg:gap-1.5">
-                  <span className={cn(CHIP, "bg-lime text-navy")}>
-                    <TrophyIcon aria-hidden />
-                    {g.rank ? t("rank", { n: g.rank }) : t("best")}
-                  </span>
+                  {g.rank ? (
+                    <span className={cn(CHIP, "bg-lime text-navy")}>
+                      <TrophyIcon aria-hidden />
+                      {t("rank", { n: g.rank })}
+                    </span>
+                  ) : null}
                   {g.tags.map((tag, n) => (
                     <span key={tag} className={cn(CHIP, n && "max-sm:hidden")}>
                       {tag}

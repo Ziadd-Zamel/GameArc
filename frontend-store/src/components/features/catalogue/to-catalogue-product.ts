@@ -47,7 +47,9 @@ export function toCatalogueProduct(p: StoreProductCard, locale: string): Catalog
     art: p.imageUrl ? { src: p.imageUrl, alt: p.imageAlt ?? name, width, height } : null,
     category: { slug: p.category.slug, name: p.category.name },
     login: p.loginTopup,
-    regions: p.regionCodes.map((code) => ({ code, name: regionName(code, ar) })),
+    // A Steam game goes to the account country chosen on its page: the one it is sold from says nothing
+    regions:
+      p.kind === "STEAM_GAME" ? [] : p.regionCodes.map((code) => ({ code, name: regionName(code, ar) })),
     fromPrice: from,
     compareAtPrice: from != null && was != null && was > from ? was : null,
   };

@@ -101,6 +101,8 @@ export type OrderFields = {
   password?: string;
   /** A Steam quick invite link (Steam gifts) */
   steamInvite?: string;
+  /** The country of that Steam account (ISO code): decides the region the gift is sent in */
+  steamCountry?: string;
 };
 
 export type PlaceOrderInput = {
@@ -166,6 +168,8 @@ export type ServerOption = { label: string; value: string };
 
 /** What a provider adapter can do with orders. Each is left out when the provider's API doesn't offer it. */
 export interface OrderAdapter {
+  /** The regions a Steam gift can be sent in now; null when the item is not one */
+  fetchGiftRegions?(config: ProviderConfig, sku: string): Promise<Set<string> | null>;
   /** Refresh provider price and availability before a customer payment. Throws when the offer is unavailable. */
   quoteOrder?(
     input: Pick<PlaceOrderInput, 'kind' | 'sku' | 'fields' | 'expectedPrice' | 'maxIncreasePct'>,

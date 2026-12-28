@@ -1,102 +1,73 @@
 import Image from "next/image";
-import { ChevronLeftIcon } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
 
+import { ArtBackdrop } from "@/components/features/catalogue/product-art";
 import { Amount } from "@/components/features/catalogue/price";
-import { buttonVariants } from "@/components/ui/button";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { Link } from "@/i18n/navigation";
 import { productPath } from "@/lib/utils/product-path";
+import HomeSectionTop from "./home-section-top";
 
-/** One shelf of seven; on phones and tablets the first six, three on a shelf */
-const SHOWN = 7;
+/** Two rows of three; three rows of two on small screens */
+const SHOWN = 6;
 
-/*
- * The chosen gift cards standing on a shelf like in a shop: the cards themselves, whole, each lighting the wall behind
- * it in its own colours and mirrored in the shelf, with its name and price on the shelf's edge.
- */
-export default async function HomeGiftCards({ products }: { products: StoreProductCard[] }) {
+/** The chosen gift cards: each card leaning out of a tile painted like the product card's */
+export default function HomeGiftCards({ products }: { products: StoreProductCard[] }) {
   // Translation
-  const t = await getTranslations("Store");
+  const t = useTranslations("Store");
 
   // Variables
   const cards = products.filter((p) => p.fromPrice !== null && p.imageUrl).slice(0, SHOWN);
   if (!cards.length) return null;
 
   return (
-    <section
-      aria-labelledby="home-gift-cards"
-      className="w-full overflow-hidden border-y border-line-subtle bg-surface"
-    >
-      <div className="container-page flex flex-col gap-6 py-7 sm:py-9 lg:gap-9 lg:py-12">
-        <SectionHeading
+    <section aria-labelledby="home-gift-cards" className="w-full">
+      <div className="container-page flex flex-col gap-2 py-7 lg:gap-4 lg:py-10">
+        <HomeSectionTop
           id="home-gift-cards"
           title={t("home.giftCards.title")}
-          subtitle={<span className="max-sm:hidden">{t("home.giftCards.subtitle")}</span>}
-          action={
-            <Link href="/gift-cards" className={buttonVariants({ variant: "link" })}>
-              {t("viewAll")}
-              <ChevronLeftIcon aria-hidden className="ltr:rotate-180" />
-            </Link>
-          }
+          text={t("home.giftCards.subtitle")}
+          href="/gift-cards"
         />
-        <ul className="relative isolate flex flex-wrap justify-center gap-y-7">
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-4">
           {cards.map((p) => (
             <li
               key={p.id}
-              className="group/gift relative flex w-1/3 flex-col max-lg:nth-[7]:hidden lg:w-[14.28%]"
+              className="group/art group/pop relative isolate flex flex-col pt-7 text-navy lg:pt-10"
             >
-              <div className="relative px-1.5 sm:px-5 lg:px-2.5">
-                {/* The card's own light on the wall */}
-                <Image
-                  src={p.imageUrl!}
-                  alt=""
-                  width={64}
-                  height={90}
-                  loading="eager"
-                  className="absolute inset-x-0 -top-2 -z-10 h-[108%] w-full object-cover opacity-45 blur-[28px] saturate-150 transition-opacity duration-300 group-hover/gift:opacity-75 motion-reduce:transition-none dark:opacity-35"
-                />
-                <Image
-                  src={p.imageUrl!}
-                  alt=""
-                  width={500}
-                  height={700}
-                  sizes="(min-width: 1024px) 155px, (min-width: 640px) 28vw, 30vw"
-                  className="aspect-[5/7] h-auto w-full rounded-[10px] object-cover shadow-[0_0_0_1px_rgb(255_255_255/0.25),0_10px_18px_-8px_rgb(6_18_40/0.6)] transition-[translate] duration-300 ease-out group-hover/gift:-translate-y-2 motion-reduce:transition-none lg:rounded-[12px]"
+              {/* The product card's own background: the whole card, turned and blurred, on the same light base in both themes */}
+              <div className="absolute inset-x-0 top-14 bottom-0 -z-10 overflow-hidden rounded-[20px] bg-[#e9eef6] shadow-[0_0_0_1px_rgb(11_31_61/0.06)] lg:top-[72px] lg:rounded-[24px]">
+                <ArtBackdrop
+                  art={{ src: p.imageUrl!, alt: "", width: 500, height: 700 }}
+                  className="rotate-20 opacity-50 blur-[14px] saturate-[1.6]"
                 />
               </div>
-              {/* The shelf: one line under the whole row, with the card mirrored in it */}
-              <div className="relative h-7 overflow-hidden border-t-2 border-card-edge bg-[linear-gradient(to_bottom,var(--bg-sunken),transparent)] lg:h-9">
-                <div
-                  aria-hidden
-                  className="px-1.5 opacity-35 [mask-image:linear-gradient(to_bottom,#000,transparent_28px)] sm:px-5 lg:px-2.5"
-                >
-                  <Image
-                    src={p.imageUrl!}
-                    alt=""
-                    width={500}
-                    height={700}
-                    sizes="(min-width: 1024px) 155px, (min-width: 640px) 28vw, 30vw"
-                    className="aspect-[5/7] h-auto w-full -scale-y-100 rounded-[10px] object-cover"
-                  />
+              <div className="flex flex-1 flex-col items-center gap-3 px-3 pb-4 lg:flex-row lg:items-end lg:gap-4 lg:px-5 lg:pb-6">
+                <Image
+                  src={p.imageUrl!}
+                  alt=""
+                  width={400}
+                  height={560}
+                  sizes="150px"
+                  className="aspect-[5/7] h-auto w-[108px] flex-none -rotate-6 rounded-[10px] object-cover shadow-[0_0_0_1px_rgb(255_255_255/0.4),0_20px_30px_-8px_rgb(0_0_0/0.9)] transition-[rotate,translate] duration-300 group-hover/pop:-translate-y-2 group-hover/pop:rotate-0 motion-reduce:transition-none lg:w-[140px] lg:rounded-[12px]"
+                />
+                <div className="flex min-w-0 flex-col gap-1.5 max-lg:items-center max-lg:text-center lg:pb-2">
+                  <h3 className="line-clamp-2 font-heading text-[15px] leading-tight font-extrabold lg:text-[19px]">
+                    <Link
+                      href={productPath(p.kind, p.slug)}
+                      className="rounded-[20px] text-inherit no-underline outline-none after:absolute after:inset-0 after:rounded-[20px] focus-visible:after:outline-2 focus-visible:after:outline-focus-ring focus-visible:after:outline-solid"
+                    >
+                      <bdi>{p.name}</bdi>
+                    </Link>
+                  </h3>
+                  <span className="flex items-baseline gap-1.5 whitespace-nowrap">
+                    <span className="text-[12px] font-semibold lg:text-[14px]">{t("from")}</span>
+                    <Amount
+                      value={Number(p.fromPrice)}
+                      size="lg"
+                      className="font-heading font-extrabold text-navy [&_*]:text-navy lg:text-[26px]"
+                    />
+                  </span>
                 </div>
-              </div>
-              <div className="flex flex-1 flex-col items-center justify-between gap-1 px-1 text-center">
-                <h3 className="line-clamp-2 text-[13px] leading-[1.35] font-extrabold text-fg-strong sm:text-[15px]">
-                  <Link
-                    href={productPath(p.kind, p.slug)}
-                    className="rounded-[12px] text-inherit no-underline outline-none after:absolute after:inset-0 after:rounded-[12px] focus-visible:after:outline-2 focus-visible:after:outline-focus-ring focus-visible:after:outline-solid"
-                  >
-                    <bdi>{p.name}</bdi>
-                  </Link>
-                </h3>
-                <p className="flex flex-wrap items-baseline justify-center gap-x-1">
-                  <span className="text-[12px] font-semibold text-fg-muted">{t("from")}</span>
-                  <Amount
-                    value={Number(p.fromPrice)}
-                    className="font-heading text-[16px] font-extrabold lg:text-[20px]"
-                  />
-                </p>
               </div>
             </li>
           ))}

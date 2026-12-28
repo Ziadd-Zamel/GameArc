@@ -567,6 +567,29 @@ export const SURVIVAL_AND_FRIENDS_GAMES: WrittenGame[] = [
     tags: [SURVIVAL, COOP, OPEN],
   },
   {
+    id: 1478500,
+    name: ['Big Walk', 'بيغ ووك'],
+    line: ['Get lost with your best friends.', 'تُه مع أفضل أصدقائك.'],
+    about: [
+      "Big Walk is a funny online walk with friends from the makers of Untitled Goose Game. Find your way through a wide world, solve puzzles together and talk, until you suddenly can't.",
+      'بيغ ووك نزهة أونلاين مضحكة مع الأصدقاء من صنّاع Untitled Goose Game. اعثروا على طريقكم في عالم واسع، وحلّوا الألغاز معًا وتحدثوا، إلى أن تعجزوا فجأة عن الكلام.',
+    ],
+    points: [
+      [
+        'Voices get quieter with distance',
+        'Point and wave when you cannot speak',
+        'You need friends: it is made only for playing online',
+      ],
+      [
+        'الأصوات تخفت مع المسافة',
+        'أشر ولوّح عندما لا تستطيع الكلام',
+        'تحتاج إلى أصدقاء: صُممت للعب أونلاين فقط',
+      ],
+    ],
+    mac: true,
+    tags: [OPEN, COOP],
+  },
+  {
     id: 815370,
     name: ['Green Hell', 'غرين هيل'],
     line: ['Alone in the Amazon, with only what you know.', 'وحدك في الأمازون بما تعرفه فقط.'],
@@ -804,5 +827,113 @@ export const SURVIVAL_AND_FRIENDS_GAMES: WrittenGame[] = [
     ],
     gb: 60,
     tags: [SURVIVAL, OPEN, COOP, RPG],
+  },
+  {
+    id: 2399830,
+    name: ['ARK: Survival Ascended', 'آرك: سرفايفل أسيندد'],
+    line: ['Tame dinosaurs in a world that wants to eat you.', 'روّض الديناصورات في عالم يريد أن يأكلك.'],
+    about: [
+      'ARK: Survival Ascended is ARK made again with much better pictures. You wake up on an island with nothing, then build, hunt and tame hundreds of dinosaurs and other creatures.',
+      'آرك: سرفايفل أسيندد هي ARK مصنوعة من جديد برسوم أجمل بكثير. تستيقظ على جزيرة بلا شيء، ثم تبني وتصطاد وتروّض مئات الديناصورات والمخلوقات.',
+    ],
+    points: [
+      [
+        'Ride the animals you tame, on land or in the air',
+        'Build a tribe with friends',
+        'Alone, on the same screen or online',
+        'Still in early access: the makers keep adding to it',
+      ],
+      [
+        'اركب ما تروّضه على الأرض أو في الجو',
+        'كوّن قبيلة مع أصدقائك',
+        'وحدك أو على نفس الشاشة أو أونلاين',
+        'ما زالت في الوصول المبكر: يواصل صنّاعها الإضافة إليها',
+      ],
+    ],
+    gb: 180,
+    tags: [SURVIVAL, OPEN, ONLINE, COOP],
+  },
+  {
+    id: 1149460,
+    name: ['ICARUS', 'إيكاروس'],
+    line: ['A beautiful planet that wants you gone.', 'كوكب جميل يريد التخلص منك.'],
+    about: [
+      'In ICARUS you drop from a space station to a wild planet where even the air is dangerous. Hunt, build and get through storms and fires, alone or with up to eight players.',
+      'في إيكاروس تهبط من محطة فضائية إلى كوكب بري حتى هواؤه خطر. اصطد وابنِ واصمد أمام العواصف والحرائق، وحدك أو حتى ثمانية لاعبين.',
+    ],
+    points: [
+      [
+        'Short missions or one long open world',
+        'Wild animals, storms and forest fires',
+        'Better tools and skills with time',
+      ],
+      ['مهام قصيرة أو عالم مفتوح طويل', 'حيوانات مفترسة وعواصف وحرائق غابات', 'أدوات ومهارات أفضل مع الوقت'],
+    ],
+    gb: 70,
+    tags: [SURVIVAL, OPEN, COOP],
+  },
+  {
+    id: 1172710,
+    name: ['Dune: Awakening', 'ديون: أويكنينغ'],
+    line: ['Survive the desert, and never wake the sandworm.', 'انجُ في الصحراء ولا توقظ دودة الرمل.'],
+    about: [
+      'Dune: Awakening takes you to the desert planet Arrakis from the books and films. Find water, build a home, fly an ornithopter and follow a story where Paul Atreides was never born.',
+      'تأخذك ديون: أويكنينغ إلى كوكب أراكيس الصحراوي من الكتب والأفلام. ابحث عن الماء، وابنِ بيتًا، وقُد الأورنيثوبتر، وتابع قصة لم يولد فيها بول أتريدس.',
+    ],
+    points: [
+      [
+        'Huge sandworms that hear your steps',
+        'Learn from Swordmasters and the Bene Gesserit',
+        'Alone or with friends',
+      ],
+      ['ديدان رمل ضخمة تسمع خطواتك', 'تعلّم من سادة السيف والبيني جيسيريت', 'وحدك أو مع أصدقائك'],
+    ],
+    gb: 60,
+    adults: true,
+    tags: [SURVIVAL, OPEN, COOP],
+  },
+  {
+    id: 2661300,
+    name: ['Grounded 2', 'غراوندد 2'],
+    line: ['Small as an ant, in a park full of monsters.', 'صغير كنملة في حديقة مليئة بالوحوش.'],
+    about: [
+      'In Grounded 2 you are shrunk again, and this time the world is a whole park. Make weapons from what you find, build a base and ride friendly insects.',
+      'في غراوندد 2 تتقلص من جديد، وهذه المرة العالم حديقة كاملة. اصنع أسلحة مما تجده، وابنِ قاعدة، واركب حشرات صديقة.',
+    ],
+    points: [
+      [
+        'Buggies: insects that carry you and fight with you',
+        'Alone or with friends online',
+        'Secrets hidden under the grass',
+        'Still in early access: the makers keep adding to it',
+      ],
+      [
+        'حشرات تحملك وتقاتل معك',
+        'وحدك أو مع أصدقائك أونلاين',
+        'أسرار مخبأة تحت العشب',
+        'ما زالت في الوصول المبكر: يواصل صنّاعها الإضافة إليها',
+      ],
+    ],
+    gb: 40,
+    tags: [SURVIVAL, OPEN, COOP],
+  },
+  {
+    id: 361420,
+    name: ['ASTRONEER', 'أسترونير'],
+    line: ['Shape whole planets with your own hands.', 'شكّل كواكب كاملة بيديك.'],
+    about: [
+      'ASTRONEER is a calm and colourful space game. Dig and shape the ground like clay, build your base and machines, and travel from planet to planet.',
+      'أسترونير لعبة فضاء هادئة وملونة. احفر الأرض وشكّلها كالطين، وابنِ قاعدتك وآلاتك، وسافر من كوكب إلى آخر.',
+    ],
+    points: [
+      [
+        'Several planets, each with its own look',
+        'Machines that do the work for you',
+        'Alone or with friends online',
+      ],
+      ['عدة كواكب لكل منها شكله', 'آلات تعمل بدلًا منك', 'وحدك أو مع أصدقائك أونلاين'],
+    ],
+    gb: 2,
+    tags: [SURVIVAL, OPEN, COOP],
   },
 ];

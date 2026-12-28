@@ -1234,7 +1234,8 @@
       "EMAIL": "Email",
       "PHONE": "Phone",
       "PASSWORD": "Password",
-      "STEAM_INVITE": "Steam invite link"
+      "STEAM_INVITE": "Steam invite link",
+      "STEAM_COUNTRY": "Steam account country"
     },
     "status": {
       "PENDING_PAYMENT": "Waiting for payment",
@@ -1308,7 +1309,7 @@
     "steam_sending": "The supplier is sending the gift",
     "steam_waiting": {
       "ACCEPT_GIFT": "Gift sent: waiting for the customer to accept it in Steam",
-      "NEW_INVITE": "The invite link did not work: waiting for a new one from the customer"
+      "NEW_INVITE": "The invite link or the account country did not work: waiting for the customer to correct it"
     }
   },
   "StoreContent": {

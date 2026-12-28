@@ -235,6 +235,29 @@ export const RACING_AND_SIMULATORS_GAMES: WrittenGame[] = [
     tags: [],
   },
   {
+    id: 3058630,
+    name: ['Assetto Corsa EVO', 'أسيتو كورسا إيفو'],
+    line: ['Real cars, real roads, real driving.', 'سيارات وطرق وقيادة حقيقية.'],
+    about: [
+      'Assetto Corsa EVO is a driving simulator that tries to feel like the real car. Drive famous tracks, or go for a free drive on the roads around the Nordschleife.',
+      'أسيتو كورسا إيفو محاكي قيادة يحاول أن يمنحك إحساس السيارة الحقيقية. قُد على حلبات مشهورة، أو تجوّل بحرية على الطرق حول حلبة نوردشلايفه.',
+    ],
+    points: [
+      [
+        'Free roam in an area built in its real size',
+        'Alone or online with other drivers',
+        'Still in early access: new cars and tracks keep coming',
+      ],
+      [
+        'تجوّل حر في منطقة مبنية بحجمها الحقيقي',
+        'وحدك أو أونلاين مع سائقين آخرين',
+        'ما زالت في الوصول المبكر: تصلها سيارات وحلبات جديدة',
+      ],
+    ],
+    gb: 100,
+    tags: [ONLINE],
+  },
+  {
     id: 646910,
     name: ['The Crew 2', 'ذا كرو 2'],
     line: ['All of America by car, boat and plane.', 'أمريكا كلها بالسيارة والقارب والطائرة.'],
@@ -552,5 +575,183 @@ export const RACING_AND_SIMULATORS_GAMES: WrittenGame[] = [
     ],
     gb: 60,
     tags: [OPEN],
+  },
+  {
+    id: 4080220,
+    name: ['EA SPORTS FC 27', 'إي إيه سبورتس FC 27'],
+    line: ['The new football season, with friends or alone.', 'موسم كرة القدم الجديد، مع أصدقائك أو وحدك.'],
+    about: [
+      "EA SPORTS FC 27 is this season's football game by EA SPORTS. Its new place, The Grounds, is a football playground where the streets meet the stadium.",
+      'إي إيه سبورتس FC 27 هي لعبة كرة القدم لهذا الموسم من EA SPORTS. مكانها الجديد The Grounds ساحة كرة يلتقي فيها الشارع بالملعب.',
+    ],
+    points: [
+      [
+        'Play against friends on the same screen or online',
+        'Greater control of the ball in every mode',
+        'Arabic is supported',
+      ],
+      ['العب ضد أصدقائك على نفس الشاشة أو أونلاين', 'تحكم أكبر في الكرة في كل طور', 'تدعم اللغة العربية'],
+    ],
+    gb: 100,
+    arabic: true,
+    account: 'EA',
+    tags: [ONLINE, COOP, ARABIC],
+  },
+  {
+    id: 4530370,
+    name: ['Football Manager 27', 'فوتبول مانجر 27'],
+    line: ['You are the coach. Every decision is yours.', 'أنت المدرب، وكل قرار بيدك.'],
+    about: [
+      'In Football Manager 27 you do not play the match, you run the club. Choose a team, buy and sell players, train them and set the plan for every match.',
+      'في فوتبول مانجر 27 لا تلعب المباراة بل تدير النادي. اختر فريقًا، واشترِ اللاعبين وبِعهم، ودرّبهم، وضع خطة كل مباراة.',
+    ],
+    points: [
+      [
+        'Give a young player his first chance, or sell the star',
+        'Change your plan while the match is on',
+        'Alone, or online against other managers',
+      ],
+      [
+        'امنح لاعبًا شابًا فرصته الأولى أو بِع النجم',
+        'غيّر خطتك أثناء المباراة',
+        'وحدك أو أونلاين ضد مدربين آخرين',
+      ],
+    ],
+    gb: 20,
+    mac: true,
+    arabic: true,
+    tags: [ONLINE, ARABIC],
+  },
+  {
+    id: 4356430,
+    name: ['NBA 2K27', 'إن بي إيه 2K27'],
+    line: [
+      'Basketball from the street court to the Hall of Fame.',
+      'كرة السلة من ملعب الشارع إلى قاعة المشاهير.',
+    ],
+    about: [
+      "NBA 2K27 is this season's basketball game. Create your own player in MyCAREER, play through NBA history against legends from five eras, or build the team you dream of.",
+      'إن بي إيه 2K27 هي لعبة كرة السلة لهذا الموسم. اصنع لاعبك في MyCAREER، والعب عبر تاريخ NBA ضد أساطير من خمس حقب، أو كوّن فريق أحلامك.',
+    ],
+    points: [
+      [
+        'Moves taken from real NBA matches',
+        'Meet friends in The City and play on its courts',
+        'Two players on the same screen, or online',
+      ],
+      [
+        'حركات مأخوذة من مباريات NBA حقيقية',
+        'قابل أصدقاءك في The City والعب على ملاعبها',
+        'لاعبان على نفس الشاشة أو أونلاين',
+      ],
+    ],
+    gb: 110,
+    account: '2K',
+    tags: [ONLINE, COOP],
+  },
+  {
+    id: 2288340,
+    name: ['ACE COMBAT 8: WINGS OF THEVE', 'إيس كومبات 8: وينغز أوف ثيف'],
+    line: ['Take the fighter jet up and become an ace.', 'حلّق بالطائرة المقاتلة وكن بطل السماء.'],
+    about: [
+      'ACE COMBAT 8 puts you in the cockpit of a fighter jet. You fight in fast air battles above beautiful clouds and live the story of a pilot and the squad beside you.',
+      'تضعك إيس كومبات 8 في قمرة طائرة مقاتلة. تخوض معارك جوية سريعة فوق غيوم جميلة وتعيش قصة طيار والسرب الذي معه.',
+    ],
+    points: [
+      [
+        'Easy to fly, exciting to fight',
+        "Story scenes seen through the pilot's eyes",
+        'Online battles in the biggest multiplayer of the series',
+      ],
+      ['طيران سهل وقتال مثير', 'مشاهد القصة بعين الطيار', 'معارك أونلاين في أكبر لعب جماعي في السلسلة'],
+    ],
+    gb: 150,
+    tags: [ONLINE, COOP],
+  },
+  {
+    id: 949230,
+    name: ['Cities: Skylines II', 'سيتيز: سكايلاينز 2'],
+    line: ['From an empty road to a city full of life.', 'من طريق فارغ إلى مدينة مليئة بالحياة.'],
+    about: [
+      'In Cities: Skylines II you build a city from the ground up. Plan the roads, bring power and water, look after the people and the money, and watch a small town become a huge city.',
+      'في سيتيز: سكايلاينز 2 تبني مدينة من الصفر. خطّط الطرق، ووفّر الكهرباء والماء، واهتم بالناس والميزانية، وشاهد بلدة صغيرة تصبح مدينة ضخمة.',
+    ],
+    points: [
+      [
+        'A living economy that answers your decisions',
+        'Build the city your own way, with no story to follow',
+        'A calm game to play alone',
+      ],
+      ['اقتصاد حي يتأثر بقراراتك', 'ابنِ المدينة على طريقتك دون قصة تلزمك', 'لعبة هادئة تلعبها وحدك'],
+    ],
+    gb: 60,
+    editions: [885642],
+    tags: [],
+  },
+  {
+    id: 2537590,
+    name: ['Microsoft Flight Simulator 2024', 'مايكروسوفت فلايت سيميولاتور 2024'],
+    line: ['Fly over the whole world, and make it your job.', 'حلّق فوق العالم كله واجعل الطيران مهنتك.'],
+    about: [
+      'Microsoft Flight Simulator 2024 lets you fly many kinds of aircraft over the whole planet. New in this one is a career: learn, take real jobs and grow as a pilot.',
+      'تتيح لك مايكروسوفت فلايت سيميولاتور 2024 قيادة أنواع كثيرة من الطائرات فوق الكوكب كله. الجديد فيها هو المسيرة المهنية: تعلّم، ونفّذ مهام حقيقية، وتطوّر كطيار.',
+    ],
+    points: [
+      [
+        'The largest fleet of the series so far',
+        'Each edition adds more aircraft',
+        'Works with a keyboard, a controller or a flight stick',
+      ],
+      [
+        'أكبر أسطول طائرات في السلسلة حتى الآن',
+        'كل نسخة تضيف طائرات أكثر',
+        'تعمل بلوحة المفاتيح أو يد التحكم أو عصا الطيران',
+      ],
+    ],
+    gb: 50,
+    account: 'Microsoft',
+    tags: [OPEN],
+  },
+  {
+    id: 3059520,
+    name: ['F1 25', 'فورمولا 1 2025'],
+    line: ['Two seasons of Formula 1 in one game.', 'موسمان من الفورمولا 1 في لعبة واحدة.'],
+    about: [
+      'F1 25 is the official Formula 1 game. This edition has the 2025 season and the 2026 Season Pack, with the new cars, teams and drivers.',
+      'فورمولا 1 2025 هي لعبة الفورمولا 1 الرسمية. تضم هذه النسخة موسم 2025 وحزمة موسم 2026 بسياراته وفرقه وسائقيه الجدد.',
+    ],
+    points: [
+      [
+        'The new teams Audi and Cadillac',
+        'The new Madrid track, MADRING',
+        'Race friends on the same screen or online',
+      ],
+      [
+        'الفريقان الجديدان أودي وكاديلاك',
+        'حلبة مدريد الجديدة MADRING',
+        'سابق أصدقاءك على نفس الشاشة أو أونلاين',
+      ],
+    ],
+    gb: 100,
+    tags: [ONLINE, COOP],
+  },
+  {
+    id: 3219030,
+    name: ['Planet Zoo 2', 'بلانيت زو 2'],
+    line: ['Build a zoo that the animals love too.', 'ابنِ حديقة حيوان تحبها الحيوانات أيضًا.'],
+    about: [
+      'In Planet Zoo 2 you build and run zoos around the world. Make a good home for every animal, and then set your animals free in large wildlife reserves.',
+      'في بلانيت زو 2 تبني حدائق حيوان حول العالم وتديرها. وفّر بيتًا مناسبًا لكل حيوان، ثم أطلق حيواناتك في محميات طبيعية واسعة.',
+    ],
+    points: [
+      [
+        'Sea animals and flying birds for the first time',
+        'Animals that behave like in nature',
+        'Free building with thousands of ideas',
+      ],
+      ['حيوانات بحرية وطيور تحلّق لأول مرة', 'حيوانات تتصرف كما في الطبيعة', 'بناء حر وأفكار لا تنتهي'],
+    ],
+    gb: 40,
+    tags: [],
   },
 ];

@@ -4,7 +4,7 @@ declare type OrderStatus =
 declare type OrderAttemptStatus = "PROCESSING" | "COMPLETED" | "FAILED" | "REJECTED" | "UNKNOWN";
 
 declare type OrderFieldKind =
-  "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD" | "STEAM_INVITE";
+  "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD" | "STEAM_INVITE" | "STEAM_COUNTRY";
 
 /** A row of the orders list */
 declare type OrderListItem = {

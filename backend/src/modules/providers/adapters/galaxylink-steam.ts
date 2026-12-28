@@ -1,6 +1,7 @@
 import { realPurchases } from '../../../config/env';
 import { GalaxyLinkError, NAME, call, get } from './galaxylink-client';
 import { priceJumped, result, writeFailure } from './orders';
+import { steamRegionOf } from './steam-countries';
 import type { CheckOrderInput, OrderResult, PlaceOrderInput } from './types';
 import { ProviderError, absoluteUrl, bool, decimal, int, isObject, pickArray, str } from './utils';
 
@@ -113,13 +114,41 @@ export async function gamesByIds(
   return pickArray(body.items, []).flatMap((r) => toGame(r, region) ?? []);
 }
 
-/** The edition's price and stock now. Throws when it can't be bought, or costs more than maxIncreasePct above ours */
-async function liveEdition(
-  base: string,
-  { sku, expectedPrice, maxIncreasePct }: Pick<PlaceOrderInput, 'sku' | 'expectedPrice' | 'maxIncreasePct'>,
-) {
+/** The regions an edition can be bought in now */
+export async function editionRegions(base: string, sku: string): Promise<Set<string>> {
   const item = parseSteamSku(sku);
   if (!item) throw new ProviderError(NAME, `not a Steam game: ${sku}`);
+  // No region asked for: every one comes back
+  const body = await call(base, '/steam-gifts/apps/batch', {
+    body: { app_ids: [item.appId] },
+    read: true,
+    quick: true,
+  });
+  if (!Array.isArray(body.items)) throw new ProviderError(NAME, 'unexpected answer');
+  const pack = pickArray(body.items, [])
+    .flatMap((game) => pickArray(game.packages, []))
+    .find((p) => int(p.package_id) === item.packageId);
+  return new Set(
+    pickArray(pack?.prices, []).flatMap((p) => {
+      const region = str(p.region);
+      return region && bool(p.in_stock) === true && Number(decimal(p.price)) > 0 ? [region] : [];
+    }),
+  );
+}
+
+/** The edition's price and stock now, in the region of the customer's account. Throws when it can't be bought, or costs more than maxIncreasePct above ours */
+async function liveEdition(
+  base: string,
+  {
+    sku,
+    fields,
+    expectedPrice,
+    maxIncreasePct,
+  }: Pick<PlaceOrderInput, 'sku' | 'fields' | 'expectedPrice' | 'maxIncreasePct'>,
+) {
+  const saved = parseSteamSku(sku);
+  if (!saved) throw new ProviderError(NAME, `not a Steam game: ${sku}`);
+  const item = { ...saved, region: steamRegionOf(fields.steamCountry ?? '') ?? saved.region };
   const [game] = await gamesByIds(base, [item.appId], item.region, { quick: true });
   const edition = game?.editions.find((e) => e.packageId === item.packageId);
   if (!edition?.price) throw new ProviderError(NAME, 'the game is no longer sold in this region');
@@ -135,7 +164,7 @@ async function liveEdition(
 /** Before the customer pays: still sold, at our price, and our balance covers it */
 export async function quoteGift(
   base: string,
-  input: Pick<PlaceOrderInput, 'sku' | 'expectedPrice' | 'maxIncreasePct'>,
+  input: Pick<PlaceOrderInput, 'sku' | 'fields' | 'expectedPrice' | 'maxIncreasePct'>,
 ) {
   const [live, wallet] = await Promise.all([
     liveEdition(base, input),
@@ -151,6 +180,8 @@ export async function quoteGift(
 const ORDER_EXISTS = -22;
 const ORDER_NOT_FOUND = -44;
 const BAD_INVITE = -167;
+/** Refunded because of what the customer gave: the link, or a country that isn't the account's */
+const CUSTOMER_FIXES = ['INVALID_INVITE_LINK', 'TRANSACTION_CREATION_FAILED'];
 /** Refused before anything was charged */
 const REFUSED = new Set([-20, -21, -23, -24, -50, -51, -161, -164, -165, -166]);
 
@@ -171,7 +202,7 @@ function fromInfo(body: Record<string, unknown>): OrderResult {
     return result('FAILED', {
       ...extra,
       error: error ?? 'GalaxyLink cancelled the gift and refunded it',
-      ...(code === 'INVALID_INVITE_LINK' && { waitingFor: 'NEW_INVITE' as const }),
+      ...(code && CUSTOMER_FIXES.includes(code) && { waitingFor: 'NEW_INVITE' as const }),
     });
   return result('PROCESSING', { ...extra, error });
 }

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { LockIcon, MailIcon, PencilIcon, UserRoundIcon } from "lucide-react";
 import { cn } from "cn";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { IconInput } from "@/components/features/auth/icon-input";
 import { localPhone, PhoneInput } from "@/components/features/auth/phone-input";
@@ -48,6 +48,7 @@ import RegisterForm from "../../(auth)/_components/register-form";
 import { DoubleEach, DoubleTotal } from "@/components/features/product/package-options";
 import { PriceSummary } from "./price-summary";
 import { productPath } from "@/lib/utils/product-path";
+import { steamCountryName } from "@/lib/utils/steam-countries";
 import type { ProductView } from "@/components/features/product/to-product-view";
 
 /*
@@ -88,6 +89,7 @@ export default function CheckoutView({
   const t = useTranslations("Store.checkout");
   const ts = useTranslations("Store");
   const tp = useTranslations("Store.product");
+  const locale = useLocale();
   const ta = useTranslations("Store.auth");
   const tn = useTranslations("Store.payNames");
 
@@ -225,6 +227,11 @@ export default function CheckoutView({
           ? "••••••••"
           : (f.kind === "SERVER_ID" && draft.serverName) || draft.fields[f.kind],
     }))
+    .concat(
+      draft.fields.STEAM_COUNTRY
+        ? [{ label: tp("fields.STEAM_COUNTRY"), value: steamCountryName(draft.fields.STEAM_COUNTRY, locale) }]
+        : [],
+    )
     .filter((r): r is { label: string; value: string } => Boolean(r.value));
 
   // The password lives in memory only: after a reload or in a new tab it has to be typed again (an order already made

@@ -358,4 +358,30 @@ export const INDIE_GAMES: WrittenGame[] = [
     mac: true,
     tags: [],
   },
+  {
+    id: 2868840,
+    name: ['Slay the Spire 2', 'سلاي ذا سباير 2'],
+    line: ['The Spire is open again, and hungrier.', 'فُتح البرج من جديد، وهو أشد جوعًا.'],
+    about: [
+      'Slay the Spire 2 is the second part of the famous card game. Build a deck, climb a tower that is never the same twice, and this time you can bring friends.',
+      'سلاي ذا سباير 2 هي الجزء الثاني من لعبة البطاقات الشهيرة. كوّن مجموعتك وتسلّق برجًا لا يتكرر أبدًا، وهذه المرة يمكنك أن تصحب أصدقاءك.',
+    ],
+    points: [
+      [
+        'New characters beside the ones you know',
+        'Climb alone or with friends online',
+        'New cards, relics and enemies',
+        'Still in early access: the makers keep adding to it',
+      ],
+      [
+        'شخصيات جديدة بجانب التي تعرفها',
+        'تسلّق وحدك أو مع أصدقائك أونلاين',
+        'بطاقات وآثار وأعداء جدد',
+        'ما زالت في الوصول المبكر: يواصل صنّاعها الإضافة إليها',
+      ],
+    ],
+    gb: 4,
+    mac: true,
+    tags: [COOP],
+  },
 ];

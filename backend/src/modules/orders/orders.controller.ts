@@ -47,8 +47,8 @@ export async function payLink(req: Request, res: Response) {
 }
 
 export async function sendSteamInvite(req: Request, res: Response) {
-  const { inviteUrl } = steamInviteBody.parse(req.body);
-  res.json(await ordersService.sendSteamInvite(req.user!.id, id(req), inviteUrl));
+  const { inviteUrl, country } = steamInviteBody.parse(req.body);
+  res.json(await ordersService.sendSteamInvite(req.user!.id, id(req), inviteUrl, country));
 }
 
 export async function cancelMine(req: Request, res: Response) {
@@ -79,6 +79,10 @@ export async function review(req: Request, res: Response) {
 }
 export async function servers(req: Request, res: Response) {
   res.json(await ordersService.servers(serversQuery.parse(req.query).packageId, isStaff(req)));
+}
+
+export async function steamCountries(req: Request, res: Response) {
+  res.json(await ordersService.steamCountries(serversQuery.parse(req.query).packageId, isStaff(req)));
 }
 
 // Admin

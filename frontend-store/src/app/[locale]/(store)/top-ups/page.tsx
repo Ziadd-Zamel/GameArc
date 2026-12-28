@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import AllProducts, { ALL_PRODUCTS_LIMIT } from "@/components/features/catalogue/all-products";
+import AllProducts from "@/components/features/catalogue/all-products";
+import { ALL_PRODUCTS_LIMIT } from "@/components/features/catalogue/all-products-limit";
 import ProductRail from "@/components/features/catalogue/product-rail";
 import { getStoreHome } from "@/lib/api/home.api";
 import { getAllOfKind, getStoreProducts } from "@/lib/api/product.api";
@@ -18,7 +19,8 @@ import TopupsHero from "./_components/topups-hero";
 /*
  * /top-ups: the games that are topped up directly. A moving wall of them behind the title and a large search, "top up
  * again" for signed-in customers, the top selling ones (chosen in the dashboard: Pages, Home, Top-ups), the anime ones
- * (from the product's category; hidden when there are too few), then every game, 15 a page.
+ * (from the product's category; hidden when there are too few), then every game, 15 a page, with a search for
+ * top-ups only (?q=, not indexed).
  */
 const ANIME = ["gacha-anime"];
 /** Fewer than this is not worth a row of its own */
@@ -35,23 +37,29 @@ type Props = {
 const readPage = (query: Record<string, string | undefined>) =>
   Math.max(1, Math.floor(Number(query.page)) || 1);
 
+const readSearch = (query: Record<string, string | undefined>) => (query.q ?? "").trim().slice(0, 80);
+
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "Store.topupsPage" });
+  const query = await searchParams;
   return getCatalogueMetadata({
     locale,
     path: "top-ups",
     title: t("metaTitle"),
     description: t("metaDescription"),
-    page: readPage(await searchParams),
+    page: readPage(query),
+    index: !readSearch(query),
   });
 }
 
 export default async function TopupsPage({ params, searchParams }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const page = readPage(await searchParams);
+  const query = await searchParams;
+  const page = readPage(query);
+  const q = readSearch(query);
 
   // Translation
   const t = await getTranslations("Store.topupsPage");
@@ -59,7 +67,9 @@ export default async function TopupsPage({ params, searchParams }: Props) {
 
   // Page data: this page of the list, and every one for the banner and the rows above it (stays on the server)
   const [[list, error], [products, allError], [home]] = await Promise.all([
-    catchError(() => getStoreProducts({ kind: "TOPUP", page, limit: ALL_PRODUCTS_LIMIT })),
+    catchError(() =>
+      getStoreProducts({ kind: "TOPUP", page, limit: ALL_PRODUCTS_LIMIT, ...(q ? { q } : {}) }),
+    ),
     catchError(() => getAllOfKind("TOPUP")),
     catchError(() => getStoreHome()),
   ]);
@@ -75,7 +85,7 @@ export default async function TopupsPage({ params, searchParams }: Props) {
   const url = pagedUrl(absoluteUrl(locale, "top-ups"), page);
   return (
     <div className="flex w-full flex-1 flex-col bg-page">
-      {list.data.length ? (
+      {list.data.length && !q ? (
         <JsonLd
           data={buildCollectionPageJsonLd({
             locale,
@@ -112,7 +122,7 @@ export default async function TopupsPage({ params, searchParams }: Props) {
         products={row(ANIME)}
         locale={locale}
       />
-      <AllProducts path="/top-ups" list={list} title={t("all")} />
+      <AllProducts kind="TOPUP" initial={{ q, page, data: list }} />
     </div>
   );
 }

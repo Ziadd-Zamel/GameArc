@@ -1,4 +1,15 @@
-import { ARABIC, COOP, HORROR, ONLINE, OPEN, RPG, STORY, SURVIVAL, type WrittenGame } from '../famous-games';
+import {
+  ARABIC,
+  COOP,
+  FIGHT,
+  HORROR,
+  ONLINE,
+  OPEN,
+  RPG,
+  STORY,
+  SURVIVAL,
+  type WrittenGame,
+} from '../famous-games';
 
 /** Facts from each game's Steam page, read on 27 December 2026 */
 export const SHOOTERS_GAMES: WrittenGame[] = [
@@ -1207,5 +1218,274 @@ export const SHOOTERS_GAMES: WrittenGame[] = [
     adults: true,
     editions: [1175936, 1175937, 1175938],
     tags: [OPEN, STORY, SURVIVAL, HORROR, ARABIC],
+  },
+  {
+    id: 3932890,
+    name: ['Escape from Tarkov', 'إسكيب فروم تاركوف'],
+    line: ['Go in, take what you can, and get out alive.', 'ادخل، خذ ما تستطيع، واخرج حيًا.'],
+    about: [
+      'Escape from Tarkov is a very hard and realistic shooter. You enter a raid with your own gear and look for more, but if you die before the exit you lose what you carried.',
+      'إسكيب فروم تاركوف لعبة تصويب واقعية وصعبة جدًا. تدخل الغارة بمعداتك وتبحث عن المزيد، لكن إن متّ قبل المخرج خسرت ما تحمله.',
+    ],
+    points: [
+      [
+        'Weapons you build part by part',
+        'Real players and Scavs in every raid',
+        'Alone or with your group online',
+      ],
+      ['أسلحة تركّبها قطعة قطعة', 'لاعبون حقيقيون وسكافز في كل غارة', 'وحدك أو مع مجموعتك أونلاين'],
+    ],
+    gb: 80,
+    account: 'Battlestate Games',
+    tags: [ONLINE],
+  },
+  {
+    id: 2272360,
+    name: ['Warhammer 40,000: Dawn of War IV', 'وارهامر 40,000: داون أوف وور 4'],
+    line: ['Lead whole armies in the dark far future.', 'قُد جيوشًا كاملة في مستقبل بعيد مظلم.'],
+    about: [
+      'Dawn of War IV brings the strategy series back to its roots. Build your base, lead one of four armies and win huge battles in a campaign of more than 70 missions.',
+      'تعيد داون أوف وور 4 سلسلة الاستراتيجية إلى جذورها. ابنِ قاعدتك، وقُد واحدًا من أربعة جيوش، واربح معارك ضخمة في حملة من أكثر من 70 مهمة.',
+    ],
+    points: [
+      [
+        'The Adeptus Mechanicus for the first time in the series',
+        'Play Last Stand and Skirmish again and again',
+        'With friends or against players online',
+      ],
+      [
+        'الأديبتوس ميكانيكوس لأول مرة في السلسلة',
+        'العب طوري Last Stand وSkirmish مرات كثيرة',
+        'مع أصدقائك أو ضد لاعبين أونلاين',
+      ],
+    ],
+    gb: 125,
+    tags: [COOP, ONLINE],
+  },
+  {
+    id: 1361210,
+    name: ['Warhammer 40,000: Darktide', 'وارهامر 40,000: داركتايد'],
+    line: ['Four friends against an endless crowd of enemies.', 'أربعة أصدقاء ضد حشود لا تنتهي.'],
+    about: [
+      'In Darktide you and up to three others fight through the city of Tertium, which has fallen to a dark enemy. Every mission is a storm of guns, axes and chainswords.',
+      'في داركتايد تقاتل أنت وثلاثة آخرون عبر مدينة تيرتيوم التي سقطت في يد عدو مظلم. كل مهمة عاصفة من الأسلحة والفؤوس وسيوف المناشير.',
+    ],
+    points: [
+      [
+        'Made for playing in a team online',
+        'Different classes, each with its own style',
+        'From the makers of Vermintide',
+      ],
+      ['مصممة للعب في فريق أونلاين', 'فئات مختلفة لكل منها أسلوبها', 'من صنّاع Vermintide'],
+    ],
+    gb: 100,
+    tags: [COOP],
+  },
+  {
+    id: 3010850,
+    name: ['Gears of War: E-Day', 'جيرز أوف وور: إي داي'],
+    line: ['The first day of the war, when the ground opened.', 'اليوم الأول من الحرب، يوم انشقت الأرض.'],
+    about: [
+      'Gears of War: E-Day goes back 14 years before the first game. Marcus Fenix and Dom Santiago fight in a city as the Locust come up from under the ground.',
+      'تعود جيرز أوف وور: إي داي 14 عامًا قبل اللعبة الأولى. يقاتل ماركوس فينيكس ودوم سانتياغو في مدينة يخرج إليها اللوكست من تحت الأرض.',
+    ],
+    points: [
+      [
+        'The story alone or with up to four players online',
+        'Horde Siege: hold on against wave after wave',
+        'A good start if you never played the series',
+      ],
+      [
+        'القصة وحدك أو حتى أربعة لاعبين أونلاين',
+        'طور Horde Siege: اصمد أمام موجة بعد موجة',
+        'بداية مناسبة إن لم تلعب السلسلة من قبل',
+      ],
+    ],
+    gb: 115,
+    arabic: true,
+    adults: true,
+    tags: [STORY, COOP, ONLINE, ARABIC],
+  },
+  {
+    id: 2806050,
+    name: ['Halo: Campaign Evolved', 'هيلو: كامبين إيفولفد'],
+    line: ['The first Halo story, built again for today.', 'قصة هيلو الأولى، مبنية من جديد لأيامنا.'],
+    about: [
+      'Halo: Campaign Evolved is a remake of the story of the first Halo. The Master Chief crashes on a strange ring in space and helps the humans who are left fight the Covenant.',
+      'هيلو: كامبين إيفولفد نسخة جديدة من قصة هيلو الأولى. تتحطم سفينة ماستر شيف على حلقة غامضة في الفضاء، فيساعد البشر الباقين على قتال الكوفننت.',
+    ],
+    points: [
+      [
+        'Three new missions with Sergeant Johnson',
+        'Up to four players online',
+        'Firefight: waves of enemies with friends',
+      ],
+      [
+        'ثلاث مهام جديدة مع الرقيب جونسون',
+        'حتى أربعة لاعبين أونلاين',
+        'طور Firefight: موجات أعداء مع أصدقائك',
+      ],
+    ],
+    gb: 100,
+    account: 'Microsoft',
+    tags: [STORY, COOP],
+  },
+  {
+    id: 3595270,
+    name: ['Call of Duty: Modern Warfare III', 'كول أوف ديوتي: مودرن وورفير 3'],
+    line: ['Captain Price against his worst enemy.', 'الكابتن برايس ضد أخطر أعدائه.'],
+    about: [
+      'Modern Warfare III goes on right after Modern Warfare II. Captain Price and Task Force 141 try to stop Makarov, and online you play fast matches or fight zombies.',
+      'تكمل مودرن وورفير 3 مباشرة بعد مودرن وورفير 2. يحاول الكابتن برايس وقوة المهام 141 إيقاف ماكاروف، وأونلاين تخوض مباريات سريعة أو تقاتل الزومبي.',
+    ],
+    points: [
+      ['A story to play alone', 'Fast online matches', 'Arabic is supported'],
+      ['قصة تلعبها وحدك', 'مباريات أونلاين سريعة', 'تدعم اللغة العربية'],
+    ],
+    arabic: true,
+    adults: true,
+    account: 'Activision',
+    tags: [STORY, ONLINE, COOP, ARABIC],
+  },
+  {
+    id: 221100,
+    name: ['DayZ', 'داي زي'],
+    line: ['One life, a big world, and nobody to trust.', 'حياة واحدة وعالم كبير ولا أحد تثق به.'],
+    about: [
+      'In DayZ you wake up with almost nothing in a land full of infected people. Find food, water and a weapon, and decide if the player in front of you is a friend.',
+      'في داي زي تستيقظ بلا شيء تقريبًا في أرض مليئة بالمصابين. ابحث عن الطعام والماء والسلاح، وقرر هل اللاعب الذي أمامك صديق.',
+    ],
+    points: [
+      [
+        'If you die, you begin again from zero',
+        'Large maps shared with many players',
+        'Every meeting is a new story',
+      ],
+      ['إن متّ تبدأ من الصفر', 'خرائط كبيرة مع لاعبين كثيرين', 'كل لقاء قصة جديدة'],
+    ],
+    gb: 25,
+    adults: true,
+    tags: [SURVIVAL, OPEN, ONLINE],
+  },
+  {
+    id: 3065800,
+    name: ['Marathon', 'ماراثون'],
+    line: ['Every run into the dark can make you stronger.', 'كل جولة في المجهول قد تجعلك أقوى.'],
+    about: [
+      'Marathon is an online shooter by Bungie on the strange world of Tau Ceti IV. Choose a body for your Runner, go in for treasure and weapons, and get out before others stop you.',
+      'ماراثون لعبة تصويب أونلاين من Bungie على عالم تاو سيتي 4 الغريب. اختر جسدًا للعدّاء، وادخل بحثًا عن الغنائم والأسلحة، واخرج قبل أن يوقفك الآخرون.',
+    ],
+    points: [
+      ['Shells with their own abilities', 'Alone or in a crew', 'Weapons you change to fit you'],
+      ['أجساد لكل منها قدراتها', 'وحدك أو ضمن فريق', 'أسلحة تعدّلها على ذوقك'],
+    ],
+    tags: [ONLINE],
+  },
+  {
+    id: 2221490,
+    name: ["Tom Clancy's The Division 2", 'توم كلانسي: ذا ديفيجن 2'],
+    line: ['Save Washington, street by street.', 'أنقذ واشنطن شارعًا بعد شارع.'],
+    about: [
+      'In The Division 2 you are an agent in Washington, D.C. after a terrible illness. Fight from cover, help the people who are left and build an agent with your own gear.',
+      'في ذا ديفيجن 2 أنت عميل في واشنطن بعد وباء رهيب. قاتل من خلف السواتر، وساعد الناجين، وابنِ عميلًا بمعداتك الخاصة.',
+    ],
+    points: [
+      [
+        'An open city that changes with the weather and the fights',
+        'Missions with up to three friends',
+        'A lot to do after the story ends',
+      ],
+      ['مدينة مفتوحة تتغير مع الطقس والمعارك', 'مهام مع حتى ثلاثة أصدقاء', 'الكثير لتفعله بعد نهاية القصة'],
+    ],
+    gb: 77,
+    arabic: true,
+    adults: true,
+    account: 'Ubisoft',
+    tags: [OPEN, COOP, ONLINE, ARABIC],
+  },
+  {
+    id: 1272080,
+    name: ['PAYDAY 3', 'باي داي 3'],
+    line: ['Plan the robbery, then see it all go wrong.', 'خطّط للسرقة ثم شاهد كل شيء ينقلب.'],
+    about: [
+      'In PAYDAY 3 up to four players rob banks and rich places in New York. Go in quietly, or put on the mask and fight your way out with the bags.',
+      'في باي داي 3 يسرق حتى أربعة لاعبين البنوك والأماكن الفاخرة في نيويورك. ادخل بهدوء، أو ضع القناع وقاتل حتى تخرج بالحقائب.',
+    ],
+    points: [
+      [
+        'Quiet or loud: every robbery has more than one way',
+        'Build your own robber with skills and looks',
+        'Best with friends online',
+      ],
+      ['بهدوء أو بضجة: لكل سرقة أكثر من طريقة', 'كوّن لصّك بمهاراته وشكله', 'أجمل مع أصدقائك أونلاين'],
+    ],
+    gb: 45,
+    adults: true,
+    tags: [COOP],
+  },
+  {
+    id: 699130,
+    name: ['World War Z', 'وورلد وور زي'],
+    line: ['Hundreds of zombies, four friends, one way out.', 'مئات الزومبي وأربعة أصدقاء ومخرج واحد.'],
+    about: [
+      'World War Z is a shooter for up to four players. Hundreds of fast zombies run at you together and climb over each other to reach you.',
+      'وورلد وور زي لعبة تصويب لحتى أربعة لاعبين. يهجم عليك مئات الزومبي السريعين معًا ويتسلقون بعضهم ليصلوا إليك.',
+    ],
+    points: [
+      [
+        'Classes with their own skills',
+        'Seen from behind or through your own eyes',
+        'With friends, or alone with computer players',
+      ],
+      ['فئات لكل منها مهاراتها', 'منظور من الخلف أو بعينيك', 'مع أصدقائك أو وحدك مع لاعبي الكمبيوتر'],
+    ],
+    gb: 50,
+    tags: [COOP, ONLINE],
+  },
+  {
+    id: 3156770,
+    name: ['Witchfire', 'ويتش فاير'],
+    line: ['Hunt the witch with guns and dark magic.', 'طارد الساحرة بالأسلحة والسحر المظلم.'],
+    about: [
+      'Witchfire is a dark fantasy shooter from the people behind Painkiller and Bulletstorm. You hunt a powerful witch, and after each trip you go home stronger or lose what you found.',
+      'ويتش فاير لعبة تصويب خيالية مظلمة من صنّاع Painkiller وBulletstorm. تطارد ساحرة قوية، وبعد كل رحلة تعود أقوى أو تخسر ما وجدته.',
+    ],
+    points: [
+      [
+        'Strong guns together with spells',
+        'Go on, or go home while you can',
+        'A game to play alone',
+        'Still in early access: the makers keep adding to it',
+      ],
+      [
+        'أسلحة قوية مع تعاويذ',
+        'أكمل أو عد ما دمت تستطيع',
+        'لعبة تلعبها وحدك',
+        'ما زالت في الوصول المبكر: يواصل صنّاعها الإضافة إليها',
+      ],
+    ],
+    gb: 55,
+    tags: [RPG],
+  },
+  {
+    id: 304390,
+    name: ['FOR HONOR', 'فور أونر'],
+    line: ['Knights, samurai and Vikings on one field.', 'فرسان وساموراي وفايكنغ في ساحة واحدة.'],
+    about: [
+      'FOR HONOR is a game of sword fights where you choose the side of every strike and block. Learn a hero well and meet other players, one against one or four against four.',
+      'فور أونر لعبة مبارزة تختار فيها اتجاه كل ضربة وصدّة. أتقن بطلًا وقابل لاعبين آخرين، واحدًا ضد واحد أو أربعة ضد أربعة.',
+    ],
+    points: [
+      [
+        'Many heroes with their own weapons',
+        'Skill decides, not only speed',
+        'A story mode and battles online',
+      ],
+      ['أبطال كثيرون لكل منهم سلاحه', 'المهارة تحسم لا السرعة وحدها', 'طور قصة ومعارك أونلاين'],
+    ],
+    gb: 90,
+    adults: true,
+    account: 'Ubisoft',
+    tags: [FIGHT, ONLINE, COOP],
   },
 ];

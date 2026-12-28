@@ -41,13 +41,13 @@ const STEPS = [
 ];
 
 const TERMS_EN = `• The game is sent as a Steam gift to the account of the invite link you give us.
-• It is for Steam accounts whose country is Egypt. Check it in Steam: Account details, Country.
+• Choose the country of your Steam account when you order. Check it in Steam: Account details, Country.
 • Check that you don't already own the game: Steam does not add it twice to one account.
 • Accept the gift in Steam as soon as it arrives. Steam returns a gift that is not accepted within 30 days.
 • After you accept the gift the order cannot be cancelled or refunded.
 • If we cannot send the game, we give your money back.`;
 const TERMS_AR = `• تُرسل اللعبة هدية على Steam إلى حساب رابط الدعوة الذي تعطيه لنا.
-• لحسابات Steam التي دولتها مصر. راجعها في Steam: تفاصيل الحساب، الدولة.
+• اختر دولة حساب Steam الخاص بك عند الطلب. راجعها في Steam: تفاصيل الحساب، الدولة.
 • تأكد أنك لا تملك اللعبة بالفعل: لا يضيف Steam نفس اللعبة مرتين إلى حساب واحد.
 • اقبل الهدية في Steam فور وصولها. يعيد Steam الهدية التي لا تُقبل خلال 30 يومًا.
 • بعد قبول الهدية لا يمكن إلغاء الطلب أو استرجاع المبلغ.
@@ -86,8 +86,9 @@ const FAQS = [
     questionEn: 'Which accounts does it work with?',
     questionAr: 'مع أي حسابات تعمل؟',
     answerEn:
-      'Steam accounts whose country is Egypt. A gift for one country cannot be accepted by an account from another price region.',
-    answerAr: 'حسابات Steam التي دولتها مصر. لا يمكن لحساب من منطقة أسعار أخرى قبول الهدية.',
+      'Steam accounts in Egypt and in the other countries of the list on this page. Choose the country of your own account: a gift for one country cannot be accepted by an account from another price region.',
+    answerAr:
+      'حسابات Steam في مصر وفي باقي الدول الموجودة في القائمة في هذه الصفحة. اختر دولة حسابك أنت: لا يمكن لحساب من منطقة أسعار أخرى قبول الهدية.',
   },
 ];
 
@@ -206,8 +207,8 @@ export function gameTexts(
         : `اشترِ لعبة ${nameAr} للكمبيوتر كهدية Steam وادفع بالجنيه المصري. الصق رابط دعوة Steam وتصل اللعبة إلى مكتبتك.`,
       imageAltEn: `${nameEn} Steam game cover`,
       imageAltAr: `غلاف لعبة ${nameAr} على ستيم`,
-      regionNoteEn: 'For Steam accounts in Egypt only.',
-      regionNoteAr: 'لحسابات Steam في مصر فقط.',
+      regionNoteEn: 'Choose the country of your Steam account before you pay.',
+      regionNoteAr: 'اختر دولة حساب Steam الخاص بك قبل الدفع.',
       noteEn: account?.en ?? null,
       noteAr: account?.ar ?? null,
       termsEn: TERMS_EN,

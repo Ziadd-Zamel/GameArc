@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { GameCard } from "@/components/features/catalogue/game-card";
+import { ProductCard } from "@/components/features/catalogue/product-card";
+import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product";
 import TitleBand from "@/components/features/layout/title-band";
 import { getStoreGames, getStoreProducts } from "@/lib/api/product.api";
 import { getCatalogueMetadata } from "@/lib/meta/get-catalogue-metadata";
@@ -13,7 +14,7 @@ import catchError from "@/lib/utils/catch-error";
 import { productPath } from "@/lib/utils/product-path";
 import GameSeries from "../../_components/game-series";
 
-/* /gift-games/series/:series: every game of one series, then the other series */
+/* /gift-games/series/:series: every game of one series, then four other series */
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ locale: string; series: string }> };
@@ -71,23 +72,30 @@ export default async function SeriesPage({ params }: Props) {
           breadcrumbs: [
             { name: ts("nav.home"), url: absoluteUrl(locale) },
             { name: ts("nav.giftGames"), url: absoluteUrl(locale, "gift-games") },
+            { name: t("series.title"), url: absoluteUrl(locale, "gift-games/series") },
             { name: found.name, url },
           ],
         })}
       />
       <TitleBand
-        crumbs={[{ label: ts("nav.giftGames"), href: "/gift-games" }]}
+        crumbs={[
+          { label: ts("nav.giftGames"), href: "/gift-games" },
+          { label: t("series.title"), href: "/gift-games/series" },
+        ]}
         title={t("series.name", { name: found.name })}
         meta={<p className="text-[15px] font-semibold text-fg-muted">{t("games", { n: found.count })}</p>}
       />
       <h2 className="sr-only">{t("list.title")}</h2>
       <ul
         aria-label={found.name}
-        className="container-page grid w-full grid-cols-2 gap-3 py-6 sm:grid-cols-3 sm:gap-4 lg:gap-5 lg:py-10 xl:grid-cols-4"
+        className="container-page grid w-full grid-cols-2 gap-x-3 gap-y-6 py-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-5 lg:gap-x-5 lg:gap-y-7 lg:py-10"
       >
         {list.data.map((p) => (
           <li key={p.id}>
-            <GameCard product={p} sizes="(min-width: 1280px) 290px, (min-width: 640px) 31vw, 46vw" />
+            <ProductCard
+              product={toCatalogueProduct(p, locale)}
+              sizes="(min-width: 1024px) 225px, (min-width: 640px) 31vw, 46vw"
+            />
           </li>
         ))}
       </ul>

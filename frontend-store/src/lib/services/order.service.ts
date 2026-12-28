@@ -37,6 +37,14 @@ export const getServersService = storeAction(
   { auth: "optional" },
 );
 
+/** The account countries a Steam game's edition can be sent to. Send the chosen one as fields.STEAM_COUNTRY */
+export const getSteamCountriesService = storeAction(
+  serversSchema,
+  (data, ctx) =>
+    api.get<SteamCountryList>("/orders/steam-countries", { query: data, ...ctx.auth, timeoutMs: 25_000 }),
+  { auth: "optional" },
+);
+
 /** What an order would cost, with its discount. Nothing is placed or held */
 export const quoteOrderService = storeAction(
   quoteSchema,
@@ -96,11 +104,10 @@ export const cancelOrderService = storeAction(
   { auth: "required" },
 );
 
-/** A new Steam invite link for my order that waits for one: the game is sent again, at no cost */
+/** A new Steam invite link, and the account's country, for my order that waits for one: the game is sent again, at no cost */
 export const sendSteamInviteService = storeAction(
   steamInviteSchema,
-  ({ id, inviteUrl }, ctx) =>
-    api.post<MyOrder>(`/orders/me/${id}/steam-invite`, { json: { inviteUrl }, ...ctx.auth }),
+  ({ id, ...json }, ctx) => api.post<MyOrder>(`/orders/me/${id}/steam-invite`, { json, ...ctx.auth }),
   { auth: "required" },
 );
 

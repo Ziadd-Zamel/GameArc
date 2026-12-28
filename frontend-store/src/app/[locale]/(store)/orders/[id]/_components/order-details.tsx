@@ -33,6 +33,7 @@ import { Link } from "@/i18n/navigation";
 import { queryKeys } from "@/lib/query/keys";
 import { toMoney } from "@/lib/utils/localize";
 import { splitCodes } from "@/lib/utils/split-codes";
+import { steamCountryName } from "@/lib/utils/steam-countries";
 import { HowTo } from "@/components/features/product/content";
 
 import { NewSteamInvite } from "./new-steam-invite";
@@ -226,7 +227,7 @@ export function OrderDetails({
                 : t(`stateText.${o.status}`, { type })}
       </Alert>
 
-      {steamStep === "NEW_INVITE" ? <NewSteamInvite id={o.id} className={card} /> : null}
+      {steamStep === "NEW_INVITE" ? <NewSteamInvite order={o} className={card} /> : null}
       {steamStep === "ACCEPT_GIFT" ? (
         <section aria-labelledby="accept-gift" className={card}>
           <h2 id="accept-gift" className="mb-4 font-heading text-[18px] font-extrabold text-fg-strong">
@@ -268,9 +269,13 @@ export function OrderDetails({
             <OrderRow label={t("method")}>{t(`methods.${type}`)}</OrderRow>
             {account.map(([kind, value]) => (
               <OrderRow key={kind} label={tp(`fields.${kind as CheckoutFieldKind}`)}>
-                <bdi dir="ltr" className="break-all tabular-nums">
-                  {value}
-                </bdi>
+                {kind === "STEAM_COUNTRY" ? (
+                  steamCountryName(value, locale)
+                ) : (
+                  <bdi dir="ltr" className="break-all tabular-nums">
+                    {value}
+                  </bdi>
+                )}
               </OrderRow>
             ))}
             {o.deliverTimes > 1 ? (

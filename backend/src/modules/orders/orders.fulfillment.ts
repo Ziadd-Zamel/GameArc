@@ -583,7 +583,7 @@ async function waitingNow(order: Order, before = order.waitingFor) {
       order,
       waitingFor === 'NEW_INVITE' ? 'order.needs_invite' : 'order.gift_sent',
       waitingFor === 'NEW_INVITE'
-        ? `Order #${order.number}: the Steam invite link does not work, waiting for a new one from the customer`
+        ? `Order #${order.number}: the Steam invite link or the account country does not work, waiting for the customer to correct it`
         : `Order #${order.number}: Steam gift sent, waiting for the customer to accept it`,
       waitingFor === 'NEW_INVITE' ? 'WARNING' : 'INFO',
     );

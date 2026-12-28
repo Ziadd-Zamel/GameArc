@@ -481,7 +481,10 @@ function Codes({ codes }: { codes: string[] }) {
 
 function Delivery({ order }: { order: OrderDetails }) {
   const t = useTranslations("Orders");
+  const locale = useLocale();
   const fields = Object.entries(order.fields) as [OrderFieldKind, string][];
+  const countryName = (code: string) =>
+    `${new Intl.DisplayNames(locale, { type: "region" }).of(code) ?? code} (${code})`;
   const done = order.status === "COMPLETED" || (order.status === "REFUNDED" && order.completedAt);
 
   return (
@@ -502,8 +505,14 @@ function Delivery({ order }: { order: OrderDetails }) {
               <div key={kind} className="rounded-xl bg-surface-neutral px-4 py-3">
                 <p className="text-xs text-weaker">{t(`field.${kind}`)}</p>
                 <div className="flex items-center justify-between gap-2">
-                  <span dir="ltr" className="truncate font-mono text-base font-semibold text-strong">
-                    {value}
+                  <span
+                    dir={kind === "STEAM_COUNTRY" ? undefined : "ltr"}
+                    className={cn(
+                      "truncate text-base font-semibold text-strong",
+                      kind !== "STEAM_COUNTRY" && "font-mono",
+                    )}
+                  >
+                    {kind === "STEAM_COUNTRY" ? countryName(value) : value}
                   </span>
                   <CopyButton value={value} />
                 </div>

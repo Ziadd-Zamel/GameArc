@@ -24,8 +24,7 @@ const FILTERS = {
 };
 type Filter = keyof typeof FILTERS;
 
-/** The biggest discount'),b=h.indexOf('/*\n * The games with the biggest');
-h=h.slice(0,a)+`/** The biggest discount: the game card, large, with the real end of Steam's sale and the button */
+/** The biggest discount of the seven: the game card, large, with the real end of Steam's sale and the button */
 function BiggestDeal({ deal }: { deal: StoreProductCard }) {
   // Translation
   const t = useTranslations("Store.giftGamesPage");
@@ -100,9 +99,16 @@ function BiggestDeal({ deal }: { deal: StoreProductCard }) {
 }
 
 /*
- * The games with the biggest discounts, by how much is off or by price. Phones: the big one, then a row to swipe.
+ * Popular games with a big discount (`popular`, the best selling first), by how much is off or by price. Where there are
+ * fewer than seven, the biggest discounts of all our games fill the places. Phones: the big one, then a row to swipe.
  */
-export default function HotDeals({ deals }: { deals: StoreProductCard[] }) {
+export default function HotDeals({
+  popular,
+  biggest,
+}: {
+  popular: StoreProductCard[];
+  biggest: StoreProductCard[];
+}) {
   // Translation
   const t = useTranslations("Store.giftGamesPage");
 
@@ -111,8 +117,15 @@ export default function HotDeals({ deals }: { deals: StoreProductCard[] }) {
   const row = React.useRef<HTMLUListElement>(null);
 
   // Variables
+  const known = new Set(popular.map((p) => p.id));
+  const deals = [...popular, ...biggest.filter((p) => !known.has(p.id))];
+  const pct = (p: StoreProductCard) => discountPct(Number(p.fromPrice), Number(p.compareAtPrice));
   const filters = (Object.keys(FILTERS) as Filter[]).filter((f) => deals.some(FILTERS[f]));
-  const [first, ...rest] = deals.filter(FILTERS[filter]).slice(0, SHOWN);
+  // The seven by how well they sell; among them the popular ones first, the biggest discount leading
+  const [first, ...rest] = deals
+    .filter(FILTERS[filter])
+    .slice(0, SHOWN)
+    .sort((a, b) => Number(known.has(b.id)) - Number(known.has(a.id)) || pct(b) - pct(a));
   if (!first) return null;
 
   return (

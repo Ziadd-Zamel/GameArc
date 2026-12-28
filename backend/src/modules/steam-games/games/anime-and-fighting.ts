@@ -423,6 +423,67 @@ export const ANIME_AND_FIGHTING_GAMES: WrittenGame[] = [
     tags: [RPG, STORY, FIGHT, ARABIC],
   },
   {
+    id: 2909400,
+    name: ['FINAL FANTASY VII REBIRTH', 'فاينل فانتسي 7 ريبيرث'],
+    line: [
+      'Cloud leaves the city, and the whole world waits.',
+      'يغادر كلاود المدينة والعالم كله في انتظاره.',
+    ],
+    about: [
+      'FINAL FANTASY VII REBIRTH is the second game of the remake trilogy. Cloud and his friends leave Midgar and follow Sephiroth across a wide and beautiful world.',
+      'فاينل فانتسي 7 ريبيرث هي الثانية في ثلاثية الريميك. يغادر كلاود وأصدقاؤه ميدغار ويتبعون سيفيروث عبر عالم واسع وجميل.',
+    ],
+    points: [
+      [
+        'Ride a chocobo across open land',
+        'Fast fights with your whole team',
+        'It continues the story of REMAKE, so play that one first',
+      ],
+      ['اركب التشوكوبو عبر أراضٍ مفتوحة', 'قتال سريع مع فريقك كله', 'تكمل قصة REMAKE، فالأفضل أن تلعبها أولًا'],
+    ],
+    gb: 155,
+    tags: [RPG, OPEN, STORY],
+  },
+  {
+    id: 3259780,
+    name: ['FINAL FANTASY RESONANCE', 'فاينل فانتسي ريزونانس'],
+    line: ['The old Final Fantasy feeling in new light.', 'روح فاينل فانتسي القديمة بضوء جديد.'],
+    about: [
+      'FINAL FANTASY RESONANCE goes back to the pixel pictures of the first games and makes them much more beautiful. It is a new story with crystals, airships and battles in turns.',
+      'تعود فاينل فانتسي ريزونانس إلى رسوم البكسل في الألعاب الأولى وتجعلها أجمل بكثير. إنها قصة جديدة فيها البلورات والسفن الطائرة والمعارك بالأدوار.',
+    ],
+    points: [
+      [
+        'Find the weak side of an enemy to win more turns',
+        'Call on Visions to help you in battle',
+        'A story to play alone',
+      ],
+      ['اكتشف ضعف العدو لتكسب أدوارًا أكثر', 'استدعِ Visions لتساعدك في المعركة', 'قصة تلعبها وحدك'],
+    ],
+    gb: 15,
+    tags: [RPG, STORY],
+  },
+  {
+    id: 2552430,
+    name: ['KINGDOM HEARTS -HD 1.5+2.5 ReMIX-', 'كينغدوم هارتس 1.5 و2.5'],
+    line: ['Disney worlds, a big key and a bigger heart.', 'عوالم ديزني ومفتاح كبير وقلب أكبر.'],
+    about: [
+      'KINGDOM HEARTS -HD 1.5+2.5 ReMIX- is a collection of six KINGDOM HEARTS stories in HD. Sora, Donald and Goofy travel between Disney worlds to save them from the dark.',
+      'كينغدوم هارتس 1.5 و2.5 مجموعة من ست قصص من السلسلة بجودة HD. يسافر سورا ودونالد وغوفي بين عوالم ديزني لينقذوها من الظلام.',
+    ],
+    points: [
+      [
+        'The best place to begin the series',
+        'Fast fights with the Keyblade',
+        'Hours of story in one purchase',
+      ],
+      ['أفضل مكان لبدء السلسلة', 'قتال سريع بسيف المفتاح', 'ساعات طويلة من القصة في شراء واحد'],
+    ],
+    gb: 60,
+    editions: [916836],
+    tags: [RPG, STORY],
+  },
+  {
     id: 2161700,
     name: ['Persona 3 Reload', 'بيرسونا 3 ريلود'],
     line: ['There is a hidden hour between one day and the next.', 'هناك ساعة مخفية بين اليوم والذي يليه.'],

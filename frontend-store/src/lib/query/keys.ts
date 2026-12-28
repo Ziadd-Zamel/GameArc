@@ -12,6 +12,7 @@ export const queryKeys = {
     accounts: (productId: string) => ["orders", "accounts", productId] as const,
     quote: (input: object, userId: string | null) => ["orders", "quote", input, userId] as const,
   },
+  steamCountries: (packageId: string) => ["steam-countries", packageId] as const,
   servers: (packageId: string) => ["servers", packageId] as const,
   catalog: {
     all: ["catalog"] as const,

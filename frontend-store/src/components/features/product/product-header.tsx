@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { ClockIcon, Gamepad2Icon, GiftIcon, InfoIcon, KeyRoundIcon, ZapIcon } from "lucide-react";
+import { ClockIcon, Gamepad2Icon, GiftIcon, GlobeIcon, InfoIcon, KeyRoundIcon, ZapIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "cn";
 
@@ -84,6 +84,9 @@ const chip =
 const onDark =
   "group-data-[tone=banner]/ph:bg-white/14 group-data-[tone=banner]/ph:text-white group-data-[tone=banner]/ph:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)] group-data-[tone=banner]/ph:backdrop-blur-[8px]";
 
+/** Sold everywhere */
+const WORLD = /^(GLB|GLOBAL|WW)$/i;
+
 /** The product's facts as chips. Put inside a ProductHeader for the white-on-banner look. */
 function ProductChips({
   kind,
@@ -96,7 +99,7 @@ function ProductChips({
   /** A login top-up (the product asks for the game account password): said plainly, never "direct" */
   login?: boolean;
   regions: Region[];
-  /** chips: the pills; eyebrow: the phone card's: the product card's badge, then its flags and how many regions */
+  /** chips: the pills; eyebrow: the phone card's: the product card's badge, then a pill like it with where it works */
   variant?: "chips" | "eyebrow";
   className?: string;
 }) {
@@ -108,29 +111,40 @@ function ProductChips({
     ...regions.filter((r) => !AREA.test(r.code)),
     ...regions.filter((r) => AREA.test(r.code)),
   ].slice(0, 4);
+  // Sold everywhere: a globe, not a flag
+  const everywhere = regions.length === 1 && WORLD.test(regions[0].code);
   if (variant === "eyebrow")
     return (
-      <div className={cn("flex flex-col items-start gap-2", className)}>
+      <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
         <KindBadge
           kind={kind}
           login={login}
           className="h-[22px] shadow-[0_0_0_1px_rgb(11_31_61/0.08),0_2px_8px_rgb(4_12_32/0.16)]"
         />
+        {/* The same white pill, so the two read as one row; two flags at most (none on the smallest
+            phones when there are several), so they stay on one line */}
         {regions.length ? (
-          <span className="flex items-center gap-1.5 text-[13px] leading-5 font-semibold text-fg-muted [--card-ring:var(--bg-surface)] group-data-[tone=banner]/ph:text-white/85 group-data-[tone=banner]/ph:[--card-ring:var(--color-navy)]">
+          <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-white/92 ps-[5px] pe-[7px] text-[12px] leading-none font-bold whitespace-nowrap text-navy shadow-[0_0_0_1px_rgb(11_31_61/0.08),0_2px_8px_rgb(4_12_32/0.16)]">
             <span className="sr-only">{t("region")}: </span>
-            <span aria-hidden className="flex flex-none items-center">
-              {flags.map((r, i) => (
-                <RegionMark
-                  key={r.code}
-                  code={r.code}
-                  className={cn(
-                    "relative h-[13.5px] w-[18px] rounded-[3px] shadow-[0_0_0_1px_var(--card-ring)] not-first:-ms-[2.5px]",
-                    ["z-[4]", "z-[3]", "z-[2]", "z-[1]"][i],
-                  )}
-                />
-              ))}
-            </span>
+            {everywhere ? (
+              <GlobeIcon aria-hidden className="size-3.5 flex-none stroke-[2.4] text-royal" />
+            ) : (
+              <span
+                aria-hidden
+                className={cn("flex flex-none items-center", regions.length > 1 && "max-[379px]:hidden")}
+              >
+                {flags.slice(0, 2).map((r, i) => (
+                  <RegionMark
+                    key={r.code}
+                    code={r.code}
+                    className={cn(
+                      "relative h-3 w-4 rounded-[2.5px] shadow-[0_0_0_1px_white] not-first:-ms-[2.5px]",
+                      ["z-[2]", "z-[1]"][i],
+                    )}
+                  />
+                ))}
+              </span>
+            )}
             {regions.length > 1 ? t("regions", { n: regions.length }) : regions[0].name}
           </span>
         ) : null}
@@ -159,7 +173,14 @@ function ProductChips({
       {regions.length ? (
         <li className={cn(chip, onDark)}>
           <span className="sr-only">{t("region")}: </span>
-          <RegionList regions={regions} variant="summary" />
+          {everywhere ? (
+            <>
+              <GlobeIcon aria-hidden />
+              {regions[0].name}
+            </>
+          ) : (
+            <RegionList regions={regions} variant="summary" />
+          )}
         </li>
       ) : null}
     </ul>

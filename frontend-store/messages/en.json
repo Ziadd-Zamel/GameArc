@@ -476,7 +476,8 @@
         "EMAIL": "Account email",
         "PHONE": "Account mobile number",
         "PASSWORD": "Account password",
-        "STEAM_INVITE": "Steam invite link"
+        "STEAM_INVITE": "Steam invite link",
+        "STEAM_COUNTRY": "Steam account country"
       },
       "server": {
         "choose": "Choose the server",
@@ -550,9 +551,9 @@
         "removed": "Forgotten"
       },
       "editionTitle": "Choose an edition",
+      "editionOne": "Edition",
       "metaTitleSteam": "{name} for PC on Steam in Egypt (EGP) · GameArc",
       "invalidSteam": "This is not a Steam invite link. It starts with https://s.team/p/",
-      "confirmSteam": "Confirm both points before you buy",
       "steam": {
         "title": "Your Steam account",
         "label": "Steam invite link",
@@ -563,9 +564,31 @@
           "copy": "Under Quick Invite, copy the link and paste it here",
           "never": "We never ask for your Steam password."
         },
-        "confirm": "Before you buy",
-        "egypt": "The country of my Steam account is Egypt",
-        "notOwned": "I don't already have this game on that account"
+        "before": "Before you buy",
+        "egypt": {
+          "title": "Your account is set to Egypt",
+          "text": "The gift is for Steam accounts in Egypt. An account of another country cannot accept it."
+        },
+        "notOwned": {
+          "title": "You don't have the game yet",
+          "text": "Steam does not accept a gift of a game that is already on your account."
+        },
+        "country": {
+          "label": "Steam account country",
+          "choose": "Choose the country",
+          "search": "Search for your country",
+          "none": "This game is not sold in that country",
+          "hint": "Find it in Steam: Account details, then Store country.",
+          "groups": {
+            "mena": "Middle East and North Africa",
+            "popular": "Popular countries",
+            "more": "More countries"
+          }
+        },
+        "match": {
+          "title": "The country matches your account",
+          "text": "The gift does not arrive if your account is in another country than the one you chose."
+        }
       },
       "game": {
         "screenshots": "Screenshots",
@@ -575,45 +598,12 @@
         "close": "Close",
         "previous": "Previous screenshot",
         "next": "Next screenshot",
-        "details": "Game details",
-        "arabic": "Arabic",
-        "arabicFull": "Text and voices",
-        "arabicText": "Text (menus and subtitles)",
-        "arabicNone": "Not supported",
-        "languages": "Other languages",
-        "modes": "How you play",
-        "mode": {
-          "SINGLE": "Alone",
-          "ONLINE_COOP": "With friends online",
-          "ONLINE_PVP": "Against players online",
-          "LOCAL": "On one screen",
-          "MMO": "Big online world",
-          "CROSS_PLATFORM": "With other devices",
-          "MULTI": "With other players"
-        },
-        "reviews": "Steam reviews",
-        "reviewsValue": "{percent}% positive ({count, number})",
-        "metacritic": "Metacritic",
-        "age": "Age rating",
-        "ageValue": "PEGI {age}+",
-        "controller": "Controller",
-        "controllerValue": {
-          "FULL": "Works fully",
-          "PARTIAL": "Works partly"
-        },
-        "systems": "Works on",
-        "system": {
-          "windows": "Windows",
-          "mac": "Mac",
-          "linux": "Linux"
-        },
-        "developer": "Developer",
-        "released": "Release date",
         "pc": "Can my PC run it?",
         "pcHint": "Compare these with your own computer before you buy.",
         "minimum": "Minimum",
         "recommended": "Recommended",
         "part": {
+          "label": "Part",
           "os": "System",
           "processor": "Processor",
           "memory": "Memory (RAM)",
@@ -622,8 +612,7 @@
           "directx": "DirectX",
           "network": "Internet",
           "notes": "Notes"
-        },
-        "comma": ", "
+        }
       }
     },
     "checkout": {
@@ -714,7 +703,7 @@
         "CANCELED": "Cancelled",
         "REFUSED": "Payment not completed",
         "ACCEPT_GIFT": "Accept it in Steam",
-        "NEW_INVITE": "Needs a new link"
+        "NEW_INVITE": "Needs a correction"
       },
       "total": "Total",
       "date": "Ordered on",
@@ -797,11 +786,11 @@
       "steam": {
         "title": {
           "ACCEPT_GIFT": "Your game was sent: accept it in Steam",
-          "NEW_INVITE": "Your Steam link did not work"
+          "NEW_INVITE": "We could not send your game"
         },
         "text": {
           "ACCEPT_GIFT": "Accept it soon: Steam takes back a gift that is not accepted within 30 days",
-          "NEW_INVITE": "Send a new one and we send the game again. You do not pay again"
+          "NEW_INVITE": "Check your account country and send a new link: we send the game again and you do not pay again"
         },
         "howTitle": "How to accept your game",
         "how": {
@@ -809,7 +798,7 @@
           "friend": "If there is a friend request from us, accept it",
           "accept": "Open the gift from your notifications and accept it into your library"
         },
-        "newLink": "Send a new invite link",
+        "newLink": "Correct your Steam details",
         "send": "Send the game again"
       }
     },
@@ -967,6 +956,9 @@
         "text": "Anime games and open worlds"
       },
       "all": "All top-up games",
+      "searchPlaceholder": "Search for a game…",
+      "searchLabel": "Search the top-ups",
+      "showAll": "Show all games",
       "search": "Search for a game",
       "again": "Top up again",
       "heading": "Game <slab>top-ups</slab>",
@@ -1007,12 +999,6 @@
       "metaTitle": "Steam games as gifts in Egypt, paid in EGP · GameArc",
       "metaDescription": "Buy PC games on Steam in Egypt and pay in Egyptian pounds. The game arrives as a gift to your Steam account and stays in your library.",
       "title": "Steam games as gifts",
-      "budget": {
-        "all": "All prices",
-        "low": "Under EGP 200",
-        "mid": "EGP 200 – 500",
-        "high": "Over EGP 500"
-      },
       "howTitle": "How does the game reach you?",
       "how": {
         "link": {
@@ -1028,8 +1014,7 @@
           "text": "We add you as a friend and send the game as a gift. Accept it and it is in your library."
         }
       },
-      "egypt": "For Steam accounts whose country is Egypt. Check that you don’t already own the game.",
-      "best": "Steam best seller",
+      "egypt": "Choose the country of your Steam account when you buy, and check that you don’t already own the game.",
       "positive": "{n}% positive on Steam",
       "buy": "Buy as a gift",
       "rank": "#{n} in Steam sales in Egypt",
@@ -1041,7 +1026,7 @@
         "p75": "75% off and more",
         "u200": "Under EGP 200",
         "u500": "Under EGP 500",
-        "biggest": "Biggest discount now",
+        "biggest": "Top deal",
         "ends": "Sale ends in",
         "endsLabel": "The sale ends on {date}",
         "units": {
@@ -1061,7 +1046,13 @@
         "name": "{name} games",
         "others": "Other series",
         "metaTitle": "{name} games on Steam in Egypt · GameArc",
-        "metaDescription": "{name} games as a gift to your Steam account in Egypt. Compare the prices and pay in Egyptian pounds."
+        "metaDescription": "{name} games as a gift to your Steam account in Egypt. Compare the prices and pay in Egyptian pounds.",
+        "all": "All series",
+        "search": "Search for a series",
+        "noneText": "Try another name, or see all the series.",
+        "count": "{n, plural, one {# series} other {# series}}",
+        "allMetaTitle": "Steam game series in Egypt, paid in EGP · GameArc",
+        "allMetaDescription": "All our Steam game series on one page: LEGO, Resident Evil, Assassin’s Creed and more. Open a series to see its games and their prices in EGP."
       },
       "games": "{n, plural, one {# game} other {# games}}",
       "list": {
@@ -1069,12 +1060,18 @@
         "search": "Search games",
         "searchLabel": "Search the games",
         "tags": "Game type",
-        "more": "More types",
-        "less": "Fewer types",
-        "price": "Price",
+        "price": "Price, EGP",
         "clear": "Clear filters",
         "noneTitle": "No games found",
-        "noneText": "Try another word or fewer filters."
+        "noneText": "Try another word or fewer filters.",
+        "filters": "Filters",
+        "filtersOn": "Filters, {n} chosen",
+        "from": "From",
+        "to": "To",
+        "allTags": "All types ({n})",
+        "lessTags": "Fewer types",
+        "show": "Show {n, plural, one {# game} other {# games}}",
+        "close": "Close"
       }
     },
     "showAll": "Show all"

@@ -795,4 +795,146 @@ export const ROLE_PLAYING_GAMES: WrittenGame[] = [
     gb: 145,
     tags: [STORY, FIGHT],
   },
+  {
+    id: 3751260,
+    name: ['The Blood of Dawnwalker', 'ذا بلود أوف داون ووكر'],
+    line: ['Human by day, vampire by night.', 'إنسان في النهار ومصاص دماء في الليل.'],
+    about: [
+      'The Blood of Dawnwalker takes place in Europe in the 14th century, where vampires have come out of the dark. You are Coen, half in each world, and you must save your family.',
+      'تدور ذا بلود أوف داون ووكر في أوروبا في القرن الرابع عشر بعد أن خرج مصاصو الدماء من الظلام. أنت كوين، نصفك في كل عالم، وعليك إنقاذ عائلتك.',
+    ],
+    points: [
+      [
+        'Different powers by day and by night',
+        'A story that follows your decisions',
+        'An open world to play alone',
+      ],
+      ['قدرات مختلفة في النهار والليل', 'قصة تتبع قراراتك', 'عالم مفتوح تلعبه وحدك'],
+    ],
+    gb: 60,
+    adults: true,
+    tags: [RPG, OPEN, STORY],
+  },
+  {
+    id: 1716740,
+    name: ['Starfield', 'ستارفيلد'],
+    line: ['A whole galaxy, and no fixed road.', 'مجرة كاملة بلا طريق محدد.'],
+    about: [
+      'Starfield is a space role-playing game from the makers of Skyrim and Fallout 4. Create your hero, build your ship and travel between the stars to find out what is hidden there.',
+      'ستارفيلد لعبة تقمص أدوار في الفضاء من صنّاع سكايرم وفولاوت 4. اصنع بطلك، وابنِ سفينتك، وسافر بين النجوم لتكتشف ما تخفيه.',
+    ],
+    points: [
+      [
+        'Build and change your own spaceship',
+        'Many groups to join, or to fight',
+        'A long story to play alone',
+      ],
+      ['ابنِ سفينتك وعدّلها', 'جماعات كثيرة تنضم إليها أو تقاتلها', 'قصة طويلة تلعبها وحدك'],
+    ],
+    gb: 125,
+    adults: true,
+    editions: [614726, 882249],
+    tags: [RPG, OPEN, STORY],
+  },
+  {
+    id: 2054970,
+    name: ["Dragon's Dogma 2", 'دراغونز دوغما 2'],
+    line: ['Climb the monster and hold on.', 'تسلّق الوحش وتمسّك جيدًا.'],
+    about: [
+      "In Dragon's Dogma 2 a dragon has taken your heart, and you go after it. Three helpers called Pawns walk and fight beside you, and every trip can turn into an adventure.",
+      'في دراغونز دوغما 2 أخذ تنين قلبك فتخرج في أثره. يسير ويقاتل معك ثلاثة رفاق يُسمّون البيادق، وكل رحلة قد تتحول إلى مغامرة.',
+    ],
+    points: [
+      ['Climb on huge monsters in the fight', 'Fighter, archer, wizard and more', 'Arabic is supported'],
+      ['تسلّق الوحوش الضخمة أثناء القتال', 'مقاتل ورامي سهام وساحر وغيرهم', 'تدعم اللغة العربية'],
+    ],
+    arabic: true,
+    adults: true,
+    tags: [RPG, OPEN, STORY, ARABIC],
+  },
+  {
+    id: 1449110,
+    name: ['The Outer Worlds 2', 'ذي أوتر وورلدز 2'],
+    line: ['Save the galaxy, or make a joke of it.', 'أنقذ المجرة، أو اسخر منها.'],
+    about: [
+      'The Outer Worlds 2 is a funny space role-playing game by Obsidian. You are an agent in the colony of Arcadia, where three sides fight and strange rifts eat the world.',
+      'ذي أوتر وورلدز 2 لعبة تقمص أدوار فضائية ساخرة من Obsidian. أنت عميل في مستعمرة أركاديا حيث تتصارع الأطراف وتلتهم تصدعات غريبة العالم.',
+    ],
+    points: [
+      [
+        'Your strengths and also your flaws matter',
+        'A crew with its own opinions',
+        'Your decisions change the colony',
+      ],
+      ['نقاط قوتك وعيوبك أيضًا لها أثر', 'طاقم له آراؤه', 'قراراتك تغيّر المستعمرة'],
+    ],
+    gb: 110,
+    adults: true,
+    tags: [RPG, STORY],
+  },
+  {
+    id: 1297900,
+    name: ['Gothic 1 Remake', 'غوثيك 1 ريميك'],
+    line: ['A prison with no walls, and no way out.', 'سجن بلا جدران ولا مخرج.'],
+    about: [
+      'Gothic 1 Remake builds the old role-playing classic again. A magic barrier has closed over a mining colony, and the prisoners now rule it. You enter as a nobody.',
+      'تعيد غوثيك 1 ريميك بناء لعبة تقمص الأدوار الكلاسيكية. أُغلق حاجز سحري على مستعمرة مناجم وصار السجناء يحكمونها، وأنت تدخلها بلا اسم ولا مكانة.',
+    ],
+    points: [
+      [
+        'A world that answers what you do',
+        'Choose which camp to join',
+        'Nobody holds your hand: explore freely',
+      ],
+      ['عالم يتفاعل مع ما تفعله', 'اختر المعسكر الذي تنضم إليه', 'لا أحد يمسك بيدك: استكشف بحرية'],
+    ],
+    gb: 60,
+    adults: true,
+    tags: [RPG, OPEN],
+  },
+  {
+    id: 1371980,
+    name: ['No Rest for the Wicked', 'نو ريست فور ذا ويكد'],
+    line: ['Every strike has weight, every mistake too.', 'لكل ضربة وزنها ولكل خطأ أيضًا.'],
+    about: [
+      'No Rest for the Wicked is a role-playing game by the makers of Ori. It looks like a painting, but the fights are heavy and hard, on an island hit by a plague.',
+      'نو ريست فور ذا ويكد لعبة تقمص أدوار من صنّاع Ori. تبدو كلوحة مرسومة، لكن قتالها ثقيل وصعب، على جزيرة أصابها الوباء.',
+    ],
+    points: [
+      [
+        'More than one difficulty to choose from',
+        'Build and furnish your own house',
+        'Alone or up to four players online',
+        'Still in early access: the makers keep adding to it',
+      ],
+      [
+        'أكثر من مستوى صعوبة',
+        'ابنِ بيتك وأثّثه',
+        'وحدك أو حتى أربعة لاعبين أونلاين',
+        'ما زالت في الوصول المبكر: يواصل صنّاعها الإضافة إليها',
+      ],
+    ],
+    gb: 46,
+    adults: true,
+    tags: [RPG, COOP],
+  },
+  {
+    id: 1671210,
+    name: ['DELTARUNE', 'ديلتارون'],
+    line: ['Fight your enemies, or make them your friends.', 'قاتل أعداءك أو اجعلهم أصدقاءك.'],
+    about: [
+      'DELTARUNE is a parallel story to UNDERTALE. You fall into a dark world with funny and strange people, and every enemy can be spared if you find out how.',
+      'ديلتارون قصة موازية لـUNDERTALE. تسقط في عالم مظلم مليء بشخصيات مضحكة وغريبة، ويمكنك أن تعفو عن كل عدو إن عرفت كيف.',
+    ],
+    points: [
+      [
+        'Chapters 1 to 5 are ready, and more come free',
+        'Music that stays in your head',
+        'Runs on simple computers',
+      ],
+      ['الفصول من 1 إلى 5 جاهزة، والمزيد يأتي مجانًا', 'موسيقى تبقى في رأسك', 'تعمل على الأجهزة البسيطة'],
+    ],
+    mac: true,
+    tags: [RPG, STORY],
+  },
 ];

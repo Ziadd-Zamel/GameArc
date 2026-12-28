@@ -140,6 +140,7 @@ export function adapterFields(data: Record<string, unknown>) {
     email: get('EMAIL'),
     phone: get('PHONE'),
     steamInvite: get('STEAM_INVITE'),
+    steamCountry: get('STEAM_COUNTRY'),
     password: secret(get('PASSWORD')),
   };
 }

@@ -9,7 +9,9 @@ import {
   markAttemptFailed,
   orderDraft,
   sendSteamInvite,
+  steamCountries,
 } from '../src/modules/orders/orders.service';
+import { STEAM_COUNTRIES, steamRegionOf } from '../src/modules/providers/adapters/steam-countries';
 import { galaxylink } from '../src/modules/providers/adapters/galaxylink';
 import type { PlaceOrderInput } from '../src/modules/providers/adapters/types';
 import { runSync } from '../src/modules/providers/providers.sync';
@@ -54,6 +56,8 @@ let market: {
   inStock: boolean;
   balance: string;
   listed: boolean;
+  /** A region it is not sold in now */
+  notIn?: string;
   assets?: Record<string, string>;
   /** More of Steam's item list, and its game page (none = Steam is busy) */
   item?: object;
@@ -71,7 +75,12 @@ const pack = (id: number, name: string, price: string) => ({
   name,
   discount_percent: market.sale ?? null,
   discount_end_date: market.sale ? SALE_ENDS : null,
-  prices: [{ region: 'TR', zone: 'MENA', price, currency: 'USD', in_stock: market.inStock }],
+  prices: ['TR', 'SA', 'IN', 'RU'].map((region) => ({
+    region,
+    price,
+    currency: 'USD',
+    in_stock: market.inStock && region !== market.notIn,
+  })),
 });
 const game = () => ({
   app_id: 412020,
@@ -163,8 +172,11 @@ async function shop() {
   return { zone, provider, productId: id, user, packs, packageId: packs[0]!.id };
 }
 
-async function paid(s: Awaited<ReturnType<typeof shop>>, isTest = false, link = LINK) {
-  const body = placeOrderBody.parse({ packageId: s.packageId, fields: { STEAM_INVITE: link } });
+async function paid(s: Awaited<ReturnType<typeof shop>>, isTest = false, link = LINK, country?: string) {
+  const body = placeOrderBody.parse({
+    packageId: s.packageId,
+    fields: { STEAM_INVITE: link, STEAM_COUNTRY: country },
+  });
   if (isTest) await setSettings({ testMode: true });
   const { draft } = await orderDraft(s.zone, body);
   return prisma.order.create({ data: { ...draft, userId: s.user.id, status: 'PAID', paidAt: new Date() } });
@@ -658,6 +670,75 @@ describe('prices follow the supplier', () => {
     await expect(orderDraft(s.zone, body)).rejects.toThrow('Out of stock');
     market.balance = '100';
     await expect(orderDraft(s.zone, { ...body, quantity: 2 })).rejects.toThrow('One gift per order');
+  });
+});
+
+describe('the country of the Steam account', () => {
+  it('puts each country once in one of the 41 regions, Egypt with the Middle East', () => {
+    expect(new Set(STEAM_COUNTRIES).size).toBe(STEAM_COUNTRIES.length);
+    expect(new Set(STEAM_COUNTRIES.map(steamRegionOf)).size).toBe(41);
+    expect(['EG', 'JO', 'SA', 'DE', 'BY', 'IN'].map(steamRegionOf)).toEqual([
+      'TR',
+      'TR',
+      'SA',
+      'FR',
+      'GE',
+      'IN',
+    ]);
+    const parse = (STEAM_COUNTRY: string) =>
+      placeOrderBody.safeParse({ packageId: crypto.randomUUID(), fields: { STEAM_COUNTRY } }).success;
+    expect([parse('sa'), parse('XX')]).toEqual([true, false]);
+  });
+
+  it.each([
+    [undefined, 'EG', 'TR'],
+    ['JO', 'JO', 'TR'],
+    ['SA', 'SA', 'SA'],
+    ['IN', 'IN', 'IN'],
+  ])('%s: saved as %s, the gift is sent in %s', async (sent, saved, region) => {
+    const s = await shop();
+    const { id } = await paid(s, false, LINK, sent);
+    await runFulfillmentRound();
+    expect(placed).toEqual([expect.objectContaining({ region, package_id: 298828 })]);
+    expect((await getMine(s.user.id, id)).fields.STEAM_COUNTRY).toBe(saved);
+  });
+
+  it('is offered only where the edition is sold, and refused before paying', async () => {
+    const s = await shop();
+    market.notIn = 'RU';
+    const { countries } = await steamCountries(s.packageId);
+    expect(countries).toEqual(expect.arrayContaining(['EG', 'JO', 'TR', 'SA', 'IN']));
+    expect(countries).not.toContain('RU');
+    expect(countries).not.toContain('US');
+    await expect(paid(s, false, LINK, 'RU')).rejects.toThrow('Out of stock');
+    await expect(paid(s, false, LINK, 'SA')).resolves.toBeTruthy();
+  });
+
+  it('shows every country when the supplier does not answer', async () => {
+    const s = await shop();
+    const works = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: string | URL, init?: RequestInit) =>
+      String(input).includes('/steam-gifts/') ? new Response('busy', { status: 503 }) : works(input, init),
+    );
+    expect((await steamCountries(s.packageId)).countries).toEqual(STEAM_COUNTRIES);
+  });
+
+  it('a wrong one is refunded, then corrected and sent again without paying twice', async () => {
+    const s = await shop();
+    const { id, number } = await paid(s);
+    await runFulfillmentRound();
+    gifts.set(`GA${number}-1`, {
+      status: 'refunded',
+      error: { code: 'TRANSACTION_CREATION_FAILED', message: 'Check your region' },
+    });
+    expect(await later(id)).toMatchObject({ status: 'PROCESSING', waitingFor: 'NEW_INVITE' });
+    expect(placed).toHaveLength(1);
+    await sendSteamInvite(s.user.id, id, 'https://s.team/p/wxyz-abcd/NEWLINK1', 'SA');
+    await vi.waitFor(async () => {
+      await runFulfillmentRound();
+      expect(placed).toHaveLength(2);
+    });
+    expect(placed.map((p) => p.region)).toEqual(['TR', 'SA']);
   });
 });
 

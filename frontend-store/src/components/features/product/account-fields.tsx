@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { LibraryIcon, MapPinIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -11,13 +12,14 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
+import { SteamCountryField } from "@/components/features/product/steam-country-field";
 import { SteamInviteField } from "@/components/features/product/steam-invite-field";
 import { findSteamInvite } from "@/lib/utils/steam-invite";
+import { DEFAULT_STEAM_COUNTRY } from "@/lib/utils/steam-countries";
 import { latinDigits } from "@/lib/utils/latin-digits";
 import { SearchableSelect } from "@/components/ui/combobox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useServers, useVerifyPlayer } from "@/hooks";
+import { useServers, useSteamCountries, useVerifyPlayer } from "@/hooks";
 import { isServiceError } from "@/lib/errors/service-error";
 
 /*
@@ -27,7 +29,8 @@ import { isServiceError } from "@/lib/errors/service-error";
  *    the button goes and a note asks the customer to read the ID again.
  *  - SERVER_ID: a list when the game gives one (GET /orders/servers, its listId goes with the order), else typed.
  *  - USERNAME, EMAIL, PHONE: plain fields.
- *  - STEAM_INVITE: a Steam game's invite link (SteamInviteField), with two things to confirm before buying.
+ *  - STEAM_INVITE: a Steam game's invite link (SteamInviteField) and the account's country (SteamCountryField, sent as
+ *    STEAM_COUNTRY), with the two things to know before buying.
  *  - PASSWORD: only on login top-ups (the supplier signs in to the account). A hidden field, never trimmed, with a
  *    notice on how it is used. The API never shows it back and deletes it once the order is done.
  * Rules mirror the API's (lib/schemas/order.schema.ts). The page asks `check()` before buying.
@@ -39,12 +42,13 @@ export type AccountValues = {
   serverName?: string;
   idState: GameIdState;
   playerName?: string;
-  /** Steam games: what the customer confirmed (the gift can't be accepted otherwise) */
-  confirmed?: Partial<Record<SteamCheck, boolean>>;
 };
 
-const STEAM_CHECKS = ["egypt", "notOwned"] as const;
-type SteamCheck = (typeof STEAM_CHECKS)[number];
+/** Steam games: when a gift can't be accepted, told before buying */
+const STEAM_NOTES = [
+  { note: "egypt", icon: MapPinIcon },
+  { note: "notOwned", icon: LibraryIcon },
+] as const;
 
 // Clear junk is refused before any check: too short or long, one character repeated, or no number in it
 const PLAYER_ID = /^(?=.*\d)(?!(.)\1*$)[\w.\-:#@ ]{4,40}$/;
@@ -55,11 +59,12 @@ const playerIdPattern = (slug: string) => (LETTER_ID_GAMES.includes(slug) ? LETT
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^\+[1-9]\d{7,14}$/;
 
+const NO_COUNTRIES: string[] = [];
+
 /** More servers than this get a search box */
 const LONG_LIST = 12;
 
-type ErrorKey =
-  "required" | "invalidEmail" | "invalidPhone" | "invalidText" | "invalidSteam" | "confirmSteam";
+type ErrorKey = "required" | "invalidEmail" | "invalidPhone" | "invalidText" | "invalidSteam";
 
 /** What is wrong with each field, if anything (the Player ID check only advises: whatever it answers, the order can go on) */
 export function checkAccount(
@@ -71,6 +76,8 @@ export function checkAccount(
   for (const f of fields) {
     const raw = v.fields[f.kind] ?? "";
     const value = f.kind === "PASSWORD" ? raw : raw.trim();
+    // Emptied: this edition is not sold to the country that was chosen
+    if (f.kind === "STEAM_INVITE" && v.fields.STEAM_COUNTRY === "") out.STEAM_COUNTRY = "required";
     if (!value) {
       if (f.required) out[f.kind] = "required";
       continue;
@@ -78,10 +85,7 @@ export function checkAccount(
     if (f.kind === "PLAYER_ID" && !playerIdPattern(slug).test(value)) out[f.kind] = "invalidText";
     if (f.kind === "EMAIL" && !EMAIL.test(value)) out[f.kind] = "invalidEmail";
     if (f.kind === "PHONE" && !PHONE.test(value)) out[f.kind] = "invalidPhone";
-    if (f.kind === "STEAM_INVITE") {
-      if (!findSteamInvite(value)) out[f.kind] = "invalidSteam";
-      else if (!STEAM_CHECKS.every((k) => v.confirmed?.[k])) out[f.kind] = "confirmSteam";
-    }
+    if (f.kind === "STEAM_INVITE" && !findSteamInvite(value)) out[f.kind] = "invalidSteam";
   }
   return out;
 }
@@ -121,6 +125,7 @@ export function AccountFields({
   playerCheck,
   packageId,
   initialServers,
+  initialCountries,
   value,
   onChange,
   errors,
@@ -133,6 +138,8 @@ export function AccountFields({
   packageId: string | null;
   /** The server list loaded with the page: shown at once, kept while another package's list loads */
   initialServers?: ServerList | null;
+  /** The Steam account countries loaded with the page, used the same way */
+  initialCountries?: string[] | null;
   value: AccountValues;
   onChange: (v: AccountValues) => void;
   errors: Partial<Record<CheckoutFieldKind, ErrorKey>>;
@@ -140,6 +147,8 @@ export function AccountFields({
   const t = useTranslations("Store.product");
   const verify = useVerifyPlayer();
   const servers = useServers(fields.some((f) => f.kind === "SERVER_ID") ? packageId : null);
+  const steamCountries = useSteamCountries(fields.some((f) => f.kind === "STEAM_INVITE") ? packageId : null);
+  const countries = steamCountries.data?.countries ?? initialCountries ?? NO_COUNTRIES;
   const current = servers.data?.servers.length ? servers.data : null;
   const known = current ?? initialServers ?? null;
   const list = known?.servers ?? [];
@@ -202,6 +211,18 @@ export function AccountFields({
       fields: { ...v.fields, SERVER_ID: "" },
     });
   }, [current, chosenList, chosenServer]);
+  // A Steam game: Egypt from the start. Another edition can be sold in fewer countries: then it is chosen again
+  const steamCountry = value.fields.STEAM_COUNTRY;
+  React.useEffect(() => {
+    if (
+      !countries.length ||
+      (steamCountry !== undefined && (!steamCountry || countries.includes(steamCountry)))
+    )
+      return;
+    const { value: v, onChange: change } = latest.current;
+    const next = steamCountry === undefined && countries.includes(DEFAULT_STEAM_COUNTRY);
+    change({ ...v, fields: { ...v.fields, STEAM_COUNTRY: next ? DEFAULT_STEAM_COUNTRY : "" } });
+  }, [countries, steamCountry]);
   const labelOf = (f: StoreCheckoutField) => f.label || t(`fields.${f.kind}`);
   const errorOf = (kind: CheckoutFieldKind) => (errors[kind] ? t(errors[kind]) : null);
 
@@ -276,34 +297,54 @@ export function AccountFields({
             />
           );
         if (f.kind === "STEAM_INVITE") {
-          const unticked = errors.STEAM_INVITE === "confirmSteam";
           return (
             <React.Fragment key={f.kind}>
               <SteamInviteField
                 label={f.label}
                 value={value.fields.STEAM_INVITE ?? ""}
                 onChange={(v) => set("STEAM_INVITE", v)}
-                error={unticked ? null : err}
+                error={err}
               />
-              <fieldset className="flex flex-col gap-3 border-t border-divider pt-4">
-                <legend className="sr-only">{t("steam.confirm")}</legend>
-                {STEAM_CHECKS.map((k) => (
-                  <label
-                    key={k}
-                    className="group/field flex cursor-pointer items-start gap-2.5 text-[14px] leading-6 text-fg-body"
-                  >
-                    <Checkbox
-                      checked={value.confirmed?.[k] ?? false}
-                      aria-invalid={(unticked && !value.confirmed?.[k]) || undefined}
-                      onCheckedChange={(on) =>
-                        onChange({ ...value, confirmed: { ...value.confirmed, [k]: on === true } })
-                      }
-                    />
-                    <span>{t(`steam.${k}`)}</span>
-                  </label>
-                ))}
-                {unticked ? <FieldError>{err}</FieldError> : null}
-              </fieldset>
+              {/* No list (an older server): the gift goes to Egypt, as the note below says */}
+              {countries.length ? (
+                <SteamCountryField
+                  countries={countries}
+                  value={steamCountry ?? ""}
+                  onChange={(v) => set("STEAM_COUNTRY", v)}
+                  error={errorOf("STEAM_COUNTRY")}
+                />
+              ) : null}
+              <section
+                aria-labelledby={`${id}-notes`}
+                className="flex flex-col gap-2.5 border-t border-divider pt-4"
+              >
+                <h3 id={`${id}-notes`} className="text-[14px] font-bold text-fg-strong">
+                  {t("steam.before")}
+                </h3>
+                <ul className="grid gap-2.5 sm:grid-cols-2">
+                  {STEAM_NOTES.map(({ note, icon: Icon }) => {
+                    const key = note === "egypt" && countries.length ? "match" : note;
+                    return (
+                      <li key={key} className="flex items-start gap-3 rounded-[14px] bg-surface p-3.5">
+                        <span
+                          aria-hidden
+                          className="grid size-9 flex-none place-items-center rounded-[11px] bg-accent-subtle text-accent-text"
+                        >
+                          <Icon className="size-[18px]" />
+                        </span>
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="text-[14px] leading-snug font-bold text-fg-strong">
+                            {t(`steam.${key}.title`)}
+                          </span>
+                          <span className="text-[13px] leading-[1.6] text-fg-muted">
+                            {t(`steam.${key}.text`)}
+                          </span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             </React.Fragment>
           );
         }

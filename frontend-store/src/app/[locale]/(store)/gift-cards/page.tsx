@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { CreditCardIcon, GlobeIcon, KeyRoundIcon } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { ALL_PRODUCTS_LIMIT } from "@/components/features/catalogue/all-products";
+import AllProducts from "@/components/features/catalogue/all-products";
+import { ALL_PRODUCTS_LIMIT } from "@/components/features/catalogue/all-products-limit";
 import { toCatalogueProduct } from "@/components/features/catalogue/to-catalogue-product";
 import { StepsLine } from "@/components/features/layout/steps-line";
 import { getAllOfKind, getStoreProducts } from "@/lib/api/product.api";
@@ -13,7 +14,6 @@ import { buildCollectionPageJsonLd } from "@/lib/meta/json-ld/schema";
 import { absoluteUrl, pagedUrl } from "@/lib/meta/seo-host";
 import catchError from "@/lib/utils/catch-error";
 import { productPath } from "@/lib/utils/product-path";
-import CardsList from "./_components/cards-list";
 import CardsStage from "./_components/cards-stage";
 
 /*
@@ -102,7 +102,7 @@ export default async function GiftCardsPage({ params, searchParams }: Props) {
       ) : null}
 
       <CardsStage cards={biggest.map((p) => toCatalogueProduct(p, locale))} />
-      <CardsList initial={{ q, page, data: list }} />
+      <AllProducts kind="GIFT_CARD" initial={{ q, page, data: list }} />
 
       <section aria-labelledby="cards-how" className="w-full border-t border-line-subtle py-10 lg:py-14">
         <div className="container-page flex flex-col gap-7 lg:gap-9">

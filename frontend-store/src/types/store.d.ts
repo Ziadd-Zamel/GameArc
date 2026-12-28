@@ -8,7 +8,7 @@ declare type ProductKind = "TOPUP" | "GIFT_CARD" | "STEAM_GAME";
 declare type PackageBadge = "HOT" | "POPULAR" | "NEW" | "LIMITED";
 
 declare type CheckoutFieldKind =
-  "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD" | "STEAM_INVITE";
+  "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD" | "STEAM_INVITE" | "STEAM_COUNTRY";
 
 declare type StorePageKey = "about" | "terms" | "privacy" | "refund" | "delivery" | "contact";
 

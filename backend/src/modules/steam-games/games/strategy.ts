@@ -121,6 +121,26 @@ export const STRATEGY_GAMES: WrittenGame[] = [
     tags: [ONLINE],
   },
   {
+    id: 1295660,
+    name: ["Sid Meier's Civilization VII", 'سيفيليزيشن 7'],
+    line: ['Lead a people through the ages of history.', 'قُد شعبًا عبر عصور التاريخ.'],
+    about: [
+      'In Civilization VII you choose a leader and build an empire that changes with every age. Found cities, discover, trade, make peace or go to war, one turn at a time.',
+      'في سيفيليزيشن 7 تختار قائدًا وتبني إمبراطورية تتغير مع كل عصر. أسّس المدن واكتشف وتاجر واصنع السلام أو الحرب، دورًا بعد دور.',
+    ],
+    points: [
+      [
+        'Your civilization becomes a new one in each age',
+        'More than one way to win',
+        'Alone or against others online',
+      ],
+      ['تتحول حضارتك إلى أخرى جديدة في كل عصر', 'أكثر من طريقة للفوز', 'وحدك أو ضد آخرين أونلاين'],
+    ],
+    gb: 20,
+    mac: true,
+    tags: [ONLINE],
+  },
+  {
     id: 325610,
     name: ['Total War: ATTILA', 'توتال وور: أتيلا'],
     line: ['The Huns are coming, and Rome is burning.', 'الهون قادمون وروما تحترق.'],
@@ -277,6 +297,78 @@ export const STRATEGY_GAMES: WrittenGame[] = [
     gb: 60,
     mac: true,
     tags: [ONLINE, COOP],
+  },
+  {
+    id: 1142710,
+    name: ['Total War: WARHAMMER III', 'توتال وور: وارهامر 3'],
+    line: ['Fantasy armies at the gates of Chaos.', 'جيوش خيالية على أبواب الفوضى.'],
+    about: [
+      'Total War: WARHAMMER III ends the trilogy. Lead your empire on a big map, then command thousands of soldiers, monsters and wizards in the battle itself.',
+      'تختم توتال وور: وارهامر 3 الثلاثية. قُد إمبراطوريتك على خريطة كبيرة، ثم وجّه آلاف الجنود والوحوش والسحرة في المعركة نفسها.',
+    ],
+    points: [
+      [
+        'Armies that play in very different ways',
+        'Fight Daemons in the Realm of Chaos',
+        'With friends or against them online',
+      ],
+      ['جيوش تختلف كثيرًا في أسلوبها', 'قاتل الشياطين في عالم الفوضى', 'مع أصدقائك أو ضدهم أونلاين'],
+    ],
+    gb: 120,
+    mac: true,
+    tags: [ONLINE, COOP],
+  },
+  {
+    id: 394360,
+    name: ['Hearts of Iron IV', 'هارتس أوف آيرن 4'],
+    line: ['The Second World War, with you in command.', 'الحرب العالمية الثانية وأنت القائد.'],
+    about: [
+      'In Hearts of Iron IV you lead any country in the Second World War. Choose what the factories make, plan the attacks and make friends or enemies of other nations.',
+      'في هارتس أوف آيرن 4 تقود أي دولة في الحرب العالمية الثانية. اختر ما تصنعه المصانع، وخطّط الهجمات، واكسب الدول أصدقاءً أو أعداءً.',
+    ],
+    points: [
+      ['Every country can be played', 'Change history, or follow it', 'A deep game that takes time to learn'],
+      ['يمكنك اللعب بأي دولة', 'غيّر التاريخ أو اتبعه', 'لعبة عميقة تحتاج وقتًا لتعلّمها'],
+    ],
+    gb: 2,
+    mac: true,
+    tags: [COOP],
+  },
+  {
+    id: 1158310,
+    name: ['Crusader Kings III', 'كروسيدر كينغز 3'],
+    line: ['You are not a country. You are a family.', 'لست دولة، بل عائلة.'],
+    about: [
+      'In Crusader Kings III you lead a noble family in the Middle Ages. Marry, make plans, fight and leave everything to your children, who may be better than you, or much worse.',
+      'في كروسيدر كينغز 3 تقود عائلة نبيلة في العصور الوسطى. تزوّج ودبّر الخطط وقاتل واترك كل شيء لأولادك، الذين قد يكونون أفضل منك أو أسوأ بكثير.',
+    ],
+    points: [
+      [
+        'A large part of the medieval world to play in',
+        'A story that you write with your decisions',
+        'Alone or online',
+      ],
+      ['جزء كبير من عالم العصور الوسطى', 'قصة تكتبها بقراراتك', 'وحدك أو أونلاين'],
+    ],
+    gb: 20,
+    mac: true,
+    tags: [ONLINE],
+  },
+  {
+    id: 281990,
+    name: ['Stellaris', 'ستيلاريس'],
+    line: ['Build an empire between the stars.', 'ابنِ إمبراطورية بين النجوم.'],
+    about: [
+      'In Stellaris you create your own people and lead them into space. Discover strange worlds, meet other races and decide if you come as a friend or as a danger.',
+      'في ستيلاريس تصنع شعبك وتقوده إلى الفضاء. اكتشف عوالم غريبة، وقابل أجناسًا أخرى، وقرر هل تأتي صديقًا أم خطرًا.',
+    ],
+    points: [
+      ['A new galaxy every time', 'Peace, trade, science or war', 'Alone or with others online'],
+      ['مجرة جديدة كل مرة', 'سلام أو تجارة أو علم أو حرب', 'وحدك أو مع آخرين أونلاين'],
+    ],
+    gb: 10,
+    mac: true,
+    tags: [COOP, ONLINE],
   },
   {
     id: 48700,

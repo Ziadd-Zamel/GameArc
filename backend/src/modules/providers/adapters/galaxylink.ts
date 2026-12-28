@@ -1,6 +1,6 @@
 import { env, realPurchases } from '../../../config/env';
 import { GalaxyLinkError, NAME, call, get } from './galaxylink-client';
-import { placeGift, checkGift, isSteamSku, quoteGift } from './galaxylink-steam';
+import { placeGift, checkGift, editionRegions, isSteamSku, quoteGift } from './galaxylink-steam';
 import { codesFrom, priceJumped, result, serverOptions, writeFailure } from './orders';
 import type {
   CatalogBatch,
@@ -328,6 +328,10 @@ function loginOrderFields(forms: string[], fields: OrderFields): Record<string, 
 }
 
 Object.assign(galaxylink, {
+  async fetchGiftRegions({ apiBaseUrl }, sku) {
+    return isSteamSku(sku) ? editionRegions(apiBaseUrl.replace(/\/+$/, ''), sku) : null;
+  },
+
   async quoteOrder(input, _quantity, { apiBaseUrl }) {
     if (isSteamSku(input.sku)) await quoteGift(apiBaseUrl.replace(/\/+$/, ''), input);
   },

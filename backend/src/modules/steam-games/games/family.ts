@@ -458,6 +458,41 @@ export const FAMILY_GAMES: WrittenGame[] = [
     tags: [ONLINE, ARABIC],
   },
   {
+    id: 996580,
+    name: ['Spyro Reignited Trilogy', 'سبايرو: ريإغنايتد تريلوجي'],
+    line: ['Three adventures of the little purple dragon.', 'ثلاث مغامرات للتنين البنفسجي الصغير.'],
+    about: [
+      'Spyro Reignited Trilogy has the first three Spyro games, made again with beautiful new pictures. Glide, breathe fire and collect gems in bright, happy worlds.',
+      'تضم سبايرو: ريإغنايتد تريلوجي أول ثلاث ألعاب من سبايرو برسوم جديدة جميلة. حلّق وانفث النار واجمع الجواهر في عوالم ملونة ومرحة.',
+    ],
+    points: [
+      ['Three full games in one', 'Easy to begin, good for children and adults', 'Arabic is supported'],
+      ['ثلاث ألعاب كاملة في واحدة', 'سهلة البداية ومناسبة للصغار والكبار', 'تدعم اللغة العربية'],
+    ],
+    gb: 40,
+    arabic: true,
+    tags: [ARABIC],
+  },
+  {
+    id: 1401590,
+    name: ['Disney Dreamlight Valley', 'ديزني دريملايت فالي'],
+    line: ['Live beside the heroes of Disney and Pixar.', 'عِش بجوار أبطال ديزني وبيكسار.'],
+    about: [
+      'Disney Dreamlight Valley is a calm life game. Plant, cook, fish and decorate your valley, and help more than 50 Disney and Pixar characters who live in it.',
+      'ديزني دريملايت فالي لعبة حياة هادئة. ازرع واطبخ واصطد وزيّن واديك، وساعد أكثر من 50 شخصية من ديزني وبيكسار تعيش فيه.',
+    ],
+    points: [
+      [
+        'Stories with the characters you know',
+        'Decorate the valley and your house your way',
+        'A relaxing game with no hurry',
+      ],
+      ['قصص مع الشخصيات التي تعرفها', 'زيّن الوادي وبيتك على ذوقك', 'لعبة مريحة بلا استعجال'],
+    ],
+    gb: 26,
+    tags: [STORY],
+  },
+  {
     id: 3590,
     name: ['Plants vs. Zombies GOTY Edition', 'بلانتس ضد زومبيز 1'],
     line: ['Plants on your lawn against zombies at your door.', 'نباتات في حديقتك ضد زومبي على بابك.'],

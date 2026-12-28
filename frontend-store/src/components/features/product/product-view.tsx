@@ -20,6 +20,7 @@ import type { CatalogueProduct, Region } from "@/components/features/types";
 import { ProductInfo } from "@/components/features/product/content";
 import PaymentLogos from "@/components/features/payment/payment-logos";
 import { ChoiceChips } from "@/components/features/product/choice-chips";
+import { EditionOptions } from "@/components/features/product/edition-options";
 import { DoubleNote, PackageOptions, SavedLine } from "@/components/features/product/package-options";
 import { HeroBackdrop, ProductChips } from "@/components/features/product/product-header";
 import { Alert } from "@/components/ui/alert";
@@ -41,7 +42,7 @@ import { findSteamInvite } from "@/lib/utils/steam-invite";
 import { toMoney } from "@/lib/utils/localize";
 
 import { kindPath } from "@/lib/utils/product-path";
-import { GameDetails } from "./game-details";
+import { GameSpecs } from "./game-specs";
 import { GameScreenshots } from "./game-screenshots";
 import { ProductReviews } from "./product-reviews";
 import { SavedAccounts } from "./saved-accounts";
@@ -138,6 +139,7 @@ export default function ProductView({
   regions,
   related,
   servers,
+  steamCountries,
   firstPurchase,
   ordersEnabled,
   homeLabel,
@@ -148,6 +150,8 @@ export default function ProductView({
   related: CatalogueProduct[];
   /** The game's server list, loaded with the page (null: no server field, or the list couldn't be read) */
   servers: ServerList | null;
+  /** Steam games: the account countries the opening edition can be sent to */
+  steamCountries: string[] | null;
   /** The first-purchase discount, when it is on */
   firstPurchase: PublicSettings["firstPurchase"];
   ordersEnabled: boolean;
@@ -174,9 +178,7 @@ export default function ProductView({
   const [errors, setErrors] = React.useState<ReturnType<typeof checkAccount>>({});
   // A saved account was chosen: the account step starts again with it (the ID field keeps its own text)
   const [picks, setPicks] = React.useState(0);
-  const [notice, setNotice] = React.useState<
-    "pick" | "fixFields" | "confirmSteam" | "outOfStock" | "closed" | null
-  >(null);
+  const [notice, setNotice] = React.useState<"pick" | "fixFields" | "outOfStock" | "closed" | null>(null);
 
   // Back from checkout to change something: this product's saved choice is filled in again, once, after hydration.
   // A game password is not (it is never shown back): it has to be typed again.
@@ -290,7 +292,7 @@ export default function ProductView({
     const found = checkAccount(view.fields, account, view.slug);
     setErrors(found);
     if (Object.keys(found).length) {
-      setNotice(found.STEAM_INVITE === "confirmSteam" ? "confirmSteam" : "fixFields");
+      setNotice("fixFields");
       document.getElementById("step-account")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
@@ -366,7 +368,9 @@ export default function ProductView({
     <p
       className={cn(
         "flex gap-2 text-[12.5px] leading-[1.55] [grid-area:note] min-[861px]:text-[13px] min-[861px]:[grid-area:auto] [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:flex-none",
-        banner ? "text-white/80 [&>svg]:text-lime" : "text-fg-muted [&>svg]:text-royal",
+        banner
+          ? "text-white/80 min-[861px]:text-white [&>svg]:text-lime"
+          : "text-fg-muted [&>svg]:text-royal",
       )}
     >
       <InfoIcon aria-hidden />
@@ -382,7 +386,8 @@ export default function ProductView({
       ))}
     </ul>
   );
-  const pkgTitle = t(steam ? "editionTitle" : "pkgTitle");
+  // One edition is nothing to choose
+  const pkgTitle = t(steam ? (options.length > 1 ? "editionTitle" : "editionOne") : "pkgTitle");
   const asksAccount = view.fields.length > 0 && !soldOut;
 
   // Steps are numbered only when there are several (region, package, account)
@@ -408,25 +413,16 @@ export default function ProductView({
           {/* Side (wide screens): the artwork, then the summary, which stays in view (below the floating header) until the packages end */}
           <div className="contents min-[861px]:row-[1/-1] min-[861px]:flex min-[861px]:flex-col min-[861px]:gap-4 min-[861px]:self-stretch min-[861px]:pt-[38px]">
             {view.art ? (
-              // Takes the height the steps leave above the summary, up to its own: both columns end together. When
-              // that is less, the whole picture sits on a blurred copy of itself
+              // The frame takes the picture's own shape, so the picture fills it whole; the steps' last card grows with it
               <div
-                style={{ maxHeight: 340 * tall }}
+                style={{ aspectRatio: 1 / tall }}
                 className={cn(
-                  "relative isolate min-h-[220px] w-full flex-[1_1_0] overflow-hidden rounded-[22px] bg-navy max-[860px]:hidden",
+                  "relative isolate w-full flex-none overflow-hidden rounded-[22px] bg-navy max-[860px]:hidden",
                   banner
                     ? "shadow-[0_0_0_1px_rgb(255_255_255/0.14),0_26px_50px_-14px_rgb(0_0_0/0.6)]"
                     : "shadow-[0_18px_36px_-18px_rgb(11_31_61/0.45)]",
                 )}
               >
-                <Image
-                  src={view.art.src}
-                  alt=""
-                  aria-hidden
-                  fill
-                  sizes="84px"
-                  className="-z-10 scale-125 object-cover blur-[18px]"
-                />
                 <Image
                   src={view.art.src}
                   alt={view.art.alt}
@@ -435,7 +431,7 @@ export default function ProductView({
                   priority
                   // A picture that failed to load has no size (0 / 0)
                   onLoad={(e) => setTall(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth || 1)}
-                  className="object-contain"
+                  className="object-cover"
                 />
               </div>
             ) : (
@@ -594,7 +590,7 @@ export default function ProductView({
             className={cn(
               "relative isolate flex flex-col gap-3 overflow-hidden rounded-[20px] p-3 [grid-area:hero] sm:gap-3.5 sm:p-4",
               banner
-                ? "bg-white/12 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)] backdrop-blur-[14px] min-[861px]:gap-3.5 min-[861px]:rounded-[24px] min-[861px]:bg-navy/55 min-[861px]:p-6 min-[861px]:[grid-area:auto]"
+                ? "bg-white/12 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)] backdrop-blur-[14px] min-[861px]:gap-3.5 min-[861px]:rounded-[24px] min-[861px]:p-6 min-[861px]:backdrop-blur-[22px] min-[861px]:backdrop-brightness-[0.58] min-[861px]:backdrop-saturate-150 min-[861px]:[grid-area:auto]"
                 : "bg-surface shadow-md min-[861px]:contents",
             )}
           >
@@ -624,18 +620,23 @@ export default function ProductView({
                   variant="eyebrow"
                   kind={view.kind}
                   login={login}
-                  regions={regions}
+                  regions={steam ? [] : regions}
                   className="min-[861px]:hidden"
                 />
               </div>
             </div>
-            <ProductChips kind={view.kind} login={login} regions={regions} className="max-[860px]:hidden" />
+            <ProductChips
+              kind={view.kind}
+              login={login}
+              regions={steam ? [] : regions}
+              className="max-[860px]:hidden"
+            />
             {view.description ? (
               <p
                 dir="auto"
                 className={cn(
                   "text-[13.5px] leading-[1.7] min-[861px]:max-w-[62ch] min-[861px]:text-[15px]",
-                  banner ? "text-white/88" : "text-fg-body",
+                  banner ? "text-white/88 min-[861px]:text-white" : "text-fg-body",
                 )}
               >
                 {view.description}
@@ -704,7 +705,19 @@ export default function ProductView({
 
             <section id="step-package" className={cn(card, "scroll-mt-24")}>
               <StepHead n={numbered ? ++step : null} title={pkgTitle} />
-              {region ? (
+              {region && steam ? (
+                <EditionOptions
+                  label={pkgTitle}
+                  options={options}
+                  value={pkgId}
+                  onValueChange={(id) => {
+                    setPkgId(id);
+                    setNotice(null);
+                  }}
+                  cover={view.art}
+                  wide={view.banner ?? view.art}
+                />
+              ) : region ? (
                 <PackageOptions
                   key={`${region.id}-${restored}`}
                   variant="amount"
@@ -737,6 +750,7 @@ export default function ProductView({
                       fields={view.fields}
                       packageId={pkg?.id ?? firstBuyable}
                       initialServers={servers}
+                      initialCountries={steamCountries}
                       value={account}
                       onChange={onAccount}
                       errors={errors}
@@ -754,7 +768,9 @@ export default function ProductView({
       {/* Below: information and similar products */}
       <div className="container-page flex flex-col gap-[clamp(32px,4vw,48px)] pt-9 pb-12">
         {view.screenshots.length ? <GameScreenshots name={view.name} shots={view.screenshots} /> : null}
-        {view.gameInfo ? <GameDetails info={view.gameInfo} /> : null}
+        {view.gameInfo ? (
+          <GameSpecs info={view.gameInfo} art={view.banner?.src ?? view.art?.src ?? null} />
+        ) : null}
         <div className="mx-auto w-full max-w-[900px]">
           <ProductInfo
             kind={view.kind}

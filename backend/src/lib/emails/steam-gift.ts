@@ -22,12 +22,12 @@ const COPY = {
     button: 'افتح طلبك',
   },
   NEW_INVITE: {
-    subject: (n: number) => `نحتاج رابط دعوة Steam جديد | طلب #${n}`,
+    subject: (n: number) => `نحتاج رابط Steam أو دولة حسابك | طلب #${n}`,
     ar: (game: string) =>
-      `رابط الدعوة الذي أرسلته لم يعمل، فلم نستطع إرسال ${game}. أموالك محفوظة: افتح طلبك وأرسل رابطًا جديدًا.`,
+      `لم نستطع إرسال ${game}: رابط الدعوة لا يعمل أو دولة حساب Steam مختلفة. أموالك محفوظة: افتح طلبك وراجع الدولة وأرسل رابطًا جديدًا.`,
     en: (game: string) =>
-      `Your Steam invite link did not work, so we could not send ${game}. Your payment is safe: open your order and send a new link.`,
-    button: 'أرسل رابطًا جديدًا',
+      `We could not send ${game}: the invite link did not work, or your Steam account is in another country. Your payment is safe: open your order, check the country and send a new link.`,
+    button: 'صحّح بيانات حسابك',
   },
 } as const satisfies Record<OrderWait, unknown>;
 

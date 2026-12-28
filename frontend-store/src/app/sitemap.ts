@@ -9,7 +9,7 @@ import { productPath } from "@/lib/utils/product-path";
 /*
  * /sitemap.xml: every public page in both languages, each entry pointing at its Arabic and English twins.
  *  - Home.
- *  - Top-ups, gift cards, and gift games once some are on sale, with a page for each game series.
+ *  - Top-ups, gift cards, and gift games once some are on sale, with a page of all game series and one for each.
  *  - The common questions (/faq). Not /shop: it is the search results, which are not indexed.
  *  - Every live product (GET /store/sitemap says when each last changed), with its card artwork as an image entry (read from the product list).
  *  - The store text pages that have text (the same endpoint lists them).
@@ -66,6 +66,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(products.some((p) => p.kind === "STEAM_GAME")
       ? entries("gift-games", { changeFrequency: "daily", priority: 0.9 })
       : []),
+    ...(series.length ? entries("gift-games/series", { changeFrequency: "daily", priority: 0.8 }) : []),
     ...series.flatMap((s) =>
       entries(`gift-games/series/${s.slug}`, { changeFrequency: "daily", priority: 0.8 }),
     ),
