@@ -19,7 +19,7 @@ import HomeTopups from "./_components/home-topups";
 /*
  * Home (GET /store/home), top to bottom:
  *  hero banners → the chosen top-ups in a wave → the chosen gift cards leaning out of their tiles →
- *  the same six gift games as the Gift games banner → how it works (steps, four points, ways to pay) → common questions → about GameArc.
+ *  the same six gift games as the Gift games banner → how each of the three reaches the customer → common questions → about GameArc.
  * Each section hides itself when the dashboard has nothing for it. Title and description come from the dashboard's
  * home SEO fields, else the store-wide defaults; the link preview (Open Graph, Twitter) carries them with the
  * 1200×630 share image.
@@ -59,7 +59,10 @@ export default async function Home({ params }: Props) {
   setRequestLocale(locale);
 
   // Home data; each section shows only what the dashboard has
-  const [[data, error], { games }] = await Promise.all([catchError(() => getStoreHome()), getTopGames()]);
+  const [[data, error], { games, rows }] = await Promise.all([
+    catchError(() => getStoreHome()),
+    getTopGames(),
+  ]);
   const home = data ?? null;
   // A failed refresh keeps the last good page. Only a build has none: it runs without the API, and ReloadPage then
   // brings the page in for its first visitors
@@ -69,11 +72,11 @@ export default async function Home({ params }: Props) {
     <div className="flex w-full flex-1 flex-col bg-page">
       {home ? (
         <>
-          <HomeHero home={home} />
+          <HomeHero home={home} games={[...games.map(({ game }) => game), ...(rows?.deals ?? [])]} />
           <HomeTopups products={home.topups} />
           <HomeGiftCards products={home.giftCards} />
           <HomeGiftGames products={games.map(({ game }) => game)} />
-          <HomeHow />
+          <HomeHow topup={home.topups[0]} giftCard={home.giftCards[0]} game={games[0]?.game} />
           <HomeFaq faqs={home.faqs} locale={locale} />
           <HomeAbout seo={home.seo} />
         </>

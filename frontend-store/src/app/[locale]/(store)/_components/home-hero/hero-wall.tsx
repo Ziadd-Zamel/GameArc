@@ -2,7 +2,7 @@ import Image from "next/image";
 
 /*
  * The hero's backdrop: the store's game images as a wall of floating cards laid back in 3D, in the product card's art
- * style (each image sharp and whole, rounded, with the card's soft double shadow), on the dark backdrop the hero
+ * style (each image sharp, rounded, with the card's soft double shadow; it fills its card, so a square one loses its sides), on the dark backdrop the hero
  * always uses.
  *  - Columns, every other one set half a card lower, rise and fall slowly in opposite directions (never under
  *    reduced motion).
@@ -12,15 +12,16 @@ import Image from "next/image";
  *    (6% + 5 cards of 3:4 + 4 gaps, in terms of its width and gap; a hair less, so the cards decide the last pixel), so nothing moves while the page is still loading.
  * Decoration only: hidden from screen readers, empty alt. The images repeat until the wall is full.
  */
-const COLUMNS = 11;
+/** Which five images each of the 11 columns shows. The columns behind the banner take the left ones again, so the two
+    sides of the banner show different images */
+const COLUMNS = [0, 1, 2, 3, 0, 1, 2, 4, 5, 6, 3];
 const PER_COLUMN = 5;
 
 export default function HeroWall({ images }: { images: string[] }) {
   if (!images.length) return <div aria-hidden className="absolute inset-0 -z-10 bg-raised" />;
 
-  // Fill every column, starting each further along the list so the same image never sits side by side
-  const columns = Array.from({ length: COLUMNS }, (_, c) =>
-    Array.from({ length: PER_COLUMN }, (_, r) => images[(c * 2 + r) % images.length]),
+  const columns = COLUMNS.map((c) =>
+    Array.from({ length: PER_COLUMN }, (_, r) => images[(c * PER_COLUMN + r) % images.length]),
   );
 
   return (
@@ -47,7 +48,7 @@ export default function HeroWall({ images }: { images: string[] }) {
                     fill
                     sizes="(min-width: 1024px) 130px, (min-width: 640px) 24vw, 32vw"
                     quality={60}
-                    className="object-contain"
+                    className="object-cover"
                   />
                 </div>
               ))}

@@ -9,7 +9,16 @@ import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@
 import { fieldShape, fieldStates, fieldText } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-type PickerItem = { value: string; label: string; meta?: string; keywords?: string; disabled?: boolean };
+type PickerItem = {
+  value: string;
+  label: string;
+  /** Before the name, e.g. a flag; in SearchableSelect also on the closed field */
+  icon?: React.ReactNode;
+  /** At the end of the row, e.g. a price */
+  meta?: React.ReactNode;
+  keywords?: string;
+  disabled?: boolean;
+};
 type PickerGroup = { label?: string; items: PickerItem[] };
 
 /** The suggestion menu's surface. */
@@ -78,10 +87,13 @@ function Options({
               data-checked={selected === it.value}
               onSelect={() => onPick(it)}
             >
+              {it.icon}
               <span className="min-w-0 flex-1">
                 <Highlight text={it.label} q={q} />
               </span>
-              {it.meta ? <span className="text-[13px] font-normal text-field-muted">{it.meta}</span> : null}
+              {it.meta ? (
+                <span className="flex-none text-[13px] font-normal text-field-muted">{it.meta}</span>
+              ) : null}
             </CommandItem>
           ))}
         </CommandGroup>
@@ -168,6 +180,7 @@ function SearchableSelect({
         className,
       )}
     >
+      {current?.icon}
       <span className="min-w-0 flex-1 truncate">{current?.label ?? placeholder}</span>
       <ChevronDown
         aria-hidden

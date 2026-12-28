@@ -126,6 +126,7 @@ export function AccountFields({
   packageId,
   initialServers,
   initialCountries,
+  price,
   value,
   onChange,
   errors,
@@ -140,6 +141,8 @@ export function AccountFields({
   initialServers?: ServerList | null;
   /** The Steam account countries loaded with the page, used the same way */
   initialCountries?: string[] | null;
+  /** The chosen package's price, shown beside each Steam country */
+  price?: number | null;
   value: AccountValues;
   onChange: (v: AccountValues) => void;
   errors: Partial<Record<CheckoutFieldKind, ErrorKey>>;
@@ -309,6 +312,7 @@ export function AccountFields({
               {countries.length ? (
                 <SteamCountryField
                   countries={countries}
+                  price={price}
                   value={steamCountry ?? ""}
                   onChange={(v) => set("STEAM_COUNTRY", v)}
                   error={errorOf("STEAM_COUNTRY")}

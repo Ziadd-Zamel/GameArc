@@ -160,7 +160,7 @@
       "login": "Log in",
       "topups": "Top-ups",
       "giftCards": "Gift cards",
-      "giftGames": "Gift games",
+      "giftGames": "Steam games",
       "tab": {
         "home": "Home",
         "topups": "Top-ups",
@@ -227,44 +227,29 @@
         "more": "Learn more"
       },
       "how": {
-        "kicker": "Simple and clear",
-        "title": "Top up in three steps",
-        "subtitle": "From picking the game to receiving your top-up or code, all from one page.",
-        "steps": {
-          "choose": {
-            "title": "Pick your game and pack",
-            "text": "From the top-ups and gift cards pages or the search, then choose the pack that suits you."
-          },
-          "details": {
-            "title": "Enter your account details",
-            "text": "Usually your Player ID (and server if the game has one); for many games we show your name before you pay. Login top-ups ask for the account email and password instead."
-          },
-          "pay": {
-            "title": "Pay in EGP",
-            "text": "Direct top-ups go straight to your game account, login top-ups within 1 hour; codes show on your order page."
-          }
+        "title": "How does your order arrive?",
+        "subtitle": "Just three steps, and you always pay in Egyptian pounds.",
+        "topups": {
+          "title": "Game top-ups",
+          "one": "Pick a game and pack",
+          "two": "Add details and pay",
+          "three": "Get it in your game"
         },
-        "points": {
-          "egp": {
-            "title": "In Egyptian pounds",
-            "text": "Every price and payment in EGP."
-          },
-          "noPassword": {
-            "title": "Top up by player ID",
-            "text": "Direct top-ups need no password."
-          },
-          "codes": {
-            "title": "Codes in your order",
-            "text": "Gift card codes are kept on your order page."
-          },
-          "support": {
-            "title": "WhatsApp support",
-            "text": "Our support team helps with any order."
-          }
+        "giftCards": {
+          "title": "Gift cards",
+          "one": "Pick card and region",
+          "two": "Pick a value and pay",
+          "three": "Code in your order"
+        },
+        "steam": {
+          "title": "Steam games",
+          "one": "Pick game and country",
+          "two": "Add your link and pay",
+          "three": "Accept it in Steam"
         }
       },
       "giftGames": {
-        "title": "Steam games as gifts",
+        "title": "Steam games",
         "subtitle": "Pay in EGP and get the game as a gift on your Steam account"
       }
     },
@@ -996,9 +981,9 @@
       "showAll": "Show all cards"
     },
     "giftGamesPage": {
-      "metaTitle": "Steam games as gifts in Egypt, paid in EGP · GameArc",
+      "metaTitle": "Steam games in Egypt, paid in EGP · GameArc",
       "metaDescription": "Buy PC games on Steam in Egypt and pay in Egyptian pounds. The game arrives as a gift to your Steam account and stays in your library.",
-      "title": "Steam games as gifts",
+      "title": "Steam games",
       "howTitle": "How does the game reach you?",
       "how": {
         "link": {

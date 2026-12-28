@@ -12,19 +12,30 @@ const FIRST = {
   popular: "RU UA IN PK US GB DE FR IT ES NL PL KZ BR CA AU CN JP KR ID".split(" "),
 } as const;
 
+/** The everyday name where the official one is too long for a list */
+const SHORT: Record<string, { ar: string; en: string }> = {
+  SA: { ar: "السعودية", en: "Saudi Arabia" },
+  AE: { ar: "الإمارات", en: "UAE" },
+  PS: { ar: "فلسطين", en: "Palestine" },
+};
+
 export function steamCountryName(code: string, locale: string) {
-  // The full official name is too long for a list
-  if (code === "PS") return locale === "ar" ? "فلسطين" : "Palestine";
+  return SHORT[code]?.[locale === "ar" ? "ar" : "en"] ?? officialName(code, locale);
+}
+
+function officialName(code: string, locale: string) {
   return new Intl.DisplayNames(locale, { type: "region", style: "short" }).of(code) ?? code;
 }
 
-/** The countries in their groups, each with both names so either language finds it */
+/** The countries in their groups. Either language and the official name find a country too */
 export function steamCountryGroups(codes: string[], locale: string) {
   const other = locale === "ar" ? "en" : "ar";
   const item = (code: string) => ({
     value: code,
     label: steamCountryName(code, locale),
-    keywords: steamCountryName(code, other),
+    keywords: [steamCountryName(code, other), officialName(code, other), officialName(code, locale)].join(
+      " ",
+    ),
   });
   const listed: string[] = [...FIRST.mena, ...FIRST.popular];
   return [

@@ -751,6 +751,7 @@ export default function ProductView({
                       packageId={pkg?.id ?? firstBuyable}
                       initialServers={servers}
                       initialCountries={steamCountries}
+                      price={total}
                       value={account}
                       onChange={onAccount}
                       errors={errors}
