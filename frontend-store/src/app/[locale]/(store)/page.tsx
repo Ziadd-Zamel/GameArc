@@ -5,19 +5,21 @@ import { getStoreHome } from "@/lib/api/home.api";
 import { getStoreProducts } from "@/lib/api/product.api";
 import { OG_IMAGE } from "@/lib/meta/get-info-page-metadata";
 import { absoluteUrl, hreflangLanguages, ogLocale } from "@/lib/meta/seo-host";
-import ProductRail from "@/components/features/catalogue/product-rail";
 import ReloadPage from "@/components/features/catalogue/reload-page";
 import catchError from "@/lib/utils/catch-error";
 
 import HomeAbout from "./_components/home-about";
 import HomeFaq from "./_components/home-faq";
+import HomeGiftCards from "./_components/home-gift-cards";
+import HomeGiftGames from "./_components/home-gift-games";
 import HomeHero from "./_components/home-hero";
 import HomeHow from "./_components/home-how";
+import HomeTopups from "./_components/home-topups";
 
 /*
  * Home (GET /store/home), top to bottom:
- *  hero banners → the chosen top-ups → the chosen gift cards → the first gift games (the dashboard's order) →
- *  how it works (steps, four points, ways to pay) → common questions → about GameArc.
+ *  hero banners → the chosen top-ups (two large, then cards) → the chosen gift cards on a shelf →
+ *  the first gift games (the dashboard's order), one large with a list → how it works (steps, four points, ways to pay) → common questions → about GameArc.
  * Each section hides itself when the dashboard has nothing for it. Title and description come from the dashboard's
  * home SEO fields, else the store-wide defaults; the link preview (Open Graph, Twitter) carries them with the
  * 1200×630 share image.
@@ -56,9 +58,6 @@ export default async function Home({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
 
-  // Translation
-  const t = await getTranslations("Store.home");
-
   // Home data; each section shows only what the dashboard has
   const [[data, error], [games]] = await Promise.all([
     catchError(() => getStoreHome()),
@@ -74,31 +73,9 @@ export default async function Home({ params }: Props) {
       {home ? (
         <>
           <HomeHero home={home} />
-          <ProductRail
-            id="home-topups"
-            title={t("topups.title")}
-            subtitle={t("topups.subtitle")}
-            products={home.topups}
-            locale={locale}
-            viewAll="/top-ups"
-            priority
-          />
-          <ProductRail
-            id="home-gift-cards"
-            title={t("giftCards.title")}
-            subtitle={t("giftCards.subtitle")}
-            products={home.giftCards}
-            locale={locale}
-            viewAll="/gift-cards"
-          />
-          <ProductRail
-            id="home-gift-games"
-            title={t("giftGames.title")}
-            subtitle={t("giftGames.subtitle")}
-            products={games?.data.filter((p) => p.fromPrice !== null) ?? []}
-            locale={locale}
-            viewAll="/gift-games"
-          />
+          <HomeTopups products={home.topups} locale={locale} />
+          <HomeGiftCards products={home.giftCards} />
+          <HomeGiftGames products={games?.data ?? []} />
           <HomeHow />
           <HomeFaq faqs={home.faqs} locale={locale} />
           <HomeAbout seo={home.seo} />
