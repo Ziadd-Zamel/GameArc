@@ -497,9 +497,9 @@
       },
       "login": {
         "title": "Top-up by account login",
-        "body": "Our top-up team signs in to your game account only to buy the package. Use a password that belongs only to this game, stay logged out of the game until your order is complete, and change your password afterwards. Delivery takes up to 1 hour. Your password is stored encrypted, never shown, and removed once the order is finished, or at most 3 days after you place it.",
+        "body": "Our supplier signs in to your game account only to buy the package. Use a password that belongs only to this game, stay logged out of the game until your order is complete, and change your password afterwards. Delivery takes up to 1 hour. Your password is stored encrypted, never shown, and removed once the order is finished, or at most 3 days after you place it.",
         "points": {
-          "how": "Our top-up team signs in only to buy the package.",
+          "how": "Our supplier signs in only to buy the package.",
           "password": "Use a password for this game only; change it after.",
           "time": "Stay logged out; delivered within 1 hour at most.",
           "safe": "Encrypted, never shown, deleted within 3 days at most."
