@@ -36,7 +36,7 @@ model TrackingPixel {
   serverToken     String?       // encrypted: Meta CAPI token / TikTok Events API token / GA4 API secret. Never returned
   testEventCode   String?       // Meta / TikTok test event code (while testing in their Events Manager)
   scope           PixelScope    @default(ALL)
-  paths           String[]      // when scope = PAGES: "/products/pubg-mobile", "/categories/gift-cards", "/products/*"
+  paths           String[]      // when scope = PAGES: "/top-ups/pubg-mobile", "/gift-cards/*" (old "/products/…" rules still match)
   isActive        Boolean       @default(true)
 }
 
@@ -70,27 +70,27 @@ default the last 30 days. Money is EGP as a number.
     "events": [
       {
         "type": "PAGE_VIEW",
-        "path": "/products/pubg-mobile",
+        "path": "/top-ups/pubg-mobile",
         "locale": "ar",
         "referrer": "google.com",
         "utm": { "source": "facebook", "medium": "cpc", "campaign": "ramadan" }
       },
       {
         "type": "VIEW_ITEM",
-        "path": "/products/pubg-mobile",
+        "path": "/top-ups/pubg-mobile",
         "productSlug": "pubg-mobile",
         "value": 53
       },
       {
         "type": "SELECT_PACKAGE",
-        "path": "/products/pubg-mobile",
+        "path": "/top-ups/pubg-mobile",
         "productSlug": "pubg-mobile",
         "packageId": "…",
         "value": 259
       },
       {
         "type": "BEGIN_CHECKOUT",
-        "path": "/products/pubg-mobile",
+        "path": "/top-ups/pubg-mobile",
         "productSlug": "pubg-mobile",
         "packageId": "…",
         "value": 259

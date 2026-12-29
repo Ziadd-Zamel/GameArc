@@ -3,7 +3,7 @@
 import * as React from "react";
 import { LockIcon, MailIcon, PencilIcon, UserRoundIcon } from "lucide-react";
 import { cn } from "cn";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { IconInput } from "@/components/features/auth/icon-input";
 import { localPhone, PhoneInput } from "@/components/features/auth/phone-input";
@@ -47,7 +47,9 @@ import LoginForm from "../../(auth)/_components/login-form";
 import RegisterForm from "../../(auth)/_components/register-form";
 import { DoubleEach, DoubleTotal } from "@/components/features/product/package-options";
 import { PriceSummary } from "./price-summary";
-import type { ProductView } from "../../products/[slug]/_components/to-product-view";
+import { productPath } from "@/lib/utils/product-path";
+import { steamCountryName } from "@/lib/utils/steam-countries";
+import type { ProductView } from "@/components/features/product/to-product-view";
 
 /*
  * The checkout (Acwady's flow, GameArc's look):
@@ -87,6 +89,7 @@ export default function CheckoutView({
   const t = useTranslations("Store.checkout");
   const ts = useTranslations("Store");
   const tp = useTranslations("Store.product");
+  const locale = useLocale();
   const ta = useTranslations("Store.auth");
   const tn = useTranslations("Store.payNames");
 
@@ -188,7 +191,7 @@ export default function CheckoutView({
             title={t("emptyTitle")}
             description={t("emptyText")}
             action={
-              <Link href="/shop" className={buttonVariants()}>
+              <Link href="/" className={buttonVariants()}>
                 {t("browse")}
               </Link>
             }
@@ -224,6 +227,11 @@ export default function CheckoutView({
           ? "••••••••"
           : (f.kind === "SERVER_ID" && draft.serverName) || draft.fields[f.kind],
     }))
+    .concat(
+      draft.fields.STEAM_COUNTRY
+        ? [{ label: tp("fields.STEAM_COUNTRY"), value: steamCountryName(draft.fields.STEAM_COUNTRY, locale) }]
+        : [],
+    )
     .filter((r): r is { label: string; value: string } => Boolean(r.value));
 
   // The password lives in memory only: after a reload or in a new tab it has to be typed again (an order already made
@@ -344,7 +352,7 @@ export default function CheckoutView({
                   {t("heldOpen")}
                 </Link>
               ) : null}
-              <Link href={`/products/${view.slug}`} className={noticeLink}>
+              <Link href={productPath(view.kind, view.slug)} className={noticeLink}>
                 {t("otherPackage")}
               </Link>
             </>
@@ -405,7 +413,7 @@ export default function CheckoutView({
             className="lg:col-span-2"
             actions={
               passwordGone ? (
-                <Link href={`/products/${view.slug}`} className={buttonVariants({ size: "sm" })}>
+                <Link href={productPath(view.kind, view.slug)} className={buttonVariants({ size: "sm" })}>
                   {t("change")}
                 </Link>
               ) : undefined
@@ -514,7 +522,7 @@ export default function CheckoutView({
               </strong>
               {/* The one way to change the order: the product page opens with this choice filled in */}
               <Link
-                href={`/products/${view.slug}`}
+                href={productPath(view.kind, view.slug)}
                 className={cn(buttonVariants({ variant: "outline", size: "sm" }), "flex-none")}
               >
                 <PencilIcon aria-hidden />

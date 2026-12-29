@@ -18,6 +18,7 @@ import {
   getMyOrdersService,
   getSavedAccountsService,
   getServersService,
+  getSteamCountriesService,
   payOrderService,
   placeOrderService,
   quoteOrderService,
@@ -46,6 +47,16 @@ export function useServers(packageId: string | null | undefined) {
   return useQuery({
     queryKey: queryKeys.servers(packageId ?? ""),
     queryFn: () => callAction(getServersService, { packageId: packageId! }),
+    enabled: !!packageId,
+    staleTime: 10 * 60_000,
+  });
+}
+
+/** The account countries a Steam game's edition can be sent to; null packageId → nothing is fetched */
+export function useSteamCountries(packageId: string | null | undefined) {
+  return useQuery({
+    queryKey: queryKeys.steamCountries(packageId ?? ""),
+    queryFn: () => callAction(getSteamCountriesService, { packageId: packageId! }),
     enabled: !!packageId,
     staleTime: 10 * 60_000,
   });
@@ -111,7 +122,8 @@ export function useCancelOrder() {
 export function useSendSteamInvite(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (inviteUrl: string) => callAction(sendSteamInviteService, { id, inviteUrl }),
+    mutationFn: (input: { inviteUrl: string; country?: string }) =>
+      callAction(sendSteamInviteService, { id, ...input }),
     // Sent from another tab meanwhile: the order as it is now decides what the page shows
     onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.orders.all }),
   });

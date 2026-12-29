@@ -15,6 +15,7 @@ import type {
   UpdatePackageBody,
   UpdateRegionBody,
 } from './packages.schema';
+import { autoPrice, priceBeforeDiscount, priceBeforeSale } from './auto-price';
 
 /**
  * Phase two of a product: its regions (from our Region list) and, under each, the packages customers buy.
@@ -38,6 +39,7 @@ export const topupSelect = {
   regionCode: true,
   regionName: true,
   priceEndsAt: true,
+  discountPercent: true,
   lastSyncedAt: true,
   provider: providerSelect,
   parent: { select: { name: true, imageUrl: true } },
@@ -84,6 +86,8 @@ export type OfferView = {
   regionName: string | null;
   /** When the supplier's sale price ends (Steam games) */
   priceEndsAt: Date | null;
+  /** How much that sale takes off, in percent */
+  discountPercent: number | null;
   lastSyncedAt: Date | null;
 };
 
@@ -108,6 +112,7 @@ export function fromTopup(r: TopupRow, rates: ExchangeRates | null): OfferView {
         : regionOf({ name: r.name, family, regionCode: r.regionCode, regionName: r.regionName }),
     regionName: r.regionName,
     priceEndsAt: r.priceEndsAt,
+    discountPercent: r.discountPercent,
     lastSyncedAt: r.lastSyncedAt,
   };
 }
@@ -137,6 +142,7 @@ export function fromGiftCard(r: GiftCardRow, rates: ExchangeRates | null): Offer
           }),
     regionName: r.regionName,
     priceEndsAt: null,
+    discountPercent: null,
     lastSyncedAt: r.lastSyncedAt,
   };
 }
@@ -155,24 +161,20 @@ export function bestOf(offers: OfferView[]) {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** The price that leaves marginPct of itself as profit, as a whole number rounded up */
-export const priceWithMargin = (cost: number, marginPct: number) =>
-  Math.ceil(round2(cost / (1 - marginPct / 100)));
-
 /**
  * Works out every automatic price again (or one package's) from today's supplier cost and exchange rate. A discount
- * keeps its rule. With no cost or no rate the price stays: the order's own live price check protects it.
+ * keeps its rule. While Steam has a sale, the "was" price is what the edition would sell for without it. With no cost or
+ * no rate the price stays: the order's own live price check protects it.
  */
 export async function applyAutoPrices(packageId?: string) {
   const [rates, rows] = await Promise.all([
     getRates().catch(() => null),
     prisma.packagePrice.findMany({
-      where: { autoMarginPct: { not: null }, ...(packageId && { packageId }) },
+      where: { autoPrice: true, ...(packageId && { packageId }) },
       select: {
         id: true,
         price: true,
         compareAtPrice: true,
-        autoMarginPct: true,
         discountType: true,
         discountValue: true,
         zone: { select: { currencyCode: true } },
@@ -184,7 +186,7 @@ export async function applyAutoPrices(packageId?: string) {
     const best = bestOf(row.package.offers.flatMap((o) => (o.topup ? [fromTopup(o.topup, rates)] : [])));
     const rate = rates?.rates[row.zone.currencyCode.toUpperCase()];
     if (!best?.priceUsd || !rate) return [];
-    const full = new Prisma.Decimal(priceWithMargin(best.priceUsd * rate, Number(row.autoMarginPct)));
+    const full = new Prisma.Decimal(autoPrice(best.priceUsd * rate));
     const off =
       row.discountType && row.discountValue
         ? amountOff({ type: row.discountType, value: row.discountValue, maxDiscount: null }, full)
@@ -192,7 +194,12 @@ export async function applyAutoPrices(packageId?: string) {
     // A discount set while the game was dear never takes it below what it costs us now
     const floor = new Prisma.Decimal(best.priceUsd * rate).ceil();
     const price = off ? Prisma.Decimal.min(full, Prisma.Decimal.max(off.total, floor)) : full;
-    const compareAtPrice = price.lt(full) ? full : null;
+    const before = priceBeforeSale(best.priceUsd * rate, {
+      percent: best.discountPercent,
+      endsAt: best.priceEndsAt,
+    });
+    const was = Prisma.Decimal.max(full, before ?? 0);
+    const compareAtPrice = price.lt(was) ? was : null;
     const same =
       price.eq(row.price) &&
       (compareAtPrice && row.compareAtPrice
@@ -203,7 +210,7 @@ export async function applyAutoPrices(packageId?: string) {
       : [
           // updateMany: a price saved again meanwhile has a new row, and no longer stops the others
           prisma.packagePrice.updateMany({
-            where: { id: row.id, autoMarginPct: row.autoMarginPct },
+            where: { id: row.id },
             data: { price, compareAtPrice },
           }),
         ];
@@ -335,9 +342,9 @@ export async function getTree(productId: string) {
                 zoneId: true,
                 price: true,
                 compareAtPrice: true,
+                autoPrice: true,
                 discountType: true,
                 discountValue: true,
-                autoMarginPct: true,
               },
             },
             offers: {
@@ -441,9 +448,10 @@ export async function getTree(productId: string) {
                 zoneId: p.zoneId,
                 price: p.price.toString(),
                 compareAtPrice: p.compareAtPrice?.toString() ?? null,
+                /** What the discount below is taken from */
+                fullPrice: priceBeforeDiscount(p, cost),
                 discountType: p.discountType,
                 discountValue: p.discountValue?.toString() ?? null,
-                autoMarginPct: p.autoMarginPct === null ? null : Number(p.autoMarginPct),
                 cost,
                 profit,
                 marginPct: profit !== null && price > 0 ? Math.round((profit / price) * 1000) / 10 : null,
@@ -609,12 +617,6 @@ function assertDiscounts(prices?: CreatePackageBody['prices']) {
   }
 }
 
-/** Only a Steam game's price follows its supplier */
-function assertAuto(kind: ProductKind, prices?: CreatePackageBody['prices']) {
-  if (kind !== 'STEAM_GAME' && prices?.some((p) => p.autoMarginPct !== null))
-    throw ApiError.badRequest('Only Steam games can have an automatic price');
-}
-
 /** A group must be one of the product's own */
 async function assertGroup(productId: string, groupId: string | null | undefined) {
   if (!groupId) return;
@@ -632,7 +634,6 @@ export async function createPackage(productId: string, linkId: string, data: Cre
   const product = await productOrThrow(productId);
   assertDouble(product.kind, data.deliverTimes);
   assertDiscounts(data.prices);
-  assertAuto(product.kind, data.prices);
   await regionLinkOrThrow(productId, linkId);
   await Promise.all([
     assertLinks(product.kind, data.prices, data.offerIds),
@@ -658,7 +659,7 @@ export async function createPackage(productId: string, linkId: string, data: Cre
       bonusAr: data.bonusAr,
       badge: data.badge,
       sortOrder: (last._max.sortOrder ?? 0) + 1,
-      prices: { create: data.prices },
+      prices: { create: data.prices.map((p) => ({ ...p, autoPrice: product.kind === 'STEAM_GAME' })) },
       offers: { create: offerRows(product.kind, data.offerIds) },
     },
     select: { id: true },
@@ -672,7 +673,6 @@ export async function updatePackage(productId: string, packageId: string, data: 
   const product = await productOrThrow(productId);
   assertDouble(product.kind, data.deliverTimes);
   assertDiscounts(data.prices);
-  assertAuto(product.kind, data.prices);
   const current = await packageOrThrow(productId, packageId);
   await Promise.all([
     assertLinks(product.kind, data.prices, data.offerIds),
@@ -685,7 +685,10 @@ export async function updatePackage(productId: string, packageId: string, data: 
       await tx.productPackage.update({ where: { id: packageId }, data: fields });
     if (prices) {
       await tx.packagePrice.deleteMany({ where: { packageId } });
-      if (prices.length) await tx.packagePrice.createMany({ data: prices.map((p) => ({ ...p, packageId })) });
+      if (prices.length)
+        await tx.packagePrice.createMany({
+          data: prices.map((p) => ({ ...p, packageId, autoPrice: product.kind === 'STEAM_GAME' })),
+        });
     }
     if (offerIds) {
       await tx.packageOffer.deleteMany({ where: { packageId } });

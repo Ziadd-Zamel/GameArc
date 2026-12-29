@@ -16,6 +16,15 @@ export function getMyOrder(id: string) {
   return api.get<MyOrder>(`/orders/me/${encodeURIComponent(id)}`, { auth: "required" });
 }
 
+/** Where a Steam game's edition can be sent, for its product page. The API keeps it, so this is quick */
+export function getSteamCountries(packageId: string) {
+  return api.get<SteamCountryList>("/orders/steam-countries", {
+    query: { packageId },
+    timeoutMs: 2_000,
+    next: { revalidate: 3600, tags: ["store", "servers"] },
+  });
+}
+
 /**
  * A game's server list for its product page, read on the server so the page shows the select from the start.
  * Cached an hour (server lists hardly change), which also keeps the store's server far under the lookup limit.

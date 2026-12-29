@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getAddedSteamGames } from "@/lib/api/steam-game.api";
 import catchError from "@/lib/utils/catch-error";
+import AddReadyButton from "./add-ready-button";
 import AddedGameRow from "./added-game-row";
 import RefreshButton from "./refresh-button";
 
@@ -53,6 +54,7 @@ export default async function SteamGamesPage({ page, per_page, search, status }:
         action={
           <>
             {addButton}
+            <AddReadyButton />
             {total > 0 ? <RefreshButton /> : null}
           </>
         }

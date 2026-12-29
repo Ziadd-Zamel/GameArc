@@ -135,6 +135,8 @@ function Slide({ slide, priority }: { slide: HeroSlide; priority: boolean }) {
     ...DESKTOP,
     sizes: "(min-width: 1240px) 1192px, 100vw",
     priority,
+    // The other slides wait for the one showing
+    fetchPriority: priority ? "high" : "low",
   });
   const mobile = slide.mobile
     ? getImageProps({
@@ -175,7 +177,12 @@ function Slide({ slide, priority }: { slide: HeroSlide; priority: boolean }) {
       {/* eslint-disable-next-line jsx-a11y/alt-text -- alt comes from getImageProps */}
       <img
         {...desktop.props}
-        className={cn("size-full", slide.back ? "object-contain" : "object-cover")}
+        // The other slides keep their box, which gives the slider its height: only their pictures wait for the page
+        className={cn(
+          "size-full",
+          slide.back ? "object-contain" : "object-cover",
+          !priority && "loading:hidden",
+        )}
         draggable={false}
       />
     </picture>

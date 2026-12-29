@@ -58,7 +58,7 @@ SignupEmailCode L205 | auth | Pre-account proof | id, email, codeHash, expiresAt
 SmsDailyCount L228 | auth | SMS quota | day, count | —
 Token L236 | auth | One-time credential | id, tokenHash, type, userId, expiresAt, usedAt, createdAt | user → User
 Provider L258 | providers | Supplier configuration | id, slug, name, apiBaseUrl, isActive | —
-Topup L291 | catalog | Imported player credit SKU | id, parentId, slug, name, imageUrl, tags, providerId, providerSku, providerPrice, providerCurrency, inStock, stockQuantity, needsPlayerId, needsServerId, regionName, regionCode, lastSyncedAt, createdAt, updatedAt | parent → Topup?, packages → Topup[], provider → Provider?, packageOffers → PackageOffer[], orderAttempts → OrderAttempt[]
+Topup L291 | catalog | Imported player credit SKU | id, parentId, slug, name, imageUrl, tags, providerId, providerSku, providerPrice, providerCurrency, inStock, stockQuantity, needsPlayerId, needsServerId, regionName, regionCode, priceEndsAt, discountPercent, lastSyncedAt, createdAt, updatedAt | parent → Topup?, packages → Topup[], provider → Provider?, packageOffers → PackageOffer[], orderAttempts → OrderAttempt[]
 GiftCard L327 | catalog | Imported voucher SKU | id, providerId, providerSku, slug, name, imageUrl, platform, tags, regionCode, regionName, denomination, denominationCurrency, providerPrice, providerCurrency, inStock, stockQuantity, lastSyncedAt, createdAt, updatedAt | provider → Provider, packageOffers → PackageOffer[], orderAttempts → OrderAttempt[]
 Region L359 | regions | Game or card territory | id, code, nameEn, nameAr, isActive, createdAt, updatedAt | products → ProductRegion[]
 Category L376 | categories | Browse grouping | id, nameEn, nameAr, descriptionEn, descriptionAr | —
@@ -336,8 +336,8 @@ Related tests · backend/test/steam-gifts.test.ts
 Request | Purpose
 ---|---
 `GET /api/v1/steam-games` | GalaxyLink's Steam games by name or AppID, with each edition's cost now
-`GET /api/v1/steam-games/ready` | The games whose Arabic and English texts are written (ready-games.ts)
-`POST /api/v1/steam-games` | Add a game as a hidden product: pictures, texts, editions, prices
+`GET /api/v1/steam-games/ready` | The next 20 games with written texts that are not added yet (ready-games.ts, games/)
+`POST /api/v1/steam-games` | Add a game, shown right away: pictures, texts, editions, prices
 `POST /api/v1/steam-games/refresh` | Prices and stock of the added games now
 `GET /api/v1/steam-games/added` | The games in the store, with each edition's price, cost and profit
 `GET /api/v1/steam-games/:id/editions` | One added game, and the supplier's editions it does not sell yet
@@ -366,6 +366,7 @@ Request | Access | Purpose | Handler → operation | Validation / middleware | R
 `GET /api/v1/store/categories/:slug` | Public | A category (with its SEO texts) and its products a page at a time, top-ups or gift cards only… | inline → store.category | slugParams, categoryQuery | 60
 `GET /api/v1/store/shop` | Public | The store page: offers, best sellers and newest products, priced in the zone, and its SEO texts | inline → store.shop | zoneQuery | 71
 `GET /api/v1/store/products` | Public | Every product, a page at a time: search by name (q), top-ups or gift cards only (kind), priced in… | inline → store.products | productsQuery | 83
+`GET /api/v1/store/games` | Public | The Steam games page above its list: deals, best sellers, series and tags | inline → store.games | gamesQuery
 `GET /api/v1/store/products/:slug` | Public | A product page: its regions and packages priced in the zone; {redirect: slug} for an old slug | inline → store.product | slugParams, zoneQuery | 95
 `GET /api/v1/store/pages/:key` | Public | A store text page (about, terms, privacy, refund, delivery, contact): HTML in both languages and… | inline → publicPage | pageKeyParams | 107
 `GET /api/v1/store/avatars` | Public | The avatars a customer can pick for their account | inline → activeAvatars | — | 117
@@ -451,8 +452,10 @@ Backend paths here start in `backend/src/modules/`. S starts in `frontend-store/
 
 Products of kind STEAM_GAME are bought from GalaxyLink as Steam gifts, for accounts in Egypt (Steam region TR there).
 
-1. **Adding.** Dashboard → Steam games → Add a game. Steam games have their own section (list, add page, edit page) and are left out of the Products list. The game becomes a hidden product; its pictures go to that environment's own storage and its texts come from the code (steam-games/ready-games.ts, or a plain text for other games), so a game is added the same way on every environment. Its editions are `topups` rows with the SKU `steam:<region>:<AppID>:<packageId>`, left out of the normal catalogue sync.
-2. **Price.** `PackagePrice.autoMarginPct` keeps the price at cost ÷ (1 − margin), rounded up, after every refresh (30 minutes, with the provider sync turned on). Steam sales end, so a fixed price can fall below cost.
+1. **Adding.** Dashboard → Steam games → Add a game. Steam games have their own section (list, add page, edit page) and are left out of the Products list. The game is shown right away; its pictures go to that environment's own storage and its texts come from the code (steam-games/ready-games.ts and games/, or a plain text for other games), so a game is added the same way on every environment. Its editions are `topups` rows with the SKU `steam:<region>:<AppID>:<packageId>`, left out of the normal catalogue sync.
+2. **Price.** `PackagePrice.autoPrice` keeps the price at the cost plus the owner's fixed profits (products/auto-price.ts), after every refresh (30 minutes, with the provider sync turned on). While Steam has a sale, `Topup.discountPercent` keeps how much it takes off and `compareAtPrice` is what the edition would sell for without it, with the same profits; it goes with the sale. Our own discount is taken from the price, not from that one.
+   **Tags.** A new game gets the written tags and then Steam's own, in our words (steam-games.tags.ts): the same words on every game, for filters and similar games.
+   **Store page.** `/gift-games` reads `GET /store/games?top=` (biggest discounts, best sellers in the order of the Steam AppIDs in `top`, series, tags) and `GET /store/products` with `tags` (a game must have every one) and `series`. A series is found by the start of the game's English name (store/store.series.ts) and shows once two of its games are visible, each with its page `/gift-games/series/:slug`.
 3. **Buying.** The checkout field STEAM_INVITE is a quick invite link. One gift per order, never a double, no first-purchase discount.
 4. **Delivery.** The order stays PROCESSING with `Order.waitingFor`: ACCEPT_GIFT (sent, the customer accepts it in Steam) or NEW_INVITE (the link did not work and nothing is held by the supplier: the customer sends another, or staff cancel). Each step sends an email.
 5. **Outside Production** gifts are only simulated: sent after 15 seconds, accepted after 90. A link ending in `/BADLINK` asks for a new one. GalaxyLink itself has no test mode.

@@ -29,11 +29,11 @@ declare type PackageZonePrice = {
   price: string;
   /** The price before the discount */
   compareAtPrice: string | null;
+  /** The price our own discount is taken from; compareAtPrice can be the one before Steam's sale */
+  fullPrice: number;
   /** How the discount was set; null without one, or with an old price typed by hand */
   discountType: DiscountType | null;
   discountValue: string | null;
-  /** Steam games: the price follows the supplier's cost and keeps this margin (% of the price); null = a typed price */
-  autoMarginPct: string | null;
   /** In the zone's currency; null without a provider in stock or an exchange rate */
   cost: number | null;
   profit: number | null;

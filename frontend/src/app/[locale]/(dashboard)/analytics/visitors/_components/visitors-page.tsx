@@ -27,7 +27,7 @@ export default async function VisitorsPage({
     getTranslations("Analytics"),
     catchError(() => getAnalyticsSessions({ ...range, productId, outcome, page, pageSize: per_page })),
     // The product filter still works without its names, so a failure here is not an error
-    getPixelPathOptions(["product"]),
+    getPixelPathOptions(),
   ]);
 
   return (

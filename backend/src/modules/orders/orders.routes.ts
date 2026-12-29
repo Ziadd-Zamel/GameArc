@@ -61,6 +61,16 @@ doc({
 router.get('/servers', optionalAuth, orders.servers);
 
 doc({
+  method: 'get',
+  path: '/orders/steam-countries',
+  tag,
+  summary:
+    'Steam games: the account countries an edition can be sent to, {countries: ["EG", …]}. Send the chosen one as fields.STEAM_COUNTRY',
+  query: serversQuery,
+});
+router.get('/steam-countries', optionalAuth, orders.steamCountries);
+
+doc({
   method: 'post',
   path: '/orders/quote',
   tag,
@@ -156,7 +166,7 @@ doc({
   path: '/orders/me/{id}/steam-invite',
   tag,
   summary:
-    'A new Steam invite link for my order that waits for one (waitingFor NEW_INVITE): the gift is sent again',
+    'A new Steam invite link, and the account country when it was wrong, for my order that waits for one (waitingFor NEW_INVITE): the gift is sent again',
   auth: true,
   params: idParams,
   body: steamInviteBody,

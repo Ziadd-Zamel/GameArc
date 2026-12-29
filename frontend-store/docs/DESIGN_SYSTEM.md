@@ -43,7 +43,8 @@ Use the semantic tokens (`bg-page`, `bg-surface`, `bg-field`, `bg-field-panel`, 
 - **Heights:** buttons and inputs 32 / 40 / 44. Touch targets at least 44px (an invisible hit area where the control is smaller).
 - **Shadows:** `shadow-xs` resting card · `sm` hovered card, sticky bar · `md` popover, menu, toast · `lg` dialog, sheet.
 - **Type scale** (`text-…`): `display-xl`, `display-lg`, `h1` 34, `h2` 26, `h3` 20, `h4` 17, `body-lg` 17, `body` 15, `body-sm` 13, `caption` 12, `label` 14, `overline` 12, `price-lg` 28, `price` 17, `button` 15.
-- **Motion:** short (120–260ms); everything honours `prefers-reduced-motion` (`motion-safe:` / `motion-reduce:`).
+- **Motion:** short (120–260ms); everything honours `prefers-reduced-motion` (`motion-safe:` / `motion-reduce:`). Endless motion (the walls, the typed search) starts about 6s after the page, so it never competes with loading.
+- **Loading on phones:** what the first screen does not show waits. `render-later` on sections far down a page, `max-sm:after-load` on cards further along or down, `loading:` for a single picture (all in `globals.css`; the `loading` class is set in `app/[locale]/layout.tsx`). Never on anything the first screen shows, except a backdrop picture.
 - **Interaction states:** the `is-hover`, `is-pressed`, `is-focus` variants (in `globals.css`) match the real state or a forced `data-force` value; real pages never set `data-force`.
 
 ## 5. Kit behaviour (approved)

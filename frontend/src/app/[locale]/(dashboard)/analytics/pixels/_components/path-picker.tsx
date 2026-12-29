@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, FolderTree, Package, Plus, X } from "lucide-react";
+import { Check, Package, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -24,17 +24,18 @@ interface PathPickerProps {
   invalid?: boolean;
 }
 
-/** Choose the pages a pixel runs on: products and categories from the catalogue, or any path (with a trailing *) */
-export default function PathPicker({ value, onChange, options, invalid }: PathPickerProps) {
+/** Choose the pages a pixel runs on: products from the catalogue, or any path (with a trailing *) */
+export default function PathPicker({ value: saved, onChange, options, invalid }: PathPickerProps) {
   const t = useTranslations("Analytics");
   const f = useAnalyticsFormat();
   const [custom, setCustom] = useState("");
   const [customError, setCustomError] = useState<string | null>(null);
 
+  // A product saved under its old address (/products/…) counts as its page today
+  const today = new Map(options.map((o) => [o.oldPath, o.path]));
+  const value = [...new Set(saved.map((p) => today.get(p) ?? p))];
   const chosen = new Set(value);
   const byPath = new Map(options.map((o) => [o.path, o]));
-  const products = options.filter((o) => o.type === "product");
-  const categories = options.filter((o) => o.type === "category");
 
   const toggle = (path: string) =>
     onChange(chosen.has(path) ? value.filter((p) => p !== path) : [...value, path].slice(0, MAX_PIXEL_PATHS));
@@ -127,8 +128,7 @@ export default function PathPicker({ value, onChange, options, invalid }: PathPi
           <CommandInput placeholder={t("paths_search")} />
           <CommandList className="max-h-52">
             <CommandEmpty>{t("paths_no_match")}</CommandEmpty>
-            {renderGroup(t("products_group"), products, Package)}
-            {renderGroup(t("categories_group"), categories, FolderTree)}
+            {renderGroup(t("products_group"), options, Package)}
           </CommandList>
         </Command>
       ) : null}
@@ -149,7 +149,7 @@ export default function PathPicker({ value, onChange, options, invalid }: PathPi
                 addCustom();
               }
             }}
-            placeholder="/products/*"
+            placeholder="/top-ups/*"
             inputSize="dashboard"
             radius="sm"
             aria-label={t("custom_path")}

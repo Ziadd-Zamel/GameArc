@@ -76,6 +76,29 @@ const ART_WIDTH = { area: 1, gift: 0.74 * 1.04, topup: 0.86 * 1.04 };
 const artSizes = (sizes: string, share: number) =>
   sizes.replace(/([\d.]+)(px|vw)(?=\s*(?:,|$))/g, (_, n, unit) => `${Math.ceil(n * share * 10) / 10}${unit}`);
 
+/** The blurred, turned, oversized copy of the artwork that paints a tile in it. The tile clips it (overflow-hidden) */
+function ArtBackdrop({ art, className }: { art: Artwork; className?: string }) {
+  // The backdrop is blurred, so a small file is enough: 128px wide on sharp screens. On 1x screens the 256px file, the
+  // one the image on top uses there, so it is one download
+  const backdrop = (width: number) => {
+    const height = Math.round((width * art.height) / art.width);
+    return `url("${getImageProps({ src: art.src, alt: "", width, height, quality: 75 }).props.src}")`;
+  };
+  return (
+    <div
+      aria-hidden
+      style={{ "--art": backdrop(128), "--art-sharp": backdrop(64) } as React.CSSProperties}
+      className={cn(
+        "[background-image:var(--art)] [@media(min-resolution:1.01dppx)]:[background-image:var(--art-sharp)]",
+        "absolute -top-1/2 -left-1/2 z-0 size-[200%] origin-center scale-100 bg-cover bg-center transition-[scale,rotate] duration-500 ease-out",
+        "group-hover/pa:scale-125 group-hover/pa:rotate-45 group-hover/art:scale-125 group-hover/art:rotate-45 group-data-[force=hover]/pa:scale-125 group-data-[force=hover]/pa:rotate-45",
+        "motion-reduce:transition-none motion-reduce:group-hover/pa:scale-100 motion-reduce:group-hover/pa:rotate-20 motion-reduce:group-hover/art:scale-100 motion-reduce:group-hover/art:rotate-20",
+        className,
+      )}
+    />
+  );
+}
+
 function ProductArt({
   art,
   look = "area",
@@ -97,12 +120,6 @@ function ProductArt({
   overlay?: React.ReactNode;
   className?: string;
 }) {
-  // The backdrop is blurred, so a small file is enough: 128px wide on sharp screens. On 1x screens the 256px file, the
-  // one the image on top uses there, so it is one download
-  const backdrop = (width: number) => {
-    const height = Math.round((width * art.height) / art.width);
-    return `url("${getImageProps({ src: art.src, alt: "", width, height, quality: 75 }).props.src}")`;
-  };
   const l: { root: string; bg: string; fg: string; frame: string; img: string; box?: string; fit?: string } =
     LOOK[look];
   return (
@@ -110,17 +127,7 @@ function ProductArt({
       data-force={force}
       className={cn("group/pa relative isolate w-full overflow-hidden", l.root, className)}
     >
-      <div
-        aria-hidden
-        style={{ "--art": backdrop(128), "--art-sharp": backdrop(64) } as React.CSSProperties}
-        className={cn(
-          "[background-image:var(--art)] [@media(min-resolution:1.01dppx)]:[background-image:var(--art-sharp)]",
-          "absolute -top-1/2 -left-1/2 z-0 size-[200%] origin-center scale-100 bg-cover bg-center transition-[scale,rotate] duration-500 ease-out will-change-[scale,rotate]",
-          "group-hover/pa:scale-125 group-hover/pa:rotate-45 group-hover/art:scale-125 group-hover/art:rotate-45 group-data-[force=hover]/pa:scale-125 group-data-[force=hover]/pa:rotate-45",
-          "motion-reduce:transition-none motion-reduce:group-hover/pa:scale-100 motion-reduce:group-hover/pa:rotate-20 motion-reduce:group-hover/art:scale-100 motion-reduce:group-hover/art:rotate-20",
-          l.bg,
-        )}
-      />
+      <ArtBackdrop art={art} className={l.bg} />
       <div className={cn("absolute inset-0 z-[1] flex justify-center", l.fg)}>
         <span
           style={{ aspectRatio: l.box ?? `${art.width} / ${art.height}` }}
@@ -302,5 +309,5 @@ function FavoriteToggle({
   );
 }
 
-export { ArtFrame, ArtPending, FavoriteToggle, ProductArt };
+export { ArtBackdrop, ArtFrame, ArtPending, FavoriteToggle, ProductArt };
 export type { ArtRatio };

@@ -1,12 +1,16 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* The documents name classes too: they are not part of the store */
+@source not "../../docs";
 
 @custom-variant dark (&:is(.dark *));
 /* Set before the first paint for a signed-in customer (app/[locale]/layout.tsx) */
 @custom-variant signed-in (&:is(.signed-in *));
 /* Set while the page is scrolled past the header (same script) */
 @custom-variant scrolled (&:is(.scrolled *));
+/* Set while the first page of a visit loads (same script; see after-load) */
+@custom-variant loading (&:is(.loading *));
 
 /* Interaction states that a review page can also force with data-force="hover" | "pressed" | "focus" */
 @custom-variant is-hover (&:hover:not(:disabled), &[data-force="hover"]);
@@ -317,7 +321,11 @@ html {
   --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-indeterminate: indeterminate 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
   /* Home hero backdrop: each column of game cards rises and falls slowly */
-  --animate-wall-rise: wall-rise 50s linear infinite alternate;
+  /* The walls stand still while the page loads and start moving after it, so a phone first draws what people came for */
+  --animate-wall-rise: wall-rise 50s linear 6s infinite alternate backwards;
+  /* Top-ups banner: a row of game pictures, twice over, slides by half its width; now and then one lights up */
+  --animate-wall-slide: wall-slide 120s linear 6s infinite backwards;
+  --animate-wall-light: wall-light 16s ease-in-out infinite;
   /* Special package badges: a light sweeps across now and then (flips in RTL via --flip) */
   --animate-shine: shine 3.6s ease-in-out infinite;
   @keyframes shine {
@@ -328,6 +336,35 @@ html {
     85%,
     100% {
       translate: calc(var(--flip, 1) * 320%) 0;
+    }
+  }
+  @keyframes wall-slide {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes wall-light {
+    0%,
+    14%,
+    100% {
+      scale: 1;
+    }
+    4%,
+    10% {
+      scale: 1.07;
+    }
+  }
+  /* The lime frame of the tile above. Its own layer fading in, not an outline: that would repaint the wall on every frame */
+  --animate-wall-frame: wall-frame 16s ease-in-out infinite;
+  @keyframes wall-frame {
+    0%,
+    14%,
+    100% {
+      opacity: 0;
+    }
+    4%,
+    10% {
+      opacity: 1;
     }
   }
   @keyframes wall-rise {
@@ -553,6 +590,24 @@ html {
  * Every page band uses it, so the width and padding change here for the whole store.
  * Vertical padding and the inner layout stay on the element: <div className="container-page flex flex-col gap-3 py-7">.
  */
+/* A section far down a page: the browser lays it out, paints it and loads its pictures only when it comes near the
+   screen. It clips what sticks out of the section, so it needs its own padding around shadows. The height is a guess
+   until it has been seen once */
+@utility render-later {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 640px;
+}
+
+/* Something a phone's first screen does not show (cards further along or further down): on the first page of a visit it
+   waits until a second after that page has loaded, or the shopper touches or scrolls (`loading`, app/[locale]/layout.tsx), so its
+   pictures do not hold up the ones on screen. --later-h is the height it keeps meanwhile */
+@utility after-load {
+  :root.loading & {
+    content-visibility: hidden;
+    contain-intrinsic-block-size: var(--later-h, 300px);
+  }
+}
+
 @utility container-page {
   margin-inline: auto;
   width: 100%;

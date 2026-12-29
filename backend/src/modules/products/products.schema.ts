@@ -51,7 +51,7 @@ const checkoutFieldItem = z
   .strict();
 
 const lists = {
-  tags: z.array(tagItem).max(3),
+  tags: z.array(tagItem).max(12),
   faqs: z.array(faqItem).max(20),
   steps: z.array(stepItem).max(15),
   checkoutFields: z
@@ -60,7 +60,7 @@ const lists = {
     .refine((v) => new Set(v.map((f) => f.kind)).size === v.length, 'Each checkout field can be added once'),
 };
 
-const productFields = z.object({
+export const productFields = z.object({
   kind: productKind,
   categoryId: z.string().uuid(),
   nameEn: z.string().trim().min(1).max(150),
@@ -76,6 +76,8 @@ const productFields = z.object({
   bannerPath: imagePathField.nullable(),
   /** The picture on the product's card in lists, optional */
   cardImagePath: imagePathField.nullable(),
+  /** Pictures from inside a game, in the order shown */
+  screenshotPaths: z.array(imagePathField).max(10),
   isActive: z.boolean(),
   metaTitleEn: optionalText(255),
   metaTitleAr: optionalText(255),
@@ -116,6 +118,7 @@ export const createProductBody = productFields
     contentAr: optionalText(20000).default(null),
     bannerPath: imagePathField.nullable().default(null),
     cardImagePath: imagePathField.nullable().default(null),
+    screenshotPaths: z.array(imagePathField).max(10).default([]),
     isActive: z.boolean().default(true),
     metaTitleEn: optionalText(255).default(null),
     metaTitleAr: optionalText(255).default(null),

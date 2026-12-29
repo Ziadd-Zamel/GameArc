@@ -5,6 +5,7 @@ import { idParams } from '../../utils/validators';
 import {
   addEditionsBody,
   addGameBody,
+  draftGameBody,
   listAddedQuery,
   saveEditionsBody,
   searchGamesQuery,
@@ -32,7 +33,7 @@ doc({
   method: 'get',
   path: '/steam-games/ready',
   tag,
-  summary: 'The games whose Arabic and English texts are already written',
+  summary: 'The next 20 games with written Arabic and English texts that are not added yet',
   auth: true,
 });
 router.get('/ready', authorize('catalog:write'), async (_req: Request, res: Response) => {
@@ -94,9 +95,22 @@ router.post('/:id/editions', authorize('catalog:write'), async (req: Request, re
 
 doc({
   method: 'post',
+  path: '/steam-games/draft',
+  tag,
+  summary: "A game's page filled in (texts, SEO, pictures) to check and edit before adding it. Adds nothing",
+  auth: true,
+  body: draftGameBody,
+});
+router.post('/draft', authorize('catalog:write'), async (req: Request, res: Response) => {
+  res.json(await games.draft(draftGameBody.parse(req.body)));
+});
+
+doc({
+  method: 'post',
   path: '/steam-games',
   tag,
-  summary: 'Add a Steam game as a hidden product, with its pictures, texts, editions and automatic prices',
+  summary:
+    'Add a Steam game with its page, editions and automatic prices. Without a page it is filled in and shown',
   auth: true,
   body: addGameBody,
   status: 201,

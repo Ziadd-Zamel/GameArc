@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useLocale } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
+import { productSlugOf } from "@/lib/utils/product-path";
 import { initTracking, track, trackPage, type StorePixel } from "@/lib/tracking/client";
 
 /*
@@ -26,7 +27,7 @@ export default function Tracker({ pixels }: { pixels: StorePixel[] }) {
     if (logged.current === pathname) return;
     logged.current = pathname;
     trackPage(location.pathname);
-    const product = pathname.match(/^\/products\/([^/]+)$/)?.[1];
+    const product = productSlugOf(pathname);
     if (product) track({ type: "VIEW_ITEM", productSlug: decodeURIComponent(product) });
   }, [pathname]);
 

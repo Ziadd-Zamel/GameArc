@@ -9,6 +9,8 @@
  * browser only repeats them to the pixels, with the same event id, so each platform counts the order once).
  */
 
+import { productPath, productSlugOf } from "@/lib/utils/product-path";
+
 export type StorePixel = {
   id: string;
   platform: "GTM" | "GA4" | "META" | "TIKTOK" | "GOOGLE_ADS" | "SNAP";
@@ -104,7 +106,7 @@ const loaded = new Set<string>();
 const queue: Queued[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
 
-/** The store path without the locale ("/ar/products/x" → "/products/x") */
+/** The store path without the locale ("/ar/top-ups/x" → "/top-ups/x") */
 export function storePath(pathname: string) {
   const stripped = pathname.replace(/^\/(ar|en)(?=\/|$)/, "");
   return stripped || "/";
@@ -249,7 +251,12 @@ function logEvent(e: TrackEvent) {
 
 function runsOn(p: StorePixel, path: string) {
   if (p.scope === "ALL") return true;
-  return p.paths.some((x) => (x.endsWith("*") ? path.startsWith(x.slice(0, -1)) : path === x));
+  // Rules written for /products/… keep working: each product had that address before its kind's page
+  const slug = productSlugOf(path);
+  const paths = slug ? [path, `/products/${slug}`] : [path];
+  return p.paths.some((x) =>
+    paths.some((at) => (x.endsWith("*") ? at.startsWith(x.slice(0, -1)) : at === x)),
+  );
 }
 
 const active = (path: string) => pixels.filter((p) => loaded.has(p.id) && runsOn(p, path));
@@ -450,6 +457,7 @@ export type PaidOrder = {
   number: number;
   productId: string | null;
   productSlug: string | null;
+  kind?: ProductKind;
   value: number;
   currency: string;
   quantity: number;
@@ -476,7 +484,7 @@ function sendWaitingPurchase() {
   localStorage.removeItem(WAITING_KEY);
   const o = JSON.parse(raw) as PaidOrder;
   // A pixel set for one product counts that product's sales, whichever page the shopper is on now
-  sendPurchase(o, o.productSlug ? `/products/${o.productSlug}` : "/");
+  sendPurchase(o, o.productSlug ? productPath(o.kind, o.productSlug) : "/");
 }
 
 function sendPurchase(o: PaidOrder, path: string) {

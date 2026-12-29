@@ -50,7 +50,12 @@ const nextConfig: NextConfig = {
   // A small self-contained server for the Docker image (frontend-store/Dockerfile)
   output: "standalone",
   poweredByHeader: false,
+  // The title, canonical and language links always arrive inside <head>: Google ignores a canonical it finds in the
+  // body. The pages wait for the same data anyway, so nothing gets slower
+  htmlLimitedBots: /.*/,
   images: {
+    // 60 is for the walls of pictures behind a banner
+    qualities: [60, 75],
     // Next's own widths plus 320 and 480: without them a phone's product pictures jump to 384 and 640
     imageSizes: [32, 48, 64, 96, 128, 256, 320, 384, 480],
     remotePatterns: imagesUrl
@@ -59,7 +64,23 @@ const nextConfig: NextConfig = {
   },
   // Browsers and crawlers ask for this address on their own
   async redirects() {
-    return [{ source: "/favicon.ico", destination: "/brand/favicon.png", permanent: true }];
+    return [
+      { source: "/favicon.ico", destination: "/brand/favicon.png", permanent: true },
+      // The category pages are gone: old links and search results land on the page that has their products
+      {
+        source: "/:locale(ar|en)/categories/gift-cards",
+        destination: "/:locale/gift-cards",
+        permanent: true,
+      },
+      {
+        source: "/:locale(ar|en)/categories/steam-games",
+        destination: "/:locale/gift-games",
+        permanent: true,
+      },
+      // Its only product is a gift card
+      { source: "/:locale(ar|en)/categories/casual", destination: "/:locale/gift-cards", permanent: true },
+      { source: "/:locale(ar|en)/categories/:slug*", destination: "/:locale/top-ups", permanent: true },
+    ];
   },
   async headers() {
     return [
@@ -70,4 +91,8 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default createNextIntlPlugin("./src/i18n/request.ts")(nextConfig);
+export default createNextIntlPlugin({
+  requestConfig: "./src/i18n/request.ts",
+  // The texts are prepared during the build, so the browser does not carry the message reader (then `t.raw` is not available)
+  experimental: { messages: { path: "./messages", format: "json", locales: "infer", precompile: true } },
+})(nextConfig);

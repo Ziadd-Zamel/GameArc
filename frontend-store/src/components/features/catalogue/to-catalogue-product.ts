@@ -1,4 +1,5 @@
 import type { CatalogueProduct } from "@/components/features/types";
+import { productPath } from "@/lib/utils/product-path";
 
 /*
  * Turns the API's bilingual product card (StoreProductCard) into the localised shape the catalogue components take.
@@ -42,11 +43,13 @@ export function toCatalogueProduct(p: StoreProductCard, locale: string): Catalog
     slug: p.slug,
     kind: p.kind,
     name,
-    href: `/products/${p.slug}`,
+    href: productPath(p.kind, p.slug),
     art: p.imageUrl ? { src: p.imageUrl, alt: p.imageAlt ?? name, width, height } : null,
     category: { slug: p.category.slug, name: p.category.name },
     login: p.loginTopup,
-    regions: p.regionCodes.map((code) => ({ code, name: regionName(code, ar) })),
+    // A Steam game goes to the account country chosen on its page: the one it is sold from says nothing
+    regions:
+      p.kind === "STEAM_GAME" ? [] : p.regionCodes.map((code) => ({ code, name: regionName(code, ar) })),
     fromPrice: from,
     compareAtPrice: from != null && was != null && was > from ? was : null,
   };

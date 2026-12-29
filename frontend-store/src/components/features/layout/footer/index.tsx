@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { storeLinks } from "@/components/features/layout/store-links";
 import { getPublicSettings } from "@/lib/api/settings.api";
 import { storeContact } from "@/lib/store-contact";
 
@@ -23,9 +24,10 @@ import FooterLinks, { type FooterLinkGroup } from "./footer-links";
 const HELP_PAGES: StorePageKey[] = ["about", "contact", "delivery"];
 const POLICY_PAGES: StorePageKey[] = ["terms", "privacy", "refund"];
 
-export default async function Footer() {
+export default async function Footer({ games }: { games: boolean }) {
   const t = await getTranslations("Store.footer");
   const tp = await getTranslations("Store.page");
+  const tn = await getTranslations("Store.nav");
   const th = await getTranslations("Store.header");
   const result = await getPublicSettings();
   const settings = result.ok ? result.data : null;
@@ -35,11 +37,7 @@ export default async function Footer() {
   const groups: FooterLinkGroup[] = [
     {
       title: t("shopTitle"),
-      links: [
-        { href: "/", label: t("home") },
-        { href: "/shop", label: t("shop") },
-        { href: "/categories", label: t("categories") },
-      ],
+      links: [...storeLinks(games).map(({ href, key }) => ({ href, label: tn(key) }))],
     },
     {
       title: t("helpTitle"),

@@ -1,3 +1,4 @@
+import { productPath } from "@/lib/utils/product-path";
 import { track } from "@/lib/tracking/client";
 
 /*
@@ -173,7 +174,7 @@ export function buyAgain(o: MyOrder) {
   const choice = ["COMPLETED", "CANCELED", "REFUNDED"].includes(o.status) ? choiceOf(o) : null;
   if (!choice) return null;
   return {
-    href: `/products/${choice.slug}`,
+    href: productPath(o.kind, choice.slug),
     save: () => {
       secret = null;
       if (keep({ ...choice, ...unpaidOrder(choice.slug) })) changed();

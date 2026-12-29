@@ -43,16 +43,6 @@ export type CatalogueProduct = {
   unitLabel?: string;
 };
 
-/** A category (the API's StoreCategory), localised. */
-export type CatalogueCategory = {
-  slug: string;
-  name: string;
-  href: string;
-  art: Artwork | null;
-  description?: string;
-  productCount?: number;
-};
-
 /** One package of a product (the API's StorePackage), localised. */
 export type PackageOption = {
   id: string;

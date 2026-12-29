@@ -20,6 +20,8 @@ export const checkoutFieldsSchema = z
       .regex(/^\+[1-9]\d{7,14}$/, "Phone must be in international format"),
     /** A game account password, for login top-ups only: sent as typed, never trimmed */
     PASSWORD: z.string().min(1).max(128),
+    /** The country of the Steam account the game is sent to */
+    STEAM_COUNTRY: z.string().regex(/^[A-Z]{2}$/),
     STEAM_INVITE: z.string().trim().regex(STEAM_INVITE, "Send the full Steam quick invite link"),
   })
   .partial()
@@ -93,7 +95,11 @@ export const checkoutSchema = z
 
 /** A new link for an order whose first one did not work */
 export const steamInviteSchema = z
-  .object({ id: uuidField, inviteUrl: checkoutFieldsSchema.shape.STEAM_INVITE.unwrap() })
+  .object({
+    id: uuidField,
+    inviteUrl: checkoutFieldsSchema.shape.STEAM_INVITE.unwrap(),
+    country: checkoutFieldsSchema.shape.STEAM_COUNTRY,
+  })
   .strict();
 
 export const verifyPlayerSchema = z

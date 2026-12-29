@@ -4,6 +4,7 @@ import { Banknote, CreditCard, ExternalLink, Eye, Hand, Percent, ShoppingBag, Us
 import { useTranslations } from "next-intl";
 import { SectionCard } from "@/components/shared/section-card";
 import { Button } from "@/components/ui/button";
+import { storeProductPath } from "@/config/store";
 import { Link } from "@/i18n/navigation";
 import AnalyticsHeader from "../../../_components/analytics-header";
 import {
@@ -45,7 +46,7 @@ export default function ProductAnalyticsView({ data, range, rangeQuery }: Produc
               <div className="flex min-w-0 flex-col">
                 <span className="truncate text-lg font-bold text-strong">{name}</span>
                 <span dir="ltr" className="text-start text-xs text-weaker rtl:text-end">
-                  /products/{product.slug}
+                  {storeProductPath(product.kind, product.slug)}
                 </span>
               </div>
             </div>

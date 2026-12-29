@@ -20,11 +20,38 @@ const productsQuery = paginationQuery.extend({
   zone: zoneQuery.shape.zone,
   q: z.string().trim().max(100).optional(),
   kind: z.enum(['TOPUP', 'GIFT_CARD', 'STEAM_GAME']).optional(),
+  /** The price the card says: from minPrice up to, but not including, maxPrice */
+  minPrice: z.coerce.number().int().min(0).max(1_000_000).optional(),
+  maxPrice: z.coerce.number().int().min(1).max(1_000_000).optional(),
+  /** Steam games that have every one of these tags: their keys from /store/games, separated by commas */
+  tags: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((list) => [...new Set(list.split(',').filter(Boolean))].slice(0, 5).sort())
+    .optional(),
+  /** One game series, by its slug from /store/games */
+  series: z.string().trim().max(60).optional(),
   limit: z.coerce.number().int().min(1).max(48).default(24),
 });
 export type StoreProductsQuery = z.infer<typeof productsQuery>;
-const categoryQuery = productsQuery.omit({ q: true });
+const categoryQuery = productsQuery.omit({
+  q: true,
+  minPrice: true,
+  maxPrice: true,
+  tags: true,
+  series: true,
+});
 export type StoreCategoryQuery = z.infer<typeof categoryQuery>;
+const gamesQuery = zoneQuery.extend({
+  /** Steam AppIDs, the best selling first */
+  top: z
+    .string()
+    .max(2_400)
+    .regex(/^\d{1,10}(,\d{1,10})*$/)
+    .transform((list) => [...new Set(list.split(',').map(Number))].slice(0, 200))
+    .optional(),
+});
 const reviewsQuery = paginationQuery.extend({
   limit: z.coerce.number().int().min(1).max(20).default(5),
 });
@@ -77,10 +104,23 @@ router.get('/shop', async (req: Request, res: Response) => {
 
 doc({
   method: 'get',
+  path: '/store/games',
+  tag,
+  summary:
+    'The Steam games page: the biggest discounts, the best selling (in the order of top), the series and the tags to filter by',
+  query: gamesQuery,
+});
+router.get('/games', async (req: Request, res: Response) => {
+  const { zone, top } = gamesQuery.parse(req.query);
+  res.json(await store.games(zone, top));
+});
+
+doc({
+  method: 'get',
   path: '/store/products',
   tag,
   summary:
-    'Every product, a page at a time: search by name (q), top-ups or gift cards only (kind), priced in the zone',
+    'Every product, a page at a time: search by name (q), one kind only (kind), Steam games by tags or series, priced in the zone',
   query: productsQuery,
 });
 router.get('/products', async (req: Request, res: Response) => {
@@ -138,7 +178,7 @@ doc({
   path: '/store/sitemap',
   tag,
   summary:
-    'For sitemap.xml: every live product and category (slug) and published page (key), with when each changed',
+    'For sitemap.xml: every live product (slug and kind) and published page (key), with when each changed',
 });
 router.get('/sitemap', async (_req: Request, res: Response) => {
   res.json(await store.sitemap());

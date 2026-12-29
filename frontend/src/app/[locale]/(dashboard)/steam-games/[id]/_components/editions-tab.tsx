@@ -12,8 +12,6 @@ import EditionsForm from "./editions-form";
 export default function EditionsTab({ game }: { game: SteamGameEditions }) {
   const t = useTranslations("SteamGames");
   const { isPending, addSteamEditions } = useAddSteamEditions();
-  // A new edition starts with the profit of the first one
-  const marginPct = game.editions.find((e) => e.marginPct !== null)?.marginPct ?? 0;
 
   return (
     <div className="space-y-6">
@@ -22,13 +20,13 @@ export default function EditionsTab({ game }: { game: SteamGameEditions }) {
 
       {game.more.length ? (
         <SectionCard title={t("more_editions")}>
-          <p className="text-xs leading-5 text-weaker">{t("more_editions_hint", { pct: marginPct })}</p>
+          <p className="text-xs leading-5 text-weaker">{t("profit_rules")}</p>
           <ul className="divide-y divide-border-default">
             {game.more.map((e) => (
               <li key={e.packageId} className="flex items-center gap-4 py-3">
                 <bdi className="min-w-0 flex-1 text-sm text-strong">{e.name}</bdi>
                 <dl className="text-xs">
-                  <Money label={t("cost")} value={e.costEgp} />
+                  <Money label={t("customer_pays")} value={e.sellsFor} strong />
                 </dl>
                 <Button
                   type="button"
@@ -36,7 +34,7 @@ export default function EditionsTab({ game }: { game: SteamGameEditions }) {
                   size="md"
                   className="shrink-0 rounded-lg"
                   disabled={isPending}
-                  onClick={() => addSteamEditions({ id: game.id, packageIds: [e.packageId], marginPct })}
+                  onClick={() => addSteamEditions({ id: game.id, packageIds: [e.packageId] })}
                 >
                   {isPending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
                   {t("add")}

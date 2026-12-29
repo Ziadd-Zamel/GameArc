@@ -224,9 +224,10 @@ describe('purchases', () => {
     expect(await prisma.visitorEvent.count({ where: { type: 'PURCHASE' } })).toBe(2);
   });
 
-  it('a pixel for one page gets only that product', async () => {
-    await addPixel({ scope: 'PAGES', paths: ['/products/another-game'] });
-    await addPixel({ pixelId: '999999999999', scope: 'PAGES', paths: [`/products/${ids.slug}`] });
+  // Rules written before each kind had its own page (/products/…) must keep working
+  it.each(['products', 'top-ups'])('a pixel for one page (/%s/…) gets only that product', async (page) => {
+    await addPixel({ scope: 'PAGES', paths: ['/products/another-game', '/top-ups/another-game'] });
+    await addPixel({ pixelId: '999999999999', scope: 'PAGES', paths: [`/${page}/${ids.slug}`] });
     await paidOrder({ ...VISIT, adConsent: true });
     await reportPaidOrders();
     expect(sent.map((s) => s.url)).toEqual([expect.stringContaining('999999999999')]);

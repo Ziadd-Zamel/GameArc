@@ -2,9 +2,8 @@
 
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
-import type { CategoryProductsInput, ProductsInput } from "@/lib/schemas/catalog.schema";
+import type { ProductsInput } from "@/lib/schemas/catalog.schema";
 import {
-  getCategoryProductsService,
   getProductReviewsService,
   getProductService,
   searchProductsService,
@@ -14,7 +13,7 @@ import { useDebouncedValue } from "./use-debounced-value";
 
 /**
  * Catalogue reads in the browser: live search and "load more". The first page of a list should come from the
- * server (lib/api/product.api.ts, category.api.ts) and be passed in as `initialPage`, so the page renders without waiting.
+ * server (lib/api/product.api.ts) and be passed in as `initialPage`, so the page renders without waiting.
  */
 
 const nextPage = (last: { meta: PaginationMeta }) =>
@@ -76,24 +75,6 @@ export function useProducts(query: Omit<ProductsInput, "page"> = {}, initialPage
   return useInfiniteQuery({
     queryKey: queryKeys.catalog.products(query),
     queryFn: ({ pageParam }) => callAction(searchProductsService, { ...query, page: pageParam }),
-    initialPageParam: 1,
-    getNextPageParam: nextPage,
-    ...(initialPage ? { initialData: { pages: [initialPage], pageParams: [1] } } : {}),
-  });
-}
-
-/** A category's products, with "load more". A page answered with `redirect` means the slug changed */
-export function useCategoryProducts(
-  { slug, ...query }: Omit<CategoryProductsInput, "page">,
-  initialPage?: StoreCategoryPage,
-) {
-  return useInfiniteQuery({
-    queryKey: queryKeys.catalog.category(slug, query),
-    queryFn: async ({ pageParam }) => {
-      const page = await callAction(getCategoryProductsService, { slug, ...query, page: pageParam });
-      if ("redirect" in page) throw new Error(`Category moved to ${page.redirect}`);
-      return page;
-    },
     initialPageParam: 1,
     getNextPageParam: nextPage,
     ...(initialPage ? { initialData: { pages: [initialPage], pageParams: [1] } } : {}),

@@ -7,14 +7,14 @@ const url = z
   .max(255)
   .url()
   .refine((v) => /^https:\/\//i.test(v), 'Use an https:// link');
-/** A store path (/products/valorant) or an https:// link */
+/** A store path (/top-ups/valorant) or an https:// link */
 export const storeLink = z
   .string()
   .trim()
   .max(255)
   .refine(
     (v) => /^\/(?!\/)[\w\-./?=&%#]*$/.test(v) || /^https:\/\/\S+$/i.test(v),
-    'Use a store path like /products/valorant or an https:// link',
+    'Use a store path like /top-ups/pubg-mobile or an https:// link',
   );
 const optional = <T extends z.ZodTypeAny>(field: T) =>
   z.preprocess((v) => (v === '' ? null : v), field.nullable()).optional();

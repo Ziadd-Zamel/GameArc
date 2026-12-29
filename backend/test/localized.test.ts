@@ -69,6 +69,14 @@ describe('store answers come in the language asked for', () => {
     }
   });
 
+  it('the sitemap and the cards say what kind a product is: each kind has its own page', async () => {
+    const { products } = (await get('/store/sitemap')).body;
+    expect(products).toContainEqual(expect.objectContaining({ kind: 'GIFT_CARD' }));
+    const { data } = (await get('/store/products')).body;
+    // Not by slug: lists stay cached between tests
+    expect(data).toContainEqual(expect.objectContaining({ kind: 'GIFT_CARD', wideImageUrl: null }));
+  });
+
   it('Arabic by default, English when asked', async () => {
     expect((await get(`/store/products/${slug}`)).body.product.name).toBe('بطاقة هدايا');
     expect((await get(`/store/products/${slug}`, 'ar-EG,ar;q=0.9')).body.product.name).toBe('بطاقة هدايا');

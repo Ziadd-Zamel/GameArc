@@ -29,6 +29,7 @@ import {
   sealSecrets,
   sellOffers,
 } from './orders.offers';
+import { countriesIn, DEFAULT_STEAM_COUNTRY, STEAM_COUNTRIES } from '../providers/adapters/steam-countries';
 import { couponCodeField } from './orders.schema';
 import type {
   CheckoutFields,
@@ -58,6 +59,7 @@ const FIELD_KINDS = [
   'EMAIL',
   'PHONE',
   'STEAM_INVITE',
+  'STEAM_COUNTRY',
   'PASSWORD',
 ] as const;
 /** Shown in place of a password: views say one was given, never what it is */
@@ -316,6 +318,9 @@ async function prepareOrder(zoneId: string, body: OrderRequest, staff = false) {
     throw ApiError.badRequest('This package is not sold in your country', { code: 'NOT_SOLD_HERE' });
 
   const checkoutData: Record<string, string> = checkFields(product.checkoutFields, body.fields);
+  // Always saved, so the order shows where its gift goes
+  if (product.kind === 'STEAM_GAME')
+    checkoutData.STEAM_COUNTRY = body.fields.STEAM_COUNTRY ?? DEFAULT_STEAM_COUNTRY;
   // Kept after the password is wiped, so fulfilment never sends a login order without it
   if (checkoutData.PASSWORD) checkoutData[LOGIN_TOPUP] = 'required';
   const offers = await sellOffers(pack.id);
@@ -733,14 +738,18 @@ export async function removeSavedAccount(userId: string, productId: string, key:
   });
 }
 
-/** The customer's new Steam invite link, after theirs didn't work: the gift is bought again with it */
-export async function sendSteamInvite(userId: string, id: string, inviteUrl: string) {
+/** The customer's new Steam invite link (and country), after theirs didn't work: the gift is bought again with it */
+export async function sendSteamInvite(userId: string, id: string, inviteUrl: string, country?: string) {
   const order = await prisma.order.findFirst({
     where: { id, ...(await ownOrdersWhere(userId)) },
     select: { checkoutData: true, number: true },
   });
   if (!order) throw ApiError.notFound('Order not found');
-  const checkoutData = { ...(order.checkoutData as Prisma.JsonObject), STEAM_INVITE: inviteUrl };
+  const checkoutData = {
+    ...(order.checkoutData as Prisma.JsonObject),
+    STEAM_INVITE: inviteUrl,
+    ...(country && { STEAM_COUNTRY: country }),
+  };
   const { count } = await prisma.order.updateMany({
     where: { id, status: 'PROCESSING', waitingFor: 'NEW_INVITE' },
     data: { checkoutData, accountKey: accountKeyOf(checkoutData), waitingFor: null, retriedAt: new Date() },
@@ -897,6 +906,40 @@ async function readServers(packageId: string): Promise<ServerListAnswer> {
     }
   }
   return { listId: null, servers: [] };
+}
+
+/** Where a game is sold hardly changes, and the price check before payment is live anyway */
+const COUNTRIES_CACHE_MS = 6 * 60 * 60 * 1000;
+/** After the supplier didn't answer, it is asked again this much later */
+const COUNTRIES_RETRY_MS = 5 * 60 * 1000;
+const steamCountriesCache = new Map<string, { until: number; countries: string[] }>();
+
+/** The Steam account countries a game's edition can be sent to. Every one we know when the supplier can't tell */
+export async function steamCountries(packageId: string, staff = false) {
+  await assertLookupAllowed(packageId, staff);
+  const known = steamCountriesCache.get(packageId);
+  if (known && known.until > Date.now()) return { countries: known.countries };
+  let countries: string[] | null = null;
+  for (const offer of await sellOffers(packageId)) {
+    try {
+      const regions = await offer.adapter.fetchGiftRegions?.(offer.config, offer.sku);
+      if (!regions) continue;
+      countries = countriesIn(regions);
+      break;
+    } catch (err) {
+      logger.warn(
+        { provider: offer.provider.slug, err: (err as Error).message },
+        'Steam gift countries failed',
+      );
+      countries = known?.countries ?? STEAM_COUNTRIES;
+      steamCountriesCache.set(packageId, { until: Date.now() + COUNTRIES_RETRY_MS, countries });
+      return { countries };
+    }
+  }
+  if (!countries) return { countries: [] };
+  if (steamCountriesCache.size > 5000) steamCountriesCache.clear();
+  steamCountriesCache.set(packageId, { until: Date.now() + COUNTRIES_CACHE_MS, countries });
+  return { countries };
 }
 
 // ── Payment hook ────────────────────────────────────────────────────────

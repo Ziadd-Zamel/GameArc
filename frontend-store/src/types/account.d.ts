@@ -150,6 +150,9 @@ declare type PlayerCheck = {
 };
 
 /** listId null and no servers: the customer types the server themselves */
+/** The account countries a Steam game's edition can be sent to (ISO codes) */
+declare type SteamCountryList = { countries: string[] };
+
 declare type ServerList = { listId: string | null; servers: { label: string; value: string }[] };
 
 declare type PayLink = { paymentUrl: string | null; amount: DecimalString | null };

@@ -1,11 +1,15 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
 import { SearchInput } from "@/components/features/search/search-input";
-import { SearchResults } from "@/components/features/search/search-results";
 import { useRouter } from "@/i18n/navigation";
+
+const load = () => import("@/components/features/search/search-results");
+/** Fetched when the shopper reaches the field, so it is there by the first letters */
+const SearchResults = dynamic(() => load().then((m) => m.SearchResults), { ssr: false });
 
 /* Desktop search: the white pill with the lime "Search" button, live results under it. Enter opens /products?q=. */
 export default function PCSearch() {
@@ -18,7 +22,10 @@ export default function PCSearch() {
   return (
     <div
       className="relative w-full min-w-0"
-      onFocus={() => setOpen(true)}
+      onFocus={() => {
+        setOpen(true);
+        void load().catch(() => {});
+      }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
       }}

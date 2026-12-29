@@ -1,3 +1,5 @@
+import { FAMOUS_GAMES } from './famous-games';
+import { MORE_GAMES } from './games';
 import type { ReadyGame } from './steam-games.texts';
 
 const COOP = { labelEn: 'Co-op', labelAr: 'لعب تعاوني' };
@@ -370,4 +372,6 @@ Good to know: the Shadow of the Erdtree editions also have the big story expansi
 معلومات مهمة: تضم نسخ Shadow of the Erdtree أيضًا توسعة القصة الكبيرة. اللعبة لأجهزة Windows، تحتاج إلى نحو 60 جيجابايت وتدعم النصوص العربية. تصنيفها 16 سنة فأكثر.`,
     tags: [{ labelEn: 'Open world', labelAr: 'عالم مفتوح' }, ARABIC],
   },
+  ...FAMOUS_GAMES,
+  ...MORE_GAMES,
 ];

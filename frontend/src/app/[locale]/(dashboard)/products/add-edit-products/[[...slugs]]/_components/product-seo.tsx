@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { type DeepPartial, useWatch } from "react-hook-form";
 import { SectionCard } from "@/components/shared/section-card";
-import { STORE_HOST } from "@/config/store";
+import { STORE_HOST, storeProductPath } from "@/config/store";
 import { type ProductFields, SEO_DESCRIPTION_LIMIT, SEO_TITLE_LIMIT } from "@/lib/schemas/product.schema";
 import { cn } from "@/lib/utils/cn";
 import { FieldPair, type ProductForm, TextField } from "./form-parts";
@@ -42,7 +42,7 @@ function effective(values: Values, language: Language) {
 function SearchPreview({ values, language }: { values: Values; language: Language }) {
   const en = language === "en";
   const { title, description } = effective(values, language);
-  const path = `${STORE_HOST}${en ? "" : "/ar"} › products › ${values.slug || "…"}`;
+  const path = `${STORE_HOST}${en ? "" : "/ar"} › ${storeProductPath(values.kind ?? "TOPUP").slice(1)} › ${values.slug || "…"}`;
 
   return (
     <div
@@ -338,7 +338,7 @@ export default function ProductSeo({
               <ul className="flex flex-wrap gap-2" dir="ltr">
                 {oldSlugs.map((slug) => (
                   <li key={slug} className="rounded-sm bg-surface-neutral px-2 py-1 text-xs text-weak">
-                    /products/{slug}
+                    {storeProductPath(values.kind ?? "TOPUP", slug)}
                   </li>
                 ))}
               </ul>

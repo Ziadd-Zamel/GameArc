@@ -34,7 +34,7 @@ Last updated 2026-12-15.
 - **Components:** `src/components/ui/` = the basic kit only; store parts in `src/components/features/<feature>/`; shapes in `src/components/features/types.ts`.
 - **Environments:** the store on your computer uses the Development API and catalogue; only Development and Production are lasting (`docs/DEVELOPMENT.md` at the repository root).
 - **Data:** only `src/lib/connection/api-client.ts` calls the API. Server Components use `src/lib/api`, Client Components use `src/hooks`. Pages turn the API's bilingual data (`src/types/store.d.ts`) into the localised shapes in `features/types.ts`. See DATA_LAYER.md.
-- **Search engines:** the store is always open to them (`src/app/robots.ts` allows all and points at `sitemap.xml`; pages with no text are `noindex`). Any internal preview page must call `notFound()` in production builds (`process.env.NODE_ENV === "production"`).
+- **Search engines:** the store is always open to them (`src/app/robots.ts` allows all and points at `sitemap.xml`; pages with no text are `noindex`, and so is `/shop`, the search results, which the sitemap leaves out: each product is listed on the page of its own kind). Any internal preview page must call `notFound()` in production builds (`process.env.NODE_ENV === "production"`).
 
 ## 3a. API endpoints the store uses
 

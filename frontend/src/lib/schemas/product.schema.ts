@@ -6,6 +6,9 @@ import { IMAGE_TYPES, MAX_IMAGE_BYTES, SLUG } from "./category.schema";
 
 export { SEO_DESCRIPTION_LIMIT, SEO_TITLE_LIMIT, slugify } from "./category.schema";
 
+/** Pictures of a Steam game being played, on its page */
+export const MAX_SCREENSHOTS = 10;
+
 export const PRODUCT_KINDS = ["TOPUP", "GIFT_CARD", "STEAM_GAME"] as const;
 
 export const CHECKOUT_FIELD_KINDS = [
@@ -20,7 +23,7 @@ export const CHECKOUT_FIELD_KINDS = [
 
 /** How many of each list a product can have */
 export const LIST_LIMITS = {
-  tags: 3,
+  tags: 12,
   faqs: 20,
   steps: 15,
   checkoutFields: CHECKOUT_FIELD_KINDS.length,
@@ -91,6 +94,7 @@ export const useProductSchema = () => {
       image: imageValue.nullable(),
       banner: imageValue.nullable(),
       cardImage: imageValue.nullable(),
+      screenshots: z.array(imageValue).max(MAX_SCREENSHOTS),
       isActive: z.boolean(),
       metaTitleEn: z.string().trim().max(255),
       metaTitleAr: z.string().trim().max(255),
@@ -186,7 +190,7 @@ export const PRODUCT_TABS = {
     "termsAr",
   ],
   checkout: ["checkoutFields"],
-  images: ["image", "banner", "cardImage"],
+  images: ["image", "banner", "cardImage", "screenshots"],
 } satisfies Record<string, (keyof ProductFields)[]>;
 
 // --- Services (server): every action input is validated again on the server ---
@@ -205,7 +209,7 @@ const optionalText = (max: number) =>
 
 const listText = (max: number) => z.string().trim().min(1).max(max);
 
-const productFields = z.object({
+export const productFields = z.object({
   kind: z.enum(PRODUCT_KINDS),
   categoryId: idField,
   nameEn: z.string().trim().min(1).max(150),
@@ -218,6 +222,7 @@ const productFields = z.object({
   imagePath: storedImage,
   bannerPath: storedImage.nullable(),
   cardImagePath: storedImage.nullable(),
+  screenshotPaths: z.array(storedImage).max(MAX_SCREENSHOTS),
   isActive: z.boolean(),
   metaTitleEn: optionalText(255),
   metaTitleAr: optionalText(255),

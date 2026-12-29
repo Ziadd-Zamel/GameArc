@@ -5,6 +5,9 @@ import { authMetadata, leaveIfSignedIn, safeNext } from "../_components/auth-pag
 import AuthShell from "../_components/auth-shell";
 import RegisterForm from "../_components/register-form";
 
+// Made on every visit: it reads the request (see generateStaticParams in the [locale] layout)
+export const dynamic = "force-dynamic";
+
 /* /register: the sign-up form (details, then the SMS code when the store asks for one); link to log in. Never indexed. */
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ next?: string }> };
 

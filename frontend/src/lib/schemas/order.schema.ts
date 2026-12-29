@@ -23,7 +23,16 @@ export const orderNoteSchema = z.object({
 export const attemptIdSchema = z.object({ id: z.uuid(), attemptId: z.uuid() });
 
 const fieldValues = z.partialRecord(
-  z.enum(["PLAYER_ID", "SERVER_ID", "USERNAME", "EMAIL", "PHONE", "PASSWORD", "STEAM_INVITE"]),
+  z.enum([
+    "PLAYER_ID",
+    "SERVER_ID",
+    "USERNAME",
+    "EMAIL",
+    "PHONE",
+    "PASSWORD",
+    "STEAM_INVITE",
+    "STEAM_COUNTRY",
+  ]),
   z.string().trim().max(254),
 );
 

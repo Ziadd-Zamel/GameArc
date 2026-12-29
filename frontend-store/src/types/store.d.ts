@@ -8,7 +8,7 @@ declare type ProductKind = "TOPUP" | "GIFT_CARD" | "STEAM_GAME";
 declare type PackageBadge = "HOT" | "POPULAR" | "NEW" | "LIMITED";
 
 declare type CheckoutFieldKind =
-  "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD" | "STEAM_INVITE";
+  "PLAYER_ID" | "SERVER_ID" | "USERNAME" | "EMAIL" | "PHONE" | "PASSWORD" | "STEAM_INVITE" | "STEAM_COUNTRY";
 
 declare type StorePageKey = "about" | "terms" | "privacy" | "refund" | "delivery" | "contact";
 
@@ -34,6 +34,8 @@ declare type StoreProductCard = {
   name: string;
   imageUrl: string | null;
   imageAlt: string | null;
+  /** The wide artwork (about 3:1, no title on it), when there is one. Missing from an older API */
+  wideImageUrl?: string | null;
   category: { slug: string; name: string };
   tags: { label: string }[];
   /** Delivered by signing in to the game account (asks for a password) */
@@ -43,8 +45,31 @@ declare type StoreProductCard = {
   fromPrice: DecimalString | null;
   /** Only when really higher than fromPrice */
   compareAtPrice: DecimalString | null;
+  /** When the Steam sale behind compareAtPrice ends. Missing from an older API */
+  saleEndsAt?: string | null;
   currency: string;
   onSale: boolean;
+};
+
+/** A few games of one series (Resident Evil) */
+declare type StoreGameSeries = {
+  slug: string;
+  name: string;
+  count: number;
+  wideImageUrl: string | null;
+  /** Up to three */
+  coverUrls: string[];
+};
+
+/** What the Steam games page shows above its list */
+declare type StoreGames = {
+  /** The biggest discount first */
+  deals: StoreProductCard[];
+  /** The best selling on Steam first */
+  best: StoreProductCard[];
+  series: StoreGameSeries[];
+  /** What the list can be filtered by, the most used first */
+  tags: { key: string; label: string }[];
 };
 
 declare type StoreCategory = {
@@ -90,11 +115,6 @@ declare type StoreShop = {
 
 /** An old slug: send the visitor to the new one (permanent redirect) */
 declare type StoreRedirect = { redirect: string };
-
-declare type StoreCategoryPage = Paginated<StoreProductCard> & {
-  zone: StoreZone;
-  category: StoreCategory & SeoTexts;
-};
 
 declare type StoreProductsPage = Paginated<StoreProductCard> & { zone: StoreZone };
 
@@ -156,8 +176,35 @@ declare type StoreProduct = SeoTexts & {
   imageUrl: string | null;
   cardImageUrl: string | null;
   bannerUrl: string | null;
+  /** Steam games: pictures of the game being played */
+  screenshots: string[];
+  gameInfo: StoreGameInfo | null;
   groups: { id: string; name: string }[];
   regions: StoreProductRegion[];
+};
+
+declare type GameRequirement = {
+  part: "os" | "processor" | "memory" | "graphics" | "storage" | "directx" | "network" | "notes";
+  /** Steam's English words */
+  value: string;
+};
+
+/** A Steam game's facts from its Steam page */
+declare type StoreGameInfo = {
+  developers: string[];
+  publishers: string[];
+  /** YYYY-MM-DD */
+  releasedOn: string | null;
+  modes: ("SINGLE" | "ONLINE_COOP" | "ONLINE_PVP" | "LOCAL" | "MMO" | "CROSS_PLATFORM" | "MULTI")[];
+  controller: "FULL" | "PARTIAL" | null;
+  /** Steam's English names; audio = spoken too */
+  languages: { name: string; audio: boolean }[];
+  platforms: { windows: boolean; mac: boolean; linux: boolean };
+  pegi: number | null;
+  metacritic: number | null;
+  reviews: { percent: number; count: number } | null;
+  minimum: GameRequirement[];
+  recommended: GameRequirement[];
 };
 
 declare type ProductReview = {
@@ -181,8 +228,7 @@ declare type StoreTextPage = SeoTexts & {
 };
 
 declare type StoreSitemap = {
-  products: { slug: string; updatedAt: IsoDate }[];
-  categories: { slug: string; updatedAt: IsoDate }[];
+  products: { slug: string; kind?: ProductKind; updatedAt: IsoDate }[];
   pages: { key: StorePageKey; updatedAt: IsoDate }[];
 };
 

@@ -3,7 +3,6 @@ import { getLocale, getTranslations } from "next-intl/server";
 import PageHeader from "@/components/shared/page-header";
 import { PageErrorState } from "@/components/shared/page-states";
 import { Button } from "@/components/ui/button";
-import { getCategories } from "@/lib/api/category.api";
 import { getHomePage } from "@/lib/api/home-page.api";
 import { getHomeSlides } from "@/lib/api/home-slide.api";
 import { getProducts } from "@/lib/api/product.api";
@@ -23,7 +22,7 @@ const toPick = (
     isActive: boolean;
     imageUrl: string | null;
   },
-  kind: ProductKind | null,
+  kind: ProductKind,
 ): HomePick => ({
   id: p.id,
   nameEn: p.nameEn,
@@ -38,28 +37,22 @@ export default async function HomePageManager() {
   const [t, locale] = await Promise.all([getTranslations("HomePage"), getLocale()]);
 
   // Everything the page manages, and what can be picked (the API returns at most 100 a page)
-  const [
-    [home, homeError],
-    [slides, slidesError],
-    [settings, settingsError],
-    [products, productsError],
-    [categories, categoriesError],
-  ] = await Promise.all([
-    catchError(() => getHomePage()),
-    catchError(() => getHomeSlides()),
-    catchError(() => getSettings()),
-    catchError(() => getProducts({ per_page: 100 })),
-    catchError(() => getCategories({ per_page: 100 })),
-  ]);
+  const [[home, homeError], [slides, slidesError], [settings, settingsError], [products, productsError]] =
+    await Promise.all([
+      catchError(() => getHomePage()),
+      catchError(() => getHomeSlides()),
+      catchError(() => getSettings()),
+      catchError(() => getProducts({ per_page: 100 })),
+    ]);
 
   // Error State
-  const error = homeError ?? slidesError ?? settingsError ?? productsError ?? categoriesError;
+  const error = homeError ?? slidesError ?? settingsError ?? productsError;
   if (error !== null) return <PageErrorState error={error} />;
 
   // What each section may pick
   const allProducts = products!.data.map((p) => toPick(p, p.kind));
   const options: Record<HomeSectionKey, HomePick[]> = {
-    categories: categories!.data.map((c) => toPick(c, null)),
+    categories: [], // the store has no category pages any more
     topups: allProducts.filter((p) => p.kind === "TOPUP"),
     popular: allProducts,
     "gift-cards": allProducts.filter((p) => p.kind === "GIFT_CARD"),
@@ -83,9 +76,11 @@ export default async function HomePageManager() {
       <AnnouncementForm settings={settings!} />
       <SlidesManager slides={slides!} />
       {/* The hand-picked sections, in the order the store shows them */}
-      {home!.sections.map((section) => (
-        <SectionPicker key={section.key} section={section} options={options[section.key]} />
-      ))}
+      {home!.sections
+        .filter(({ key }) => key !== "categories")
+        .map((section) => (
+          <SectionPicker key={section.key} section={section} options={options[section.key]} />
+        ))}
       <FaqsManager faqs={home!.faqs} />
       <HomeSeoForm seo={home!.seo} />
     </div>

@@ -123,8 +123,6 @@
       "ask": "Can’t find it? Ask us"
     },
     "footer": {
-      "shop": "Store",
-      "categories": "Categories",
       "whatsapp": "WhatsApp",
       "email": "Email",
       "language": "العربية",
@@ -157,11 +155,18 @@
     "nav": {
       "label": "Store sections",
       "home": "Home",
-      "shop": "Store",
-      "categories": "Categories",
       "tabs": "Quick navigation",
       "search": "Search",
-      "login": "Log in"
+      "login": "Log in",
+      "topups": "Top-ups",
+      "giftCards": "Gift cards",
+      "giftGames": "Steam games",
+      "tab": {
+        "home": "Home",
+        "topups": "Top-ups",
+        "giftCards": "Cards",
+        "giftGames": "Games"
+      }
     },
     "page": {
       "onThisPage": "On this page",
@@ -201,18 +206,9 @@
           "giftCards": "Gift cards for the top platforms: iTunes, PlayStation, Google Play, Steam"
         }
       },
-      "categories": {
-        "title": "Browse categories",
-        "subtitle": "Pick your type of game and see its top-ups and cards"
-      },
       "topups": {
         "title": "Game top-ups",
         "subtitle": "Pick your game and pack, enter your details and pay in EGP"
-      },
-      "popular": {
-        "title": "Most popular",
-        "subtitle": "The games players top up the most",
-        "kicker": "Trending now"
       },
       "giftCards": {
         "title": "Gift cards",
@@ -231,55 +227,35 @@
         "more": "Learn more"
       },
       "how": {
-        "kicker": "Simple and clear",
-        "title": "Top up in three steps",
-        "subtitle": "From picking the game to receiving your top-up or code, all from one page.",
-        "steps": {
-          "choose": {
-            "title": "Pick your game and pack",
-            "text": "From the categories or search, then choose the pack that suits you."
-          },
-          "details": {
-            "title": "Enter your account details",
-            "text": "Usually your Player ID (and server if the game has one); for many games we show your name before you pay. Login top-ups ask for the account email and password instead."
-          },
-          "pay": {
-            "title": "Pay in EGP",
-            "text": "Direct top-ups go straight to your game account, login top-ups within 1 hour; codes show on your order page."
-          }
+        "title": "How does your order arrive?",
+        "subtitle": "Just three steps, and you always pay in Egyptian pounds.",
+        "topups": {
+          "title": "Game top-ups",
+          "one": "Pick a game and pack",
+          "two": "Add details and pay",
+          "three": "Get it in your game"
         },
-        "points": {
-          "egp": {
-            "title": "In Egyptian pounds",
-            "text": "Every price and payment in EGP."
-          },
-          "noPassword": {
-            "title": "Top up by player ID",
-            "text": "Direct top-ups need no password."
-          },
-          "codes": {
-            "title": "Codes in your order",
-            "text": "Gift card codes are kept on your order page."
-          },
-          "support": {
-            "title": "WhatsApp support",
-            "text": "Our support team helps with any order."
-          }
+        "giftCards": {
+          "title": "Gift cards",
+          "one": "Pick card and region",
+          "two": "Pick a value and pay",
+          "three": "Code in your order"
+        },
+        "steam": {
+          "title": "Steam games",
+          "one": "Pick game and country",
+          "two": "Add your link and pay",
+          "three": "Accept it in Steam"
         }
+      },
+      "giftGames": {
+        "title": "Steam games",
+        "subtitle": "Pay in EGP and get the game as a gift on your Steam account"
       }
     },
     "rail": {
       "previous": "Previous",
       "next": "Next"
-    },
-    "categories": {
-      "title": "Categories",
-      "subtitle": "Every type of game and card in one place",
-      "count": "{n, plural, one {# category} other {# categories}}",
-      "metaTitle": "Game and gift card categories · GameArc",
-      "metaDescription": "Browse GameArc categories: game top-ups and digital gift cards in Egypt, priced in Egyptian pounds.",
-      "emptyTitle": "No categories yet",
-      "emptyText": "No categories with products have been added yet. Check back soon."
     },
     "category": {
       "metaTitle": "{name} · GameArc",
@@ -474,7 +450,6 @@
       "closed": "Orders are paused right now, try again shortly",
       "noPackages": "No packages are available in your country right now",
       "related": "Similar products",
-      "errorTitle": "Couldn't load this product",
       "required": "This field is required",
       "invalidEmail": "The email isn't valid, write it like name@example.com",
       "invalidPhone": "Write the number in international format, like +201012345678",
@@ -486,7 +461,8 @@
         "EMAIL": "Account email",
         "PHONE": "Account mobile number",
         "PASSWORD": "Account password",
-        "STEAM_INVITE": "Steam invite link"
+        "STEAM_INVITE": "Steam invite link",
+        "STEAM_COUNTRY": "Steam account country"
       },
       "server": {
         "choose": "Choose the server",
@@ -521,9 +497,9 @@
       },
       "login": {
         "title": "Top-up by account login",
-        "body": "Our top-up team signs in to your game account only to buy the package. Use a password that belongs only to this game, stay logged out of the game until your order is complete, and change your password afterwards. Delivery takes up to 1 hour. Your password is stored encrypted, never shown, and removed once the order is finished, or at most 3 days after you place it.",
+        "body": "Our supplier signs in to your game account only to buy the package. Use a password that belongs only to this game, stay logged out of the game until your order is complete, and change your password afterwards. Delivery takes up to 1 hour. Your password is stored encrypted, never shown, and removed once the order is finished, or at most 3 days after you place it.",
         "points": {
-          "how": "Our top-up team signs in only to buy the package.",
+          "how": "Our supplier signs in only to buy the package.",
           "password": "Use a password for this game only; change it after.",
           "time": "Stay logged out; delivered within 1 hour at most.",
           "safe": "Encrypted, never shown, deleted within 3 days at most."
@@ -560,9 +536,9 @@
         "removed": "Forgotten"
       },
       "editionTitle": "Choose an edition",
+      "editionOne": "Edition",
       "metaTitleSteam": "{name} for PC on Steam in Egypt (EGP) · GameArc",
       "invalidSteam": "This is not a Steam invite link. It starts with https://s.team/p/",
-      "confirmSteam": "Confirm both points before you buy",
       "steam": {
         "title": "Your Steam account",
         "label": "Steam invite link",
@@ -573,9 +549,55 @@
           "copy": "Under Quick Invite, copy the link and paste it here",
           "never": "We never ask for your Steam password."
         },
-        "confirm": "Before you buy",
-        "egypt": "The country of my Steam account is Egypt",
-        "notOwned": "I don't already have this game on that account"
+        "before": "Before you buy",
+        "egypt": {
+          "title": "Your account is set to Egypt",
+          "text": "The gift is for Steam accounts in Egypt. An account of another country cannot accept it."
+        },
+        "notOwned": {
+          "title": "You don't have the game yet",
+          "text": "Steam does not accept a gift of a game that is already on your account."
+        },
+        "country": {
+          "label": "Steam account country",
+          "choose": "Choose the country",
+          "search": "Search for your country",
+          "none": "This game is not sold in that country",
+          "hint": "Find it in Steam: Account details, then Store country.",
+          "groups": {
+            "mena": "Middle East and North Africa",
+            "popular": "Popular countries",
+            "more": "More countries"
+          }
+        },
+        "match": {
+          "title": "The country matches your account",
+          "text": "The gift does not arrive if your account is in another country than the one you chose."
+        }
+      },
+      "game": {
+        "screenshots": "Screenshots",
+        "open": "Open screenshot {n} of {total}",
+        "shotAlt": "{name}: screenshot {n}",
+        "shotOf": "Screenshot {n} of {total}",
+        "close": "Close",
+        "previous": "Previous screenshot",
+        "next": "Next screenshot",
+        "pc": "Can my PC run it?",
+        "pcHint": "Compare these with your own computer before you buy.",
+        "minimum": "Minimum",
+        "recommended": "Recommended",
+        "part": {
+          "label": "Part",
+          "os": "System",
+          "processor": "Processor",
+          "memory": "Memory (RAM)",
+          "graphics": "Graphics card",
+          "storage": "Free space",
+          "directx": "DirectX",
+          "network": "Internet",
+          "notes": "Notes"
+        }
       }
     },
     "checkout": {
@@ -666,7 +688,7 @@
         "CANCELED": "Cancelled",
         "REFUSED": "Payment not completed",
         "ACCEPT_GIFT": "Accept it in Steam",
-        "NEW_INVITE": "Needs a new link"
+        "NEW_INVITE": "Needs a correction"
       },
       "total": "Total",
       "date": "Ordered on",
@@ -749,11 +771,11 @@
       "steam": {
         "title": {
           "ACCEPT_GIFT": "Your game was sent: accept it in Steam",
-          "NEW_INVITE": "Your Steam link did not work"
+          "NEW_INVITE": "We could not send your game"
         },
         "text": {
           "ACCEPT_GIFT": "Accept it soon: Steam takes back a gift that is not accepted within 30 days",
-          "NEW_INVITE": "Send a new one and we send the game again. You do not pay again"
+          "NEW_INVITE": "Check your account country and send a new link: we send the game again and you do not pay again"
         },
         "howTitle": "How to accept your game",
         "how": {
@@ -761,7 +783,7 @@
           "friend": "If there is a friend request from us, accept it",
           "accept": "Open the gift from your notifications and accept it into your library"
         },
-        "newLink": "Send a new invite link",
+        "newLink": "Correct your Steam details",
         "send": "Send the game again"
       }
     },
@@ -908,6 +930,135 @@
       "verified": "Bought here"
     },
     "steamGift": "Steam gift",
-    "howToSteam": "How to get the game"
+    "howToSteam": "How to get the game",
+    "topupsPage": {
+      "metaTitle": "Game top-ups in Egypt, paid in EGP · GameArc",
+      "metaDescription": "Pick your game and top it up directly in Egypt: PUBG Mobile, Free Fire and more. Most games need only your player ID, and you pay in Egyptian pounds.",
+      "title": "Game top-ups",
+      "subtitle": "Pick your game, enter your details and pay in EGP.",
+      "anime": {
+        "title": "The anime world",
+        "text": "Anime games and open worlds"
+      },
+      "all": "All top-up games",
+      "searchPlaceholder": "Search for a game…",
+      "searchLabel": "Search the top-ups",
+      "showAll": "Show all games",
+      "search": "Search for a game",
+      "again": "Top up again",
+      "heading": "Game <slab>top-ups</slab>",
+      "which": "Which game do you want to top up?",
+      "suggested": "Suggested games",
+      "notFound": "No game by that name. Try a shorter one.",
+      "best": {
+        "title": "Top selling",
+        "text": "Start here"
+      }
+    },
+    "giftCardsPage": {
+      "metaTitle": "Digital gift cards in Egypt, paid in EGP · GameArc",
+      "metaDescription": "PlayStation, Steam, Xbox, Google Play and more digital cards in Egypt, paid in Egyptian pounds. The code shows on your order page.",
+      "title": "Gift cards",
+      "howTitle": "How do you buy a card?",
+      "how": {
+        "value": {
+          "title": "Choose the country and value",
+          "text": "Pick a card from the same country as your account, so the code works."
+        },
+        "pay": {
+          "title": "Pay in EGP",
+          "text": "The price you see is in Egyptian pounds."
+        },
+        "code": {
+          "title": "Copy the code",
+          "text": "It shows on your order page and stays there, with how to use it."
+        }
+      },
+      "all": "All gift cards",
+      "subtitle": "Balance for your account, or a gift for a friend.",
+      "searchPlaceholder": "Search for a card…",
+      "searchLabel": "Search the gift cards",
+      "showAll": "Show all cards"
+    },
+    "giftGamesPage": {
+      "metaTitle": "Steam games in Egypt, paid in EGP · GameArc",
+      "metaDescription": "Buy PC games on Steam in Egypt and pay in Egyptian pounds. The game arrives as a gift to your Steam account and stays in your library.",
+      "title": "Steam games",
+      "howTitle": "How does the game reach you?",
+      "how": {
+        "link": {
+          "title": "Copy your invite link",
+          "text": "In Steam open Friends, then Add a Friend, and copy your Quick Invite link."
+        },
+        "pay": {
+          "title": "Paste it and pay",
+          "text": "Choose the edition, paste the link and pay in EGP."
+        },
+        "accept": {
+          "title": "Accept the gift",
+          "text": "We add you as a friend and send the game as a gift. Accept it and it is in your library."
+        }
+      },
+      "egypt": "Choose the country of your Steam account when you buy, and check that you don’t already own the game.",
+      "positive": "{n}% positive on Steam",
+      "buy": "Buy as a gift",
+      "rank": "#{n} in Steam sales in Egypt",
+      "deals": {
+        "title": "Hot deals",
+        "text": "Steam’s discounts, already in our prices",
+        "filter": "Filter the deals",
+        "all": "All deals",
+        "p75": "75% off and more",
+        "u200": "Under EGP 200",
+        "u500": "Under EGP 500",
+        "biggest": "Top deal",
+        "ends": "Sale ends in",
+        "endsLabel": "The sale ends on {date}",
+        "units": {
+          "d": "days",
+          "h": "hours",
+          "m": "min",
+          "s": "sec"
+        }
+      },
+      "top": {
+        "title": "Top sellers",
+        "text": "Our games, in the order Egypt buys them on Steam now"
+      },
+      "series": {
+        "title": "Game series",
+        "text": "Open a series and see all its games",
+        "name": "{name} games",
+        "others": "Other series",
+        "metaTitle": "{name} games on Steam in Egypt · GameArc",
+        "metaDescription": "{name} games as a gift to your Steam account in Egypt. Compare the prices and pay in Egyptian pounds.",
+        "all": "All series",
+        "search": "Search for a series",
+        "noneText": "Try another name, or see all the series.",
+        "count": "{n, plural, one {# series} other {# series}}",
+        "allMetaTitle": "Steam game series in Egypt, paid in EGP · GameArc",
+        "allMetaDescription": "All our Steam game series on one page: LEGO, Resident Evil, Assassin’s Creed and more. Open a series to see its games and their prices in EGP."
+      },
+      "games": "{n, plural, one {# game} other {# games}}",
+      "list": {
+        "title": "All games",
+        "search": "Search games",
+        "searchLabel": "Search the games",
+        "tags": "Game type",
+        "price": "Price, EGP",
+        "clear": "Clear filters",
+        "noneTitle": "No games found",
+        "noneText": "Try another word or fewer filters.",
+        "filters": "Filters",
+        "filtersOn": "Filters, {n} chosen",
+        "from": "From",
+        "to": "To",
+        "allTags": "All types ({n})",
+        "lessTags": "Fewer types",
+        "show": "Show {n, plural, one {# game} other {# games}}",
+        "close": "Close"
+      }
+    },
+    "showAll": "Show all"
   }
 }

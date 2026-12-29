@@ -676,7 +676,7 @@
       "drag": "Drag to reorder",
       "remove": "Remove",
       "tags": "Tags",
-      "tags_hint": "Up to 3 short labels under the product name, e.g. Instant · Direct top-up · Egypt.",
+      "tags_hint": "Up to 12 short labels under the product name, e.g. Instant · Direct top-up · Egypt.",
       "tag_en": "Tag (English)",
       "tag_ar": "Tag (Arabic)",
       "add_tag": "Add tag",
@@ -957,8 +957,7 @@
       "discount_too_big": "The discount must be less than the price",
       "discount_too_small": "Too small: the price is rounded up to a whole number",
       "units_invalid": "Enter a number above 0, e.g. 325",
-      "group_name_required": "Enter the name",
-      "margin_too_big": "90% at most"
+      "group_name_required": "Enter the name"
     },
     "display": "How it shows in the store",
     "display_hint": "All optional. The preview uses the first zone you price.",
@@ -1008,9 +1007,7 @@
     "package_image_fallback": "Empty: the group’s picture, then the region’s, then the product’s.",
     "double": "Double top-up",
     "double_hint": "The same account is topped up twice for one price. The amount above is what each time gives; the cost is counted twice. Discount codes don't work on it, and each customer and player ID gets it once.",
-    "cost_double": "Cost of both",
-    "auto_margin": "Automatic price: margin %",
-    "auto_margin_hint": "The price follows the supplier's cost and keeps this profit (a share of the price). Empty it to type a fixed price."
+    "cost_double": "Cost of both"
   },
   "Compare": {
     "stock_unreported": "Available to order",
@@ -1237,7 +1234,8 @@
       "EMAIL": "Email",
       "PHONE": "Phone",
       "PASSWORD": "Password",
-      "STEAM_INVITE": "Steam invite link"
+      "STEAM_INVITE": "Steam invite link",
+      "STEAM_COUNTRY": "Steam account country"
     },
     "status": {
       "PENDING_PAYMENT": "Waiting for payment",
@@ -1311,7 +1309,7 @@
     "steam_sending": "The supplier is sending the gift",
     "steam_waiting": {
       "ACCEPT_GIFT": "Gift sent: waiting for the customer to accept it in Steam",
-      "NEW_INVITE": "The invite link did not work: waiting for a new one from the customer"
+      "NEW_INVITE": "The invite link or the account country did not work: waiting for the customer to correct it"
     }
   },
   "StoreContent": {
@@ -1335,7 +1333,7 @@
     "button_ar": "Button (Arabic)",
     "button_en": "Button (English)",
     "link": "Link",
-    "link_hint": "A store page like /products/valorant, or a full https:// link. Empty = not a link",
+    "link_hint": "A store page like /gift-cards/valorant, or a full https:// link. Empty = not a link",
     "shown": "Shown on the store",
     "move_up": "Move up",
     "move_down": "Move down",
@@ -1347,7 +1345,7 @@
     "text_ar": "Arabic",
     "text_en": "English",
     "validation": {
-      "link": "Use a store page like /products/valorant or an https:// link",
+      "link": "Use a store page like /gift-cards/valorant or an https:// link",
       "image": "Upload a picture"
     },
     "toasts": {
@@ -1456,13 +1454,13 @@
     "section": {
       "categories": "Categories",
       "topups": "Top-up products",
-      "popular": "Popular products",
+      "popular": "The big banner of the Top-ups and Gift cards pages",
       "gift-cards": "Gift card products"
     },
     "section_hint": {
       "categories": "The categories shown under the banner, in this order. Up to {limit}.",
       "topups": "Top-up products to feature, in this order. Up to {limit}.",
-      "popular": "Your best sellers, shown with a special look. Mix top-ups and gift cards. Up to {limit}.",
+      "popular": "Top-ups picked here open the Top-ups page, gift cards open the Gift cards page. The rest is filled from your other picks. Up to {limit}.",
       "gift-cards": "Gift card products to feature, in this order. Up to {limit}."
     },
     "add": {
@@ -1756,14 +1754,13 @@
     "test_event_code_hint": "Only while testing in the platform's Events Manager. Clear it when you're done, or events stay marked as tests.",
     "pages": "Pages",
     "paths_none": "No pages chosen yet.",
-    "paths_search": "Search products and categories…",
+    "paths_search": "Search products…",
     "paths_no_match": "Nothing matches.",
     "products_group": "Products",
-    "categories_group": "Categories",
     "remove_path": "Remove",
     "custom_path": "Any path",
     "add_path": "Add",
-    "custom_path_hint": "Any store path, e.g. /checkout. End it with * to cover everything under it, e.g. /products/*.",
+    "custom_path_hint": "Any store path, e.g. /checkout. End it with * to cover everything under it, e.g. /top-ups/*.",
     "path_invalid": "A path starts with / and has no spaces. Only a * at the end is allowed.",
     "active_hint": "Turned-off pixels stay saved but don't load",
     "pixel_validation": {
@@ -1925,11 +1922,8 @@
   "SteamGames": {
     "title": "Steam games",
     "search": "Game name or Steam AppID",
-    "ready_title": "Ready games",
-    "ready_hint": "Their Arabic and English texts are already written. Any other game can be found with the search.",
     "results": "{count, plural, =0 {No games found} one {# game} other {# games}}",
     "no_results": "Check the spelling, or use the number in the game’s Steam link.",
-    "ready": "Texts ready",
     "refresh": "Refresh prices",
     "refreshed": "{games, plural, =0 {No games added yet} one {# game checked} other {# games checked}}. {prices, plural, =0 {No price changed} one {# price changed} other {# prices changed}}.",
     "cost": "Costs us",
@@ -1937,15 +1931,11 @@
     "out_of_stock": "Out of stock",
     "not_sold": "Not sold in our region",
     "add": "Add",
-    "add_hint": "It stays hidden from customers until you show it.",
-    "margin": "Profit, % of the price",
-    "margin_hint": "Prices follow the cost by themselves, every 30 minutes.",
-    "margin_invalid": "Enter a number from 0 to 90",
     "editions_required": "Choose at least one edition",
     "customer_pays": "Customer pays",
     "cancel": "Cancel",
     "confirm": "Add the game",
-    "added": "{name} added. Check it, then show it in the store.",
+    "added": "{name} was added.",
     "add_game": "Add a game",
     "edit_title": "Edit Steam game",
     "back_to_list": "Back to Steam games",
@@ -1959,17 +1949,13 @@
     "at_loss": "At a loss",
     "sale_until": "Supplier sale until {date}",
     "empty_title": "No Steam games yet",
-    "empty_hint": "Add the first one: find it, choose its editions and your profit.",
+    "empty_hint": "Add one game, or add all the famous games at once.",
     "none_found": "No games found",
     "none_found_hint": "Try another name, or show all games.",
-    "find_title": "Find the game",
-    "find_hint": "Type its English name, or the number in its Steam link.",
-    "ready_note": "Its Arabic and English texts are ready.",
-    "texts_note": "It gets short general texts. Write its own after adding it.",
-    "choose": "Choose",
+    "find_hint": "Famous games come first. For any other game type its English name or Steam number.",
+    "ready_note": "Its texts, pictures and SEO are ready. Check the tabs and change what you want.",
+    "texts_note": "We put short general texts. Write its own in the content tab.",
     "already_added": "Added: open it",
-    "other_game": "Another game",
-    "your_profit": "Your profit",
     "editions_to_sell": "Editions to sell",
     "editions_and_prices": "Editions and prices",
     "discount": "Discount",
@@ -1979,14 +1965,41 @@
     "discount_value": "How much",
     "discount_invalid": "Enter a discount above 0, and below 100 for a percent",
     "more_editions": "Other editions you can sell",
-    "more_editions_hint": "Added with a {pct}% profit, which you can change after.",
     "editions_saved": "Prices saved",
     "edition_added": "Edition added",
     "delete": "Delete",
     "delete_title": "Delete game",
     "delete_description": "Delete {name}? Its page and pictures are deleted too. This can't be undone.",
     "edition_on": "For sale",
-    "edition_off": "Not for sale"
+    "edition_off": "Not for sale",
+    "game": "Game",
+    "choose_game": "Choose the game",
+    "choose_first": "Choose the game first. Its editions and costs show here.",
+    "filling_in": "Preparing the texts, pictures and prices…",
+    "add_ready": "Add ready games",
+    "add_ready_hint": "The next 20 games whose pages are written. They are added with their texts, pictures, SEO and editions, and customers see them right away.",
+    "all_added": "All the ready games on sale are already added.",
+    "add_count": "{count, plural, one {Add # game} other {Add # games}}",
+    "adding": "Added {done} of {total}…",
+    "added_count": "{count, plural, one {# game was added and is in the store} other {# games were added and are in the store}}",
+    "not_added": "Not added: {names}. Try again.",
+    "profit_rules": "Price = cost + your profit, updated by itself every 30 minutes. Profit: EGP 10 when the cost is under 50, 20 under 100, 30 under 200, 50 under 400, 100 under 800, and 120 above that.",
+    "screenshots": "Screenshots",
+    "screenshots_hint": "Shown on the game's page in this order, {max} at most. The first matters most.",
+    "screenshot_earlier": "Move screenshot {n} earlier",
+    "screenshot_remove": "Remove screenshot {n}",
+    "info": {
+      "title": "Game details from Steam",
+      "none": "Steam gave no details for this game.",
+      "developer": "Developer",
+      "released": "Release date",
+      "arabic": "Arabic",
+      "arabic_yes": "Supported",
+      "arabic_no": "Not supported",
+      "pegi": "Age rating",
+      "reviews": "Positive reviews",
+      "requirements": "Minimum PC"
+    }
   },
   "Payments": {
     "title": "Payments",

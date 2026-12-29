@@ -21,7 +21,7 @@ import StickyBar from "./sticky-bar";
  *  3. the white page links row (Home, Store, Categories).
  * A sticky copy of the navy bar alone (logo, search icon, actions) slides in once the page scrolls.
  */
-export default async function Header() {
+export default async function Header({ games }: { games: boolean }) {
   const t = await getTranslations("Store.header");
   const result = await getPublicSettings();
   const announcement = result.ok ? result.data.announcement : null;
@@ -44,7 +44,7 @@ export default async function Header() {
       <PhoneBar />
       <MainBar />
 
-      <LinksBar />
+      <LinksBar games={games} />
 
       <StickyBar>
         <PhoneBar />

@@ -1,110 +1,113 @@
-import {
-  CreditCardIcon,
-  Gamepad2Icon,
-  HeadsetIcon,
-  KeyRoundIcon,
-  LockKeyholeIcon,
-  UserRoundCheckIcon,
-  WalletIcon,
-} from "lucide-react";
+import Image from "next/image";
+import { ChevronLeftIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { cn } from "cn";
 
+import { ArtBackdrop } from "@/components/features/catalogue/product-art";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { Link } from "@/i18n/navigation";
+
 /*
- * Home: how buying works, in three numbered steps, then four short points about buying here.
- * Every line restates what the store already says (its FAQ answers, the gift card delivery text, the home description
- * from the dashboard): nothing new is promised.
- *  - Phones: the steps one under another, joined by a line; from md three columns joined across.
- *  - The points: two columns on phones, four from lg.
+ * Home: how each of the three things we sell reaches the customer. One panel each, painted with the blurred art of a
+ * product of that kind (as on the product card) with its picture on it, and its own three steps: the last one, in lime,
+ * is how it arrives. A kind with nothing on Home has no panel. The steps restate what the product pages say.
+ *  - Three panels side by side from lg; on phones one under another, the picture beside the steps.
+ *  - A step is a few words, so it stays on one line on a 320px phone.
  */
-const STEPS = [
-  { key: "choose", icon: <Gamepad2Icon aria-hidden /> },
-  { key: "details", icon: <UserRoundCheckIcon aria-hidden /> },
-  { key: "pay", icon: <CreditCardIcon aria-hidden /> },
+const KINDS = [
+  { key: "topups", href: "/top-ups", picture: "aspect-square rotate-6", width: 400, height: 400 },
+  { key: "giftCards", href: "/gift-cards", picture: "aspect-[5/7] -rotate-6", width: 400, height: 560 },
+  { key: "steam", href: "/gift-games", picture: "aspect-[2/3] rotate-3", width: 400, height: 600 },
 ] as const;
+const STEPS = ["one", "two", "three"] as const;
 
-const POINTS = [
-  { key: "egp", icon: <WalletIcon aria-hidden /> },
-  { key: "noPassword", icon: <LockKeyholeIcon aria-hidden /> },
-  { key: "codes", icon: <KeyRoundIcon aria-hidden /> },
-  { key: "support", icon: <HeadsetIcon aria-hidden /> },
-] as const;
-
-export default async function HomeHow() {
+export default async function HomeHow({
+  topup,
+  giftCard,
+  game,
+}: {
+  /** The product whose art paints each panel */
+  topup?: StoreProductCard;
+  giftCard?: StoreProductCard;
+  game?: StoreProductCard;
+}) {
   // Translation
   const t = await getTranslations("Store.home.how");
 
+  // Variables
+  const products = { topups: topup, giftCards: giftCard, steam: game };
+  const panels = KINDS.flatMap((k) => {
+    const src = products[k.key]?.imageUrl;
+    return src ? [{ ...k, src }] : [];
+  });
+  if (!panels.length) return null;
+
   return (
-    <section aria-labelledby="home-how" className="w-full bg-surface py-10 sm:py-12 lg:py-16 dark:bg-raised">
-      <div className="container-page flex flex-col gap-8 lg:gap-10">
-        <div className="flex flex-col items-center gap-2 text-center">
-          <p className="text-[13px] font-bold text-accent-text">{t("kicker")}</p>
-          <h2
-            id="home-how"
-            className="font-heading text-[20px] lg:text-[24px] leading-[1.25] font-bold text-fg-strong"
-          >
-            {t("title")}
-          </h2>
-          <p className="max-w-[34rem] text-[15px] leading-7 text-fg-muted">{t("subtitle")}</p>
-        </div>
-
-        {/* The steps */}
-        <ol className="relative grid gap-4 md:grid-cols-3 md:gap-6">
-          {/* The line joining the steps: down on phones, across from md */}
-          <span
-            aria-hidden
-            className="absolute start-[27px] top-8 bottom-8 w-0.5 bg-[repeating-linear-gradient(to_bottom,var(--border-subtle)_0_6px,transparent_6px_12px)] md:start-[16%] md:end-[16%] md:top-[27px] md:bottom-auto md:h-0.5 md:w-auto md:bg-[repeating-linear-gradient(to_left,var(--border-subtle)_0_6px,transparent_6px_12px)]"
-          />
-          {STEPS.map((step, i) => (
-            <li key={step.key} className="relative flex gap-4 md:flex-col md:items-center md:text-center">
-              <span className="relative z-[1] inline-grid size-14 flex-none place-items-center rounded-[18px] bg-navy text-lime shadow-[0_10px_22px_-14px_rgb(11_31_61/0.7)] [&>svg]:size-6">
-                {step.icon}
-                <span className="absolute -top-2 -end-2 grid size-6 place-items-center rounded-full bg-lime text-[12px] font-extrabold text-navy ring-2 ring-surface dark:ring-raised">
-                  {i + 1}
-                </span>
-              </span>
-              <div className="flex min-w-0 flex-col gap-1 pt-1 md:items-center md:pt-0">
-                <h3 className="text-[16px] leading-snug font-bold text-fg-strong">
-                  {t(`steps.${step.key}.title`)}
-                </h3>
-                <p className="max-w-[22rem] text-[14px] leading-6 text-fg-muted">
-                  {t(`steps.${step.key}.text`)}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ol>
-
-        {/* Buying here, in four points: a navy tile with the lime icon (like the steps), the icon again large and faint in
-            the corner, and a lime bar along the foot that grows on hover */}
-        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-          {POINTS.map((point) => (
+    <section aria-labelledby="home-how" className="w-full render-later max-sm:after-load">
+      <div className="container-page flex flex-col gap-4 py-7 lg:gap-6 lg:py-10">
+        <SectionHeading id="home-how" title={t("title")} subtitle={t("subtitle")} />
+        <ul className="grid gap-3 lg:grid-cols-3 lg:gap-5">
+          {panels.map((p) => (
             <li
-              key={point.key}
-              className={cn(
-                "group/pt relative isolate flex flex-col gap-3 overflow-hidden rounded-[22px] p-4 sm:p-5",
-                "bg-[linear-gradient(160deg,var(--bg-page)_0%,var(--bg-surface)_100%)] shadow-[inset_0_0_0_1px_var(--border-subtle),0_1px_2px_rgb(11_31_61/0.04)] dark:bg-[linear-gradient(160deg,var(--bg-surface)_0%,var(--bg-raised)_100%)]",
-                "transition-[translate,box-shadow] duration-(--duration-base) ease-out hover:-translate-y-1 hover:shadow-[inset_0_0_0_1px_var(--border-subtle),0_18px_32px_-18px_rgb(11_31_61/0.35)] motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-                "after:absolute after:start-4 after:bottom-0 after:h-[3px] after:w-8 after:rounded-t-full after:bg-lime after:transition-[width] after:duration-300 hover:after:w-[calc(100%-2rem)] sm:after:start-5 sm:hover:after:w-[calc(100%-2.5rem)] motion-reduce:after:transition-none",
-              )}
+              key={p.key}
+              className="group/art dark relative isolate flex gap-4 overflow-hidden rounded-[22px] bg-navy p-4 max-[359px]:gap-3 max-[359px]:p-3 text-white sm:p-5 lg:rounded-[28px] lg:flex-col lg:gap-6 lg:p-6"
             >
-              {/* The icon, large and faint, in the corner */}
-              <span
-                aria-hidden
-                className="absolute -end-5 -bottom-6 -z-10 text-accent-text opacity-[0.07] transition-transform duration-500 group-hover/pt:-rotate-12 group-hover/pt:scale-110 motion-reduce:transition-none [&>svg]:size-28 [&>svg]:stroke-[1.5]"
-              >
-                {point.icon}
-              </span>
-              <span className="inline-grid size-11 flex-none place-items-center rounded-[15px] bg-navy text-lime shadow-[0_10px_20px_-12px_rgb(11_31_61/0.7)] sm:size-12 [&>svg]:size-[22px]">
-                {point.icon}
-              </span>
-              <div className="flex min-w-0 flex-col gap-1">
-                <p className="text-[15px] leading-snug font-bold text-fg-strong sm:text-[16px]">
-                  {t(`points.${point.key}.title`)}
-                </p>
-                <p className="text-[13px] leading-[1.6] text-fg-muted sm:text-[14px]">
-                  {t(`points.${point.key}.text`)}
-                </p>
+              <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
+                <ArtBackdrop
+                  art={{ src: p.src, alt: "", width: p.width, height: p.height }}
+                  className="rotate-20 blur-[14px] saturate-[1.8]"
+                />
+                {/* Dark under the steps, lighter behind the picture */}
+                <span className="absolute inset-0 z-[1] bg-[rgb(6_14_30/0.7)] lg:bg-transparent lg:bg-[linear-gradient(to_bottom,rgb(6_14_30/0.38),rgb(6_14_30/0.76)_58%)]" />
+              </div>
+
+              <div className="flex w-[84px] flex-none max-[359px]:w-[62px] items-center justify-center sm:w-[120px] lg:h-[200px] lg:w-full">
+                <Image
+                  src={p.src}
+                  alt=""
+                  width={p.width}
+                  height={p.height}
+                  sizes="160px"
+                  className={cn(
+                    "h-auto w-full rounded-[12px] object-cover shadow-[0_0_0_1px_rgb(255_255_255/0.28),0_20px_30px_-8px_rgb(0_0_0/0.85)] transition-[rotate] duration-300 group-hover/art:rotate-0 motion-reduce:transition-none lg:h-full lg:w-auto lg:rounded-[14px]",
+                    p.picture,
+                  )}
+                />
+              </div>
+
+              <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <h3 className="font-heading text-[18px] leading-tight font-extrabold lg:text-[22px]">
+                  <Link
+                    href={p.href}
+                    className="inline-flex items-center gap-1 text-inherit no-underline outline-none after:absolute after:inset-0 after:rounded-[22px] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus-ring focus-visible:after:outline-solid lg:after:rounded-[28px]"
+                  >
+                    {t(`${p.key}.title`)}
+                    <ChevronLeftIcon aria-hidden className="size-5 stroke-[2.5] ltr:rotate-180" />
+                  </Link>
+                </h3>
+                <ol className="flex flex-col gap-2.5 lg:gap-3">
+                  {STEPS.map((step, i) => (
+                    <li key={step} className="flex items-start gap-2.5">
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "grid size-6 flex-none place-items-center rounded-full font-heading text-[13px] leading-none font-extrabold lg:size-7 lg:text-[15px]",
+                          i === 2 ? "bg-lime text-navy" : "bg-white/16 text-white",
+                        )}
+                      >
+                        {i + 1}
+                      </span>
+                      <span
+                        className={cn(
+                          "min-w-0 pt-px text-[14px] leading-[1.6] max-[359px]:text-[13px] lg:text-[16px]",
+                          i === 2 ? "font-bold text-lime" : "font-medium text-white",
+                        )}
+                      >
+                        {t(`${p.key}.${step}`)}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
               </div>
             </li>
           ))}

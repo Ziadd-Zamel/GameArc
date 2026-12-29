@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { paginationQuery } from '../../utils/pagination';
 import { trackingContext } from '../analytics/analytics.schema';
+import { isSteamCountry } from '../providers/adapters/steam-countries';
 import { emailField, phoneField, searchField } from '../../utils/validators';
 
 /** Typed in any case, spaces ignored */
@@ -22,7 +23,15 @@ export const steamInviteField = z
   .refine((v) => /^https:\/\/s\.team\/p\/[a-z]{1,5}-[a-z]{1,5}\/[A-Z0-9]{6,12}$/i.test(v), {
     message: 'Send the full Steam quick invite link: https://s.team/p/abcd-efgh/ABCDEFGH',
   });
-export const steamInviteBody = z.object({ inviteUrl: steamInviteField }).strict();
+/** The country of the customer's Steam account */
+const steamCountryField = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .refine(isSteamCountry, 'Steam gifts are not sent to this country');
+export const steamInviteBody = z
+  .object({ inviteUrl: steamInviteField, country: steamCountryField.optional() })
+  .strict();
 
 /** What the customer typed at checkout, by checkout field kind (the product says which it needs) */
 export const checkoutFields = z
@@ -33,6 +42,8 @@ export const checkoutFields = z
     EMAIL: emailField,
     PHONE: phoneField,
     STEAM_INVITE: steamInviteField,
+    /** Steam games only; Egypt when left out */
+    STEAM_COUNTRY: steamCountryField,
     /** A game account password (login top-ups): kept as typed, never trimmed */
     PASSWORD: z.string().min(1).max(128),
   })

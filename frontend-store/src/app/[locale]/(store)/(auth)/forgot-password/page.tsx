@@ -7,6 +7,9 @@ import { authMetadata, leaveIfSignedIn } from "../_components/auth-page";
 import AuthShell from "../_components/auth-shell";
 import ForgotForm from "../_components/forgot-form";
 
+// Made on every visit: it reads the request (see generateStaticParams in the [locale] layout)
+export const dynamic = "force-dynamic";
+
 /* /forgot-password: the email for a reset link, then "check your email". Never indexed. */
 type Props = { params: Promise<{ locale: string }> };
 

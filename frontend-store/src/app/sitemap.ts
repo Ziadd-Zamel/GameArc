@@ -1,16 +1,17 @@
 import type { MetadataRoute } from "next";
 
 import { storeUrl } from "@/config/site";
-import { getStoreProducts } from "@/lib/api/product.api";
+import { getStoreGames, getStoreProducts } from "@/lib/api/product.api";
 import { getStoreSitemap } from "@/lib/api/sitemap.api";
 import { absoluteUrl, hreflangLanguages } from "@/lib/meta/seo-host";
+import { productPath } from "@/lib/utils/product-path";
 
 /*
  * /sitemap.xml: every public page in both languages, each entry pointing at its Arabic and English twins.
  *  - Home.
- *  - The store page (/shop) and the common questions (/faq).
- *  - The categories page, and each category with products (GET /store/sitemap gives when each last changed).
- *  - Every live product (the same endpoint), with its card artwork as an image entry (read from the product list).
+ *  - Top-ups, gift cards, and gift games once some are on sale, with a page of all game series and one for each.
+ *  - The common questions (/faq). Not /shop: it is the search results, which are not indexed.
+ *  - Every live product (GET /store/sitemap says when each last changed), with its card artwork as an image entry (read from the product list).
  *  - The store text pages that have text (the same endpoint lists them).
  * lastModified is only sent when the API knows it; it is never made up.
  * If the API can't be read the sitemap fails (an error answer) instead of shrinking to a few URLs, so search
@@ -54,24 +55,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Sitemap data (live pages); no data is an error, never a smaller sitemap
   const result = await getStoreSitemap();
   if (!result.ok) throw new Error(`sitemap: the store API answered ${result.status}`);
-  const { products, categories, pages } = result.data;
-  const images = await productImages();
+  const { products, pages } = result.data;
+  const [images, games] = await Promise.all([productImages(), getStoreGames()]);
+  const series = games.ok ? games.data.series : [];
 
   return [
     ...entries("", { changeFrequency: "daily", priority: 1 }),
-    ...entries("shop", { changeFrequency: "daily", priority: 0.9 }),
-    ...entries("faq", { changeFrequency: "monthly", priority: 0.5 }),
-    ...(categories.length ? entries("categories", { changeFrequency: "weekly", priority: 0.8 }) : []),
-    ...categories.flatMap((c) =>
-      entries(`categories/${c.slug}`, {
-        lastModified: c.updatedAt,
-        changeFrequency: "weekly",
-        priority: 0.8,
-      }),
+    ...entries("top-ups", { changeFrequency: "daily", priority: 0.9 }),
+    ...entries("gift-cards", { changeFrequency: "daily", priority: 0.9 }),
+    ...(products.some((p) => p.kind === "STEAM_GAME")
+      ? entries("gift-games", { changeFrequency: "daily", priority: 0.9 })
+      : []),
+    ...(series.length ? entries("gift-games/series", { changeFrequency: "daily", priority: 0.8 }) : []),
+    ...series.flatMap((s) =>
+      entries(`gift-games/series/${s.slug}`, { changeFrequency: "daily", priority: 0.8 }),
     ),
+    ...entries("faq", { changeFrequency: "monthly", priority: 0.5 }),
     ...products.flatMap((p) => {
       const image = images.get(p.slug);
-      return entries(`products/${p.slug}`, {
+      return entries(productPath(p.kind, p.slug).slice(1), {
         lastModified: p.updatedAt,
         changeFrequency: "daily",
         priority: 0.9,
